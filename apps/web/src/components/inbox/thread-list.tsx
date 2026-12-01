@@ -71,6 +71,7 @@ interface ListProps {
   href: (threadId: string) => string;
   /** The open thread, beside the list. */
   children?: ReactNode;
+  afterHeader?: ReactNode;
   /** Shown in place of the rows when there are none. */
   empty?: ReactNode;
   /** Rows under relative date headers (Today, Yesterday, ...), from each row's `date`. */
@@ -261,6 +262,8 @@ export function List(
               </PageBarActions>
             </div>
           </header>
+
+          {props.afterHeader}
 
           {props.loading ? (
             <Skeleton

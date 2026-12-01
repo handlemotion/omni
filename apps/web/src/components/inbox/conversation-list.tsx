@@ -25,6 +25,7 @@ export function ConversationList(props: {
   filter: ConversationFilter;
   href: (threadId: string) => string;
   children?: ReactNode;
+  afterHeader?: ReactNode;
 }) {
   const { filter } = props;
   const query = useConversations(filter);
@@ -65,6 +66,7 @@ export function ConversationList(props: {
     <List
       title={title}
       href={props.href}
+      afterHeader={props.afterHeader}
       rows={rows}
       loading={query.isPending}
       caption={filter.view === "sla_at_risk" ? "Soonest due" : undefined}

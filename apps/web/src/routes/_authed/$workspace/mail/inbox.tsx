@@ -3,6 +3,7 @@ import { conversationsQuery } from "../../../../lib/conversations.ts";
 import { threadsQuery } from "../../../../lib/mail-queries.ts";
 import { inboxSearch } from "../../../../lib/search-params.ts";
 import { ConversationList } from "../../../../components/inbox/conversation-list.tsx";
+import { GoogleReconnectNotice } from "../../../../components/inbox/google-reconnect-notice.tsx";
 import { NoInboxes } from "../../../../components/inbox/no-inboxes.tsx";
 import { ThreadList } from "../../../../components/inbox/thread-list.tsx";
 import { useMailboxes } from "../../../../hooks/use-mail.ts";
@@ -38,6 +39,7 @@ function Inbox() {
       <ConversationList
         filter={{ mailbox: search.mailbox, view: search.view, tag: search.tag }}
         href={href}
+        afterHeader={<GoogleReconnectNotice />}
       >
         <Outlet />
       </ConversationList>
@@ -48,6 +50,7 @@ function Inbox() {
       title={(search.lane && LANE_TITLES[search.lane]) || "Inbox"}
       filter={{ view: "inbox", mailbox: search.mailbox, lane: search.lane }}
       href={href}
+      afterHeader={<GoogleReconnectNotice />}
       empty={mailboxes?.length === 0 ? <NoInboxes /> : undefined}
     >
       <Outlet />
