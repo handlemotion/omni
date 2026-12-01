@@ -1,6 +1,14 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { createOrgWithOwner, schema } from "@omni/db";
+import {
+  addLocation,
+  claimActions,
+  completeAction,
+  createOrgWithOwner,
+  schema,
+  setLocationFlags,
+  upsertFolder,
+} from "@omni/db";
 import { and, eq } from "drizzle-orm";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
@@ -81,6 +89,7 @@ async function inbox(slug: string, subjects: string[]) {
   );
   return {
     page,
+    own,
     revoke: () => db.delete(schema.mailboxAccess).where(access),
     regrant: () => grant(db, acme.orgId, own.id, acme.memberId),
   };
@@ -134,6 +143,66 @@ test("a Done the server refuses brings the thread back with an error", async () 
   await page.getByText("That's no longer here.").waitFor();
   expect(statuses).toEqual([404]);
   expect(await page.getByRole("row", { name: "Quarterly numbers" }).isVisible()).toBe(true);
+});
+
+test("syncing Google mail one folder at a time keeps a Done thread out of the Inbox", async () => {
+  const subject = "Quarterly numbers";
+  const neighbour = "Board deck";
+  const { page, own } = await inbox("done-google", [subject, neighbour]);
+  await db
+    .update(schema.mailboxes)
+    .set({ provider: "gmail" })
+    .where(eq(schema.mailboxes.id, own.id));
+  const [message] = await db
+    .select({ id: schema.messages.id })
+    .from(schema.messages)
+    .where(and(eq(schema.messages.mailboxId, own.id), eq(schema.messages.subject, subject)));
+  if (!message) throw new Error("Missing test message");
+  const folder = await upsertFolder(db, {
+    orgId: own.orgId,
+    mailboxId: own.id,
+    path: "All Mail",
+    role: "other",
+    uidvalidity: 1,
+    uidnext: 2,
+    highestModseq: null,
+  });
+  await addLocation(db, {
+    orgId: own.orgId,
+    mailboxId: own.id,
+    folderId: folder.id,
+    messageId: message.id,
+    uid: 1,
+    flags: [],
+    modseq: null,
+  });
+
+  const response = page.waitForResponse(
+    (res) => DONE.test(res.url()) && res.request().method() === "POST",
+  );
+  await markDone(page, subject);
+  expect((await (await response).json()).state.done).toBe(true);
+  const row = page.getByRole("row", { name: subject });
+  await row.waitFor({ state: "hidden" });
+
+  const actions = (await claimActions(db)).filter((action) => action.mailboxId === own.id);
+  const allMail = actions.find((action) => action.payload.folder === "All Mail");
+  const inboxAction = actions.find((action) => action.payload.folder === "INBOX");
+  if (!allMail || !inboxAction) throw new Error("Expected an action for each folder");
+  const syncFlags = (path: string, flags: string[]) =>
+    setLocationFlags(db, { mailboxId: own.id, path, changes: [{ uid: 1, flags, modseq: null }] });
+  await syncFlags("All Mail", ["\\Seen"]);
+  await completeAction(db, allMail.id);
+
+  await page.reload();
+  await page.getByRole("row", { name: neighbour }).waitFor();
+  expect(await row.count()).toBe(0);
+
+  await syncFlags("INBOX", ["\\Seen"]);
+  await completeAction(db, inboxAction.id);
+  await syncFlags("INBOX", []);
+  await page.reload();
+  await row.waitFor();
 });
 
 async function freePort() {

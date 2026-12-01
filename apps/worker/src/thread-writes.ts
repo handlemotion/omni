@@ -87,8 +87,9 @@ export type TriagePatch = Parameters<ReturnType<typeof forMember>["setThreadStat
  * Done and Later for this member: Postgres only, except on a Google
  * account, where Done is Gmail's read. There, a thread that is now done has every
  * copy marked read, and one taken out of Done (or put in Later) has its newest message marked
- * unread, which is what keeps it out of Done when Gmail is synced again. Nothing is ever moved
- * or deleted. Null when the member cannot see the thread.
+ * unread, which is what keeps it out of Done when Gmail is synced again. Reconciliation sees
+ * the state and queued flag writes in the same commit. Nothing is ever moved or deleted.
+ * Null when the member cannot see the thread.
  */
 export async function setTriage(
   writer: ThreadWriter,
@@ -96,20 +97,24 @@ export async function setTriage(
   patch: TriagePatch,
   key: string,
 ) {
-  const row = await forMember(writer.db, writer.memberId).setThreadState(threadId, patch);
-  if (!row) return null;
-  const { state, where } = written(row);
-  const kind = state.done ? "mark_read" : patch.doneThrough === null ? "mark_unread" : null;
-  if (!kind) return { state, actionIds: [], where };
-  const found = await threadActionTargets(
-    writer.db,
-    writer.memberId,
-    threadId,
-    kind === "mark_unread" ? "newest" : (state.doneThrough ?? undefined),
-  );
-  const actionIds =
-    found?.mailboxProvider === "gmail" ? await enqueueFlag(writer, found, kind, key, true) : [];
-  return { state, actionIds, where };
+  return writer.db.transaction(async (db) => {
+    const row = await forMember(db, writer.memberId).setThreadState(threadId, patch);
+    if (!row) return null;
+    const { state, where } = written(row);
+    const kind = state.done ? "mark_read" : patch.doneThrough === null ? "mark_unread" : null;
+    if (!kind) return { state, actionIds: [], where };
+    const found = await threadActionTargets(
+      db,
+      writer.memberId,
+      threadId,
+      kind === "mark_unread" ? "newest" : (state.doneThrough ?? undefined),
+    );
+    const actionIds =
+      found?.mailboxProvider === "gmail"
+        ? await enqueueFlag({ ...writer, db }, found, kind, key, true)
+        : [];
+    return { state, actionIds, where };
+  });
 }
 
 /** Where a thread's mail is: each folder's copies, as the outbox targets them. */
