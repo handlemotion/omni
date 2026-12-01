@@ -13,7 +13,7 @@ export function GoogleReconnectNotice() {
     <Note
       indicator={false}
       role="alert"
-      className="mx-2.5 block w-auto shrink-0 border-0 bg-mail-sign-in px-3 py-0 text-sm text-primary-foreground"
+      className="mx-2.5 mb-2 block w-auto shrink-0 border-0 bg-mail-sign-in px-3 py-0 text-sm text-primary-foreground"
     >
       <div className="flex h-10 items-center justify-between gap-3">
         <span className="min-w-0 truncate" title={address}>
@@ -22,8 +22,8 @@ export function GoogleReconnectNotice() {
         {data?.available && (
           <Button
             size="sm"
-            intent="outline"
-            className="shrink-0 border-primary-foreground/60 shadow-none [--btn-bg:transparent] [--btn-foreground:var(--color-primary-foreground)] [--btn-outline:var(--color-primary-foreground)] [--btn-overlay:color-mix(in_srgb,var(--color-foreground)_10%,transparent)]"
+            intent="inverse"
+            className="shrink-0"
             aria-label={`Reconnect ${address}`}
             isPending={connect.isPending && connect.variables === address}
             isDisabled={connect.isPending && connect.variables !== address}

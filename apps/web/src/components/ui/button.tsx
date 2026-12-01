@@ -35,6 +35,9 @@ export const buttonStyles = tv({
         "shadow-(--shadow-button) [--btn-border:color-mix(in_oklab,var(--color-success)_80%,black)] [--btn-bg:var(--color-success)] [--btn-foreground:var(--color-success-foreground)] [--btn-icon:color-mix(in_oklab,var(--color-success-foreground)_60%,var(--success)_40%)] [--btn-overlay:color-mix(in_oklab,var(--color-white)_10%,var(--color-success)_90%)]",
       outline:
         "shadow-(--shadow-button) border-border [--btn-bg:var(--color-background)] [--btn-foreground:var(--color-black)] [--btn-icon:var(--color-muted-foreground)] [--btn-outline:var(--color-ring)] [--btn-overlay:color-mix(in_oklab,var(--color-foreground)_4%,var(--color-background))]",
+      /** A white action on a strong fill, such as a colored banner. */
+      inverse:
+        "[--btn-bg:var(--color-white)] [--btn-border:transparent] [--btn-foreground:var(--color-black)] [--btn-icon:var(--color-black)] [--btn-outline:var(--color-white)] [--btn-overlay:color-mix(in_oklab,var(--color-black)_6%,var(--color-white))]",
       ghost:
         "border-0 [--btn-bg:transparent] [--btn-foreground:var(--color-foreground)] [--btn-icon:var(--color-muted-foreground)] [--btn-outline:var(--color-ring)] [--btn-overlay:var(--color-accent)] aria-expanded:[--btn-bg:var(--color-accent)] aria-pressed:[--btn-bg:var(--color-accent)] aria-pressed:[--btn-icon:var(--color-foreground)]",
       /** A window control the page draws on Windows (minimize, maximize), flat and square. */
