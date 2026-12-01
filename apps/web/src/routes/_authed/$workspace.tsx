@@ -18,7 +18,6 @@ import { TalkArrival } from "../../components/talk/talk-arrival.tsx";
 import { TalkWindow } from "../../components/talk/talk-window.tsx";
 import { useTalkNotifications } from "../../components/talk/use-talk-notifications.ts";
 import { CommandMenu } from "../../components/search/command-menu.tsx";
-import { GoogleReconnectNotice } from "../../components/shell/google-reconnect-notice.tsx";
 import { KeyboardShortcuts } from "../../components/shell/keyboard-shortcuts.tsx";
 import { NotificationsPanel } from "../../components/shell/notifications.tsx";
 import { OfflineNotice } from "../../components/shell/offline-notice.tsx";
@@ -129,7 +128,6 @@ function Shell() {
             <SidebarInset className="min-w-0 md:mt-12 md:border-t md:border-sidebar-border md:peer-data-[state=collapsed]:rounded-tl-xl md:peer-data-[state=collapsed]:border-s">
               <SidebarResizeGrip />
               <ModuleBoundary>
-                {!settings && <GoogleReconnectNotice />}
                 <Outlet />
               </ModuleBoundary>
             </SidebarInset>

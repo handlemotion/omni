@@ -26,6 +26,7 @@
   --primary: #1d72e8;
   /* The brand: the orange-red tile of the sign-in wall, a step lighter. */
   --brand: #ec5a34;
+  --mail-sign-in: color-mix(in srgb, var(--brand) 83%, black);
   /* A primary button's flat fill: a light sky blue. */
   --primary-button: #11a8ff;
   /* What dims the app under a dialog: flat black, no blur (transitive's scrim). */
@@ -204,6 +205,7 @@
   --color-primary: var(--primary);
   --color-primary-button: var(--primary-button);
   --color-brand: var(--brand);
+  --color-mail-sign-in: var(--mail-sign-in);
   --color-primary-foreground: var(--primary-foreground);
   --color-brand-cream: var(--brand-cream);
   --color-primary-subtle: var(--primary-subtle);
