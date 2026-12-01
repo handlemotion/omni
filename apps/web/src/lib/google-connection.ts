@@ -9,6 +9,7 @@ export const googleAccountsQuery = () =>
   queryOptions({
     queryKey: keys.googleAccounts(),
     queryFn: ({ signal }) => call(api.connect.google.$get(undefined, { init: { signal } })),
+    refetchInterval: (query) => (query.state.data?.accounts.length ? 60_000 : false),
   });
 
 /** Where Google sends the browser back to: setup's inbox step, or Settings (the default). */
