@@ -4,6 +4,7 @@ import {
   mailboxAccess,
   mailboxes,
   mailboxFolders,
+  mailActions,
   messageLocations,
   messages,
   threadState,
@@ -78,7 +79,20 @@ export async function reconcileThreads(
     join ${threads} t on t.id = s.thread_id
     join ${mailboxes} mb on mb.id = t.mailbox_id and mb.provider = 'gmail'
     where ts.thread_id = t.id and not s.seen
-      and (ts.done_through >= t.last_message_at or (${arrivedUnseen}::boolean and ts.read and exists (
+      and ((ts.done_through >= t.last_message_at and not exists (
+        -- An unread copy still waiting for Wok's Done write is stale, even when another
+        -- folder has already synced. Match the folder generation as well as the UID.
+        select 1 from ${mailActions} a
+        join ${mailboxFolders} f on f.mailbox_id = a.mailbox_id
+          and f.path = a.payload->>'folder' and f.uidvalidity::text = a.payload->>'uidValidity'
+        join ${messageLocations} l on l.folder_id = f.id
+          and (a.payload->'uids') @> jsonb_build_array(l.imap_uid)
+        join ${messages} m on m.id = l.message_id and m.thread_id = t.id
+        where a.org_id = t.org_id and a.mailbox_id = t.mailbox_id and a.member_id = ts.member_id
+          and a.status in ('pending', 'running') and a.kind = 'mark_read'
+          and a.payload @> '{"done":true}'::jsonb
+          and not (${"\\\\Seen"}::text = any(l.flags))
+      )) or (${arrivedUnseen}::boolean and ts.read and exists (
         -- Indexed since the member last touched the thread. A copy found again after a folder
         -- reset is the first location of a message they may have opened since: not new mail.
         select 1 from ${messages} n where n.id in (${messageIds}) and n.created_at > ts.updated_at
