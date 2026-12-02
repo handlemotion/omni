@@ -341,7 +341,7 @@ function Step(props: {
 }
 
 /**
- * The workspace switcher: the title bar's, its mark and name with a chevron (`chevron`); on a
+ * The workspace switcher: the sidebar foot's, its mark and name with a chevron (`chevron`); on a
  * phone, the sidebar's top row, the mark and name hugging them (no chevron), with `end` (the bell)
  * at the row's far end. Its menu: every workspace (the current one checked) and New workspace; account,
  * workspace and connection settings; a company's Invite members and Upgrade for those who manage
@@ -352,18 +352,18 @@ export function WorkspaceSwitcher({
   end,
   workspacesOnly = false,
   chevron = false,
-  compact = false,
   onChoose,
   pending = false,
+  placement = "bottom start",
 }: {
   end?: ReactNode;
   workspacesOnly?: boolean;
   /** A chevron after the name, as the title bar draws it. */
   chevron?: boolean;
-  /** The mark alone, for the closed sidebar's column. */
-  compact?: boolean;
   onChoose?: (workspace: Workspace) => void;
   pending?: boolean;
+  /** Where the menu opens: `top start` from the sidebar's foot. */
+  placement?: "bottom start" | "top start";
 }) {
   const { member, user } = useMember();
   const workspaces = useWorkspaces().data?.workspaces ?? [];
@@ -392,6 +392,7 @@ export function WorkspaceSwitcher({
   const menu = (
     <WorkspaceMenu
       anchor={rowBox}
+      placement={placement}
       workspacesOnly={workspacesOnly}
       workspaces={workspaces}
       currentId={member.orgId}
@@ -409,19 +410,11 @@ export function WorkspaceSwitcher({
       <MenuTrigger>
         <SidebarItemTrigger
           aria-label={`Switch workspace, currently ${label(active)}`}
-          className={
-            compact
-              ? "size-8 justify-center px-0"
-              : workspacesOnly
-                ? undefined
-                : "w-auto max-w-full shrink pe-2.25"
-          }
+          className={workspacesOnly ? undefined : "w-auto max-w-full shrink pe-2.25"}
         >
           <TriggerMark workspace={active} busy={openWorkspace.isPending || pending} />
-          {!compact && <span className="min-w-0 truncate">{label(active)}</span>}
-          {chevron && !compact && (
-            <IconChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
-          )}
+          <span className="min-w-0 truncate">{label(active)}</span>
+          {chevron && <IconChevronDown className="size-3.5 shrink-0 text-muted-foreground" />}
           {workspacesOnly && (
             <IconChevronsUpDown className="ms-auto -me-0.75 size-3.5 shrink-0 text-subtle-foreground group-hover/sidebar-item:text-foreground group-aria-expanded/sidebar-item:text-foreground" />
           )}
@@ -435,6 +428,7 @@ export function WorkspaceSwitcher({
 
 function WorkspaceMenu(props: {
   anchor: { getBoundingClientRect: () => DOMRect };
+  placement: "bottom start" | "top start";
   workspacesOnly: boolean;
   workspaces: Workspace[];
   currentId: string;
@@ -448,7 +442,7 @@ function WorkspaceMenu(props: {
   const { label } = props;
   return (
     <Menu
-      placement="bottom start"
+      placement={props.placement}
       popover={{
         anchor: props.anchor,
         offset: props.workspacesOnly ? 2 : 4,

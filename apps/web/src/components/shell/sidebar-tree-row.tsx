@@ -3,7 +3,7 @@ import { SkeletonBox } from "skullet/react";
 import { IconChevronRight } from "@/components/icons/central";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
-import { SidebarItem, SidebarLabel, useSidebar } from "@/components/ui/sidebar";
+import { SidebarItem, SidebarLabel } from "@/components/ui/sidebar";
 
 const INDENT_PX = 16;
 const INTENT_MS = 50;
@@ -24,11 +24,8 @@ export function SidebarTreeRow(props: {
   /** The pointer rests on the row: load what it opens before it is pressed. */
   onIntent?: () => void;
 }) {
-  const { state, isMobile } = useSidebar();
   const intent = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const rail = state === "collapsed" && !isMobile;
-  if (rail && props.depth > 0) return null;
-  const expand = rail ? undefined : props.expand;
+  const expand = props.expand;
   if (props.heading && !props.href) return <SectionTitle label={props.label} expand={expand} />;
   return (
     <div className="group/tree relative">
@@ -41,7 +38,7 @@ export function SidebarTreeRow(props: {
           if (onIntent) intent.current = setTimeout(onIntent, INTENT_MS);
         }}
         onHoverEnd={() => clearTimeout(intent.current)}
-        style={rail ? undefined : { paddingInlineStart: 8 + props.depth * INDENT_PX }}
+        style={{ paddingInlineStart: 8 + props.depth * INDENT_PX }}
         className={cn(expand && "pe-8", props.heading && "text-label text-subtle-foreground")}
       >
         {props.icon}

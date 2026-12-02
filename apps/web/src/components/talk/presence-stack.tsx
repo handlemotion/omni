@@ -4,6 +4,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { IconComment, IconUsers, IconX } from "@/components/icons/central";
 import { Button } from "@/components/ui/button";
 import { contextMenuProps } from "@/components/ui/context-menu";
+import { useOptionalSidebar } from "@/components/ui/sidebar";
 import { usePrefetchThread, useTalkPeople } from "@/hooks/use-talk.ts";
 import { stackOf, type TalkPerson } from "@/lib/talk.ts";
 import { EVERYONE, talkWindow, useTalkWindow } from "@/lib/talk-window.ts";
@@ -11,7 +12,7 @@ import { pictureUrl } from "@/lib/urls.ts";
 
 const FACE = 24;
 const OVERLAP = "-ms-2 first:ms-0";
-const RING = "ring-2 ring-shell";
+const RING = "ring-2 ring-background";
 
 export function TalkFace(props: {
   person: Pick<TalkPerson, "name" | "image">;
@@ -34,7 +35,7 @@ function Dot(props: { tone: "unread" | "online"; className?: string }) {
     <span
       aria-hidden
       className={cn(
-        "pointer-events-none absolute bottom-0 size-2 rounded-full ring-2 ring-shell",
+        "pointer-events-none absolute bottom-0 size-2 rounded-full ring-2 ring-background",
         props.tone === "unread" ? "start-0 bg-primary" : "end-0 bg-success",
         props.className,
       )}
@@ -132,14 +133,16 @@ function usePrefetchUnread(people: TalkPerson[] | undefined) {
 }
 
 /**
- * The workspace's teammates in the title bar, online or not (offline ones dimmed): up to three
- * faces, then `+n` for everyone. Nothing when there is nobody else, or the workspace has no Talk.
+ * The workspace's teammates in a page's top bar, online or not (offline ones dimmed): up to three
+ * faces, then `+n` for everyone. Nothing on a phone, when there is nobody else, or the workspace
+ * has no Talk.
  */
 export function PresenceStack() {
   const { data: people } = useTalkPeople();
   const openId = useTalkWindow();
+  const phone = useOptionalSidebar()?.isMobile ?? false;
   usePrefetchUnread(people);
-  if (!people?.length) return null;
+  if (phone || !people?.length) return null;
   const { shown, more } = stackOf(people);
   if (shown.length === 0) return null;
   const menu = contextMenuProps((target) => {
