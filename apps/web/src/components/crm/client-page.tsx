@@ -30,6 +30,7 @@ import { TrailProvider, useRecordHref } from "./record-trail.tsx";
 import { RecordTasks } from "./tasks.tsx";
 import { Timeline } from "./timeline.tsx";
 import { DAY_YEAR } from "@/lib/dates.ts";
+import { ShellPanel } from "@/components/shell/shell-panel";
 
 /**
  * A client (a company) as one stacked page, so it reads apart from a person's or a deal's split
@@ -110,35 +111,37 @@ export function CompanyPage({ id }: { id: string }) {
               </Tabs>
             </div>
           </main>
-          <aside
-            aria-label="Details"
-            className="flex shrink-0 flex-col gap-6 px-5 py-5 max-lg:border-t lg:w-80 lg:overflow-y-auto lg:border-s"
-          >
-            <DetailSection title="Details">
-              <TextValue
-                label="Name"
-                required
-                value={company.name}
-                onSave={(name) => name && save({ name })}
-              />
-              <TextValue
-                label="Description"
-                maxLength={2000}
-                value={company.description}
-                onSave={(description) => save({ description })}
-              />
-              <OwnerValue
-                value={company.ownerMemberId}
-                onSave={(ownerMemberId) => save({ ownerMemberId })}
-              />
-              <PlainValue label="Last contacted">
-                {contacted ? DAY_YEAR.format(new Date(contacted)) : null}
-              </PlainValue>
-              <PlainValue label="Added">{added}</PlainValue>
-            </DetailSection>
-            <DomainsSection companyId={id} domains={domains} onAdd={() => setOpen("domain")} />
-            <PeopleSection people={people} onAdd={() => setOpen("person")} />
-          </aside>
+          <ShellPanel wide>
+            <aside
+              aria-label="Details"
+              className="flex shrink-0 flex-col gap-6 px-5 py-5 max-lg:border-t lg:h-svh lg:w-80 lg:overflow-y-auto"
+            >
+              <DetailSection title="Details">
+                <TextValue
+                  label="Name"
+                  required
+                  value={company.name}
+                  onSave={(name) => name && save({ name })}
+                />
+                <TextValue
+                  label="Description"
+                  maxLength={2000}
+                  value={company.description}
+                  onSave={(description) => save({ description })}
+                />
+                <OwnerValue
+                  value={company.ownerMemberId}
+                  onSave={(ownerMemberId) => save({ ownerMemberId })}
+                />
+                <PlainValue label="Last contacted">
+                  {contacted ? DAY_YEAR.format(new Date(contacted)) : null}
+                </PlainValue>
+                <PlainValue label="Added">{added}</PlainValue>
+              </DetailSection>
+              <DomainsSection companyId={id} domains={domains} onAdd={() => setOpen("domain")} />
+              <PeopleSection people={people} onAdd={() => setOpen("person")} />
+            </aside>
+          </ShellPanel>
         </div>
       </RecordFrame>
       {open === "person" && <NewPersonDialog companyId={id} onClose={close} />}

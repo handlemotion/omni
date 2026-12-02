@@ -104,7 +104,14 @@ export function WorkspaceAvatar({ workspace, size }: { workspace: Workspace; siz
       isSquare
       src={workspace.logo}
       initials={size >= 20 ? workspace.name.slice(0, 1).toUpperCase() : undefined}
-      className={cn("text-foreground outline-0", size >= 20 ? "bg-accent" : "bg-muted")}
+      className={cn(
+        "text-foreground outline-0",
+        workspace.logo
+          ? size >= 20
+            ? "bg-accent"
+            : "bg-muted"
+          : "bg-background ring-1 ring-foreground/8",
+      )}
       style={{ "--avatar-size": `${size}px` } as CSSProperties}
     />
   );

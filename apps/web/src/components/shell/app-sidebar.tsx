@@ -20,7 +20,7 @@ import { MailboxSwitcher } from "./mailbox-switcher";
 import { MailNavMenu } from "./mail-nav-menu";
 import { ModulePager } from "./module-pager";
 import { RailSidebar } from "./module-rail";
-import { ModuleSwitcher, usePressedModule, WorkspaceSwitcher } from "./module-switcher";
+import { ModuleSwitcher, WorkspaceSwitcher } from "./module-switcher";
 import { CountBadge } from "./count-badge";
 import { NotificationsButton } from "./notifications";
 import { UpdateRow } from "./update-row";
@@ -84,16 +84,7 @@ type Lane = { lane?: string; view?: string };
 
 const mailboxOf = (search: object) => (search as { mailbox?: string }).mailbox;
 
-const MODULE_LABELS = {
-  mail: "Mail",
-  files: "Pages",
-  crm: "Clients",
-  calendar: "Calendar",
-  meetings: "Meetings",
-} as const;
-
 export function AppSidebar() {
-  const module = usePressedModule();
   const mailbox = useSearch({ strict: false, select: mailboxOf });
   const { isMobile } = useSidebar();
   const pages = {
@@ -105,7 +96,7 @@ export function AppSidebar() {
   };
   if (!isMobile) {
     return (
-      <RailSidebar title={module === "calendar" ? undefined : MODULE_LABELS[module]}>
+      <RailSidebar>
         <ModulePager pages={pages} />
       </RailSidebar>
     );
