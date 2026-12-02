@@ -74,15 +74,14 @@ async function openInbox(slug: string) {
 
 const SHOTS = process.env.SHELL_SHOTS;
 
-test("the title bar steps back and forward, opens search, and shows notifications at its right edge; the rail switches modules", async () => {
+test("the title bar steps back and forward, opens search, and shows notifications at its right edge; the module tabs switch modules", async () => {
   const page = await openInbox("title-bar");
   const previous = page.getByRole("button", { name: "Previous page" });
   const next = page.getByRole("button", { name: "Next page" });
   const modules = page.getByRole("navigation", { name: "Modules" });
-  await page.getByRole("heading", { name: "Mail", exact: true }).waitFor();
+  await modules.locator('[aria-current="page"][aria-label="Mail"]').waitFor();
   await modules.getByRole("link", { name: "Drive", exact: true }).click();
   await page.waitForURL((url) => place(url).startsWith("/files"));
-  await page.getByRole("heading", { name: "Drive", exact: true }).waitFor();
   await modules.locator('[aria-current="page"][aria-label="Drive"]').waitFor();
   await previous.click();
   await page.waitForURL((url) => place(url).startsWith("/mail/inbox"));
@@ -97,7 +96,9 @@ test("the title bar steps back and forward, opens search, and shows notification
 
   await page.getByRole("button", { name: "Notifications" }).click();
   const panel = page.getByRole("complementary", { name: "Notifications" });
-  await expect.poll(async () => Math.round((await panel.boundingBox())?.x ?? 0)).toBe(1280 - 432);
+  await expect
+    .poll(async () => Math.round((await panel.boundingBox())?.x ?? 0))
+    .toBe(1280 - 432 - 6);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/panel.png` });
 });
 

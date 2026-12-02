@@ -10,7 +10,7 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
 | The designs        | Figma, file [Wok](https://www.figma.com/design/TdBkazABvzieUn4TYp5wQk/Wok). Implement from it; when code and Figma disagree, ask. |
 | Tokens             | `apps/web/src/styles.css`. Raw values in `:root`, exposed to Tailwind as semantic classes in `@theme inline`.                     |
 | Primitives         | `apps/web/src/components/ui/`: Intent UI components (React Aria + Tailwind), adapted to our tokens. Added with the shadcn CLI.    |
-| Icons              | `apps/web/src/components/icons/`: the app's own marks (sign-in arrow, dashed log out, the rail's module marks), nothing else.     |
+| Icons              | `apps/web/src/components/icons/`: the app's own marks (sign-in arrow, dashed log out, the module tabs' marks), nothing else.      |
 | Icon set           | Central Icons (round outlined, radius 3, stroke 1.5), minimal glyphs: `@/components/icons/central`, `Icon<Name>`.                 |
 | Feature components | `apps/web/src/components/<feature>/` (for example `auth/`): compositions of primitives. Routes render these and stay thin.        |
 | Registry config    | `apps/web/components.json`. Add a primitive with `npx shadcn@latest add @intentui/<name>` from `apps/web`.                        |
@@ -34,9 +34,18 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
 - **The shell is a material.** The title row, the sidebar and a page's right panel sit on the
   window's material (`shell`: a light grey in a browser, the system's see-through sidebar
   material in the macOS app); the page is a white card inset from the window's edges. On the
-  material, the current module tab or nav row and fields are white islands, and hovers use
-  `shell-hover`, never a solid grey. A page's right panel goes in `ShellPanel`
+  material, the current nav row and fields are white islands, and hovers use `shell-hover`,
+  never a solid grey. A page's right panel goes in `ShellPanel`
   (`components/shell/shell-panel.tsx`), which moves it out of the card.
+- **Modules are tabs on the card.** The modules sit as browser tabs over the page's card
+  (`ModuleTabs`, `components/shell/module-tabs.tsx`), each its mark and name; the sidebar under
+  the title row holds only the current module's nav. The current tab is the card's white with
+  its hairline, top corners rounded as the card's, and flares at its foot curving into the card's
+  edge; the first tab sits flush with the card, whose corner goes square under it.
+- **One top row.** Everything above the card shares one line, 24px down (where the macOS traffic
+  lights sit): the sidebar's title row, the tabs, a right panel's title and actions. The tabs and
+  a right panel's header are a 44px bar 2px from the top (`title-row`, 46px), so the card and a
+  right panel's island both start at its foot.
 - **Buttons in a page.** A page's own bars (a module's header, a panel's header) use bordered
   buttons (`outline`) or `primary`, icon-only ones included. A bare icon (`plain`, `ghost`) is
   for the outer shell and the rails only.
@@ -55,11 +64,11 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   always: it matches the rest of the set. The glyphs come from Central's npm packages, never from
   this repository: copying a glyph's SVG into the repo would publish it, which Central's licence
   forbids.
-- **The rail's modules show custom marks.** The one exception to Central: each module tile on
-  the left rail shows its own mark from `components/icons/module-marks.tsx` (an envelope, a
+- **The module tabs show custom marks.** The one exception to Central: each module tab
+  shows its own mark from `components/icons/module-marks.tsx` (an envelope, a
   folder, a contacts book), drawn as small macOS-style objects: a soft drop, a gentle gradient, a
   light face and a darker edge, in the module's hue as fixed colours. The marks keep their colour
-  in every state; the tile shows idle, hover and current. Change or add a module's mark there,
+  in every state; the tab shows idle, hover and current. Change or add a module's mark there,
   in the same style; everywhere else a module's icon stays a Central glyph.
 - **File types a brand owns show its mark.** PDF, Word, Excel and PowerPoint files show their
   brand's icon from svgl (`@ridemountainpig/svgl-react`), in its own colours, wherever a file's
@@ -100,7 +109,7 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
 - **Loading.** Data that's on its way renders with `skullet` (`import { Skeleton } from "skullet/react"`),
   never a spinner or a skeleton div. An action in progress is `<Button isPending>`: it dims like a
   disabled button, a spinner takes the icon's place, and a text-only button shimmers its text.
-- **Hover and current.** Icons are muted by default and turn `foreground` on hover (the rail's
+- **Hover and current.** Icons are muted by default and turn `foreground` on hover (the tabs'
   module marks keep their colours). The item for the page you're on is _current_ (`isCurrent`,
   which sets `aria-current="page"`): foreground icon and the `accent` fill. "Selected" is for picking items in a list, not for navigation.
 - **Weight.** Text is regular weight unless the design shows otherwise.

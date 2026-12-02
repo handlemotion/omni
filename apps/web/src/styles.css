@@ -192,6 +192,8 @@
   --spacing-icon: 15px;
   --spacing-sidebar: 300px;
   --spacing-bar: 44px;
+  /* The top row over the page's card: a bar 2px under the window's top, its marks 24px down. */
+  --spacing-title-row: calc(var(--spacing-bar) + 2px);
 
   --color-background: var(--background);
   --color-scrim: var(--scrim);

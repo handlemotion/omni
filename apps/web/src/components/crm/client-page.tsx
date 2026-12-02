@@ -259,7 +259,10 @@ function DetailsAside({ children }: { children: ReactNode }) {
     );
   }
   return (
-    <aside aria-label="Details" className="flex h-svh w-80 shrink-0 flex-col py-1.5 pe-1.5">
+    <aside
+      aria-label="Details"
+      className="flex h-svh w-80 shrink-0 flex-col pt-title-row pe-1.5 pb-1.5"
+    >
       <div
         className={`flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 py-5 ${PANEL_ISLAND}`}
       >

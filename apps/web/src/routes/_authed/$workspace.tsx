@@ -13,6 +13,7 @@ import { ListSweepProvider } from "../../components/inbox/list-sweep.tsx";
 import { SettingsNav } from "../../components/settings/settings-nav.tsx";
 import { AppSidebar } from "../../components/shell/app-sidebar.tsx";
 import { DriveDragProvider } from "../../components/storage/drive-drag.tsx";
+import { ModuleTabs } from "../../components/shell/module-tabs.tsx";
 import { TitleBar } from "../../components/shell/title-bar.tsx";
 import { TalkArrival } from "../../components/talk/talk-arrival.tsx";
 import { TalkWindow } from "../../components/talk/talk-window.tsx";
@@ -27,7 +28,6 @@ import {
   SidebarResizeGrip,
 } from "../../components/shell/sidebar-resize.tsx";
 import { ShellPanelProvider, ShellPanelSlot } from "../../components/shell/shell-panel.tsx";
-import { useWindowControls } from "../../components/shell/window-controls.tsx";
 import { SidebarInset } from "../../components/ui/sidebar.tsx";
 import { isSettingsPath, rememberAppHref, useToggleSettings } from "../../hooks/use-settings.ts";
 import { useShortcut } from "../../hooks/use-shortcuts.ts";
@@ -119,7 +119,6 @@ function Shell() {
   useWarmWorkspaces();
   const settings = useSettingsLocation();
   useShortcut("settings", useToggleSettings());
-  const controls = useWindowControls();
   return (
     <RecorderProvider>
       <ResizableSidebarProvider className="h-svh overflow-hidden bg-shell">
@@ -130,13 +129,14 @@ function Shell() {
               <NotificationsPanel />
               <CommandMenu />
               <SidebarResizeGrip />
-              <SidebarInset
-                className={`min-w-0 md:my-1.5 md:me-1.5 md:min-h-0 md:overflow-hidden md:rounded-xl md:border md:border-card-edge ${controls ? "md:mt-12" : ""}`}
-              >
-                <ModuleBoundary>
-                  <Outlet />
-                </ModuleBoundary>
-              </SidebarInset>
+              <div className="group/card flex min-w-0 flex-1 flex-col">
+                <ModuleTabs />
+                <SidebarInset className={CARD}>
+                  <ModuleBoundary>
+                    <Outlet />
+                  </ModuleBoundary>
+                </SidebarInset>
+              </div>
               <ShellPanelSlot />
             </DriveDragProvider>
           </ListSweepProvider>
@@ -151,6 +151,9 @@ function Shell() {
     </RecorderProvider>
   );
 }
+
+const CARD =
+  "min-h-0 min-w-0 md:me-1.5 md:mb-1.5 md:overflow-hidden md:rounded-xl md:border md:border-card-edge md:group-has-data-flush/card:rounded-tl-none";
 
 function useSettingsLocation() {
   const router = useRouter();
