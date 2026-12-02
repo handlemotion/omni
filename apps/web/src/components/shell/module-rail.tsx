@@ -14,10 +14,7 @@ import {
   IconMailMark,
   IconMeetingsMark,
 } from "@/components/icons/module-marks";
-import { IconSearch } from "@/components/icons/sidebar";
-import { openSearch } from "@/components/search/command-menu";
-import { Button } from "@/components/ui/button";
-import { Keyboard } from "@/components/ui/keyboard";
+import { SearchButton } from "@/components/search/search-trigger";
 import {
   Sidebar,
   SidebarContent,
@@ -33,7 +30,6 @@ import { useWorkspaceSlug } from "@/hooks/use-workspaces.ts";
 import { NotificationsButton } from "./notifications";
 import {
   RAIL_HIDDEN,
-  useCurrentModule,
   useModulePress,
   useModules,
   useOpenModule,
@@ -97,10 +93,10 @@ const TILE = `${TILE_SHAPE} hover:bg-shell-hover`;
 const ISLAND = "bg-background ring-1 ring-foreground/6 hover:bg-background";
 
 /**
- * The sidebar, on the window's material (`bg-shell`; see-through in the macOS app): search and
- * notifications, the modules as a row of tabs (the current one a white island with its name, as
- * Notion's), the module's own nav, then settings and who is online at its foot. The title row
- * above it (`TitleBar`) holds the workspace switcher, the sidebar toggle and back and forward.
+ * The sidebar, on the window's material (`bg-shell`; see-through in the macOS app): the modules
+ * as a row of tabs (the current one a white island with its name, as Notion's), the module's own
+ * nav, then settings at its foot with who is online, search and notifications opposite. The title
+ * row above it (`TitleBar`) holds the workspace switcher, the sidebar toggle and back and forward.
  * Closed, the modules stand in a column of tiles and resting on the toggle previews the nav.
  */
 export function RailSidebar({ title, children }: { title?: string; children: ReactNode }) {
@@ -118,10 +114,6 @@ export function RailSidebar({ title, children }: { title?: string; children: Rea
         className={cn("peer shrink-0 bg-transparent", SHELL_VARS)}
       >
         <SidebarContent className={PANEL}>
-          <div className="flex items-center gap-1">
-            <SearchRow />
-            <NotificationsButton />
-          </div>
           <ModuleTabs />
           {title && <h2 className="-mb-3 flex h-8 items-center px-2 text-md">{title}</h2>}
           {children}
@@ -171,24 +163,6 @@ const SHELL_VARS =
   "[--sidebar-accent:var(--background)] **:[--btn-overlay:var(--color-shell-hover)]!";
 
 const PANEL = "mt-12 gap-3 px-2 *:shrink-0";
-
-function SearchRow() {
-  const module = useCurrentModule();
-  return (
-    <Button
-      intent="outline"
-      size="md"
-      aria-label="Search"
-      aria-keyshortcuts="/"
-      className="min-w-0 flex-1 justify-start px-2 font-normal text-muted-foreground"
-      onPress={() => openSearch(module === "files" ? { q: "", scope: "files" } : undefined)}
-    >
-      <IconSearch />
-      Search
-      <Keyboard className="ms-auto bg-transparent">/</Keyboard>
-    </Button>
-  );
-}
 
 function useRailModules() {
   const modules = useModules().filter((m) => !RAIL_HIDDEN.has(m.id));
@@ -288,8 +262,10 @@ function SettingsRow() {
           {inSettings ? <IconSettingsFilled /> : <IconSettings />}
         </SidebarItem>
       </RailTip>
-      <span className="ms-auto flex items-center">
+      <span className="ms-auto flex items-center gap-1">
         <PresenceStack />
+        <SearchButton />
+        <NotificationsButton />
       </span>
     </div>
   );
@@ -324,6 +300,7 @@ function ModuleRail() {
       })}
       <div className="mt-auto flex flex-col items-center gap-1.75">
         <UpdateTile className={TILE_SHAPE} />
+        <SearchButton />
         <NotificationsButton />
         <RailTip label="Settings">
           <SidebarItem
