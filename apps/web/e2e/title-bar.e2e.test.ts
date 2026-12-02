@@ -101,6 +101,31 @@ test("the title bar steps back and forward, opens search, and shows notification
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/panel.png` });
 });
 
+test("the sidebar has no close toggle and resizes by the grip on its edge, which the page does not cover", async () => {
+  const page = await openInbox("title-bar-grip");
+  const sidebar = page.locator('[data-slot="sidebar"]').first();
+  const width = async () => Math.round((await sidebar.boundingBox())?.width ?? 0);
+  expect(await page.getByRole("button", { name: /^(Open|Close) sidebar$/ }).count()).toBe(0);
+  const start = await width();
+  const grip = page.getByRole("button", { name: "Resize sidebar" });
+  const box = await grip.boundingBox();
+  if (!box) throw new Error("no sidebar grip");
+  const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const hit = await page.evaluate(
+    ({ x, y }) => document.elementFromPoint(x, y)?.getAttribute("aria-label"),
+    at,
+  );
+  expect(hit).toBe("Resize sidebar");
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 60, at.y, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(width).toBe(start + 60);
+  await page.reload();
+  await page.getByRole("navigation", { name: "Modules" }).waitFor();
+  await expect.poll(width).toBe(start + 60);
+});
+
 test("on a phone, where the title bar is hidden, the mail list header still opens search", async () => {
   const page = await openInbox("title-bar-phone");
   await page.setViewportSize({ width: 390, height: 800 });

@@ -2,7 +2,7 @@ import { createContext, use, useState, type ReactNode } from "react";
 import { ResizeGrip, useStoredWidth } from "@/components/ui/resize-grip";
 import { SidebarProvider, useSidebar } from "@/components/ui/sidebar";
 
-const SIDEBAR_WIDTH = 300;
+const SIDEBAR_WIDTH = 260;
 const SIDEBAR_MIN = 200;
 const SIDEBAR_MAX = 420;
 
@@ -11,8 +11,8 @@ const WidthContext = createContext<
 >(null);
 
 /**
- * The sidebar provider with a width the person can drag, remembered in this browser. The grip
- * sits on the sidebar's edge at the start of the page beside it (`SidebarResizeGrip`).
+ * The sidebar provider, always open past a phone, with a width the person can drag, remembered in
+ * this browser. The grip sits on the sidebar's edge, between it and the page (`SidebarResizeGrip`).
  */
 export function ResizableSidebarProvider({
   className,
@@ -25,6 +25,7 @@ export function ResizableSidebarProvider({
   const [resizing, setResizing] = useState(false);
   return (
     <SidebarProvider
+      isOpen
       style={
         {
           "--sidebar-width": `${sidebar.width}px`,
@@ -37,18 +38,23 @@ export function ResizableSidebarProvider({
   );
 }
 
-/** The sidebar's resize grip. Place it first in the page beside the sidebar (positioned). */
+/**
+ * The sidebar's resize grip: place it between the sidebar and the page. It takes no room; its pill
+ * shows on the sidebar's side of the edge, as every other column's grip does.
+ */
 export function SidebarResizeGrip() {
   const sidebar = use(WidthContext);
-  const { open, isMobile } = useSidebar();
-  if (!sidebar || !open || isMobile) return null;
+  const { isMobile } = useSidebar();
+  if (!sidebar || isMobile) return null;
   return (
-    <ResizeGrip
-      label="Resize sidebar"
-      width={() => sidebar.width}
-      onResize={sidebar.set}
-      onReset={sidebar.reset}
-      onResizingChange={sidebar.setResizing}
-    />
+    <div className="relative z-20 w-0 shrink-0">
+      <ResizeGrip
+        label="Resize sidebar"
+        width={() => sidebar.width}
+        onResize={sidebar.set}
+        onReset={sidebar.reset}
+        onResizingChange={sidebar.setResizing}
+      />
+    </div>
   );
 }

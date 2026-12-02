@@ -276,19 +276,18 @@ primitives, and add no text.
 - **The shell** (every viewport wider than a phone, in the browser too): a very subtle grey
   window (`--shell`, #fafafa) holding the white content: the nav panel and the page, the panel's
   top corner rounded, with light hairlines.
-  - A **title bar** across the top, 48px: the workspace switcher (mark, name, chevron) past the
-    traffic lights, then the sidebar toggle and back and forward arrows (disabled at either end
-    of the window's history); at the far end the teammates online (Talk), search (it opens the
-    command menu, as `/` and `⌘K` do; there is no search field in the page headers, except a
-    search icon in the mail list header on a phone, where the title bar is hidden), then
-    notifications. The whole row is a drag region except its controls.
-  - A **module rail** down the left edge: Mail, Drive, Calendar and (where set up) Meetings as
-    icon tiles with their coloured marks, the current one on a white tile; Settings at the foot.
-    Clients, on its way out, has no tile; its pages open only from links. It never moves.
-  - The **nav panel** beside it, titled with the module (or Settings; Calendar has no title,
-    its month sits there), its top row 44px and in line with the page headers. The sidebar
-    toggle hides only the panel; while it is hidden, resting on the toggle previews the panel
-    over the page. The panel can be resized.
+  - A **title row** over the sidebar, 48px: past the traffic lights, search (it opens the command
+    menu, as `/` and `⌘K` do; there is no search field in the page headers, except a search icon
+    in the mail list header on a phone, where the title row is hidden), then back and forward
+    arrows (disabled at either end of the window's history). The whole row is a drag region
+    except its controls. The page's white card runs to the window's top beside it.
+  - The **sidebar**, always open (there is no toggle and no collapsed rail): the modules as a
+    row of tabs at its top (the current one a white island with its name), the module's nav, and
+    at its foot the workspace switcher (its menu holds account, workspace and connection
+    settings, so there is no separate settings button) with notifications opposite. It is 260px
+    wide by default and can be resized by its edge's grip, as every other column; a click on the
+    grip puts it back.
+  - The **teammates** (Talk) sit at the end of each page's top bar, before its actions.
   - Notifications open under the title bar, sliding in from the window's right edge under
     their button.
 - On a phone the sidebar is the sheet it was, with the workspace switcher in its top row and the

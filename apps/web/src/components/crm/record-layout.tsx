@@ -7,6 +7,7 @@ import { PageNav, usePageNavShown } from "@/components/shell/page-nav";
 import { Button, PageBarActions } from "@/components/ui/button";
 import { Link } from "@/components/ui/link";
 import { ResizeGrip, useStoredWidth } from "@/components/ui/resize-grip";
+import { PresenceStack } from "@/components/talk/presence-stack";
 import { Tooltip, TooltipTrigger } from "@/components/ui/tooltip";
 import { Tab, TabList, TabPanel, Tabs } from "@/components/ui/tabs";
 import { CRM_LISTS } from "./crm-nav.tsx";
@@ -136,6 +137,7 @@ export function RecordTabBar(props: {
       >
         {props.children}
       </TabList>
+      <PresenceStack />
       {props.actions && (
         <div className="flex shrink-0 items-center gap-1.5">
           <PageBarActions>{props.actions}</PageBarActions>

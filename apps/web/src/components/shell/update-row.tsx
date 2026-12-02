@@ -1,6 +1,5 @@
 import { IconArrowRotateClockwise } from "@/components/icons/central";
 import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipTrigger } from "@/components/ui/tooltip";
 import { useDesktopUpdate } from "@/hooks/use-desktop-update.ts";
 import { desktop } from "@/lib/desktop.ts";
 
@@ -23,24 +22,5 @@ export function UpdateRow() {
       Restart to update
       <span className="ms-auto text-primary-foreground/75 tabular-nums">{version}</span>
     </Button>
-  );
-}
-
-/** The collapsed sidebar's mark for a downloaded update, in place of its strip. */
-export function UpdateTile({ className }: { className: string }) {
-  const version = useDesktopUpdate();
-  if (!version) return null;
-  return (
-    <TooltipTrigger>
-      <Button
-        intent="notice"
-        aria-label={`Restart to update to Wok ${version}`}
-        className={className}
-        onPress={desktop.update.install}
-      >
-        <IconArrowRotateClockwise data-slot="icon" />
-      </Button>
-      <Tooltip placement="right">Restart to update</Tooltip>
-    </TooltipTrigger>
   );
 }
