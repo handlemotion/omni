@@ -1,3 +1,4 @@
+import { STORAGE_DOC_TYPE } from "@omni/contracts";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import {
@@ -44,8 +45,31 @@ import { listUserWorkspaces } from "../src/workspaces.ts";
 import { createThread, enqueueAction, upsertMessage } from "../src/mail/writers.ts";
 import { createMailbox, createMember, createOrg, createTestDatabase, grant } from "./support.ts";
 
+import { addFile, addTeamspace } from "./storage-support.ts";
+
 const { db, teardown } = await createTestDatabase();
 afterAll(teardown);
+
+test("listPages isolates private teamspaces and workspaces", async () => {
+  const org = await createOrg(db, "page-library");
+  const neighboring = await createOrg(db, "neighbor-page-library");
+  const owner = await createMember(db, org.id, "page-owner");
+  const teammate = await createMember(db, org.id, "page-teammate");
+  const stranger = await createMember(db, neighboring.id, "page-stranger");
+  const storage = forMember(db, owner.id).storage;
+  const place = await addTeamspace(storage, "Private Pages", { private: true });
+  const page = await addFile(storage, place, "Private page", 10, STORAGE_DOC_TYPE);
+  const cursor = { cursor: null };
+  expect(await storage.listPages(place.teamspaceId, cursor)).toMatchObject({
+    status: "ok",
+    nodes: [{ id: page.id }],
+  });
+  for (const member of [teammate, stranger]) {
+    expect(await forMember(db, member.id).storage.listPages(place.teamspaceId, cursor)).toEqual({
+      status: "not_found",
+    });
+  }
+});
 
 async function seedThread(
   orgId: string,

@@ -1,5 +1,12 @@
 import { isOmniDoc } from "@omni/docs/file";
-import type { CrmCompany, CrmDeal, CrmPerson, CrmTask, ThreadSummary } from "@omni/client";
+import type {
+  CrmCompany,
+  CrmDeal,
+  CrmPerson,
+  CrmTask,
+  StorageListPage,
+  ThreadSummary,
+} from "@omni/client";
 import {
   useInfiniteQuery,
   useQuery,
@@ -36,7 +43,12 @@ export interface CommandHits {
   searching: boolean;
 }
 
-function cached<T>(client: QueryClient, prefix: readonly unknown[], field: string) {
+function cached<T>(
+  client: QueryClient,
+  prefix: readonly unknown[],
+  field: string,
+  driveOnly = false,
+) {
   const out: T[] = [];
   for (const query of client.getQueryCache().findAll({ queryKey: prefix })) {
     if (query.state.isInvalidated) continue;
@@ -45,6 +57,8 @@ function cached<T>(client: QueryClient, prefix: readonly unknown[], field: strin
       data && typeof data === "object" && "pages" in data && Array.isArray(data.pages)
         ? data.pages
         : [data];
+    const folder = (pages[0] as StorageListPage | undefined)?.folder;
+    if (driveOnly && folder?.inPages) continue;
     for (const page of pages) {
       const list =
         page && typeof page === "object" ? (page as Record<string, unknown>)[field] : null;
@@ -199,7 +213,7 @@ export function useCommandSearch(text: string, company: boolean, library?: "driv
     return {
       files: pick(
         [
-          ...cached<StorageNode>(client, keys.storageLists(), "nodes"),
+          ...cached<StorageNode>(client, keys.storageLists(), "nodes", library === "drive"),
           ...cached<StorageNode>(client, keys.storagePages(), "nodes"),
           ...cached<SharedItem>(client, keys.storageSharedWithMe(), "items").flatMap((item) =>
             item.shareId ? [{ ...item.node, shareId: item.shareId }] : [],
