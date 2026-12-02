@@ -77,8 +77,14 @@ pub fn create<R: Runtime>(app: &App<R>) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Tells the page, before it loads, that the window is see-through (`desktop.translucent` in
+/// `apps/web/src/lib/desktop.ts`), so it clears its own ground and the material shows.
+#[cfg(target_os = "macos")]
+const TRANSLUCENT_SCRIPT: &str = "window.__OMNI_TRANSLUCENT__ = true;";
+
 /// The window chrome (docs/spec/desktop.md, "Window"). macOS: the title bar overlays the page,
-/// no title, traffic lights on the web title bar's centre line. Windows starts with the native
+/// no title, traffic lights on the web title bar's centre line, and the window see-through over
+/// the system's sidebar material, which follows the window's focus as Finder's sidebar does. Windows starts with the native
 /// frame; a web app that draws minimize, maximize and close takes it off (`set_decorations`), and
 /// the system shadow, the rounded corners and the resize edges stay. Linux keeps the frame.
 fn chrome<'a, R: Runtime, M: Manager<R>>(
@@ -92,7 +98,16 @@ fn chrome<'a, R: Runtime, M: Manager<R>>(
         // on 0.10.0's (15, 24): centre 21.75pt down, edge 15pt in). 26.5 centres them on the
         // workspace switcher (24.25pt down in the 48px title row), leaving the 14pt buttons 17pt
         // from the top, so x 17 leaves the same 17pt on the left.
-        .traffic_light_position(tauri::LogicalPosition::new(17.0, 26.5));
+        .traffic_light_position(tauri::LogicalPosition::new(17.0, 26.5))
+        .transparent(true)
+        .effects(tauri::utils::config::WindowEffectsConfig {
+            effects: vec![tauri::window::Effect::Sidebar],
+            state: Some(tauri::window::EffectState::FollowsWindowActiveState),
+            radius: None,
+            color: None,
+            interactive: false,
+        })
+        .initialization_script(TRANSLUCENT_SCRIPT);
     #[cfg(windows)]
     let builder = builder.shadow(true);
     builder

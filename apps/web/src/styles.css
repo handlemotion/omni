@@ -68,9 +68,14 @@
   --navbar-foreground: var(--foreground);
   /* The sidebar is white like the page; its hairline border sets it apart. */
   --sidebar: var(--background);
-  /* The window around the white card (title bar and module rail): a very subtle grey. Hover fills
-     on it use `secondary`. */
-  --shell: #fafafa;
+  /* The window's material around the page's white card: the title row, the sidebar and right
+     panels sit on it. In a browser a light grey; in the macOS app the window is see-through
+     (`[data-translucent]`, below) and the system's sidebar material shows through instead. */
+  --shell: #f1f1f0;
+  /* A hover on the material: a wash of the foreground, so it reads on the system's material too. */
+  --shell-hover: color-mix(in oklab, var(--foreground) 5%, transparent);
+  /* The page card's edge against the material. */
+  --card-edge: color-mix(in oklab, var(--foreground) 8%, transparent);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary-subtle);
   --sidebar-primary-foreground: var(--primary);
@@ -229,6 +234,8 @@
   --color-navbar-foreground: var(--navbar-foreground);
   --color-sidebar: var(--sidebar);
   --color-shell: var(--shell);
+  --color-shell-hover: var(--shell-hover);
+  --color-card-edge: var(--card-edge);
   --color-module-mail: var(--module-mail);
   --color-module-drive: var(--module-drive);
   --color-module-crm: var(--module-crm);
@@ -309,6 +316,14 @@
     background-color: var(--background);
     color: var(--foreground);
     font-weight: var(--font-weight-normal);
+  }
+  /* The macOS app's window is see-through over the system's sidebar material (the shell sets
+     `translucent`; lib/desktop.ts): the page clears its own ground there and the material shows
+     wherever the shell's grey would, the white card and islands staying opaque. */
+  html[data-translucent],
+  html[data-translucent] body {
+    --shell: transparent;
+    background-color: transparent;
   }
 }
 

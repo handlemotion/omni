@@ -26,6 +26,8 @@ import {
   ResizableSidebarProvider,
   SidebarResizeGrip,
 } from "../../components/shell/sidebar-resize.tsx";
+import { ShellPanelProvider, ShellPanelSlot } from "../../components/shell/shell-panel.tsx";
+import { useWindowControls } from "../../components/shell/window-controls.tsx";
 import { SidebarInset } from "../../components/ui/sidebar.tsx";
 import { isSettingsPath, rememberAppHref, useToggleSettings } from "../../hooks/use-settings.ts";
 import { useShortcut } from "../../hooks/use-shortcuts.ts";
@@ -117,22 +119,28 @@ function Shell() {
   useWarmWorkspaces();
   const settings = useSettingsLocation();
   useShortcut("settings", useToggleSettings());
+  const controls = useWindowControls();
   return (
     <RecorderProvider>
       <ResizableSidebarProvider className="h-svh overflow-hidden bg-shell">
-        <ListSweepProvider>
-          <DriveDragProvider>
-            {settings ? <SettingsNav /> : <AppSidebar />}
-            <NotificationsPanel />
-            <CommandMenu />
-            <SidebarInset className="min-w-0 md:mt-12 md:border-t md:border-sidebar-border md:peer-data-[state=collapsed]:rounded-tl-xl md:peer-data-[state=collapsed]:border-s">
-              <SidebarResizeGrip />
-              <ModuleBoundary>
-                <Outlet />
-              </ModuleBoundary>
-            </SidebarInset>
-          </DriveDragProvider>
-        </ListSweepProvider>
+        <ShellPanelProvider>
+          <ListSweepProvider>
+            <DriveDragProvider>
+              {settings ? <SettingsNav /> : <AppSidebar />}
+              <NotificationsPanel />
+              <CommandMenu />
+              <SidebarInset
+                className={`min-w-0 md:my-1.5 md:me-1.5 md:min-h-0 md:overflow-hidden md:rounded-xl md:border md:border-card-edge md:peer-data-[state=collapsed]:mt-12 ${controls ? "md:mt-12" : ""}`}
+              >
+                <SidebarResizeGrip />
+                <ModuleBoundary>
+                  <Outlet />
+                </ModuleBoundary>
+              </SidebarInset>
+              <ShellPanelSlot />
+            </DriveDragProvider>
+          </ListSweepProvider>
+        </ShellPanelProvider>
         <TitleBar />
         <TalkWindow />
         <TalkArrival meId={member.id} />

@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { IconSearch, IconSidebar } from "@/components/icons/sidebar";
 import { openSearch } from "@/components/search/command-menu";
 import { contextMenuProps } from "@/components/ui/context-menu";
@@ -5,21 +6,16 @@ import { SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { desktop } from "@/lib/desktop.ts";
 import { railPeek } from "./module-rail";
 import { WorkspaceSwitcher } from "./module-switcher";
-import { SearchButton } from "@/components/search/search-trigger";
-import { PresenceStack } from "@/components/talk/presence-stack";
 import { NavArrows } from "./nav-arrows";
-import { NotificationsButton } from "./notifications";
-import { useWindowControls } from "./window-controls";
 
 /**
- * The window's top row, on the shell's grey (not on a phone): the workspace switcher past the
- * traffic lights, the sidebar toggle (resting on it while the sidebar is closed previews the nav),
- * back and forward, and at the far end the teammates online now, search, then notifications (and,
- * on Windows, room for the window controls past them).
+ * The window's top row, on its material over the sidebar (not on a phone): the workspace switcher
+ * past the traffic lights, then the sidebar toggle (resting on it while the sidebar is closed
+ * previews the nav) and back and forward. Open, it spans the sidebar; the page's card beside it
+ * runs to the window's top.
  */
 export function TitleBar() {
   const { isMobile, open, toggleSidebar } = useSidebar();
-  const controls = useWindowControls();
   if (isMobile) return null;
   const menu = contextMenuProps((target) =>
     target.closest("button, a, [role=group]")
@@ -36,11 +32,16 @@ export function TitleBar() {
   return (
     <div
       {...menu}
-      className={`fixed inset-x-0 top-0 z-35 flex h-12 items-center gap-0.5 bg-shell ${controls ? "pe-36.5" : "pe-2.5"} **:[--btn-overlay:var(--color-secondary)]! **:aria-expanded:[--btn-bg:var(--color-secondary)]! ${desktop.platform === "mac" ? "ps-[88px]" : "ps-[13.5px]"}`}
+      className={cn(
+        "fixed start-0 top-0 z-35 flex h-12 items-center gap-0.5 pe-2",
+        "**:[--btn-overlay:var(--color-shell-hover)]! **:aria-expanded:[--btn-bg:var(--color-shell-hover)]!",
+        open && "w-(--sidebar-width)",
+        desktop.platform === "mac" ? "ps-[88px]" : "ps-[13.5px]",
+      )}
     >
       <WorkspaceSwitcher chevron />
       <span
-        className="flex"
+        className={cn("flex", open && "ms-auto")}
         onPointerEnter={open ? undefined : railPeek.enter}
         onPointerLeave={open ? undefined : railPeek.leave}
       >
@@ -53,11 +54,6 @@ export function TitleBar() {
         </SidebarTrigger>
       </span>
       <NavArrows />
-      <span className="ms-auto flex items-center gap-1.5">
-        <PresenceStack />
-        <SearchButton />
-        <NotificationsButton />
-      </span>
     </div>
   );
 }

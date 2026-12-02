@@ -31,6 +31,12 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   its role, not its look. Keep the file short.
 - **Background vs. surface.** `background` is the app canvas. `surface` is anything raised on it:
   cards, sidebars. Menus and popovers are solid white (`overlay` is `background`).
+- **The shell is a material.** The title row, the sidebar and a page's right panel sit on the
+  window's material (`shell`: a light grey in a browser, the system's see-through sidebar
+  material in the macOS app); the page is a white card inset from the window's edges. On the
+  material, the current module tab or nav row and fields are white islands, and hovers use
+  `shell-hover`, never a solid grey. A page's right panel goes in `ShellPanel`
+  (`components/shell/shell-panel.tsx`), which moves it out of the card.
 - **Buttons in a page.** A page's own bars (a module's header, a panel's header) use bordered
   buttons (`outline`) or `primary`, icon-only ones included. A bare icon (`plain`, `ghost`) is
   for the outer shell and the rails only.
