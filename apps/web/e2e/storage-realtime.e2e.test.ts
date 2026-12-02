@@ -124,7 +124,7 @@ async function signedIn(memberId: string, orgId: string, slug: string) {
     }),
   );
   const page: Page = await context.newPage();
-  await page.goto(new URL(`/${slug}/files`, origin).toString());
+  await page.goto(new URL(`/${slug}/pages`, origin).toString());
   const api = async (method: string, path: string, body?: unknown) => {
     const response = await fetch(new URL(path, origin), {
       method,

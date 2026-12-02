@@ -74,11 +74,12 @@ export const listCursor = z.object({
   id: z.string().min(1),
 });
 
-export const wireView = ({ node, role, path }: NodeViewRow) =>
+export const wireView = ({ node, role, path, inPages }: NodeViewRow) =>
   ({
     node: wireNode(node),
     role,
     path,
+    inPages,
   }) satisfies StorageNodeView;
 
 /**

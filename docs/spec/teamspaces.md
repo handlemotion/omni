@@ -2,7 +2,7 @@
 
 Nov 22, 2026 · Draft · Extends `docs/spec/v1.md` (Drive) and `docs/spec/crm.md` ("Keep the files")
 
-[Wok Pages](pages.md) specifies the current web navigation and page attachments.
+[Wok Pages](pages.md) specifies the Pages and Drive destinations and page attachments.
 
 ## Summary
 

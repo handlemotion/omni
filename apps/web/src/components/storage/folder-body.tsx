@@ -248,15 +248,12 @@ export function HeaderActions(props: Actions & { canWrite: boolean }) {
             <IconFolderPlus data-slot="icon" />
             <MenuLabel>New folder</MenuLabel>
           </MenuItem>
-          <MenuItem
-            id="doc"
-            textValue="New Page"
-            isDisabled={!props.onNewDoc}
-            onAction={props.onNewDoc}
-          >
-            <IconNewDoc data-slot="icon" />
-            <MenuLabel>New Page</MenuLabel>
-          </MenuItem>
+          {props.onNewDoc && (
+            <MenuItem id="doc" textValue="New Page" onAction={props.onNewDoc}>
+              <IconNewDoc data-slot="icon" />
+              <MenuLabel>New Page</MenuLabel>
+            </MenuItem>
+          )}
           <MenuItem id="sheet" textValue="New sheet" isDisabled>
             <IconTable data-slot="icon" />
             <MenuLabel>New sheet</MenuLabel>

@@ -16,7 +16,11 @@ pub struct StorageListResponse {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct StorageNodeView {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub in_pages: Option<bool>,
+
     pub node: StorageNode,
 
     pub path: Vec<Path>,

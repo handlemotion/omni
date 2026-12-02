@@ -7,6 +7,7 @@ import {
   IconDriveMark,
   IconMailMark,
   IconMeetingsMark,
+  IconPagesMark,
 } from "@/components/icons/module-marks";
 import { Sidebar, SidebarContent, SidebarItem } from "@/components/ui/sidebar";
 import { contextMenuProps, type ContextMenuEntry } from "@/components/ui/context-menu";
@@ -29,6 +30,7 @@ import { UpdateRow } from "./update-row";
 const MARKS: Record<ModuleId, ComponentType<{ className?: string }>> = {
   mail: IconMailMark,
   files: IconDriveMark,
+  pages: IconPagesMark,
   crm: IconCrmMark,
   calendar: IconCalendarMark,
   meetings: IconMeetingsMark,
@@ -37,6 +39,7 @@ const MARKS: Record<ModuleId, ComponentType<{ className?: string }>> = {
 const PATHS: Record<ModuleId, string> = {
   mail: "mail/inbox",
   files: "files",
+  pages: "pages",
   crm: "crm/companies",
   calendar: "calendar",
   meetings: "meetings",

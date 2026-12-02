@@ -1,6 +1,6 @@
 import { fileType } from "@omni/client";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   IconClock3,
   IconComment,
@@ -30,16 +30,17 @@ import { ShareDialog } from "./share-dialog.tsx";
 import { TeamspaceSettingsDialog } from "./teamspace-dialogs.tsx";
 import {
   driveOf,
+  pagePath,
+  storagePath,
   type DriveRoot,
   type StorageNode,
-  type StoragePlace,
   type StorageSpace,
 } from "@/lib/storage.ts";
 import { storageFileUrl } from "@/lib/urls.ts";
 import { FolderCrumbs } from "./folder-crumbs.tsx";
 import { FolderView, type FolderDialog } from "./folder-view.tsx";
 import { storageErrorToast } from "./storage-errors.ts";
-import { drivePath, SPACE_LABEL } from "./storage-nav.tsx";
+import { SPACE_LABEL } from "./storage-nav.tsx";
 import { workspaceHref } from "@/lib/workspaces.ts";
 import { downloadFile, downloadZip } from "@/lib/download.ts";
 import { isOmniDoc } from "@omni/docs/file";
@@ -53,80 +54,83 @@ const EMPTY = {
 } as const;
 
 /** A link inside Storage, keeping the mailbox the switcher shows for the way back to mail. */
-export function useStorageHref() {
-  const href = useOptionalStorageHref();
+export function useStorageHref(pages = false) {
+  const href = useOptionalStorageHref(pages);
   if (!href) throw new Error("useStorageHref outside a workspace route");
   return href;
 }
 
 /** Where a space or folder opens in this workspace; null on a page outside one (a shared link). */
-export function useOptionalStorageHref() {
+export function useOptionalStorageHref(pages = false) {
   const { mailbox } = useSearch({ strict: false }) as { mailbox?: string };
   const { workspace } = useParams({ strict: false }) as { workspace?: string };
+  const path = pages ? pagePath : storagePath;
   return useMemo(
     () =>
       workspace
         ? (drive: StorageSpace | DriveRoot, folderId?: string) =>
             workspaceHref(
               workspace,
-              `${drivePath(typeof drive === "string" ? { space: drive } : drive)}${folderId ? `/${encodeURIComponent(folderId)}` : ""}${mailbox ? `?mailbox=${encodeURIComponent(mailbox)}` : ""}`,
+              `${path(typeof drive === "string" ? { space: drive } : drive, folderId)}${mailbox ? `?mailbox=${encodeURIComponent(mailbox)}` : ""}`,
             )
         : null,
-    [mailbox, workspace],
+    [mailbox, path, workspace],
   );
 }
 
-export function FileList({ drive, folderId }: { drive: DriveRoot; folderId?: string }) {
-  const place: StoragePlace = folderId ? { parentId: folderId } : drive;
-  const list = useStorageList(place);
+export function FileList({
+  drive,
+  folderId,
+  pages = false,
+  drafts = false,
+}: {
+  drive: DriveRoot;
+  folderId?: string;
+  pages?: boolean;
+  drafts?: boolean;
+}) {
+  const { place, list, native, redirect } = useLibraryFolder({ drive, folderId, pages, drafts });
   const navigate = useNavigate();
-  const { view } = useSearch({ strict: false }) as { view?: string };
-  const page = list.folder?.node;
-  const native = page && isOmniDoc(page.mimeType) ? page : undefined;
-  const href = useStorageHref();
+  const href = useStorageHref(pages);
+  const pageHref = useStorageHref(true);
   const canTrash = useCanTrash();
   const menu = useRowMenu(canTrash);
   const path = list.folder?.path ?? [];
   const folderHref = useMemo(() => (node: StorageNode) => href(driveOf(node), node.id), [href]);
   const label = useDriveLabel(drive);
   const hidden = "space" in drive && drive.space === "personal";
-  const drafts = path[0];
+  const draftFolder = path[0];
   const openPage = useCallback(
     (node: StorageNode, replace = false) =>
-      void navigate({ href: href(driveOf(node), node.id), replace }),
-    [href, navigate],
+      void navigate({ href: pageHref(driveOf(node), node.id), replace }),
+    [pageHref, navigate],
   );
+  if (redirect) return null;
   return (
     <FolderView
       page={native}
+      allowNewPage={pages}
       openPage={openPage}
       title={(leaf) => (
         <FolderCrumbs
           compact={!!native}
-          top={
-            hidden && drafts
-              ? { name: drafts.name, href: href(drive, drafts.id) }
-              : { name: label, href: href(drive) }
-          }
+          top={folderTop(href, drive, label, hidden ? draftFolder : undefined, pages)}
           path={hidden ? path.slice(1) : path}
           href={(id) => href(drive, id)}
-          leaf={leaf ?? (view === "files" && !folderId ? "Files" : undefined)}
+          leaf={leaf}
         />
       )}
       actions={
         <FileListActions
           drive={drive}
           folder={folderId ? path.at(-1) : undefined}
-          view={view}
           showShare={!(hidden && path.length <= 1)}
         />
       }
       source={{
         label: path.at(-1)?.name ?? label,
         place,
-        canWrite:
-          !page?.lockedAt &&
-          (!list.folder || list.folder.role === "member" || list.folder.role === "editor"),
+        canWrite: canWriteFolder(list.folder),
         list,
         folderHref,
         fileUrl,
@@ -134,37 +138,86 @@ export function FileList({ drive, folderId }: { drive: DriveRoot; folderId?: str
         menu,
         canTrash,
         move: { kind: "member", drive, path },
-        empty: native
-          ? { title: "No Attachments Yet" }
-          : folderId
-            ? EMPTY.folder
-            : "space" in drive
-              ? EMPTY[drive.space]
-              : EMPTY.teamspace,
+        empty: folderEmpty(drive, folderId, native),
       }}
     />
   );
 }
 
+function useLibraryFolder(props: {
+  drive: DriveRoot;
+  folderId: string | undefined;
+  pages: boolean;
+  drafts: boolean;
+}) {
+  const { drive, folderId, pages, drafts } = props;
+  const place = folderId ? { parentId: folderId } : drive;
+  const type = drafts ? "page" : pages ? undefined : "drive";
+  const list = useStorageList(place, type ? { type } : {});
+  const node = list.folder?.node;
+  const native = node && isOmniDoc(node.mimeType) ? node : undefined;
+  const actual = drafts || !list.folder ? undefined : (list.folder.inPages ?? Boolean(native));
+  const redirect = useLibraryRedirect({ drive, folderId, pages, actual });
+  return { place, list, native, redirect };
+}
+
+function canWriteFolder(folder: ReturnType<typeof useStorageList>["folder"]) {
+  return (
+    !folder || (!folder.node.lockedAt && (folder.role === "member" || folder.role === "editor"))
+  );
+}
+
+function folderEmpty(
+  drive: DriveRoot,
+  folderId: string | undefined,
+  native: StorageNode | undefined,
+) {
+  if (native) return { title: "No Attachments Yet" };
+  if (folderId) return EMPTY.folder;
+  return "space" in drive ? EMPTY[drive.space] : EMPTY.teamspace;
+}
+
+function useLibraryRedirect(props: {
+  drive: DriveRoot;
+  folderId: string | undefined;
+  pages: boolean;
+  actual: boolean | undefined;
+}) {
+  const { drive, folderId, pages, actual } = props;
+  const href = useStorageHref(!pages);
+  const search = useSearch({ strict: false });
+  const navigate = useNavigate();
+  const redirect = actual !== undefined && pages !== actual;
+  useEffect(() => {
+    if (!redirect) return;
+    const url = new URL(href(drive, folderId), window.location.origin);
+    for (const [key, value] of Object.entries(search)) {
+      if (typeof value === "string" && (key !== "view" || value !== "files"))
+        url.searchParams.set(key, value);
+    }
+    void navigate({ href: url.pathname + url.search, replace: true });
+  }, [redirect, href, drive, folderId, search, navigate]);
+  return redirect;
+}
+
+function folderTop(
+  href: ReturnType<typeof useStorageHref>,
+  drive: DriveRoot,
+  label: string,
+  draftFolder: { id: string; name: string } | undefined,
+  pages: boolean,
+) {
+  if (!draftFolder) return { name: label, href: href(drive) };
+  const path = href(drive, draftFolder.id);
+  return { name: draftFolder.name, href: pages ? pageHrefForDrafts(path) : path };
+}
+
 function FileListActions(props: {
   drive: DriveRoot;
   folder: { id: string; name: string } | undefined;
-  view: string | undefined;
   showShare: boolean;
 }) {
-  const { drive, folder, view, showShare } = props;
-  const href = useStorageHref();
-  const navigate = useNavigate();
-  return (
-    <>
-      {!folder && "teamspaceId" in drive && view === "files" && (
-        <Button size="sm" intent="outline" onPress={() => void navigate({ href: href(drive) })}>
-          Pages
-        </Button>
-      )}
-      {showShare && <ShareButton drive={drive} folder={folder ?? null} />}
-    </>
-  );
+  return props.showShare ? <ShareButton drive={props.drive} folder={props.folder ?? null} /> : null;
 }
 
 /** A drive's name: My files or Shared, or the teamspace's. */
@@ -193,6 +246,8 @@ function ShareButton(props: { drive: DriveRoot; folder: { id: string; name: stri
     </>
   );
 }
+
+const pageHrefForDrafts = (href: string) => href.replace(/\/pages\/my\/[^?]+/, "/pages/drafts");
 
 const fileUrl = (node: StorageNode) => storageFileUrl(node.id);
 const download = (node: StorageNode) => downloadFile(fileUrl(node));

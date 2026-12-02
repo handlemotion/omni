@@ -117,7 +117,8 @@ export const teamspaceDrive = (orgId: string, teamspaceId: string) =>
   ({ orgId, space: "teamspace", ownerMemberId: null, teamspaceId }) satisfies Drive;
 
 /** The one rule for where a file's bytes live. The name is not in it. */
-export const storageObjectKey = (orgId: string, fileId: string) => `orgs/${orgId}/${fileId}`;
+export const storageObjectKey = (orgId: string, fileId: string, mimeType?: string | null) =>
+  `orgs/${orgId}/${isStoragePage(mimeType ?? null) ? "pages/" : ""}${fileId}`;
 
 /** The name as stored, or null when it cannot be one. */
 export function cleanName(name: string) {
@@ -257,15 +258,30 @@ export async function holdsLocked(ex: Db, nodeId: string) {
   return row !== undefined;
 }
 
-function siblings(drive: Drive, parentId: string | null) {
+function siblings(drive: Drive, parentId: string | null | undefined) {
   return and(
     eq(storageNodes.orgId, drive.orgId),
     eq(storageNodes.space, drive.space),
     sql`coalesce(${storageNodes.ownerMemberId}, '') = ${drive.ownerMemberId ?? ""}`,
     sql`coalesce(${storageNodes.teamspaceId}, '') = ${drive.teamspaceId ?? ""}`,
-    sql`coalesce(${storageNodes.parentId}, '') = ${parentId ?? ""}`,
+    parentId === undefined
+      ? undefined
+      : sql`coalesce(${storageNodes.parentId}, '') = ${parentId ?? ""}`,
   );
 }
+
+export const isPageMime = (mime: SQL | AnyPgColumn) =>
+  sql`coalesce(trim(split_part(lower(${mime}), ';', 1)) = ${STORAGE_DOC_TYPE}, false)`;
+
+export const hasAncestor = (parent: SQL | AnyPgColumn, matches: SQL) => sql`exists (
+  with recursive up(id, parent_id, mime_type, trashed_at, depth) as (
+    select p.id, p.parent_id, p.mime_type, p.trashed_at, 1
+      from ${storageNodes} p where p.id = ${parent}
+    union all
+    select p.id, p.parent_id, p.mime_type, p.trashed_at, up.depth + 1
+      from ${storageNodes} p join up on p.id = up.parent_id
+      where up.depth < ${MAX_WALK}
+  ) select 1 from up where ${matches})`;
 
 export interface StorageListCursor {
   kind: StorageNodeKind;
@@ -282,11 +298,12 @@ export const pageSize = (limit?: number) =>
 export async function listChildren(
   ex: Db,
   drive: Drive,
-  parentId: string | null,
-  page: { cursor?: StorageListCursor | null; limit?: number; type?: "page" },
+  parentId: string | null | undefined,
+  page: { cursor?: StorageListCursor | null; limit?: number; type?: "page" | "drive" },
   teamOnlyHidden = false,
 ) {
   const limit = pageSize(page.limit);
+  const native = isPageMime(storageNodes.mimeType);
   const after = page.cursor
     ? sql`(${storageNodes.kind}, lower(${storageNodes.name}), ${storageNodes.id}) > (${page.cursor.kind}::storage_node_kind, lower(${page.cursor.name}), ${page.cursor.id})`
     : undefined;
@@ -299,8 +316,9 @@ export async function listChildren(
         siblings(drive, parentId),
         sql`${storageNodes.trashedAt} is null`,
         eq(storageNodes.attached, false),
-        page.type === "page"
-          ? sql`trim(split_part(lower(${storageNodes.mimeType}), ';', 1)) = ${STORAGE_DOC_TYPE}`
+        page.type === "page" ? native : page.type === "drive" ? sql`not ${native}` : undefined,
+        parentId === undefined
+          ? sql`not ${hasAncestor(storageNodes.parentId, sql`up.trashed_at is not null or ${isPageMime(sql`up.mime_type`)}`)}`
           : undefined,
         teamOnlyHidden ? sql`not ${storageNodes.teamOnly}` : undefined,
         after,

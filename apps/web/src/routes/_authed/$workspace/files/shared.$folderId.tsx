@@ -6,7 +6,9 @@ import { storageListQuery } from "../../../../lib/storage.ts";
 export const Route = createFileRoute("/_authed/$workspace/files/shared/$folderId")({
   validateSearch: filesSearch,
   loader: ({ context, params }) =>
-    void context.queryClient.prefetchInfiniteQuery(storageListQuery({ parentId: params.folderId })),
+    void context.queryClient.prefetchInfiniteQuery(
+      storageListQuery({ parentId: params.folderId }, "drive"),
+    ),
   component: Folder,
 });
 

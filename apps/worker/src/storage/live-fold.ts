@@ -106,7 +106,7 @@ export const foldLive: (
       const bytes = new TextEncoder().encode(markdown);
       if (bytes.byteLength > DOC_MAX_BYTES) return { status: "refused", reason: "too_large" };
       const through = live.through;
-      const r2Key = storageObjectKey(input.orgId, crypto.randomUUID());
+      const r2Key = storageObjectKey(input.orgId, crypto.randomUUID(), node.mimeType);
       await env.STORAGE_BUCKET.put(r2Key, bytes);
       const { limitBytes } = await storageLimit(db, config, input.orgId);
       const saved = await foldContent(db, {

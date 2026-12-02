@@ -1,6 +1,15 @@
 import type { Page } from "playwright-core";
 
-const LEGACY = new Set(["files", "mail", "crm", "calendar", "meetings", "settings", "inbox"]);
+const LEGACY = new Set([
+  "files",
+  "pages",
+  "mail",
+  "crm",
+  "calendar",
+  "meetings",
+  "settings",
+  "inbox",
+]);
 
 /**
  * Makes a private space in the workspace `page` is in (it must be on a page inside one), opens
@@ -24,7 +33,7 @@ export async function openSpace(page: Page, name = "Studio", view: "files" | "pa
   if (made.status() !== 201) throw new Error(`space ${name}: ${made.status()}`);
   const { teamspace } = (await made.json()) as { teamspace: { id: string } };
   await page.goto(
-    `${origin}/${encodeURIComponent(slug)}/files/t/${encodeURIComponent(teamspace.id)}${view === "files" ? "?view=files" : ""}`,
+    `${origin}/${encodeURIComponent(slug)}/${view}/t/${encodeURIComponent(teamspace.id)}`,
   );
   return teamspace.id;
 }

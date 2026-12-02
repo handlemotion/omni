@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import {
   IconBuildings,
   IconFolder,
+  IconFileText,
   IconProjects,
   IconUserRound,
   IconUsers,
@@ -55,7 +56,7 @@ export const drivePages: () => Page[] = () => {
   return [
     {
       id: "drive",
-      title: "Pages",
+      title: "Drive",
       icon: <IconFolder />,
       href: "/files",
       shortcut: "goDrive",
@@ -69,6 +70,10 @@ export const drivePages: () => Page[] = () => {
     { id: "drive-trash", title: "Trash", icon: <IconTrash />, href: "/files/trash" },
   ];
 };
+
+export const WRITING_PAGES: Page[] = [
+  { id: "pages", title: "Pages", icon: <IconFileText />, href: "/pages" },
+];
 
 export const CRM_PAGES: Page[] = [
   { id: "companies", title: "Companies", icon: <IconBuildings />, href: "/crm/companies" },

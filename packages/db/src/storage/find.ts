@@ -2,7 +2,15 @@ import { desc, inArray, sql, type SQL } from "drizzle-orm";
 import type { Db } from "../client.ts";
 import { storageLocks, storageNodes } from "../schema/storage.ts";
 import type { Door } from "./access.ts";
-import { lockJoin, MAX_WALK, nodeColumns, toNode, type Drive, type StorageNode } from "./core.ts";
+import {
+  hasAncestor,
+  isPageMime,
+  lockJoin,
+  nodeColumns,
+  toNode,
+  type Drive,
+  type StorageNode,
+} from "./core.ts";
 
 /** Search shows this many; it does not page. */
 export const STORAGE_FIND_LIMIT = 50;
@@ -24,25 +32,25 @@ export interface StorageSearchFilter {
   teamOnly?: boolean;
   /** Only files of this type, and folders. */
   type?: string;
+  library?: "drive" | "pages" | undefined;
 }
 
-function firstLiveMatches(drives: Drive[], pattern: string, type: string | undefined) {
-  const ofType = type ? sql`and (n.kind = 'folder' or n.mime_type = ${type})` : sql``;
+const inLibrary = (library: StorageSearchFilter["library"]) => {
+  const native = isPageMime(sql`n.mime_type`);
+  if (library === "pages") return sql`and ${native}`;
+  if (library === "drive") return sql`and not ${native}`;
+  return sql``;
+};
+
+function firstLiveMatches(drives: Drive[], pattern: string, filter: StorageSearchFilter) {
+  const ofType = filter.type ? sql`and (n.kind = 'folder' or n.mime_type = ${filter.type})` : sql``;
   return sql`select c.id from (
     select n.id, n.kind, lower(n.name) as sort_name, n.parent_id from ${storageNodes} n
       where (${inDrives(drives, "n")}) and n.trashed_at is null and not n.attached
-        and n.name ilike ${pattern} ${ofType}
+        and n.name ilike ${pattern} ${ofType} ${inLibrary(filter.library)}
       order by n.kind, sort_name, n.id offset 0
   ) c
-  where not exists (
-    with recursive up(parent_id, trashed, depth) as (
-      select p.parent_id, p.trashed_at is not null, 1 from ${storageNodes} p where p.id = c.parent_id
-      union all
-      select p.parent_id, p.trashed_at is not null, up.depth + 1 from ${storageNodes} p
-        join up on p.id = up.parent_id
-        where not up.trashed and up.depth < ${MAX_WALK}
-    ) select 1 from up where trashed
-  )
+  where ${liveAncestors(sql`c.parent_id`, filter.library)}
   order by c.kind, c.sort_name, c.id
   limit ${STORAGE_FIND_LIMIT}` satisfies SQL;
 }
@@ -61,19 +69,19 @@ export function findOperations(db: Db, door: Door) {
         .from(storageNodes)
         .leftJoin(storageLocks, lockJoin)
         .where(
-          sql`${storageNodes.id} in (${firstLiveMatches(reach, `%${likeEscaped(text)}%`, filter.type)})`,
+          sql`${storageNodes.id} in (${firstLiveMatches(reach, `%${likeEscaped(text)}%`, filter)})`,
         )
         .orderBy(storageNodes.kind, sql`lower(${storageNodes.name})`, storageNodes.id);
       return rows.map(toNode) satisfies StorageNode[];
     },
 
-    async recent(limit = STORAGE_FIND_LIMIT) {
+    async recent(limit = STORAGE_FIND_LIMIT, library?: StorageSearchFilter["library"]) {
       const reach = await drives();
       if (!reach.length) return [] satisfies StorageNode[];
       const rows = (await db.execute(sql`
         select n.id from ${storageNodes} n
         where (${inDrives(reach, "n")}) and n.kind = 'file' and n.trashed_at is null
-          and not n.attached and ${noTrashAbove(sql`n.parent_id`)}
+          and not n.attached ${inLibrary(library)} and ${liveAncestors(sql`n.parent_id`, library)}
         order by n.updated_at desc, n.id desc
         limit ${Math.min(Math.max(1, limit), STORAGE_FIND_LIMIT)}`)) as unknown as { id: string }[];
       if (!rows.length) return [] satisfies StorageNode[];
@@ -93,11 +101,10 @@ export function findOperations(db: Db, door: Door) {
   };
 }
 
-const noTrashAbove = (parent: SQL) => sql`not exists (
-  with recursive up(parent_id, trashed, depth) as (
-    select p.parent_id, p.trashed_at is not null, 1 from ${storageNodes} p where p.id = ${parent}
-    union all
-    select p.parent_id, p.trashed_at is not null, up.depth + 1 from ${storageNodes} p
-      join up on p.id = up.parent_id
-      where not up.trashed and up.depth < ${MAX_WALK}
-  ) select 1 from up where trashed)`;
+function liveAncestors(parent: SQL, library: StorageSearchFilter["library"]) {
+  const hidden =
+    library === "drive"
+      ? sql`up.trashed_at is not null or ${isPageMime(sql`up.mime_type`)}`
+      : sql`up.trashed_at is not null`;
+  return sql`not ${hasAncestor(parent, hidden)}`;
+}

@@ -88,7 +88,7 @@ test("a right-click between a folder's items offers New folder, and it starts on
   await menu.waitFor();
   await expect
     .poll(() => menu.getByRole("menuitem").allInnerTexts())
-    .toEqual(["New folder", "New Page", "Upload files", "Upload folder", "Select all"]);
+    .toEqual(["New folder", "Upload files", "Upload folder", "Select all"]);
   await page.getByRole("menuitem", { name: "New folder" }).click();
   await page.getByRole("textbox", { name: "Folder name" }).waitFor();
   await page.keyboard.type("Drafts");
@@ -134,7 +134,7 @@ test("a right-click on a file opens its own actions, and Move to trash from it t
 test("a sidebar page's right-click offers its actions; a place with none shows no system menu", async () => {
   const person = await account(`ctx-side-${Date.now()}@gmail.test`);
   await person.nativePage("Clients");
-  const page = await person.page(`${await person.space()}?view=files`);
+  const page = await person.page((await person.space()).replace("/files/", "/pages/"));
   const link = page.getByRole("link", { name: "Clients" }).first();
   await link.waitFor({ timeout: 30_000 });
 

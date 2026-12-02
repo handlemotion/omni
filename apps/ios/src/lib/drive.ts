@@ -113,7 +113,7 @@ export const teamspacesQuery = () =>
 export const recentFilesQuery = () =>
   queryOptions({
     queryKey: keys.driveRecent(),
-    queryFn: ({ signal }) => call(api.storage.recent.$get(undefined, { init: { signal } })),
+    queryFn: ({ signal }) => call(api.storage.recent.$get({ query: {} }, { init: { signal } })),
     select: (data) => data.nodes,
   });
 

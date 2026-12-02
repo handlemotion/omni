@@ -6,6 +6,7 @@ import {
   fileType,
   type ThreadSummary,
 } from "@omni/client";
+import { isOmniDoc } from "@omni/docs/file";
 import { Skeleton, SkeletonBox } from "skullet/react";
 import {
   IconBuildings,
@@ -25,7 +26,7 @@ import { senderLabel } from "@/lib/threads.ts";
  * anywhere.
  */
 export function RecordGroups(props: {
-  show: { files: boolean; crm: boolean; messages: boolean };
+  show: { files: boolean; pages: boolean; crm: boolean; messages: boolean };
   query: string;
   hits: CommandHits;
   inbox: readonly ThreadSummary[];
@@ -36,7 +37,19 @@ export function RecordGroups(props: {
   const { show, hits } = props;
   return (
     <>
-      {show.files && <FileGroup nodes={hits.files} onOpen={props.onNode} />}
+      {show.files && (
+        <FileGroup
+          nodes={hits.files.filter((node) => !isOmniDoc(node.mimeType))}
+          onOpen={props.onNode}
+        />
+      )}
+      {show.pages && (
+        <FileGroup
+          heading="Pages"
+          nodes={hits.files.filter((node) => isOmniDoc(node.mimeType))}
+          onOpen={props.onNode}
+        />
+      )}
       {show.crm && <CrmGroups {...hits} onOpen={props.onPath} />}
       {show.messages && (
         <MessageGroup
@@ -53,10 +66,14 @@ const nodeKind = (node: FileHit) =>
   node.kind === "folder" ? "folder" : fileType(node.name, node.mimeType).kind;
 
 /** Files and folders by name; each opens its folder, a file in the folder's preview. */
-export function FileGroup(props: { nodes: FileHit[]; onOpen: (node: FileHit) => void }) {
+export function FileGroup(props: {
+  nodes: FileHit[];
+  heading?: string;
+  onOpen: (node: FileHit) => void;
+}) {
   if (!props.nodes.length) return null;
   return (
-    <CommandGroup heading="Files">
+    <CommandGroup heading={props.heading ?? "Files"}>
       {props.nodes.map((node) => (
         <CommandItem
           key={node.id}

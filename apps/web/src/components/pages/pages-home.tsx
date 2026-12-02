@@ -11,14 +11,14 @@ import { Button } from "@/components/ui/button";
 import { GridList, GridListItem } from "@/components/ui/grid-list";
 import { useNewDoc } from "@/hooks/use-new-doc.ts";
 import { storagePagesQuery } from "@/lib/storage.ts";
-import { useStorageHref, useDriveLabel } from "./file-list.tsx";
-import { storageErrorToast } from "./storage-errors.ts";
-import { StorageFrame } from "./storage-frame.tsx";
+import { useStorageHref, useDriveLabel } from "../storage/file-list.tsx";
+import { storageErrorToast } from "../storage/storage-errors.ts";
+import { StorageFrame } from "../storage/storage-frame.tsx";
 
 export function PagesHome({ teamspaceId }: { teamspaceId: string }) {
   const drive = { teamspaceId };
   const title = useDriveLabel(drive);
-  const href = useStorageHref();
+  const href = useStorageHref(true);
   const navigate = useNavigate();
   const list = useInfiniteQuery(storagePagesQuery(teamspaceId));
   const pages = list.data?.pages.flatMap(({ nodes }) => nodes) ?? [];

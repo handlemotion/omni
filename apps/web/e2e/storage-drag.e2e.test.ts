@@ -50,7 +50,7 @@ afterAll(async () => {
   await database?.teardown();
 });
 
-test("files and folders move by dragging them onto folders and sidebar pages", async () => {
+test("files and folders move by dragging within Drive and filing them under Pages", async () => {
   const page = await signedIn(`drag-${Date.now()}@gmail.test`, "/files");
   const teamspaceId = await openSpace(page);
   await page
@@ -87,10 +87,10 @@ test("files and folders move by dragging them onto folders and sidebar pages", a
     .poll(() => names(page, { parent: photos }), { timeout: 30_000 })
     .toEqual(["dropped.txt", "sunset.png"]);
 
-  await drag(page, page.getByRole("row", { name: /forest\.png/ }), sidebar("Projects"));
+  await fileUnderProjects(page, /forest\.png/);
   await expect.poll(() => names(page, { parent: projects })).toEqual(["Sketches", "forest.png"]);
 
-  await drag(page, page.getByRole("row", { name: /Photos/ }), sidebar("Projects"));
+  await fileUnderProjects(page, /Photos/);
   await expect
     .poll(() => names(page, { parent: projects }))
     .toEqual(["Photos", "Sketches", "forest.png"]);
@@ -98,21 +98,40 @@ test("files and folders move by dragging them onto folders and sidebar pages", a
   expect(await names(page, { parent: photos })).toEqual(["dropped.txt", "sunset.png"]);
   await page.getByRole("row", { name: /Photos/ }).waitFor({ state: "detached" });
 
+  await page
+    .getByRole("navigation", { name: "Modules" })
+    .getByRole("link", { name: "Pages" })
+    .click();
   await sidebar("Projects").click();
   const sketches = page.getByRole("row", { name: /Sketches/ });
   await sketches.click();
-  await page.waitForURL(new RegExp(`/files/t/${teamspaceId}/${drafts}$`));
+  await page.waitForURL(new RegExp(`/pages/t/${teamspaceId}/${drafts}$`));
   expect(await names(page, { parent: drafts })).toEqual([]);
 });
 
+async function fileUnderProjects(page: Page, name: RegExp) {
+  await page.getByRole("row", { name }).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Move", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("row", { name: "Projects", exact: true }).press("Enter");
+  await expect
+    .poll(() => dialog.locator('[data-slot="breadcrumb-item"]').last().innerText())
+    .toBe("Projects");
+  await dialog.getByRole("button", { name: "Move here" }).click();
+  await dialog.waitFor({ state: "hidden" });
+}
+
 async function drag(page: Page, from: Locator, to: Locator) {
   const a = await from.boundingBox();
-  const b = await to.boundingBox();
-  if (!a || !b) throw new Error("nothing to drag, or nowhere to drop");
+  if (!a) throw new Error("nothing to drag");
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
   await page.mouse.down();
   await page.mouse.move(a.x + a.width / 2 + 10, a.y + a.height / 2 + 10, { steps: 5 });
+  await page.locator('[data-lifted="origin"]').waitFor({ timeout: 5000 });
+  const b = await to.boundingBox();
+  if (!b) throw new Error("nowhere to drop");
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 15 });
+  await expect.poll(() => to.getAttribute("data-drive-target")).toBe("true");
   await page.mouse.up();
 }
 

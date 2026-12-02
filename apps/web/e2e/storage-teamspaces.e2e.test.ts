@@ -67,8 +67,6 @@ test("a member makes a private teamspace from the sidebar, files land in it, and
   await page.waitForURL(/\/files\/t\/[^/?]+/);
   const teamspaceId = decodeURIComponent(new URL(page.url()).pathname.split("/").at(-1)!);
 
-  await page.getByText("No Pages Yet", { exact: true }).waitFor();
-  await page.getByRole("link", { name: "Files", exact: true }).click();
   await page.getByText("No files yet", { exact: true }).waitFor();
   await uploadFiles(page, {
     name: "nda.txt",
@@ -140,10 +138,10 @@ test("a page opens from its space and keeps uploads and folders under Attachment
   await create("Research Notes");
   await create("Weekly Review");
   await api("POST", "/api/storage/folders", { ...root, name: "Archive" });
-  await page.goto(new URL(`/${org.slug}/files/t/${root.teamspaceId}`, page.url()).href);
+  await page.goto(new URL(`/${org.slug}/pages/t/${root.teamspaceId}`, page.url()).href);
   const sidebar = page.locator('[data-slot="sidebar"]');
   await sidebar.getByRole("link", { name: "Launch Plan" }).click({ timeout: 45_000 });
-  await page.waitForURL(new RegExp(`/files/t/${root.teamspaceId}/${id}$`));
+  await page.waitForURL(new RegExp(`/pages/t/${root.teamspaceId}/${id}$`));
   await page.getByRole("heading", { name: "Launch Plan", exact: true }).waitFor();
   expect(await sidebar.getByRole("link", { name: "Archive", exact: true }).count()).toBe(0);
   const body = page.locator(".document-page");
@@ -231,8 +229,27 @@ test("a page opens from its space and keeps uploads and folders under Attachment
     await page.setViewportSize({ width: 1280, height: 800 });
   }
 
-  await sidebar.getByRole("link", { name: "Files", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Modules" })
+    .getByRole("link", { name: "Drive" })
+    .click();
   await page.getByRole("row", { name: /Archive/ }).waitFor();
+  expect(await page.getByRole("row", { name: /Launch Plan|Release checklist/ }).count()).toBe(0);
+  await uploadFiles(page, {
+    name: "Readme.md",
+    mimeType: "text/markdown",
+    buffer: Buffer.from("# Project references\n\nRead the release playbook first."),
+  });
+  const readme = page.getByRole("row", { name: /Readme\.md/ });
+  await readme.click({ timeout: 30_000 });
+  await page.getByRole("heading", { name: "Project references" }).waitFor();
+  await page.getByText("Read the release playbook first.").waitFor();
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/drive-markdown.png` });
+
+  await page.goto(new URL(`/${org.slug}/files/t/${root.teamspaceId}/${id}`, page.url()).href);
+  await page.waitForURL(new RegExp(`/pages/t/${root.teamspaceId}/${id}$`));
+  await page.getByRole("heading", { name: "Launch Plan", exact: true }).waitFor();
+  expect(await page.getByRole("row", { name: /Readme\.md/ }).count()).toBe(0);
 });
 
 test("a folder shared out of a private space shows in the recipient's Recents", async () => {
@@ -301,12 +318,12 @@ test("the Pages sidebar reads a space's pages only once the space nears the scre
   const lastAsked = Promise.withResolvers<void>();
   const asked = new Set<string>();
   page.on("request", (request) => {
-    const teamspace = new URL(request.url()).searchParams.get("teamspace");
+    const teamspace = new URL(request.url()).pathname.match(/\/api\/pages\/spaces\/([^/]+)$/)?.[1];
     if (!teamspace) return;
     asked.add(teamspace);
     if (teamspace === lastId) lastAsked.resolve();
   });
-  await page.reload();
+  await page.goto(new URL(`/${org.slug}/pages`, page.url()).href);
   const last = page.getByRole("link", { name: lastName, exact: true });
   await last.waitFor({ state: "attached", timeout: 30_000 });
   await page.waitForLoadState("networkidle");
@@ -369,7 +386,6 @@ test("a space's row changes its icon, and a folder's row no longer offers one", 
   ).toEqual([["Launch", "rocket"]]);
 
   expect(await sidebarRow("Plans").count()).toBe(0);
-  await page.getByRole("link", { name: "Files", exact: true }).click();
   const folder = page.getByRole("row", { name: /Plans/ });
   await folder.waitFor();
   await folder.click({ button: "right" });

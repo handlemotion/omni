@@ -123,8 +123,8 @@ export const storage = new Hono<AppEnv>()
   .on(["GET", "POST"], "/zip", (c) => zip(c, memberStorage(c).archive))
 
   .get("/search", zValidator("query", storageSearchQuerySchema), async (c) => {
-    const { q, drive, type } = c.req.valid("query");
-    const nodes = await memberStorage(c).search(q, { teamOnly: drive === "team", type });
+    const { q, drive, type, library } = c.req.valid("query");
+    const nodes = await memberStorage(c).search(q, { teamOnly: drive === "team", type, library });
     return c.json({ nodes: nodes.map(wireNode) } satisfies StorageFindResponse);
   })
 
@@ -134,10 +134,14 @@ export const storage = new Hono<AppEnv>()
     return c.json({ folderId } satisfies StorageDraftsResponse);
   })
 
-  .get("/recent", async (c) => {
-    const nodes = await memberStorage(c).recent();
-    return c.json({ nodes: nodes.map(wireNode) } satisfies StorageFindResponse);
-  })
+  .get(
+    "/recent",
+    zValidator("query", z.object({ library: z.enum(["drive", "pages"]).optional() })),
+    async (c) => {
+      const nodes = await memberStorage(c).recent(undefined, c.req.valid("query").library);
+      return c.json({ nodes: nodes.map(wireNode) } satisfies StorageFindResponse);
+    },
+  )
 
   .get("/icons", zValidator("query", storageFolderIconsQuerySchema), async (c) => {
     const { space, teamspace } = c.req.valid("query");

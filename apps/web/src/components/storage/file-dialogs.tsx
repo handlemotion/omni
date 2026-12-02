@@ -137,7 +137,7 @@ const crumbsFor: (props: {
       ...trail(at?.path ?? [], null),
     ];
   }
-  const top = props.drives.length > 1 ? [{ id: "top", name: "Pages", go: () => setAt(null) }] : [];
+  const top = props.drives.length > 1 ? [{ id: "top", name: "Spaces", go: () => setAt(null) }] : [];
   if (!at?.drive) return top;
   const drive = at.drive;
   const label = props.drives.find((each) => driveKey(each.drive) === driveKey(drive))?.label ?? "";

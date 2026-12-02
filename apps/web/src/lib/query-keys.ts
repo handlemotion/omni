@@ -133,15 +133,17 @@ export const keys = {
   /** Another workspace's storage, for a change heard about a node there. */
   storageIn: (orgId: string) => inOrg(orgId, "storage"),
   /** One folder's contents: a space's root, or a folder by id. */
-  storageList: (place: { space: string } | { teamspaceId: string } | { parentId: string }) =>
-    [...storage(), "list", place] as const,
+  storageList: (
+    place: { space: string } | { teamspaceId: string } | { parentId: string },
+    type?: "page" | "drive",
+  ) => (type ? [...storage(), "list", type, place] : [...storage(), "list", place]),
   /** Every folder's contents. */
   storagePages: (place?: { teamspaceId: string }) =>
     [...storage(), "pages", ...(place ? [place] : [])] as const,
   storageLists: () => [...storage(), "list"] as const,
   storageTrash: () => [...storage(), "trash"] as const,
   /** Drive's Search for one query, and its filter when it has one. */
-  storageSearch: (q: string, filter?: { drive?: string; type?: string }) =>
+  storageSearch: (q: string, filter?: { drive?: string; type?: string; library?: string }) =>
     [...storage(), "search", q, ...(filter ? [filter] : [])] as const,
   storageUsage: () => [...storage(), "usage"] as const,
   /** The workspace's teamspaces the member reaches. */
@@ -161,7 +163,7 @@ export const keys = {
   signing: (requestId: string) => [...storage(), "signing", requestId] as const,
   storageSharedWithMe: () => [...storage(), "shared-with-me"] as const,
   /** The files changed most recently in the member's drives. */
-  storageRecent: () => [...storage(), "recent"] as const,
+  storageRecent: (library?: "drive" | "pages") => [...storage(), "recent", library] as const,
   storageDrafts: () => [...storage(), "drafts"] as const,
   /** What a link opens: the shared node, or a folder inside it. */
   storageLink: (shareId: string, nodeId: string | undefined) =>

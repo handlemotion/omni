@@ -58,8 +58,14 @@ import { useSession } from "./use-session.ts";
  * A folder's contents (a space's root, or a folder by id), folders first. `nodes` is every loaded
  * page flattened; `folder` is the folder itself with its `path`, null at a root.
  */
-export function useStorageList(place: StoragePlace, options: { enabled?: boolean } = {}) {
-  const query = useInfiniteQuery({ ...storageListQuery(place), enabled: options.enabled ?? true });
+export function useStorageList(
+  place: StoragePlace,
+  options: { enabled?: boolean; type?: "page" | "drive" } = {},
+) {
+  const query = useInfiniteQuery({
+    ...storageListQuery(place, options.type),
+    enabled: options.enabled ?? true,
+  });
   const nodes = useMemo(() => query.data?.pages.flatMap((page) => page.nodes) ?? [], [query.data]);
   return { ...query, nodes, folder: query.data?.pages[0]?.folder ?? null };
 }

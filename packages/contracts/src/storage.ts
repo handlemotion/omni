@@ -125,6 +125,7 @@ export const storageNodeViewSchema = z.object({
   node: storageNodeSchema,
   role: storageRoleSchema,
   path: z.array(z.object({ id, name: z.string() })),
+  inPages: z.boolean().optional(),
 });
 
 const page = {
@@ -150,7 +151,7 @@ export const storageListQuerySchema = z
     space: storageSpaceSchema.optional(),
     teamspace: id.optional(),
     parent: id.optional(),
-    type: z.literal("page").optional(),
+    type: z.enum(["page", "drive"]).optional(),
     ...page,
   })
   .refine((query) => exactlyOne(query.parent, query.space, query.teamspace), {
@@ -196,6 +197,7 @@ export const storageSearchQuerySchema = z.object({
   q: z.string().trim().min(1).max(255),
   drive: z.literal("team").optional(),
   type: z.string().trim().min(1).max(255).optional(),
+  library: z.enum(["drive", "pages"]).optional(),
 });
 /**
  * Drive's `GET /search`, folders first, then by name: live nodes across the member's My files

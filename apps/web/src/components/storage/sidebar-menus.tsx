@@ -26,7 +26,7 @@ import {
 } from "@/hooks/use-storage.ts";
 import {
   driveOf,
-  storagePath,
+  pagePath,
   type DriveRoot,
   type StorageNode,
   type StoragePlace,
@@ -46,7 +46,7 @@ function useMakeIn(place: StoragePlace, filesPath: string) {
   const { href } = useWorkspacePaths();
   const { upload } = useUploads();
   const doc = useNewDoc(place, undefined, (node) => {
-    void navigate({ href: href(`${storagePath(driveOf(node), node.id)}`) });
+    void navigate({ href: href(`${pagePath(driveOf(node), node.id)}`) });
   });
   const send = (files: File[] | Picked) =>
     upload(files, { place, pageAttachment: "parentId" in place }, (name, error) =>
@@ -88,8 +88,8 @@ const expandEntry = (expand: Expand) =>
  * A drive's row in the sidebar (a space, Personal, Team): open it, make or upload into it, and,
  * for a space, its settings and, for whoever manages it, its icon and deleting it. Spread `props` on the row; render `dialogs` beside it.
  */
-export function useDriveRowMenu(drive: DriveRoot, path: string, expand: Expand) {
-  const make = useMakeIn(drive, `${path}?view=files`);
+export function useDriveRowMenu(drive: DriveRoot, path: string, expand: Expand, pages: boolean) {
+  const make = useMakeIn(drive, path);
   const { teamspaces } = useTeamspaces();
   const teamspace =
     "teamspaceId" in drive ? teamspaces.find((each) => each.id === drive.teamspaceId) : undefined;
@@ -100,7 +100,9 @@ export function useDriveRowMenu(drive: DriveRoot, path: string, expand: Expand) 
   const deleteSpace = (id: string) =>
     remove.mutate(id, {
       onSuccess: () => {
-        if (place === path || place.startsWith(`${path}/`)) void navigate({ href: href("/files") });
+        if (place === path || place.startsWith(`${path}/`)) {
+          void navigate({ href: href(pages ? "/pages" : "/files") });
+        }
       },
       onError: (error) => storageErrorToast(error, "The space was not deleted"),
     });
@@ -108,7 +110,7 @@ export function useDriveRowMenu(drive: DriveRoot, path: string, expand: Expand) 
     [
       expandEntry(expand),
       "separator",
-      ...make.entries,
+      ...make.entries.filter((entry) => (entry.label === "New Page") === pages),
       teamspace && "separator",
       teamspace && {
         icon: IconSettings,
@@ -171,7 +173,7 @@ export function usePageRowMenu(node: StorageNode, path: string, search: string) 
               {
                 onSuccess: () => {
                   if (place === path)
-                    void navigate({ href: href(storagePath(driveOf(node)) + search) });
+                    void navigate({ href: href(pagePath(driveOf(node)) + search) });
                 },
                 onError: (error) => storageErrorToast(error, "It was not moved to Trash"),
               },
