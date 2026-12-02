@@ -40,6 +40,7 @@ export interface EditorProps {
   onChange: () => void;
   /** False for someone who may only read the doc. */
   editable?: boolean;
+  afterBody?: ReactNode;
 }
 
 function conflictOf(error: unknown) {
@@ -392,6 +393,7 @@ export type EditSession = ReturnType<typeof useEditSession>;
 /** The editor for the file, on the file's whole text. ⌘S saves. */
 export function DocumentEditor(props: {
   session: EditSession;
+  afterBody?: ReactNode;
   onDownload?: (() => void) | undefined;
 }) {
   const { session } = props;
@@ -442,6 +444,7 @@ export function DocumentEditor(props: {
           onReady={onReady}
           editable={editable}
           onChange={onChange}
+          afterBody={props.afterBody}
         />
       </Suspense>
       <ConflictDialog session={session} />

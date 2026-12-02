@@ -13,6 +13,7 @@ export interface UploadTarget {
   place: StoragePlace;
   shareId?: string | undefined;
   replaces?: string | undefined;
+  pageAttachment?: boolean | undefined;
 }
 
 export interface UploadItem {
@@ -195,6 +196,7 @@ async function run(job: Job) {
       file: job.file,
       place,
       replaces: batch.target.replaces,
+      pageAttachment: batch.target.pageAttachment,
       shareId: batch.target.shareId,
       resumeId: job.uploadId,
       signal,

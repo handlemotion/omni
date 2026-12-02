@@ -12,12 +12,17 @@ export function FolderCrumbs(props: {
   href: (folderId: string) => string;
   /** A doc open in the last folder: its name ends the trail, and every folder above is a link. */
   leaf?: string | undefined;
+  compact?: boolean;
 }) {
   const navigate = useNavigate();
   const folded = props.path.length > 2 ? props.path.slice(0, -2) : [];
   const shown = props.path.slice(folded.length);
   return (
-    <Breadcrumbs aria-label="Folder" size="lg">
+    <Breadcrumbs
+      aria-label="Folder"
+      size="lg"
+      className={props.compact ? "max-md:[&>li:not(:last-child)]:hidden" : undefined}
+    >
       <BreadcrumbsItem className="shrink-0" href={props.top.href}>
         {props.top.name}
       </BreadcrumbsItem>

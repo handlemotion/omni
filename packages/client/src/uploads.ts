@@ -14,6 +14,7 @@ export interface UploadFileInfo {
   name: string;
   size: number;
   mimeType: string | null;
+  pageAttachment?: boolean | undefined;
 }
 
 export const UPLOAD_TRIES = 8;
@@ -164,6 +165,7 @@ const openBody = (file: UploadFileInfo, place: UploadPlace) => ({
   name: file.name,
   size: file.size,
   mimeType: file.mimeType,
+  ...(file.pageAttachment ? { pageAttachment: true } : {}),
   ...place,
 });
 

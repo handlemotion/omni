@@ -6,7 +6,7 @@ const LEGACY = new Set(["files", "mail", "crm", "calendar", "meetings", "setting
  * Makes a private space in the workspace `page` is in (it must be on a page inside one), opens
  * it, and returns its id: where a test's files go, now that My files and Shared are retired.
  */
-export async function openSpace(page: Page, name = "Files") {
+export async function openSpace(page: Page, name = "Studio", view: "files" | "pages" = "files") {
   await page.waitForURL((url) => {
     const [first = "", second] = url.pathname.split("/").filter(Boolean);
     return !!second && !LEGACY.has(first);
@@ -24,7 +24,7 @@ export async function openSpace(page: Page, name = "Files") {
   if (made.status() !== 201) throw new Error(`space ${name}: ${made.status()}`);
   const { teamspace } = (await made.json()) as { teamspace: { id: string } };
   await page.goto(
-    `${origin}/${encodeURIComponent(slug)}/files/t/${encodeURIComponent(teamspace.id)}`,
+    `${origin}/${encodeURIComponent(slug)}/files/t/${encodeURIComponent(teamspace.id)}${view === "files" ? "?view=files" : ""}`,
   );
   return teamspace.id;
 }

@@ -7,8 +7,8 @@ import { IconSearch } from "@/components/icons/sidebar";
 import { openSearch } from "@/components/search/command-menu.tsx";
 import { SidebarItem, SidebarLabel, SidebarSection, useSidebar } from "@/components/ui/sidebar";
 import { useTeamspaces } from "@/hooks/use-storage.ts";
-import type { DriveRoot } from "@/lib/storage.ts";
-import { DRAFTS_PATH, NewMenu } from "./new-menu.tsx";
+import { storagePath } from "@/lib/storage.ts";
+import { DRAFTS_PATH, NewMenu, useCreatePage } from "./new-menu.tsx";
 import { StorageFrame } from "./storage-frame.tsx";
 import { BrowseTeamspacesDialog, NewTeamspaceDialog } from "./teamspace-dialogs.tsx";
 import { SpacesArea } from "./sidebar-menus.tsx";
@@ -16,15 +16,7 @@ import { SidebarGroup } from "./sidebar-tree.tsx";
 import { useWorkspacePaths } from "@/hooks/use-workspaces.ts";
 
 export const SPACE_LABEL = { personal: "Personal", shared: "Team" } as const;
-export const SPACE_PATH = { personal: "/files/my", shared: "/files/shared" } as const;
-/** Where a teamspace's top opens. */
-export const TEAMSPACE_PATH = "/files/t";
-
-/** Where a drive's top opens in the workspace. */
-export const drivePath = (drive: DriveRoot) =>
-  "teamspaceId" in drive
-    ? `${TEAMSPACE_PATH}/${encodeURIComponent(drive.teamspaceId)}`
-    : SPACE_PATH[drive.space];
+export const drivePath = storagePath;
 
 function BrowseTeamspacesRow(props: { onPress: () => void }) {
   return (
@@ -39,8 +31,16 @@ function BrowseTeamspacesRow(props: { onPress: () => void }) {
 export function NoTeamspaces() {
   const [open, setOpen] = useState(false);
   const self = useMember().member.id;
+  const page = useCreatePage();
   return (
-    <StorageFrame title={<span className="text-md">Drive</span>}>
+    <StorageFrame
+      title={<h1 className="text-md">Pages</h1>}
+      actions={
+        <Button size="sm" isPending={page.pending} onPress={() => void page.create()}>
+          New Page
+        </Button>
+      }
+    >
       <div className="flex flex-1 flex-col">
         <EmptyState figure="drawer" title="No spaces yet">
           <Button onPress={() => setOpen(true)}>
@@ -85,7 +85,6 @@ const PLACES: Row[] = [
 /** A nav link that keeps showing `mailbox`, the switcher's choice, for the way back to mail. */
 export function StorageNav({ mailbox }: { mailbox: string | undefined }) {
   const { teamspaces } = useTeamspaces();
-  const search = mailbox ? `?mailbox=${encodeURIComponent(mailbox)}` : "";
   const self = useMember().member.id;
   const [dialog, setDialog] = useState<"new" | "browse" | null>(null);
   const newSpace = () => setDialog("new");
@@ -108,9 +107,9 @@ export function StorageNav({ mailbox }: { mailbox: string | undefined }) {
           .map((teamspace) => (
             <SidebarGroup
               key={teamspace.id}
-              drive={{ teamspaceId: teamspace.id }}
+              teamspaceId={teamspace.id}
               label={teamspace.name}
-              search={search}
+              mailbox={mailbox}
             />
           ))}
       </div>

@@ -516,6 +516,7 @@ export const storageUploads = pgTable(
     sha256CheckedAt: timestamptz("sha256_checked_at"),
     /** The agent writing it for its member (an MCP client's name); null from the app. */
     agent: text("agent"),
+    pageAttachment: boolean("page_attachment").notNull().default(false),
     /** Moves forward with every part recorded: only a day with no parts closes an upload. */
     expiresAt: timestamptz("expires_at").notNull(),
     createdAt: timestamptz("created_at").notNull().defaultNow(),

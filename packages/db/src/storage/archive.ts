@@ -45,12 +45,12 @@ export function archiveOperations(db: Db, door: Door) {
         const { name, kind } = found.node;
         const root = freeRoot(name, kind, roots);
         const rows = (await db.execute(sql`
-          with recursive down(id, path, depth) as (
-            select n.id, n.name::text, 0 from ${storageNodes} n where n.id = ${nodeId}
+          with recursive down(id, path, depth, kind) as (
+            select n.id, n.name::text, 0, n.kind from ${storageNodes} n where n.id = ${nodeId}
             union all
-            select c.id, down.path || '/' || c.name, down.depth + 1 from ${storageNodes} c
+            select c.id, down.path || '/' || c.name, down.depth + 1, c.kind from ${storageNodes} c
               join down on c.parent_id = down.id
-              where c.trashed_at is null and not c.attached and down.depth < ${MAX_WALK}
+              where down.kind = 'folder' and c.trashed_at is null and not c.attached and down.depth < ${MAX_WALK}
                 ${found.access.role === "member" ? sql`` : sql`and not c.team_only`}
           )
           select n.kind, n.size, n.r2_key, n.updated_at, down.path

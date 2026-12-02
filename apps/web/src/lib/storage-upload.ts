@@ -19,6 +19,7 @@ const STALL_MS = 60_000;
 interface UploadRequest extends UploadOptions {
   file: File;
   place: StoragePlace;
+  pageAttachment?: boolean | undefined;
   /** A shared link's door, for an Editor uploading into what was shared; else the member's. */
   shareId?: string | undefined;
   /**
@@ -39,7 +40,12 @@ export async function uploadFile(request: UploadRequest) {
   const node = await runUpload({
     ...request,
     door: uploadDoor(request.shareId),
-    file: { name: file.name, size: file.size, mimeType: file.type || null },
+    file: {
+      name: file.name,
+      size: file.size,
+      mimeType: file.type || null,
+      pageAttachment: request.pageAttachment,
+    },
     slots: request.slots ?? new Slots(PARALLEL_PARTS),
     partsAtOnce: PARALLEL_PARTS,
     network: browserNetwork,

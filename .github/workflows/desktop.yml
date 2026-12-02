@@ -93,7 +93,7 @@ jobs:
           rustup toolchain install stable --profile minimal --component clippy --target x86_64-pc-windows-msvc
           rustup default stable
           mkdir -p "$HOME/.local/bin"
-          for tool in clang-cl lld-link llvm-lib llvm-rc; do
+          for tool in clang-cl lld-link llvm-ar llvm-lib llvm-rc; do
             command -v "$tool" >/dev/null || ln -sf "$(ls /usr/bin/"$tool"-* | sort -V | tail -1)" "$HOME/.local/bin/$tool"
           done
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"

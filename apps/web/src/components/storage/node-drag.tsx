@@ -194,8 +194,10 @@ function useFilesDropOn(to: DropPlace | null) {
       depth = 0;
       setOver(false);
       void pickedFromTransfer(event.dataTransfer).then((picked) =>
-        upload(picked, { place: to.place, shareId: to.shareId }, (name, error) =>
-          storageErrorToast(error, `“${name}” was not uploaded`),
+        upload(
+          picked,
+          { place: to.place, shareId: to.shareId, pageAttachment: true },
+          (name, error) => storageErrorToast(error, `“${name}” was not uploaded`),
         ),
       );
     };

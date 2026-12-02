@@ -1,4 +1,4 @@
-import { baseMimeType, opensAsDoc, STORAGE_CANVAS_TYPE } from "@omni/contracts";
+import { baseMimeType, isStoragePage, opensAsDoc, STORAGE_CANVAS_TYPE } from "@omni/contracts";
 import { eq, sql } from "drizzle-orm";
 import type { Db } from "../client.ts";
 import { isUniqueViolation } from "../pg.ts";
@@ -12,6 +12,7 @@ import {
   holdsLocked,
   inTrash,
   insertNode,
+  isContainer,
   isInside,
   isSubtree,
   listChildren,
@@ -160,12 +161,15 @@ const placeIn = (found: Reached, writable: boolean, attached: boolean) => ({
   attached,
 });
 
+const containerPlace = (found: Reached) =>
+  placeIn(found, found.access.inside && !found.node.lockedAt, false);
+
 /** A live place to list or write in, resolved through the door. */
 export async function resolvePlace(ex: Db, door: Door, place: StoragePlace) {
   if ("parentId" in place) {
     const found = await reachLive(ex, door, place.parentId);
-    if (found?.node.kind !== "folder") return null;
-    return placeIn(found, found.access.inside, false);
+    if (!found || !isContainer(found.node)) return null;
+    return containerPlace(found);
   }
   const drive =
     "teamspaceId" in place
@@ -192,11 +196,19 @@ const isImageName = (name: string) => /\.(png|jpe?g|gif|webp)$/i.test(name);
  * is a doc or a canvas, into it. Such an image belongs to it (`attached`): whoever may edit the
  * doc or canvas may add one, and whoever reaches it reaches its images.
  */
-export async function resolveUploadPlace(ex: Db, door: Door, place: StoragePlace, name: string) {
+export async function resolveUploadPlace(
+  ex: Db,
+  door: Door,
+  place: StoragePlace,
+  name: string,
+  pageAttachment = false,
+) {
   if (!("parentId" in place)) return resolvePlace(ex, door, place);
   const found = await reachLive(ex, door, place.parentId);
   if (!found) return null;
-  if (found.node.kind === "folder") return placeIn(found, found.access.inside, false);
+  if (found.node.kind === "folder" || (pageAttachment && isStoragePage(found.node.mimeType))) {
+    return containerPlace(found);
+  }
   if (found.node.attached || !holdsImages(found.node) || !isImageName(name)) return null;
   return placeIn(found, editsContent(found.access) && !found.node.lockedAt, true);
 }
@@ -212,9 +224,9 @@ export async function retryNameRace<T>(fn: () => Promise<T>) {
   }
 }
 
-async function folderHeight(ex: Db, nodeId: string) {
+async function containerHeight(ex: Db, nodeId: string) {
   const rows = await subtreeOf(ex, nodeId);
-  return Math.max(0, ...rows.filter((row) => row.kind === "folder").map((row) => row.depth + 1));
+  return Math.max(0, ...rows.filter(isContainer).map((row) => row.depth + 1));
 }
 
 async function leavingRefusal(tx: Db, door: Door, found: { node: NodeRow; access: Access }) {
@@ -226,6 +238,29 @@ async function leavingRefusal(tx: Db, door: Door, found: { node: NodeRow; access
 
 const stuck = (node: NodeRow, access: Access, filing?: boolean) =>
   Boolean(node.lockedAt) && !(filing && access.role === "member");
+
+const insideFile = (chain: NodeRow[]) => chain.some((row) => row.kind === "file");
+
+async function updateMovedDescendants(
+  tx: Db,
+  found: Reached,
+  dest: NonNullable<Awaited<ReturnType<typeof resolvePlace>>>,
+  revision: number,
+  crossing: boolean,
+) {
+  if (crossing) await leaveTombstones(tx, isSubtree(found.node.id), revision);
+  if (!crossing && insideFile(found.chain.slice(1)) === insideFile(dest.chain)) return;
+  await tx
+    .update(storageNodes)
+    .set({
+      space: dest.drive.space,
+      ownerMemberId: dest.drive.ownerMemberId,
+      teamspaceId: dest.drive.teamspaceId,
+      revision,
+      updatedAt: keepUpdatedAt,
+    })
+    .where(isInside(found.node.id));
+}
 
 const moveInto: (
   tx: Db,
@@ -244,6 +279,7 @@ const moveInto: (
   const { node } = found;
   if (stale(node, guard)) return VERSION_CONFLICT;
   if (stuck(node, found.access, filing)) return LOCKED;
+  if (node.attached) return FORBIDDEN;
   const dest = await resolvePlace(tx, door, to);
   if (!dest) return NOT_FOUND;
   if (!dest.writable || dest.drive.orgId !== node.orgId) return FORBIDDEN;
@@ -257,26 +293,11 @@ const moveInto: (
   if (node.parentId === dest.parentId && !crossing) {
     return { status: "ok", node: toNode(node), left: null, fromParentId: node.parentId };
   }
-  if (
-    node.kind === "folder" &&
-    dest.depth + (await folderHeight(tx, node.id)) > STORAGE_MAX_DEPTH
-  ) {
+  if (isContainer(node) && dest.depth + (await containerHeight(tx, node.id)) > STORAGE_MAX_DEPTH) {
     return { status: "too_deep" };
   }
   const revision = await nextRevision(tx, node.orgId);
-  if (crossing) {
-    await leaveTombstones(tx, isSubtree(node.id), revision);
-    await tx
-      .update(storageNodes)
-      .set({
-        space: dest.drive.space,
-        ownerMemberId: dest.drive.ownerMemberId,
-        teamspaceId: dest.drive.teamspaceId,
-        revision,
-        updatedAt: keepUpdatedAt,
-      })
-      .where(isInside(node.id));
-  }
+  await updateMovedDescendants(tx, found, dest, revision, crossing);
   const [moved] = await tx
     .update(storageNodes)
     .set({
@@ -319,7 +340,7 @@ export function treeOperations(db: Db, door: Door) {
 
     async list(
       place: StoragePlace,
-      page: { cursor?: StorageListCursor | null; limit?: number } = {},
+      page: { cursor?: StorageListCursor | null; limit?: number; type?: "page" } = {},
     ) {
       const at = await resolvePlace(db, door, place);
       if (!at) return NOT_FOUND satisfies ListResult;

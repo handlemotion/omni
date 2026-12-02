@@ -85,5 +85,11 @@ export default function SourceEditor(props: EditorProps) {
       effects: label.reconfigure(EditorView.contentAttributes.of({ "aria-label": name })),
     });
   }, [name]);
-  return <div ref={host} className="min-h-0 flex-1" />;
+  if (!props.afterBody) return <div ref={host} className="min-h-0 flex-1" />;
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      <div ref={host} />
+      <div className="px-5 pb-10 sm:px-10">{props.afterBody}</div>
+    </div>
+  );
 }

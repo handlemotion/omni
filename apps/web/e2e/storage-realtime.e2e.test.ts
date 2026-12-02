@@ -1,3 +1,4 @@
+import { DOC_TYPE } from "@omni/docs/file";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { schema } from "@omni/db";
@@ -48,7 +49,7 @@ afterAll(async () => {
   await database?.teardown();
 });
 
-test("what a colleague does to a space shows in an open Drive sidebar without a reload", async () => {
+test("what a colleague does to a space shows in an open Pages sidebar without a reload", async () => {
   const org = await createOrg(db, "live-drive");
   await createMailbox(db, org.id, `hello-${Date.now()}@live-drive.test`);
   const ana = await createMember(db, org.id, `ana-${Date.now()}@live-drive.test`);
@@ -64,17 +65,25 @@ test("what a colleague does to a space shows in an open Drive sidebar without a 
     page.locator('a[data-slot="sidebar-item"]', { hasText: new RegExp(`^${name}$`) });
   await row("Studio").waitFor({ timeout: 30_000 });
 
-  const brief = await anaSide.api("POST", "/api/storage/folders", {
-    name: "Brief",
-    teamspaceId: ts,
-  });
+  const create = async (name: string) => {
+    const { upload } = await anaSide.api("POST", "/api/storage/uploads", {
+      name,
+      teamspaceId: ts,
+      mimeType: DOC_TYPE,
+      size: 0,
+    });
+    return anaSide.api("POST", `/api/storage/uploads/${upload.id}/complete`);
+  };
+  const brief = await create("Brief");
   await row("Brief").waitFor(LIVE);
 
-  const wrap = await anaSide.api("POST", "/api/storage/folders", { name: "Wrap", teamspaceId: ts });
+  const wrap = await create("Wrap");
   await anaSide.api("PATCH", `/api/storage/nodes/${brief.node.id}`, { parentId: wrap.node.id });
+  await row("Brief").waitFor({ state: "detached", ...LIVE });
   await row("Wrap").click();
-  await row("Brief").waitFor(LIVE);
+  await page.getByRole("row", { name: /Brief/ }).waitFor(LIVE);
   await anaSide.api("PATCH", `/api/storage/nodes/${brief.node.id}`, { teamspaceId: ts });
+  await row("Brief").waitFor(LIVE);
   await anaSide.api("PATCH", `/api/storage/nodes/${wrap.node.id}`, { name: "Wrapped" });
   await row("Wrapped").waitFor(LIVE);
   await anaSide.api("DELETE", `/api/storage/nodes/${wrap.node.id}`);

@@ -1,0 +1,1 @@
+ALTER TABLE "storage_uploads" ADD COLUMN "page_attachment" boolean DEFAULT false NOT NULL;

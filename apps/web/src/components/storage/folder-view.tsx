@@ -1,26 +1,21 @@
-import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
+import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { SettingsRowMenuItem } from "@/components/settings/kit/settings-row-menu";
 import { ResizeGrip, useStoredWidth } from "@/components/ui/resize-grip";
 import { useFullScreen } from "@/hooks/use-full-screen.ts";
 import { useFolderDrafts } from "@/hooks/use-folder-drafts.ts";
-import { useInlineRename, type RenameAt } from "@/hooks/use-inline-rename.ts";
+import { useInlineRename, type InlineRename, type RenameAt } from "@/hooks/use-inline-rename.ts";
 import { useIsMobile } from "@/hooks/use-mobile.ts";
+import {
+  useOpenFile,
+  useLoadUntilFound,
+  type OpenFile,
+  type OpenPage,
+} from "@/hooks/use-open-storage-file.ts";
 import { useNewDoc } from "@/hooks/use-new-doc.ts";
 import { useNodeSelection, type NodeSelection } from "@/hooks/use-node-selection.ts";
-import { useOptimisticSearch } from "@/hooks/use-optimistic-search.ts";
 import { useUploads } from "@/hooks/use-storage.ts";
-import { storageNodeQuery } from "@/lib/storage-comments.ts";
-import { driveKey, driveOf, type StorageNode, type StoragePlace } from "@/lib/storage.ts";
+import type { StorageNode, StoragePlace } from "@/lib/storage.ts";
 import { placeKey } from "./node-drag.tsx";
 import type { Picked } from "@/lib/storage-upload-tree.ts";
 import { MoveDialog, type MoveScope } from "./file-dialogs.tsx";
@@ -28,6 +23,7 @@ import { canEditFile, isDoc } from "./editor/document-editor.tsx";
 import { FolderBody, folderIsEmpty } from "./folder-body.tsx";
 import { FolderActions, FolderBottomBar, FolderPane } from "./folder-bars.tsx";
 import { useFolderContextMenus, useNewFolderRequest } from "./folder-context.tsx";
+import { PageWithAttachments } from "./page-attachments.tsx";
 import { PreviewPanel } from "./preview/preview-panel.tsx";
 import { useWarmNeighbors } from "./preview/warm-preview.ts";
 import { useBulkTrash } from "./selection-bar.tsx";
@@ -96,6 +92,9 @@ export function FolderView(props: {
   /** False outside the app shell. */
   sidebar?: boolean;
   source: FolderSource;
+  page?: StorageNode | undefined;
+  openPage?: OpenPage | undefined;
+  pageEditing?: { writable: boolean; sharedLive: boolean };
   /** More of the header's actions, before New folder and Upload (a CRM record's Add from Drive). */
   actions?: ReactNode;
   /**
@@ -111,10 +110,12 @@ export function FolderView(props: {
   const close = () => setDialog(null);
   const send = (files: File[] | Picked) =>
     (Array.isArray(files) ? files.length > 0 : files.files.length + files.folders.length > 0) &&
-    upload(files, { place: source.place, shareId: source.shareId }, (name, error) =>
-      storageErrorToast(error, `“${name}” was not uploaded`),
+    upload(
+      files,
+      { place: source.place, shareId: source.shareId, pageAttachment: !!props.page },
+      (name, error) => storageErrorToast(error, `“${name}” was not uploaded`),
     );
-  const open = useOpenFile(source.list, source.shareId ? undefined : source.place);
+  const open = useOpenFile(source.list, source.shareId ? undefined : source.place, props.openPage);
   useWarmNeighbors([open.next, open.previous], source.fileUrl);
   const selection = useNodeSelection(source.list.nodes, placeKeyOf(source), open.id);
   const [movingSelection, setMovingSelection] = useState(false);
@@ -132,6 +133,7 @@ export function FolderView(props: {
   );
   const { rename, start: startRename } = useInlineRename({
     shareId: source.shareId,
+    pageId: props.page?.id,
     nodes: source.list.nodes,
   });
   const menuAt = useCallback(
@@ -146,9 +148,14 @@ export function FolderView(props: {
   );
   const menu = useMemo(() => menuAt("list"), [menuAt]);
 
-  const docs = useDocs(source, open);
-  const node = open.node;
-  const { page, phone, hideFolder, split } = useLayout(node, docs.wide, !!comments.node);
+  const docs = useDocs(source, open, props.openPage);
+  const node = props.page ? undefined : open.node;
+  const { page, phone, hideFolder, split } = useLayout(
+    node,
+    docs.wide,
+    !!comments.node,
+    !!props.page,
+  );
   const preview = useStoredWidth(
     "omni:file-preview-width",
     PREVIEW_WIDTH,
@@ -169,6 +176,7 @@ export function FolderView(props: {
   const [resizing, setResizing] = useState(false);
   const body = (
     <FolderBody
+      inline={!!props.page}
       source={source}
       selection={selection}
       selectionMenu={context.selection}
@@ -189,8 +197,36 @@ export function FolderView(props: {
   return (
     <div
       ref={rowRef}
-      className={`flex min-h-0 min-w-0 ${shell ? "h-svh" : "flex-1"} ${resizing ? "cursor-ew-resize select-none" : ""}`}
+      className={`relative flex min-h-0 min-w-0 ${shell ? "h-svh" : "flex-1"} ${resizing ? "cursor-ew-resize select-none" : ""}`}
     >
+      {props.page && (
+        <PageWithAttachments
+          node={props.page}
+          source={source}
+          open={open}
+          title={props.title()}
+          shell={shell}
+          rename={rename}
+          menu={menuAt("preview")}
+          editing={props.pageEditing}
+          body={body}
+          onKeyDown={(event) => stepPreview(event, open)}
+          actions={
+            <FolderActions
+              extra={null}
+              empty={false}
+              loading={false}
+              selection={selection}
+              source={source}
+              onNewFolder={folders.start}
+              onNewDoc={docs.make}
+              newDocPending={docs.making}
+              onFiles={send}
+              onMove={() => setMovingSelection(true)}
+            />
+          }
+        />
+      )}
       {!hideFolder && (
         <div
           ref={folderRef}
@@ -240,14 +276,7 @@ export function FolderView(props: {
         <div
           style={split ? { width: preview.width } : undefined}
           className={`relative flex min-w-0 ${split ? "shrink" : "flex-1"}`}
-          onKeyDown={(event) => {
-            if (event.defaultPrevented || isControl(event.target)) return;
-            const step = { ArrowLeft: open.previous, ArrowRight: open.next }[event.key];
-            if (step) open.select(step.id, true);
-            else if (event.key === "Escape") open.select(null);
-            else return;
-            event.preventDefault();
-          }}
+          onKeyDown={(event) => stepPreview(event, open)}
         >
           {split && (
             <ResizeGrip
@@ -260,21 +289,17 @@ export function FolderView(props: {
               onResizingChange={setResizing}
             />
           )}
-          <PreviewPanel
+          <FolderPreview
             node={node}
-            url={source.fileUrl(node)}
-            onClose={() => open.select(null)}
-            onDownload={downloadOf(source, node)}
+            source={source}
+            fullScreen={hideFolder}
+            wide={page}
+            shell={shell}
+            open={open}
+            toggleWide={docs.toggleWide}
             menu={menuAt("preview")(node)}
             rename={rename}
-            fullScreen={hideFolder}
-            onFullScreen={page ? undefined : docs.toggleWide}
-            trail={props.title}
-            shell={shell}
-            canWrite={source.canWrite}
-            canComment={source.canComment}
-            canExport={source.canExport}
-            shareId={source.shareId}
+            title={props.title}
           />
         </div>
       )}
@@ -302,22 +327,73 @@ export function FolderView(props: {
   );
 }
 
-function useLayout(node: StorageNode | undefined, wide: boolean, commenting: boolean) {
+function stepPreview(event: KeyboardEvent, open: OpenFile) {
+  if (event.defaultPrevented || isControl(event.target)) return;
+  const step = { ArrowLeft: open.previous, ArrowRight: open.next }[event.key];
+  if (step) open.select(step.id, true);
+  else if (event.key === "Escape" && open.id) open.select(null);
+  else return;
+  event.preventDefault();
+}
+
+function FolderPreview(props: {
+  node: StorageNode;
+  source: FolderSource;
+  fullScreen: boolean;
+  wide: boolean;
+  shell: boolean;
+  open: OpenFile;
+  toggleWide: () => void;
+  menu: SettingsRowMenuItem[];
+  rename: InlineRename;
+  title: (leaf?: string) => ReactNode;
+}) {
+  const { node, source } = props;
+  return (
+    <PreviewPanel
+      key={node.id}
+      node={node}
+      url={source.fileUrl(node)}
+      onClose={() => props.open.select(null)}
+      onDownload={downloadOf(source, node)}
+      menu={props.menu}
+      rename={props.rename}
+      fullScreen={props.fullScreen}
+      onFullScreen={props.wide ? undefined : props.toggleWide}
+      trail={props.title}
+      shell={props.shell}
+      canWrite={source.canWrite}
+      canComment={source.canComment}
+      canExport={source.canExport}
+      shareId={source.shareId}
+    />
+  );
+}
+
+function useLayout(
+  node: StorageNode | undefined,
+  wide: boolean,
+  commenting: boolean,
+  native: boolean,
+) {
   const phone = useIsMobile();
   const page = !!node && isDoc(node) && canEditFile(node);
-  const hideFolder = (!!node && (page || wide || phone)) || (commenting && phone);
+  const hideFolder = native || (!!node && (page || wide || phone)) || (commenting && phone);
   return { page, phone, hideFolder, split: !!node && !hideFolder };
 }
 
-function useDocs(source: FolderSource, open: OpenFile) {
-  const made = useNewDoc(source.place, source.shareId, (node) => open.select(node.id));
+function useDocs(source: FolderSource, open: OpenFile, openPage: OpenPage | undefined) {
+  const made = useNewDoc(source.place, source.shareId, (node) => {
+    if (openPage) openPage(node);
+    else open.select(node.id);
+  });
   const [fullScreen, toggleFullScreen] = useFullScreen();
   return {
     make: source.shareId
       ? undefined
       : () =>
           made.mutate(undefined, {
-            onError: (error) => storageErrorToast(error, "The doc was not made"),
+            onError: (error) => storageErrorToast(error, "The page was not created"),
           }),
     making: made.isPending,
     wide: fullScreen,
@@ -342,62 +418,6 @@ function FolderDialogs(props: { dialog: FolderDialog; source: FolderSource; onCl
     case "signatures":
       return <SignaturesDialog node={node} onClose={onClose} />;
   }
-}
-
-export interface OpenFile {
-  id: string | undefined;
-  node: StorageNode | undefined;
-  previous: StorageNode | undefined;
-  next: StorageNode | undefined;
-  /** Opens a file (`replace` while stepping, so Back closes the preview), or closes it. */
-  select: (id: string | null, replace?: boolean) => void;
-}
-
-const COMMENTS = ["comments"] as const;
-
-const useOpenFile: (list: FolderSource["list"], place: StoragePlace | undefined) => OpenFile = (
-  list,
-  place,
-) => {
-  const { nodes } = list;
-  const [file, select] = useOptimisticSearch("file", COMMENTS);
-  useLoadUntilFound(list, file);
-  const direct = useDeepLinkedFile(nodes, file, place);
-  return useMemo(() => {
-    const files = nodes.filter((n) => n.kind === "file");
-    const at = file ? files.findIndex((n) => n.id === file) : -1;
-    return {
-      id: file,
-      node: files[at] ?? direct,
-      previous: at > 0 ? files[at - 1] : undefined,
-      next: at >= 0 ? files[at + 1] : undefined,
-      select,
-    };
-  }, [nodes, file, select, direct]);
-};
-
-function useDeepLinkedFile(
-  nodes: StorageNode[],
-  id: string | undefined,
-  place: StoragePlace | undefined,
-) {
-  const listed = !id || nodes.some((n) => n.id === id);
-  const read = useQuery({ ...storageNodeQuery(id ?? ""), enabled: !listed && !!place });
-  const node = read.data?.node;
-  if (listed || !node || !place || node.kind !== "file") return undefined;
-  const here =
-    "parentId" in place
-      ? node.parentId === place.parentId
-      : node.parentId === null && driveKey(driveOf(node)) === driveKey(place);
-  return here ? node : undefined;
-}
-
-function useLoadUntilFound(list: FolderSource["list"], id: string | undefined) {
-  const { nodes, hasNextPage, isFetchingNextPage, fetchNextPage } = list;
-  const loaded = !id || nodes.some((n) => n.id === id);
-  useEffect(() => {
-    if (!loaded && hasNextPage && !isFetchingNextPage) void fetchNextPage();
-  }, [loaded, hasNextPage, isFetchingNextPage, fetchNextPage]);
 }
 
 function useCommentsPanel(list: FolderSource["list"]) {

@@ -1,7 +1,8 @@
+import { isOmniDoc } from "@omni/docs/file";
 import { useState } from "react";
 import { Collection } from "react-aria-components/Collection";
 import { GridListLoadMoreItem } from "react-aria-components/GridList";
-import { IconFolder } from "@/components/icons/central";
+import { IconFolder, IconFileText } from "@/components/icons/central";
 import { Breadcrumbs, BreadcrumbsItem } from "@/components/ui/breadcrumbs";
 import { Button } from "@/components/ui/button";
 import {
@@ -96,7 +97,7 @@ function useMoveBrowser(scope: MoveScope, moving: StorageNode[]) {
   const shared = useStorageLink(...linkArgs(link, folder));
   const movingIds = new Set(moving.map((n) => n.id));
   const folders = (link ? shared.nodes : member.nodes).filter(
-    (n) => n.kind === "folder" && !movingIds.has(n.id),
+    (n) => (n.kind === "folder" || isOmniDoc(n.mimeType)) && !movingIds.has(n.id),
   );
   const here =
     !!at &&
@@ -136,7 +137,7 @@ const crumbsFor: (props: {
       ...trail(at?.path ?? [], null),
     ];
   }
-  const top = props.drives.length > 1 ? [{ id: "top", name: "Drive", go: () => setAt(null) }] : [];
+  const top = props.drives.length > 1 ? [{ id: "top", name: "Pages", go: () => setAt(null) }] : [];
   if (!at?.drive) return top;
   const drive = at.drive;
   const label = props.drives.find((each) => driveKey(each.drive) === driveKey(drive))?.label ?? "";
@@ -167,7 +168,7 @@ function rowsAt(
 ) {
   if (!at) {
     return {
-      rows: drives.map(({ drive, label }) => ({ id: driveKey(drive), name: label })),
+      rows: drives.map(({ drive, label }) => ({ id: driveKey(drive), name: label, page: false })),
       enter: (key: string) => {
         const found = drives.find((each) => driveKey(each.drive) === key);
         if (found) setAt({ drive: found.drive, path: [] });
@@ -175,7 +176,7 @@ function rowsAt(
     };
   }
   return {
-    rows: folders.map(({ id, name }) => ({ id, name })),
+    rows: folders.map(({ id, name, mimeType }) => ({ id, name, page: isOmniDoc(mimeType) })),
     enter: (key: string) => {
       const next = folders.find((n) => n.id === key);
       if (next) setAt({ ...at, path: [...at.path, { id: next.id, name: next.name }] });
@@ -217,7 +218,7 @@ export function MoveDialog(props: { nodes: StorageNode[]; scope: MoveScope; onCl
           ))}
         </Breadcrumbs>
         <GridList
-          aria-label="Folders"
+          aria-label="Move Destination"
           className="h-45 overflow-y-auto"
           onAction={(key) => browse.enter(String(key))}
           renderEmptyState={() => null}
@@ -229,7 +230,11 @@ export function MoveDialog(props: { nodes: StorageNode[]; scope: MoveScope; onCl
                 textValue={item.name}
                 className="h-9 shrink-0 cursor-pointer gap-2.5 rounded-lg px-2 hover:bg-accent"
               >
-                <IconFolder className="size-icon shrink-0 text-muted-foreground" />
+                {item.page ? (
+                  <IconFileText className="size-icon shrink-0 text-muted-foreground" />
+                ) : (
+                  <IconFolder className="size-icon shrink-0 text-muted-foreground" />
+                )}
                 <span className="truncate">{item.name}</span>
               </GridListItem>
             )}

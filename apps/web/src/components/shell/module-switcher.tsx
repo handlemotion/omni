@@ -17,7 +17,7 @@ import {
   IconChevronsUpDown,
   IconCircleCheckFilled,
   IconConnections,
-  IconFolderFilled,
+  IconFileText,
   IconCalendarFilled,
   IconMicrophoneFilled,
   IconHandshakeFilled,
@@ -67,10 +67,10 @@ const MAIL: Module = {
   home: "/$workspace/mail/inbox",
   fill: "bg-module-mail",
 };
-const DRIVE: Module = {
+const PAGES: Module = {
   id: "files",
-  label: "Drive",
-  icon: IconFolderFilled,
+  label: "Pages",
+  icon: IconFileText,
   home: "/$workspace/files",
   fill: "bg-module-drive",
 };
@@ -97,7 +97,7 @@ const MEETINGS: Module = {
 };
 const BY_ID = {
   mail: MAIL,
-  files: DRIVE,
+  files: PAGES,
   crm: CRM,
   calendar: CALENDAR,
   meetings: MEETINGS,
@@ -256,7 +256,7 @@ export function useModules() {
   const hasMeetings = useMeetingsEnabled();
   const crm = hasCrm && onCrm;
   return useMemo(
-    () => [MAIL, DRIVE, ...(crm ? [CRM] : []), CALENDAR, ...(hasMeetings ? [MEETINGS] : [])],
+    () => [MAIL, PAGES, ...(crm ? [CRM] : []), CALENDAR, ...(hasMeetings ? [MEETINGS] : [])],
     [crm, hasMeetings],
   );
 }

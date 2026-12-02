@@ -1,3 +1,4 @@
+import { isStoragePage, STORAGE_DOC_TYPE } from "@omni/contracts";
 import { and, eq, getTableColumns, sql, type SQL } from "drizzle-orm";
 import { uuidv7 } from "uuidv7";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
@@ -22,6 +23,9 @@ export type StorageSpace = (typeof storageNodes.space.enumValues)[number];
 export type StorageNodeKind = (typeof storageNodes.kind.enumValues)[number];
 /** A node's row; read through `nodeColumns`, it also says since when it is locked (`lock.ts`). */
 export type NodeRow = typeof storageNodes.$inferSelect & { lockedAt?: Date | null };
+
+export const isContainer = (node: Pick<NodeRow, "kind" | "mimeType">) =>
+  node.kind === "folder" || isStoragePage(node.mimeType);
 
 /** A node's columns and its lock's `locked_at`, for a select left-joined with `lockJoin`. */
 export const nodeColumns = { ...getTableColumns(storageNodes), lockedAt: storageLocks.lockedAt };
@@ -54,6 +58,7 @@ export interface StorageNode {
   contentSha256: string | null;
   /** Only the workspace's members see it: a grant or link above it does not reach in. */
   teamOnly: boolean;
+  attached: boolean;
 }
 
 export function toNode(row: NodeRow) {
@@ -77,6 +82,7 @@ export function toNode(row: NodeRow) {
     contentVersion: row.contentVersion,
     contentSha256: row.contentSha256,
     teamOnly: row.teamOnly,
+    attached: row.attached,
   } satisfies StorageNode;
 }
 
@@ -180,6 +186,7 @@ export interface SubtreeRow {
   kind: StorageNodeKind;
   size: number;
   r2Key: string | null;
+  mimeType: string | null;
   /** 0 for the node itself. */
   depth: number;
 }
@@ -206,12 +213,13 @@ export const isSubtree = (nodeId: string) => inSubtree(storageNodes.id, nodeId);
 /** The node and everything inside it, trashed or not. */
 export async function subtreeOf(ex: Db, nodeId: string) {
   const rows = (await ex.execute(sql`${down(nodeId)}
-    select n.id, n.kind, n.size, n.r2_key, down.depth
+    select n.id, n.kind, n.size, n.r2_key, n.mime_type, down.depth
     from down join ${storageNodes} n on n.id = down.id`)) as unknown as {
     id: string;
     kind: StorageNodeKind;
     size: string | number;
     r2_key: string | null;
+    mime_type: string | null;
     depth: number;
   }[];
   return rows.map((row) => ({
@@ -219,6 +227,7 @@ export async function subtreeOf(ex: Db, nodeId: string) {
     kind: row.kind,
     size: Number(row.size),
     r2Key: row.r2_key,
+    mimeType: row.mime_type,
     depth: row.depth,
   })) satisfies SubtreeRow[];
 }
@@ -274,7 +283,7 @@ export async function listChildren(
   ex: Db,
   drive: Drive,
   parentId: string | null,
-  page: { cursor?: StorageListCursor | null; limit?: number },
+  page: { cursor?: StorageListCursor | null; limit?: number; type?: "page" },
   teamOnlyHidden = false,
 ) {
   const limit = pageSize(page.limit);
@@ -289,6 +298,10 @@ export async function listChildren(
       and(
         siblings(drive, parentId),
         sql`${storageNodes.trashedAt} is null`,
+        eq(storageNodes.attached, false),
+        page.type === "page"
+          ? sql`trim(split_part(lower(${storageNodes.mimeType}), ';', 1)) = ${STORAGE_DOC_TYPE}`
+          : undefined,
         teamOnlyHidden ? sql`not ${storageNodes.teamOnly}` : undefined,
         after,
       ),

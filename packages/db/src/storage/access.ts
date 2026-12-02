@@ -9,6 +9,7 @@ import { companyForAddress } from "../session-scopes.ts";
 import { listSignInEmails } from "../sign-in-emails.ts";
 import {
   holdsOthersWork,
+  isContainer,
   inTrash,
   personalDrive,
   sharedDrive,
@@ -155,7 +156,7 @@ export const memberDoor: (memberId: string, viaGrants?: boolean) => Door = (
       return memberAccess(chain, mine || takesOut(member, node, teamspace?.role === "owner"));
     },
     async removesWhole(ex, node) {
-      if (node.space === "personal" || node.kind !== "folder") return true;
+      if (node.space === "personal" || !isContainer(node)) return true;
       const member = await loadMember(ex, memberId);
       if (!member) return false;
       if (member.admin) return true;
@@ -194,7 +195,7 @@ const memberAccess = (chain: NodeRow[], remove: boolean) =>
   ({
     role: "member",
     top: chain.length - 1,
-    inside: chain[0]!.kind === "folder",
+    inside: isContainer(chain[0]!),
     change: true,
     remove,
     share: true,
@@ -291,7 +292,7 @@ export const grantDoor: (
       return {
         role: editor ? "editor" : commenter ? "commenter" : "viewer",
         top: chain.findLastIndex((row) => granted.has(row.id)),
-        inside: editor && node.kind === "folder",
+        inside: editor && isContainer(node),
         change: editorAbove,
         remove: removes,
         share: false,

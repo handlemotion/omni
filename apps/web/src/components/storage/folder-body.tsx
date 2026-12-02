@@ -27,7 +27,8 @@ import type { NodeSelection } from "@/hooks/use-node-selection.ts";
 import type { StorageNode } from "@/lib/storage.ts";
 import type { Picked } from "@/lib/storage-upload-tree.ts";
 import { FileSections, FileSectionsBones, type Drafts } from "./file-sections.tsx";
-import type { FolderSource, OpenFile } from "./folder-view.tsx";
+import type { FolderSource } from "./folder-view.tsx";
+import type { OpenFile } from "@/hooks/use-open-storage-file.ts";
 import { useInPane } from "./in-pane.ts";
 import { NodeMenu } from "./node-menu.tsx";
 import { dropOperation, placeKey, useDropInto, useRoomDrop, type NodeDrag } from "./node-drag.tsx";
@@ -38,7 +39,7 @@ interface Actions {
   onNewDoc?: (() => void) | undefined;
   newDocPending?: boolean | undefined;
   onFiles: (files: File[] | Picked) => void;
-  /** The page's own actions (a record's Add from Drive), placed before New doc. */
+  /** The page's own actions (a record's Add from Drive), placed before New Page. */
   extra?: ReactNode;
 }
 
@@ -52,6 +53,7 @@ export const folderIsEmpty = (source: FolderSource, drafts: Drafts) =>
 export function FolderBody(
   props: Actions & {
     source: FolderSource;
+    inline?: boolean;
     menu: (node: StorageNode) => SettingsRowMenuItem[];
     open: OpenFile;
     drafts: Drafts;
@@ -81,7 +83,7 @@ export function FolderBody(
       bare
       aria-label={`Upload to ${source.label}`}
       isDisabled={!source.canWrite}
-      className="block min-h-0 min-w-0 flex-1 overflow-y-auto"
+      className={props.inline ? "block min-w-0" : "block min-h-0 min-w-0 flex-1 overflow-y-auto"}
       getDropOperation={() => (drag.here ? dropOperation(drag.here) : "cancel")}
       onDrop={(event) => {
         if (drag.here) void into(drag.here, event.items);
@@ -175,6 +177,7 @@ function Content(props: Parameters<typeof FolderBody>[0] & { drag: NodeDrag }) {
     );
   }
   if (!list.nodes.length && !props.drafts.list.length) {
+    if (props.inline) return null;
     return (
       <NodeMenu nodes={list.nodes} menu={props.menu} background={props.background}>
         <EmptyState figure="drawer" {...source.empty}>
@@ -247,12 +250,12 @@ export function HeaderActions(props: Actions & { canWrite: boolean }) {
           </MenuItem>
           <MenuItem
             id="doc"
-            textValue="New doc"
+            textValue="New Page"
             isDisabled={!props.onNewDoc}
             onAction={props.onNewDoc}
           >
             <IconNewDoc data-slot="icon" />
-            <MenuLabel>New doc</MenuLabel>
+            <MenuLabel>New Page</MenuLabel>
           </MenuItem>
           <MenuItem id="sheet" textValue="New sheet" isDisabled>
             <IconTable data-slot="icon" />

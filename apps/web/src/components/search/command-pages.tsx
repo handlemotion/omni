@@ -55,7 +55,7 @@ export const drivePages: () => Page[] = () => {
   return [
     {
       id: "drive",
-      title: "Drive",
+      title: "Pages",
       icon: <IconFolder />,
       href: "/files",
       shortcut: "goDrive",

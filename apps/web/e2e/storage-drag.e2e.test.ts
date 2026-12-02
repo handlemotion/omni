@@ -1,3 +1,4 @@
+import { DOC_TYPE } from "@omni/docs/file";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import {
@@ -49,7 +50,7 @@ afterAll(async () => {
   await database?.teardown();
 });
 
-test("files and folders move by dragging them onto folders on the page and in the sidebar", async () => {
+test("files and folders move by dragging them onto folders and sidebar pages", async () => {
   const page = await signedIn(`drag-${Date.now()}@gmail.test`, "/files");
   const teamspaceId = await openSpace(page);
   await page
@@ -57,7 +58,7 @@ test("files and folders move by dragging them onto folders on the page and in th
     .first()
     .waitFor({ timeout: 15_000 });
   const photos = await folder(page, { name: "Photos", teamspaceId });
-  const projects = await folder(page, { name: "Projects", teamspaceId });
+  const projects = await nativePage(page, teamspaceId, "Projects");
   const drafts = await folder(page, { name: "Sketches", parentId: projects });
   await uploadFiles(page, [
     { name: "sunset.png", mimeType: "image/png", buffer: Buffer.from("sunset") },
@@ -89,14 +90,7 @@ test("files and folders move by dragging them onto folders on the page and in th
   await drag(page, page.getByRole("row", { name: /forest\.png/ }), sidebar("Projects"));
   await expect.poll(() => names(page, { parent: projects })).toEqual(["Sketches", "forest.png"]);
 
-  const projectsToggle = page.getByRole("button", { name: /^(Expand|Collapse) Projects$/ });
-  if ((await projectsToggle.getAttribute("aria-expanded")) === "false")
-    await projectsToggle.click();
-  await sidebar("Sketches").waitFor();
-  await drag(page, page.getByRole("row", { name: /Projects/ }).first(), sidebar("Sketches"));
-  expect(await names(page, { parent: drafts })).toEqual([]);
-
-  await drag(page, sidebar("Photos"), sidebar("Projects"));
+  await drag(page, page.getByRole("row", { name: /Photos/ }), sidebar("Projects"));
   await expect
     .poll(() => names(page, { parent: projects }))
     .toEqual(["Photos", "Sketches", "forest.png"]);
@@ -104,21 +98,35 @@ test("files and folders move by dragging them onto folders on the page and in th
   expect(await names(page, { parent: photos })).toEqual(["dropped.txt", "sunset.png"]);
   await page.getByRole("row", { name: /Photos/ }).waitFor({ state: "detached" });
 
-  await drag(page, sidebar("Photos"), sidebar("Projects"), "bottom");
-  await expect.poll(() => names(page, { teamspace: teamspaceId })).toEqual(["Photos", "Projects"]);
-  expect(await names(page, { parent: projects })).toEqual(["Sketches", "forest.png"]);
+  await sidebar("Projects").click();
+  const sketches = page.getByRole("row", { name: /Sketches/ });
+  await sketches.click();
+  await page.waitForURL(new RegExp(`/files/t/${teamspaceId}/${drafts}$`));
+  expect(await names(page, { parent: drafts })).toEqual([]);
 });
 
-async function drag(page: Page, from: Locator, to: Locator, at: "middle" | "bottom" = "middle") {
+async function drag(page: Page, from: Locator, to: Locator) {
   const a = await from.boundingBox();
   const b = await to.boundingBox();
   if (!a || !b) throw new Error("nothing to drag, or nowhere to drop");
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
   await page.mouse.down();
   await page.mouse.move(a.x + a.width / 2 + 10, a.y + a.height / 2 + 10, { steps: 5 });
-  const y = at === "middle" ? b.y + b.height / 2 : b.y + b.height - 2;
-  await page.mouse.move(b.x + b.width / 2, y, { steps: 15 });
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 15 });
   await page.mouse.up();
+}
+
+async function nativePage(page: Page, teamspaceId: string, name: string) {
+  const headers = { origin: new URL(page.url()).origin };
+  const opened = await page.request.post("/api/storage/uploads", {
+    data: { teamspaceId, name, size: 0, mimeType: DOC_TYPE },
+    headers,
+  });
+  expect(opened.status()).toBe(201);
+  const { upload } = (await opened.json()) as { upload: { id: string } };
+  const done = await page.request.post(`/api/storage/uploads/${upload.id}/complete`, { headers });
+  expect(done.status()).toBe(200);
+  return ((await done.json()) as { node: { id: string } }).node.id;
 }
 
 async function folder(

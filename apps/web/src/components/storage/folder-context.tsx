@@ -84,7 +84,7 @@ export function useFolderContextMenus(props: {
   const background = () =>
     [
       write && { icon: IconFolderPlus, label: "New folder", onAction: props.onNewFolder },
-      write && props.onNewDoc && { icon: IconNewDoc, label: "New doc", onAction: props.onNewDoc },
+      write && props.onNewDoc && { icon: IconNewDoc, label: "New Page", onAction: props.onNewDoc },
       "separator",
       write && {
         icon: IconUpload,

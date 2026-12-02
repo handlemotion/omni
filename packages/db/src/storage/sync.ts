@@ -67,20 +67,25 @@ const inDrive: (
   );
 };
 
-async function trashedOf(ex: Db, ids: string[]) {
-  if (ids.length === 0) return new Set<string>();
+async function ancestryOf(ex: Db, ids: string[]) {
+  if (ids.length === 0) return new Map<string, { attachment: boolean; trashed: boolean }>();
   const rows = (await ex.execute(sql`
-    with recursive up(start, parent_id, trashed, depth) as (
-      select n.id, n.parent_id, n.trashed_at is not null, 0 from ${storageNodes} n
+    with recursive up(start, parent_id, trashed, attachment, depth) as (
+      select n.id, n.parent_id, n.trashed_at is not null, false, 0 from ${storageNodes} n
         where n.id in (${sql.join(
           ids.map((id) => sql`${id}`),
           sql`, `,
         )})
       union all
-      select up.start, p.parent_id, p.trashed_at is not null, up.depth + 1 from ${storageNodes} p
-        join up on p.id = up.parent_id where not up.trashed and up.depth < ${MAX_WALK}
-    ) select distinct start from up where trashed`)) as unknown as { start: string }[];
-  return new Set(rows.map((row) => row.start));
+      select up.start, p.parent_id, p.trashed_at is not null, p.kind = 'file', up.depth + 1
+        from ${storageNodes} p join up on p.id = up.parent_id where up.depth < ${MAX_WALK}
+    ) select start, bool_or(trashed) as trashed, bool_or(attachment) as attachment
+      from up group by start`)) as unknown as {
+    start: string;
+    trashed: boolean;
+    attachment: boolean;
+  }[];
+  return new Map(rows.map((row) => [row.start, row]));
 }
 
 const after = (
@@ -110,7 +115,11 @@ async function stillSyncedOf(
         sql`${storageNodes.teamspaceId} in ${memberTeamspaceIds(reader.memberId)}`,
       ),
     );
-  return new Set(rows.map((row) => row.id));
+  const ancestry = await ancestryOf(
+    ex,
+    rows.map((row) => row.id),
+  );
+  return new Set(rows.filter((row) => !ancestry.get(row.id)?.attachment).map((row) => row.id));
 }
 
 const before = (a: StorageSyncCursor, b: StorageSyncCursor) =>
@@ -149,26 +158,27 @@ export async function listChanges(
         reader,
         taken.flatMap((entry) => (entry.row ? [] : [entry.id])),
       );
-      const trashed = await trashedOf(
+      const ancestry = await ancestryOf(
         tx,
         taken.flatMap((entry) => (entry.row ? [entry.id] : [])),
       );
-      const changes: StorageChange[] = taken.map((entry) =>
-        entry.row
+      const changes: StorageChange[] = taken.map((entry) => {
+        const state = ancestry.get(entry.id);
+        return entry.row && !state?.attachment
           ? {
               id: entry.id,
               revision: entry.revision,
               deleted: false,
               node: toNode(entry.row),
-              inTrash: trashed.has(entry.id),
+              inTrash: state?.trashed ?? false,
             }
           : {
               id: entry.id,
               revision: entry.revision,
               deleted: true,
               gone: !stillSynced.has(entry.id),
-            },
-      );
+            };
+      });
       const last = taken.at(-1);
       let nextCursor: StorageSyncCursor = last
         ? { revision: last.revision, id: last.id }

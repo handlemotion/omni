@@ -22,8 +22,12 @@ export interface InlineRename {
   finish: (node: StorageNode, value: string, by: FinishedBy) => "stay" | "done";
 }
 
-export function useInlineRename(source: { shareId: string | undefined; nodes: StorageNode[] }) {
-  const { shareId, nodes } = source;
+export function useInlineRename(source: {
+  shareId: string | undefined;
+  nodes: StorageNode[];
+  pageId?: string | undefined;
+}) {
+  const { shareId, nodes, pageId } = source;
   const [renaming, setRenaming] = useState<Renaming | null>(null);
   const change = useChangeNode().mutateAsync;
   const latest = useRef({ renaming, nodes });
@@ -45,7 +49,10 @@ export function useInlineRename(source: { shareId: string | undefined; nodes: St
         if (refocus && current.at === "list") focusRow(node.id);
         return "done" satisfies "stay" | "done";
       }
-      const siblings = latest.current.nodes.filter((n) => n.id !== node.id).map((n) => n.name);
+      const siblings =
+        node.id === pageId
+          ? []
+          : latest.current.nodes.filter((n) => n.id !== node.id).map((n) => n.name);
       const problem = nameProblem(given, siblings);
       if (problem) {
         appToast.error(storageErrorText({ code: problem }, "It was not renamed"));
@@ -64,7 +71,7 @@ export function useInlineRename(source: { shareId: string | undefined; nodes: St
         .finally(saved);
       return "done" satisfies "stay" | "done";
     },
-    [change, shareId],
+    [change, shareId, pageId],
   );
 
   const rename = useMemo<InlineRename>(() => ({ renaming, finish }), [renaming, finish]);

@@ -136,6 +136,8 @@ export const keys = {
   storageList: (place: { space: string } | { teamspaceId: string } | { parentId: string }) =>
     [...storage(), "list", place] as const,
   /** Every folder's contents. */
+  storagePages: (place?: { teamspaceId: string }) =>
+    [...storage(), "pages", ...(place ? [place] : [])] as const,
   storageLists: () => [...storage(), "list"] as const,
   storageTrash: () => [...storage(), "trash"] as const,
   /** Drive's Search for one query, and its filter when it has one. */

@@ -1,3 +1,5 @@
+import { isOmniDoc } from "@omni/docs/file";
+import { useNavigate } from "@tanstack/react-router";
 import { fileType, formatBytes } from "@omni/client";
 import { useCallback, useMemo, useState } from "react";
 import {
@@ -45,6 +47,19 @@ export function LinkPage({ shareId, nodeId }: { shareId: string; nodeId?: string
   const downloads = first?.downloads !== false;
   const upload = first?.uploading?.find((pending) => pending.id === item.node.id);
   if (upload) return <UploadingCard shareId={shareId} upload={upload} />;
+  const page = isOmniDoc(item.node.mimeType);
+  if (page) {
+    return (
+      <SharedFolder
+        shareId={shareId}
+        nodeId={nodeId}
+        link={link}
+        item={item}
+        downloads={downloads}
+        page
+      />
+    );
+  }
   if (item.node.kind === "file" && isDoc(item.node)) {
     return (
       <LinkFrame>
@@ -198,9 +213,15 @@ function SharedFolder(props: {
   link: Link;
   item: Item;
   downloads: boolean;
+  page?: boolean;
 }) {
   const { shareId, item, downloads: canDownload } = props;
-  const canWrite = item.role === "member" || item.role === "editor";
+  const navigate = useNavigate();
+  const first = props.link.data?.pages[0];
+  const canWriteChildren =
+    first && "canWriteChildren" in first ? first.canWriteChildren : !props.page;
+  const canWrite =
+    !item.node.lockedAt && (item.role === "member" || (item.role === "editor" && canWriteChildren));
   const canComment = item.role !== "viewer";
   const trash = useTrashNode();
   const [top = { id: item.node.id, name: item.node.name }, ...below] = item.path;
@@ -284,8 +305,17 @@ function SharedFolder(props: {
       />
       <FolderView
         sidebar={false}
+        page={props.page ? item.node : undefined}
+        pageEditing={{
+          writable: item.role === "member" || item.role === "editor",
+          sharedLive: !!first && "live" in first && first.live === true,
+        }}
+        openPage={(node, replace = false) =>
+          void navigate({ href: linkHref(shareId, node.id), replace })
+        }
         title={(leaf) => (
           <FolderCrumbs
+            compact={props.page === true}
             top={{ name: top.name, href: linkHref(shareId) }}
             path={below}
             href={(id) => linkHref(shareId, id)}
@@ -306,9 +336,11 @@ function SharedFolder(props: {
           menu,
           canTrash: () => canWrite,
           move: { kind: "link", shareId, top, path: below },
-          empty: canWrite
-            ? { title: "This folder is empty", description: "Drop files here or upload them." }
-            : { title: "This folder is empty" },
+          empty: props.page
+            ? { title: "No Attachments Yet" }
+            : canWrite
+              ? { title: "This folder is empty", description: "Drop files here or upload them." }
+              : { title: "This folder is empty" },
         }}
       />
     </LinkFrame>

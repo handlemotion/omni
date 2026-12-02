@@ -1,5 +1,6 @@
 import { linkKeyMatches, linkPasswordMatches, signLinkKey } from "@omni/crypto";
 import {
+  isStoragePage,
   storageSharedQuerySchema,
   storageSharedUploadingQuerySchema,
   storageUnlockBodySchema,
@@ -50,7 +51,7 @@ const opensAsPage = (file: StorageNode) =>
 
 async function readsOnPage(shared: Pick<SharedStorage, "file">, file: StorageNode) {
   if (opensAsPage(file)) return true;
-  if (!IMAGE_NAME.test(file.name) || !file.parentId) return false;
+  if (!file.attached || !IMAGE_NAME.test(file.name) || !file.parentId) return false;
   const parent = await shared.file(file.parentId);
   return parent.status === "ok" && opensAsPage(parent.file);
 }
@@ -182,6 +183,11 @@ function uploadingView(link: UploadingLink) {
   } satisfies StorageNodeView;
 }
 
+async function visibleUploads(c: Context<AppEnv>, node: Pick<StorageNode, "kind" | "id">) {
+  if (node.kind !== "folder") return [];
+  return (await uploadingIn(c.var.db, node.id)).map(wireUploading);
+}
+
 async function uploadingNow(c: Context<AppEnv>, nodeId: string | undefined) {
   const link = c.var.uploadingLink;
   if (link) {
@@ -189,9 +195,7 @@ async function uploadingNow(c: Context<AppEnv>, nodeId: string | undefined) {
   }
   const shared = c.var.shared!;
   const item = nodeId ? await shared.node(nodeId) : shared.root;
-  if (!item) return null;
-  if (item.node.kind !== "folder") return [];
-  return (await uploadingIn(c.var.db, item.node.id)).map(wireUploading);
+  return item ? visibleUploads(c, item.node) : null;
 }
 
 const visitorKey = (c: Context<AppEnv>, user: SessionUser | null) =>
@@ -333,11 +337,13 @@ export const storageShared = new Hono<AppEnv>()
     if (!item) return refused(c, "not_found");
     const show = (view: StorageNodeView) => (shared.via === "link" ? publicView(view) : view);
     if (!cursor) await audit(c, "viewed", item.node.id);
-    if (item.node.kind !== "folder") {
+    const file = item.node.kind === "file";
+    const live = file && liveOnPage(c, shared, item);
+    if (file && shared.via === "link" && item.role !== "viewer") {
       const shareId = c.req.param("shareId");
-      const guestly = shared.via === "link" && item.role !== "viewer";
-      if (guestly && !(await guestFrom(c, shareId))) await mintGuest(c, shareId);
-      const live = liveOnPage(c, shared, item);
+      if (!(await guestFrom(c, shareId))) await mintGuest(c, shareId);
+    }
+    if (file && !isStoragePage(item.node.mimeType)) {
       return c.json({
         item: show(wireView(item)),
         nodes: [],
@@ -352,9 +358,9 @@ export const storageShared = new Hono<AppEnv>()
       limit,
     });
     if (listed.status !== "ok") return refused(c, listed.status);
-    const uploading = cursor ? [] : await uploadingIn(c.var.db, item.node.id);
+    const uploading = cursor ? [] : await visibleUploads(c, item.node);
     return c.json({
-      uploading: uploading.map(wireUploading),
+      uploading,
       item: show(wireView(item)),
       nodes: listed.nodes
         .map(wireNode)
@@ -365,6 +371,11 @@ export const storageShared = new Hono<AppEnv>()
         ),
       nextCursor: encodeCursor(listed.nextCursor),
       downloads: shared.downloads,
+      canWriteChildren:
+        !!shared.writer &&
+        !item.node.lockedAt &&
+        (item.role === "member" || item.role === "editor"),
+      live,
     } satisfies StorageSharedResponse);
   })
 

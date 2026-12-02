@@ -38,6 +38,17 @@ export const driveOf: (node: Pick<StorageNode, "space" | "teamspaceId">) => Driv
     ? { teamspaceId: node.teamspaceId }
     : { space: node.space === "personal" ? "personal" : "shared" };
 
+/** Existing storage URLs also address native Wok pages by ID. */
+export const storagePath = (drive: DriveRoot, nodeId?: string) => {
+  const root =
+    "teamspaceId" in drive
+      ? `/files/t/${encodeURIComponent(drive.teamspaceId)}`
+      : drive.space === "personal"
+        ? "/files/my"
+        : "/files/shared";
+  return nodeId ? `${root}/${encodeURIComponent(nodeId)}` : root;
+};
+
 /** A drive's key: two drives are one when their keys match. */
 export const driveKey = (drive: DriveRoot) =>
   "teamspaceId" in drive ? `teamspace:${drive.teamspaceId}` : drive.space;
@@ -51,14 +62,27 @@ export type StorageSpaceIcon = NonNullable<
 
 /** A folder's contents, folders first, then by name. The first page carries the folder itself. */
 export const storageListQuery = (place: StoragePlace) =>
+  storageContentsQuery(place, keys.storageList(place));
+
+export const storagePagesQuery = (teamspaceId: string) => {
+  const place = { teamspaceId };
+  return storageContentsQuery(place, keys.storagePages(place), "page");
+};
+
+const storageContentsQuery = (
+  place: StoragePlace,
+  queryKey: ReturnType<typeof keys.storageList> | ReturnType<typeof keys.storagePages>,
+  type?: "page",
+) =>
   infiniteQueryOptions({
-    queryKey: keys.storageList(place),
+    queryKey,
     queryFn: ({ pageParam, signal }) =>
       call(
         api.storage.nodes.$get(
           {
             query: {
               ...placeQuery(place),
+              ...(type ? { type } : {}),
               ...(pageParam ? { cursor: pageParam } : {}),
               limit: pageSize(pageParam),
             },

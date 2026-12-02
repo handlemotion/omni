@@ -1,3 +1,4 @@
+import { isStoragePage } from "@omni/contracts";
 import { and, eq, gt, isNull, sql, TransactionRollbackError } from "drizzle-orm";
 import { uuidv7 } from "uuidv7";
 import type { Db } from "../client.ts";
@@ -16,6 +17,7 @@ import {
   lockTree,
   lockUsage,
   storageObjectKey,
+  STORAGE_MAX_DEPTH,
   toNode,
   type StorageNode,
 } from "./core.ts";
@@ -39,6 +41,7 @@ import {
   type Forbidden,
   type InvalidName,
   type Locked,
+  type TooDeep,
 } from "./results.ts";
 
 export {
@@ -66,6 +69,7 @@ export type OpenUploadResult =
   | NotFound
   | Forbidden
   | InvalidName
+  | TooDeep
   | StorageFull
   | TooManyUploads;
 
@@ -96,6 +100,7 @@ export type CompleteUploadResult =
   | Forbidden
   | { status: "incomplete" }
   | { status: "parent_trashed" }
+  | TooDeep
   | Locked
   | StaleContent
   | StorageFull;
@@ -119,6 +124,9 @@ const slidExpiry = (createdAt: Date) =>
     Math.min(Date.now() + STORAGE_UPLOAD_TTL_MS, createdAt.getTime() + STORAGE_UPLOAD_MAX_AGE_MS),
   );
 
+const pageTooDeep = (parentDepth: number, mimeType: string | null | undefined) =>
+  parentDepth >= STORAGE_MAX_DEPTH && isStoragePage(mimeType);
+
 const isRollback = (error: unknown) => error instanceof TransactionRollbackError;
 
 const live = (upload: StorageUpload) => !upload.nodeId && upload.expiresAt > new Date();
@@ -134,7 +142,13 @@ export function uploadOperations(db: Db, door: Door) {
       if (!target.nodeId) return null;
       return (await mayReplace(ex, door, target.nodeId)).status === "ok" ? upload : null;
     }
-    const at = await resolveUploadPlace(ex, door, placeOf(upload), upload.name);
+    const at = await resolveUploadPlace(
+      ex,
+      door,
+      placeOf(upload),
+      upload.name,
+      upload.pageAttachment,
+    );
     return at?.writable ? upload : null;
   }
 
@@ -162,12 +176,13 @@ export function uploadOperations(db: Db, door: Door) {
         sha256?: string | null;
         caps?: UploadCaps;
         agent?: string | null;
+        pageAttachment?: boolean | undefined;
       },
     ) {
       const name = cleanName(file.name);
       if (!name) return { status: "invalid_name" } satisfies OpenUploadResult;
       return db.transaction<OpenUploadResult>(async (tx) => {
-        const at = await resolveUploadPlace(tx, door, place, name);
+        const at = await resolveUploadPlace(tx, door, place, name, file.pageAttachment);
         if (!at) {
           const result: OpenUploadResult = NOT_FOUND;
           return result;
@@ -176,6 +191,7 @@ export function uploadOperations(db: Db, door: Door) {
           const result: OpenUploadResult = FORBIDDEN;
           return result;
         }
+        if (pageTooDeep(at.depth, file.mimeType)) return { status: "too_deep" };
         const { orgId } = at.drive;
         const actor = await door.actor(tx, orgId);
         if (!actor) {
@@ -208,6 +224,7 @@ export function uploadOperations(db: Db, door: Door) {
             mimeType: file.mimeType ?? null,
             sha256: file.sha256 ?? null,
             agent: file.agent ?? null,
+            pageAttachment: file.pageAttachment ?? false,
             r2Key: storageObjectKey(orgId, id),
             expiresAt: new Date(Date.now() + STORAGE_UPLOAD_TTL_MS),
           })
@@ -363,6 +380,7 @@ export function uploadOperations(db: Db, door: Door) {
             space: at.drive.space,
             teamspaceId: at.drive.teamspaceId,
             parentId: at.parentId,
+            pageAttachment: true,
             ...(name ? { name } : {}),
           })
           .where(eq(storageUploads.id, uploadId))
@@ -429,13 +447,21 @@ export function uploadOperations(db: Db, door: Door) {
             created: true,
           } satisfies CompleteUploadResult;
         }
-        const at = await resolveUploadPlace(tx, door, placeOf(upload), upload.name);
+        const at = await resolveUploadPlace(
+          tx,
+          door,
+          placeOf(upload),
+          upload.name,
+          upload.pageAttachment,
+        );
         if (!at) {
           return (
             upload.parentId ? { status: "parent_trashed" } : NOT_FOUND
           ) satisfies CompleteUploadResult;
         }
         if (!at.writable) return FORBIDDEN satisfies CompleteUploadResult;
+        if (pageTooDeep(at.depth, upload.mimeType))
+          return { status: "too_deep" } satisfies CompleteUploadResult;
         const refusal = await full();
         if (refusal) return refusal satisfies CompleteUploadResult;
         const inserted = await insertNode(tx, {

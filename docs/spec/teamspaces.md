@@ -2,6 +2,8 @@
 
 Nov 22, 2026 · Draft · Extends `docs/spec/v1.md` (Drive) and `docs/spec/crm.md` ("Keep the files")
 
+[Wok Pages](pages.md) specifies the current web navigation and page attachments.
+
 ## Summary
 
 Drive no longer has My files or Shared. A workspace holds

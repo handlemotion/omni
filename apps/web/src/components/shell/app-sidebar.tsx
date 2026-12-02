@@ -86,7 +86,7 @@ const mailboxOf = (search: object) => (search as { mailbox?: string }).mailbox;
 
 const MODULE_LABELS = {
   mail: "Mail",
-  files: "Drive",
+  files: "Pages",
   crm: "Clients",
   calendar: "Calendar",
   meetings: "Meetings",

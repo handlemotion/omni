@@ -98,7 +98,7 @@ export async function storageLimit(db: Db, config: Config, orgId: string, now = 
   } satisfies StorageLimit;
 }
 
-export const wireNode: (node: NodeRow) => StorageNode = (node) => {
+export const wireNode: (node: NodeRow) => StorageNode = ({ attached: _attached, ...node }) => {
   return {
     ...node,
     createdAt: node.createdAt.toISOString(),
