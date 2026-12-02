@@ -21,6 +21,7 @@ import {
   SidebarContent,
   SidebarExpanded,
   SidebarItem,
+  SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
 import { PresenceStack } from "@/components/talk/presence-stack";
@@ -37,8 +38,12 @@ import {
   usePressedModule,
   warmModule,
   type ModuleId,
+  WorkspaceSwitcher,
 } from "./module-switcher";
-import { UpdateRow } from "./update-row";
+import { UpdateRow, UpdateTile } from "./update-row";
+import { NavArrows } from "./nav-arrows";
+import { IconSidebar } from "@/components/icons/sidebar";
+import { desktop } from "@/lib/desktop.ts";
 
 const MARKS: Record<ModuleId, ComponentType<{ className?: string }>> = {
   mail: IconMailMark,
@@ -129,15 +134,17 @@ export function RailSidebar({ title, children }: { title?: string; children: Rea
       collapsible="none"
       closeButton={false}
       data-state="collapsed"
-      className="peer w-0 shrink-0 bg-transparent"
+      className={cn("peer shrink-0 bg-transparent", RAIL_WIDTH, SHELL_VARS)}
     >
+      <SidebarColumn />
       <div
         inert={!peek}
         aria-hidden={!peek || undefined}
         onPointerEnter={railPeek.stay}
         onPointerLeave={railPeek.leave}
         className={cn(
-          "fixed start-1.5 top-12 bottom-1.5 z-30 flex w-(--sidebar-width) overflow-hidden rounded-xl border border-sidebar-border bg-background shadow-overlay",
+          "fixed top-1.5 bottom-1.5 z-30 flex w-(--sidebar-width) overflow-hidden rounded-xl border border-sidebar-border bg-background shadow-overlay [--sidebar-accent:var(--accent)]",
+          desktop.platform === "mac" ? "start-20" : "start-14.5",
           "transition-[translate,opacity,visibility] duration-200 ease-(--ease-out) motion-reduce:transition-[opacity,visibility]",
           peek
             ? "visible translate-x-0 opacity-100"
@@ -157,6 +164,33 @@ export function RailSidebar({ title, children }: { title?: string; children: Rea
         </SidebarExpanded>
       </div>
     </Sidebar>
+  );
+}
+
+const RAIL_WIDTH = desktop.platform === "mac" ? "w-20" : "w-14.5";
+
+function SidebarColumn() {
+  return (
+    <div
+      className={cn(
+        "flex h-svh flex-col items-center gap-1 pb-2.5",
+        desktop.platform === "mac" ? "pt-12" : "pt-2",
+      )}
+    >
+      <WorkspaceSwitcher compact />
+      <span className="flex" onPointerEnter={railPeek.enter} onPointerLeave={railPeek.leave}>
+        <SidebarTrigger intent="ghost" size="sq-sm" aria-label="Open sidebar">
+          <IconSidebar />
+        </SidebarTrigger>
+      </span>
+      <NavArrows vertical />
+      <div className="mt-auto flex flex-col items-center gap-1">
+        <UpdateTile className="size-8 justify-center rounded-[9px] px-0" />
+        <SearchButton />
+        <NotificationsButton />
+        <SettingsButton />
+      </div>
+    </div>
   );
 }
 
