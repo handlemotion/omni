@@ -241,11 +241,24 @@ test("switching module keeps a document's edits, and the pages glide there", asy
   await editor.getByRole("heading", { name: "Plan" }).click();
   await page.keyboard.press("End");
   await page.keyboard.type(" B");
+  await editor.getByRole("heading", { name: "Plan B" }).waitFor();
+  const fileId = new URL(page.url()).searchParams.get("file");
+  expect(fileId).toBeTruthy();
 
   await rail(page, "Calendar").click();
   await page.waitForURL((url) => place(url) === "/calendar");
   await shows(page, "calendar");
   await expect.poll(() => pageAt(page)).toBe(2);
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          async (id) => (await fetch(`/api/storage/files/${id}/content`)).text(),
+          fileId,
+        ),
+      { timeout: 15_000 },
+    )
+    .toContain("# Plan B");
 
   await page.goto(spaceAt);
   await page.getByRole("row", { name: /plan\.md/ }).click();
