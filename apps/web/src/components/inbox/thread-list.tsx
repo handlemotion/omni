@@ -25,6 +25,7 @@ import { PageNav } from "@/components/shell/page-nav";
 import { useFluidHoverList } from "@/hooks/use-fluid-hover-list";
 import { ResizeGrip, useStoredWidth } from "@/components/ui/resize-grip";
 import { PresenceStack } from "@/components/talk/presence-stack";
+import { ShellPane } from "@/components/shell/shell-panel";
 import { useOpenCompose } from "@/hooks/use-compose-pane.ts";
 import { useFullScreen } from "@/hooks/use-full-screen.ts";
 import { useThreads } from "@/hooks/use-mail.ts";
@@ -185,8 +186,8 @@ export function List(
   const reader = useStoredWidth("omni:reader-width", READER_WIDTH, READER_MIN, READER_MAX);
   const rowRef = useRef<HTMLDivElement>(null);
   const resizeList = (listWidth: number) => {
-    const row = rowRef.current?.offsetWidth ?? 0;
-    reader.set(row - Math.max(LIST_MIN, listWidth));
+    const both = (listRef.current?.offsetWidth ?? 0) + reader.width;
+    reader.set(both - Math.max(LIST_MIN, listWidth));
   };
   const [resizing, setResizing] = useState(false);
   const view = props.shortcuts?.helpdesk ? undefined : props.shortcuts?.view;
@@ -306,21 +307,28 @@ export function List(
           )}
         </section>
         {threadId && props.children && (
-          <div
-            style={split ? { width: reader.width } : undefined}
-            className={`relative flex min-w-0 ${split ? "shrink" : "flex-1"}`}
+          <ShellPane
+            shell={split}
+            island={false}
+            width={split ? reader.width : undefined}
+            inPlace={`relative flex min-w-0 ${split ? "shrink" : "flex-1"}`}
+            grip={
+              split
+                ? (className) => (
+                    <ResizeGrip
+                      className={className}
+                      label="Resize list"
+                      width={() => listRef.current?.offsetWidth ?? 0}
+                      onResize={resizeList}
+                      onReset={reader.reset}
+                      onResizingChange={setResizing}
+                    />
+                  )
+                : undefined
+            }
           >
-            {split && (
-              <ResizeGrip
-                label="Resize list"
-                width={() => listRef.current?.offsetWidth ?? 0}
-                onResize={resizeList}
-                onReset={reader.reset}
-                onResizingChange={setResizing}
-              />
-            )}
             <OpenListContext value={openList}>{props.children}</OpenListContext>
-          </div>
+          </ShellPane>
         )}
       </div>
     </div>

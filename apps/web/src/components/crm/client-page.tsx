@@ -30,7 +30,7 @@ import { TrailProvider, useRecordHref } from "./record-trail.tsx";
 import { RecordTasks } from "./tasks.tsx";
 import { Timeline } from "./timeline.tsx";
 import { DAY_YEAR } from "@/lib/dates.ts";
-import { ShellPanel } from "@/components/shell/shell-panel";
+import { PANEL_ISLAND, ShellPanel, useInShellPanel } from "@/components/shell/shell-panel";
 
 /**
  * A client (a company) as one stacked page, so it reads apart from a person's or a deal's split
@@ -112,10 +112,7 @@ export function CompanyPage({ id }: { id: string }) {
             </div>
           </main>
           <ShellPanel wide>
-            <aside
-              aria-label="Details"
-              className="flex shrink-0 flex-col gap-6 px-5 py-5 max-lg:border-t lg:h-svh lg:w-80 lg:overflow-y-auto"
-            >
+            <DetailsAside>
               <DetailSection title="Details">
                 <TextValue
                   label="Name"
@@ -140,7 +137,7 @@ export function CompanyPage({ id }: { id: string }) {
               </DetailSection>
               <DomainsSection companyId={id} domains={domains} onAdd={() => setOpen("domain")} />
               <PeopleSection people={people} onAdd={() => setOpen("person")} />
-            </aside>
+            </DetailsAside>
           </ShellPanel>
         </div>
       </RecordFrame>
@@ -250,5 +247,24 @@ function DealCard({ deal, domain }: { deal: CrmDeal; domain: string | null }) {
       </div>
       <StageBadge stage={stage} deal={deal} />
     </Link>
+  );
+}
+
+function DetailsAside({ children }: { children: ReactNode }) {
+  if (!useInShellPanel()) {
+    return (
+      <aside aria-label="Details" className="flex shrink-0 flex-col gap-6 border-t px-5 py-5">
+        {children}
+      </aside>
+    );
+  }
+  return (
+    <aside aria-label="Details" className="flex h-svh w-80 shrink-0 flex-col py-1.5 pe-1.5">
+      <div
+        className={`flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 py-5 ${PANEL_ISLAND}`}
+      >
+        {children}
+      </div>
+    </aside>
   );
 }

@@ -2,6 +2,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { SettingsRowMenuItem } from "@/components/settings/kit/settings-row-menu";
 import { ResizeGrip, useStoredWidth } from "@/components/ui/resize-grip";
+import { ShellPane } from "@/components/shell/shell-panel";
 import { useFullScreen } from "@/hooks/use-full-screen.ts";
 import { useFolderDrafts } from "@/hooks/use-folder-drafts.ts";
 import { useInlineRename, type InlineRename, type RenameAt } from "@/hooks/use-inline-rename.ts";
@@ -273,22 +274,32 @@ export function FolderView(props: {
         </div>
       )}
       {node && (
-        <div
-          style={split ? { width: preview.width } : undefined}
-          className={`relative flex min-w-0 ${split ? "shrink" : "flex-1"}`}
+        <ShellPane
+          shell={split && shell}
+          width={split ? preview.width : undefined}
+          inPlace={`relative flex min-w-0 ${split ? "shrink" : "flex-1"}`}
           onKeyDown={(event) => stepPreview(event, open)}
+          grip={
+            split
+              ? (className) => (
+                  <ResizeGrip
+                    className={className}
+                    label="Resize folder"
+                    width={() => folderRef.current?.offsetWidth ?? 0}
+                    onResize={(width) =>
+                      preview.set(
+                        (folderRef.current?.offsetWidth ?? 0) +
+                          preview.width -
+                          Math.max(FOLDER_MIN, width),
+                      )
+                    }
+                    onReset={preview.reset}
+                    onResizingChange={setResizing}
+                  />
+                )
+              : undefined
+          }
         >
-          {split && (
-            <ResizeGrip
-              label="Resize folder"
-              width={() => folderRef.current?.offsetWidth ?? 0}
-              onResize={(width) =>
-                preview.set((rowRef.current?.offsetWidth ?? 0) - Math.max(FOLDER_MIN, width))
-              }
-              onReset={preview.reset}
-              onResizingChange={setResizing}
-            />
-          )}
           <FolderPreview
             node={node}
             source={source}
@@ -301,20 +312,16 @@ export function FolderView(props: {
             rename={rename}
             title={props.title}
           />
-        </div>
+        </ShellPane>
       )}
       {comments.node && (
-        <div
-          style={phone ? undefined : { width: COMMENTS_WIDTH }}
-          className={`flex min-w-0 ${phone ? "flex-1" : "shrink"}`}
-        >
-          <CommentsPanel
-            key={comments.node.id}
-            node={comments.node}
-            shareId={source.shareId}
-            onClose={() => comments.select(null)}
-          />
-        </div>
+        <CommentsPane
+          node={comments.node}
+          shareId={source.shareId}
+          phone={phone}
+          shell={shell}
+          onClose={() => comments.select(null)}
+        />
       )}
       <FolderDialogs dialog={dialog} source={source} onClose={close} />
       <MoveSelection
@@ -324,6 +331,30 @@ export function FolderView(props: {
         onClose={() => setMovingSelection(false)}
       />
     </div>
+  );
+}
+
+function CommentsPane(props: {
+  node: StorageNode;
+  shareId: string | undefined;
+  phone: boolean;
+  shell: boolean;
+  onClose: () => void;
+}) {
+  const { phone } = props;
+  return (
+    <ShellPane
+      shell={props.shell && !phone}
+      width={phone ? undefined : COMMENTS_WIDTH}
+      inPlace={`flex min-w-0 ${phone ? "flex-1" : "shrink"}`}
+    >
+      <CommentsPanel
+        key={props.node.id}
+        node={props.node}
+        shareId={props.shareId}
+        onClose={props.onClose}
+      />
+    </ShellPane>
   );
 }
 

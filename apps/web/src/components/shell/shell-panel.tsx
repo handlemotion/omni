@@ -1,4 +1,11 @@
-import { createContext, use, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  createContext,
+  use,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 import { useSidebar } from "@/components/ui/sidebar";
 
@@ -22,6 +29,17 @@ export function ShellPanelSlot() {
   return <div ref={context?.setSlot} className="hidden shrink-0 empty:hidden md:flex" />;
 }
 
+const InPanel = createContext(false);
+
+/** True inside a right panel that sits on the material: its content goes on white islands. */
+export const useInShellPanel = () => use(InPanel);
+
+/**
+ * A white island on the material, for a right panel's content (an email, an event's details), as
+ * the page's card is.
+ */
+export const PANEL_ISLAND = "rounded-xl border border-card-edge bg-background";
+
 const WIDE = "(min-width: 1024px)";
 const subscribeWide = (listener: () => void) => {
   const query = window.matchMedia(WIDE);
@@ -41,5 +59,59 @@ export function ShellPanel({ wide = false, children }: { wide?: boolean; childre
   const isWide = useWide();
   if (!context || isMobile || (wide && !isWide)) return children;
   if (!context.slot) return null;
-  return createPortal(children, context.slot);
+  return createPortal(<InPanel value>{children}</InPanel>, context.slot);
+}
+
+interface PaneProps {
+  /** The pane's width in pixels; none to size itself. */
+  width?: number | undefined;
+  /** Its classes when it stays in place: on a phone, full screen, or outside the shell. */
+  inPlace: string;
+  /** False keeps it in place (full screen, a shared link's page). */
+  shell?: boolean;
+  /** Content on one white island; false when the pane lays out its own islands. */
+  island?: boolean;
+  /** Its resize grip, given the classes that put it in the gap beside the page's card. */
+  grip?: ((className?: string) => ReactNode) | undefined;
+  onKeyDown?: (event: KeyboardEvent) => void;
+  children: ReactNode;
+}
+
+/**
+ * A pane that opens on the right of a page (a thread, a file, comments, attachments): on the
+ * material beside the page's card, its content on a white island and its grip in the gap between
+ * them (`ShellPanel`); in place when `shell` is false or on a phone.
+ */
+export function ShellPane({ shell = true, ...props }: PaneProps) {
+  const box = <PaneBox {...props} />;
+  return shell ? <ShellPanel>{box}</ShellPanel> : box;
+}
+
+function PaneBox({ island = true, ...props }: Omit<PaneProps, "shell">) {
+  const inPanel = useInShellPanel();
+  const style = props.width === undefined ? undefined : { width: props.width };
+  if (!inPanel) {
+    return (
+      <div style={style} className={props.inPlace} onKeyDown={props.onKeyDown}>
+        {props.grip?.()}
+        {props.children}
+      </div>
+    );
+  }
+  return (
+    <div
+      style={style}
+      onKeyDown={props.onKeyDown}
+      className="relative flex h-svh min-w-0 shrink-0 py-1.5 pe-1.5 **:[--btn-overlay:var(--color-shell-hover)]!"
+    >
+      {props.grip?.("-left-[11px]")}
+      {island ? (
+        <div className={`flex min-w-0 flex-1 overflow-hidden ${PANEL_ISLAND}`}>
+          {props.children}
+        </div>
+      ) : (
+        props.children
+      )}
+    </div>
+  );
 }

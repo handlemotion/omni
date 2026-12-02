@@ -13,6 +13,7 @@ import { ChatBox } from "@/components/chat/chat-box";
 import { ChatEdit, ChatMenu, ChatText, menuButtonClass } from "@/components/chat/chat-message";
 import { messageTime } from "@/components/conversation/message.tsx";
 import { CountBadge } from "@/components/shell/count-badge";
+import { useInShellPanel } from "@/components/shell/shell-panel";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
@@ -96,10 +97,11 @@ export function CommentsPanel(props: {
   const all = comments.data?.comments ?? [];
   const open = threadsOf(all, false).length;
   const { scroller, onScroll } = useStickToBottom(all.length);
+  const inPanel = useInShellPanel();
   return (
     <section
       aria-label={`Comments on ${node.name}`}
-      className="flex min-w-0 flex-1 flex-col border-s bg-background"
+      className={`flex min-w-0 flex-1 flex-col bg-background ${inPanel ? "" : "border-s"}`}
     >
       <div className="flex h-bar shrink-0 items-center gap-2 px-4">
         <Heading level={2} className="shrink-0 text-md">
