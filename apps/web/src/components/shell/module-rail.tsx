@@ -15,6 +15,7 @@ import {
   IconMeetingsMark,
 } from "@/components/icons/module-marks";
 import { SearchButton } from "@/components/search/search-trigger";
+import { Button } from "@/components/ui/button";
 import {
   Sidebar,
   SidebarContent,
@@ -37,7 +38,7 @@ import {
   warmModule,
   type ModuleId,
 } from "./module-switcher";
-import { UpdateRow, UpdateTile } from "./update-row";
+import { UpdateRow } from "./update-row";
 
 const MARKS: Record<ModuleId, ComponentType<{ className?: string }>> = {
   mail: IconMailMark,
@@ -87,9 +88,7 @@ function useRailPeek() {
   );
 }
 
-const ON_SHELL = "hover:bg-shell-hover **:[--btn-overlay:var(--color-shell-hover)]!";
-const TILE_SHAPE = "size-8 justify-center rounded-[9px] px-0 *:[svg]:size-4.5";
-const TILE = `${TILE_SHAPE} hover:bg-shell-hover`;
+const TILE = "size-8 justify-center rounded-[9px] px-0 *:[svg]:size-4.5 hover:bg-shell-hover";
 const ISLAND = "bg-background ring-1 ring-foreground/6 hover:bg-background";
 
 /**
@@ -130,30 +129,32 @@ export function RailSidebar({ title, children }: { title?: string; children: Rea
       collapsible="none"
       closeButton={false}
       data-state="collapsed"
-      className={cn("peer w-14.5 shrink-0 bg-transparent", SHELL_VARS)}
+      className="peer w-0 shrink-0 bg-transparent"
     >
-      <div className="flex min-h-0 flex-1">
-        <ModuleRail />
-        <div
-          inert={!peek}
-          aria-hidden={!peek || undefined}
-          onPointerEnter={railPeek.stay}
-          onPointerLeave={railPeek.leave}
-          className={cn(
-            "fixed start-14.5 top-12 bottom-1.5 z-30 flex w-(--sidebar-width) overflow-hidden rounded-xl border border-sidebar-border bg-background shadow-overlay",
-            "transition-[translate,opacity,visibility] duration-200 ease-(--ease-out) motion-reduce:transition-[opacity,visibility]",
-            peek
-              ? "visible translate-x-0 opacity-100"
-              : "invisible -translate-x-3 opacity-0 motion-reduce:translate-x-0",
-          )}
-        >
-          <SidebarExpanded>
-            <SidebarContent className="w-full px-2 pt-2 *:shrink-0">
-              {title && <h2 className="-mb-3 flex h-8 items-center px-2 text-md">{title}</h2>}
-              {children}
-            </SidebarContent>
-          </SidebarExpanded>
-        </div>
+      <div
+        inert={!peek}
+        aria-hidden={!peek || undefined}
+        onPointerEnter={railPeek.stay}
+        onPointerLeave={railPeek.leave}
+        className={cn(
+          "fixed start-1.5 top-12 bottom-1.5 z-30 flex w-(--sidebar-width) overflow-hidden rounded-xl border border-sidebar-border bg-background shadow-overlay",
+          "transition-[translate,opacity,visibility] duration-200 ease-(--ease-out) motion-reduce:transition-[opacity,visibility]",
+          peek
+            ? "visible translate-x-0 opacity-100"
+            : "invisible -translate-x-3 opacity-0 motion-reduce:translate-x-0",
+        )}
+      >
+        <SidebarExpanded>
+          <SidebarContent className="w-full gap-3 px-2 pt-2 *:shrink-0">
+            <ModuleTabs />
+            {title && <h2 className="-mb-3 flex h-8 items-center px-2 text-md">{title}</h2>}
+            {children}
+            <div className="mt-auto flex flex-col gap-2 pb-2">
+              <UpdateRow />
+              <SettingsRow />
+            </div>
+          </SidebarContent>
+        </SidebarExpanded>
       </div>
     </Sidebar>
   );
@@ -227,8 +228,8 @@ function ModuleTabs() {
             onHoverStart={() => warmModule(module.id)}
             onPress={() => press(module.id)}
             className={cn(
-              "w-auto shrink-0 justify-center gap-1.5 rounded-[9px] *:[svg]:size-4.5",
-              isCurrent ? `ps-2 pe-2.5 ${ISLAND}` : "size-8 px-0 hover:bg-shell-hover",
+              "h-8 w-auto shrink-0 justify-center gap-1.5 rounded-[9px] *:[svg]:size-4.5",
+              isCurrent ? `ps-[6.5px] pe-2.5 ${ISLAND}` : "px-[6.5px] hover:bg-shell-hover",
             )}
           >
             <Mark />
@@ -257,7 +258,7 @@ function SettingsRow() {
           aria-label="Settings"
           isCurrent={inSettings}
           onPress={() => openSettings("general")}
-          className={cn(TILE, "w-8", inSettings && ISLAND)}
+          className={cn(TILE, "w-auto px-[6.5px]", inSettings && ISLAND)}
         >
           {inSettings ? <IconSettingsFilled /> : <IconSettings />}
         </SidebarItem>
@@ -268,53 +269,6 @@ function SettingsRow() {
         <NotificationsButton />
       </span>
     </div>
-  );
-}
-
-function ModuleRail() {
-  const { modules, menu, current, href, press, inSettings, openSettings } = useRailModules();
-  return (
-    <nav
-      {...menu}
-      aria-label="Modules"
-      className={cn("flex w-14.5 shrink-0 flex-col items-center gap-1.75 pt-12 pb-3.25", ON_SHELL)}
-    >
-      {modules.map((module) => {
-        const isCurrent = module.id === current;
-        const Mark = MARKS[module.id];
-        return (
-          <RailTip key={module.id} label={module.label}>
-            <SidebarItem
-              data-rail={module.id}
-              href={href(module.id)}
-              isCurrent={isCurrent}
-              aria-label={module.label}
-              onHoverStart={() => warmModule(module.id)}
-              onPress={() => press(module.id)}
-              className={cn(TILE, "*:[svg]:size-5", isCurrent && ISLAND)}
-            >
-              <Mark />
-            </SidebarItem>
-          </RailTip>
-        );
-      })}
-      <div className="mt-auto flex flex-col items-center gap-1.75">
-        <UpdateTile className={TILE_SHAPE} />
-        <SearchButton />
-        <NotificationsButton />
-        <RailTip label="Settings">
-          <SidebarItem
-            data-rail="settings"
-            aria-label="Settings"
-            isCurrent={inSettings}
-            onPress={() => openSettings("general")}
-            className={cn(TILE, inSettings && ISLAND)}
-          >
-            {inSettings ? <IconSettingsFilled /> : <IconSettings />}
-          </SidebarItem>
-        </RailTip>
-      </div>
-    </nav>
   );
 }
 
@@ -331,6 +285,24 @@ function RailTip({
     <TooltipTrigger>
       {children}
       <Tooltip placement={placement}>{label}</Tooltip>
+    </TooltipTrigger>
+  );
+}
+
+/** Settings as a bare icon, for the title row while the sidebar is closed. */
+export function SettingsButton() {
+  const openSettings = useOpenSettings();
+  return (
+    <TooltipTrigger delay={400}>
+      <Button
+        intent="ghost"
+        size="sq-sm"
+        aria-label="Settings"
+        onPress={() => openSettings("general")}
+      >
+        <IconSettings />
+      </Button>
+      <Tooltip>Settings</Tooltip>
     </TooltipTrigger>
   );
 }

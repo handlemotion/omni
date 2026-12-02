@@ -198,7 +198,11 @@ export function WorkspaceMark({ workspace, size }: { workspace: Workspace; size:
       isSquare
       src={workspace.logo}
       initials={workspace.name.slice(0, 1).toUpperCase()}
-      className="bg-muted text-foreground outline-0 mix-blend-multiply"
+      className={
+        workspace.logo
+          ? "bg-muted text-foreground outline-0 mix-blend-multiply"
+          : "bg-background text-foreground outline-0 ring-1 ring-foreground/8"
+      }
       style={{ "--avatar-size": `${size}px` } as CSSProperties}
     />
   );

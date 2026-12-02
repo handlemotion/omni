@@ -130,7 +130,7 @@ function Shell() {
               <NotificationsPanel />
               <CommandMenu />
               <SidebarInset
-                className={`min-w-0 md:my-1.5 md:me-1.5 md:min-h-0 md:overflow-hidden md:rounded-xl md:border md:border-card-edge md:peer-data-[state=collapsed]:mt-12 ${controls ? "md:mt-12" : ""}`}
+                className={`min-w-0 md:my-1.5 md:me-1.5 md:min-h-0 md:overflow-hidden md:rounded-xl md:border md:border-card-edge md:peer-data-[state=collapsed]:ms-1.5 md:peer-data-[state=collapsed]:mt-12 ${controls ? "md:mt-12" : ""}`}
               >
                 <SidebarResizeGrip />
                 <ModuleBoundary>

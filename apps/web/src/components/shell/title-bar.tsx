@@ -7,15 +7,21 @@ import { desktop } from "@/lib/desktop.ts";
 import { railPeek } from "./module-rail";
 import { WorkspaceSwitcher } from "./module-switcher";
 import { NavArrows } from "./nav-arrows";
+import { NotificationsButton } from "./notifications";
+import { SettingsButton } from "./module-rail";
+import { SearchButton } from "@/components/search/search-trigger";
+import { useWindowControls } from "./window-controls";
 
 /**
  * The window's top row, on its material over the sidebar (not on a phone): the workspace switcher
  * past the traffic lights, then the sidebar toggle (resting on it while the sidebar is closed
- * previews the nav) and back and forward. Open, it spans the sidebar; the page's card beside it
- * runs to the window's top.
+ * previews the whole sidebar) and back and forward. Open, it spans the sidebar and the page's card
+ * beside it runs to the window's top; closed, it spans the window above the card, with search,
+ * notifications and settings at its end.
  */
 export function TitleBar() {
   const { isMobile, open, toggleSidebar } = useSidebar();
+  const controls = useWindowControls();
   if (isMobile) return null;
   const menu = contextMenuProps((target) =>
     target.closest("button, a, [role=group]")
@@ -35,8 +41,8 @@ export function TitleBar() {
       className={cn(
         "fixed start-0 top-0 z-35 flex h-12 items-center gap-0.5 pe-2",
         "**:[--btn-overlay:var(--color-shell-hover)]! **:aria-expanded:[--btn-bg:var(--color-shell-hover)]!",
-        open && "w-(--sidebar-width)",
-        desktop.platform === "mac" ? "ps-[88px]" : "ps-[13.5px]",
+        open ? "w-(--sidebar-width)" : `end-0 ${controls ? "pe-36.5" : "pe-2.5"}`,
+        desktop.platform === "mac" ? "ps-[88px]" : "ps-2",
       )}
     >
       <WorkspaceSwitcher chevron />
@@ -54,6 +60,13 @@ export function TitleBar() {
         </SidebarTrigger>
       </span>
       <NavArrows />
+      {!open && (
+        <span className="ms-auto flex items-center gap-1">
+          <SearchButton />
+          <NotificationsButton />
+          <SettingsButton />
+        </span>
+      )}
     </div>
   );
 }
