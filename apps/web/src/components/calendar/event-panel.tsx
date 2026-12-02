@@ -99,7 +99,7 @@ export function EventPanel(props: {
             <IconX />
           </Button>
         </div>
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-1 pb-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-1 pb-4 md:mb-1.5 md:me-1.5 md:rounded-xl md:border md:border-card-edge md:bg-background md:pt-4">
           <div className="flex flex-col gap-1 text-sm">
             <span className="tabular-nums">{whenOf(event)}</span>
             {props.calendarAddress && (

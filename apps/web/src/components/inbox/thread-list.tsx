@@ -1,4 +1,5 @@
 import type { ThreadSummary } from "@omni/client";
+import { ShellPanel } from "@/components/shell/shell-panel";
 import { PresenceStack } from "@/components/talk/presence-stack";
 import { SearchButton } from "@/components/search/search-trigger";
 import { useLocation, useParams } from "@tanstack/react-router";
@@ -185,8 +186,8 @@ export function List(
   const reader = useStoredWidth("omni:reader-width", READER_WIDTH, READER_MIN, READER_MAX);
   const rowRef = useRef<HTMLDivElement>(null);
   const resizeList = (listWidth: number) => {
-    const row = rowRef.current?.offsetWidth ?? 0;
-    reader.set(row - Math.max(LIST_MIN, listWidth));
+    const list = listRef.current?.offsetWidth ?? 0;
+    reader.set(list + reader.width - Math.max(LIST_MIN, listWidth));
   };
   const [resizing, setResizing] = useState(false);
   const view = props.shortcuts?.helpdesk ? undefined : props.shortcuts?.view;
@@ -308,25 +309,31 @@ export function List(
           )}
         </section>
         {threadId && props.children && (
-          <div
-            style={split ? { width: reader.width } : undefined}
-            className={`relative flex min-w-0 ${split ? "shrink" : "flex-1"}`}
-          >
-            {split && (
-              <ResizeGrip
-                label="Resize list"
-                width={() => listRef.current?.offsetWidth ?? 0}
-                onResize={resizeList}
-                onReset={reader.reset}
-                onResizingChange={setResizing}
-              />
-            )}
-            <OpenListContext value={openList}>{props.children}</OpenListContext>
-          </div>
+          <ReaderPlace split={split}>
+            <div
+              style={split ? { width: reader.width } : undefined}
+              className={`relative flex min-w-0 ${split ? "shrink" : "flex-1"} ${resizing ? "cursor-ew-resize select-none" : ""}`}
+            >
+              {split && (
+                <ResizeGrip
+                  label="Resize list"
+                  width={() => listRef.current?.offsetWidth ?? 0}
+                  onResize={resizeList}
+                  onReset={reader.reset}
+                  onResizingChange={setResizing}
+                />
+              )}
+              <OpenListContext value={openList}>{props.children}</OpenListContext>
+            </div>
+          </ReaderPlace>
         )}
       </div>
     </div>
   );
+}
+
+function ReaderPlace(props: { split: boolean; children: ReactNode }) {
+  return props.split ? <ShellPanel>{props.children}</ShellPanel> : props.children;
 }
 
 const Rows = memo(function Rows(props: {

@@ -114,7 +114,7 @@ export function CompanyPage({ id }: { id: string }) {
           <ShellPanel wide>
             <aside
               aria-label="Details"
-              className="flex shrink-0 flex-col gap-6 px-5 py-5 max-lg:border-t lg:h-svh lg:w-80 lg:overflow-y-auto"
+              className="flex shrink-0 flex-col gap-6 px-5 py-5 max-lg:border-t lg:my-1.5 lg:ms-0 lg:me-1.5 lg:h-[calc(100svh-12px)] lg:w-80 lg:overflow-y-auto lg:rounded-xl lg:border lg:border-card-edge lg:bg-background"
             >
               <DetailSection title="Details">
                 <TextValue

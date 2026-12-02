@@ -1,4 +1,5 @@
 import type { KeyboardEvent, ReactNode } from "react";
+import { ShellPanel } from "@/components/shell/shell-panel";
 import type { SettingsRowMenuItem } from "@/components/settings/kit/settings-row-menu";
 import type { InlineRename } from "@/hooks/use-inline-rename.ts";
 import { useOptimisticSearch } from "@/hooks/use-optimistic-search.ts";
@@ -22,7 +23,7 @@ function PageAttachmentSidebar(props: {
   const { list } = source;
   return (
     <aside aria-label="Page Attachments" className="flex min-h-0 flex-1 flex-col">
-      <div className="flex h-bar shrink-0 items-center justify-between gap-2 border-b px-4">
+      <div className="flex h-bar shrink-0 items-center justify-between gap-2 border-b px-4 md:mt-1.5 md:border-b-0">
         <h2 className="text-md">Attachments</h2>
         <Button size="sq-sm" intent="outline" aria-label="Close Attachments" onPress={onClose}>
           <IconX />
@@ -31,7 +32,7 @@ function PageAttachmentSidebar(props: {
       <GridList
         aria-label="Attached Items"
         items={list.nodes}
-        className="min-h-0 flex-1 overflow-y-auto p-2"
+        className="min-h-0 flex-1 overflow-y-auto p-2 md:mb-1.5 md:me-1.5 md:rounded-xl md:border md:border-card-edge md:bg-background"
         onAction={(id) => open.select(String(id))}
         renderEmptyState={() => (
           <div className="px-2 py-4 text-sm text-muted-foreground">No Attachments Yet</div>
@@ -163,29 +164,34 @@ function PageAttachmentPane(props: {
   const { download } = source;
   if (!props.show && !node) return null;
   return (
-    <div
-      className={`absolute inset-y-0 end-0 z-20 flex max-w-full border-s bg-background md:static md:z-auto md:shrink-0 ${node ? "w-md" : "w-72"}`}
-      onKeyDown={props.onKeyDown}
-    >
-      {node ? (
-        <PreviewPanel
-          key={node.id}
-          node={node}
-          url={source.fileUrl(node)}
-          menu={props.menu}
-          rename={props.rename}
-          fullScreen={false}
-          shell={false}
-          canWrite={source.canWrite}
-          canComment={source.canComment}
-          canExport={source.canExport}
-          shareId={source.shareId}
-          onDownload={download && (() => download(node))}
-          onClose={() => open.select(null)}
-        />
-      ) : (
-        <PageAttachmentSidebar source={source} open={open} onClose={props.onClose} />
-      )}
-    </div>
+    <ShellPanel>
+      <div
+        className={`absolute inset-y-0 end-0 z-20 flex h-svh max-w-full border-s bg-background md:static md:z-auto md:shrink-0 md:border-s-0 md:bg-transparent ${node ? `w-md ${ATTACHED}` : "w-72"}`}
+        onKeyDown={props.onKeyDown}
+      >
+        {node ? (
+          <PreviewPanel
+            key={node.id}
+            node={node}
+            url={source.fileUrl(node)}
+            menu={props.menu}
+            rename={props.rename}
+            fullScreen={false}
+            shell={false}
+            canWrite={source.canWrite}
+            canComment={source.canComment}
+            canExport={source.canExport}
+            shareId={source.shareId}
+            onDownload={download && (() => download(node))}
+            onClose={() => open.select(null)}
+          />
+        ) : (
+          <PageAttachmentSidebar source={source} open={open} onClose={props.onClose} />
+        )}
+      </div>
+    </ShellPanel>
   );
 }
+
+const ATTACHED =
+  "md:my-1.5 md:me-1.5 md:h-auto md:overflow-hidden md:rounded-xl md:border md:border-card-edge md:bg-background";

@@ -106,12 +106,19 @@ export function Conversation({ threadId }: { threadId: string }) {
         chatOpen={!single}
         onStartChat={() => reader.setView("conversation")}
       >
-        {shared && <PropertiesRow thread={thread} view={reader.view} onView={reader.setView} />}
+        {shared && (
+          <PropertiesRow
+            thread={thread}
+            view={reader.view}
+            onView={reader.setView}
+            side={!fullScreen}
+          />
+        )}
         <SelectionReply threadId={threadId} />
         <div
           ref={scroller}
           onScroll={onScroll}
-          className={`${SCROLLER} overflow-y-auto overscroll-none ${fullScreen ? "" : "border-s"}`}
+          className={`${SCROLLER} overflow-y-auto overscroll-none ${fullScreen ? "" : `border-s ${SIDE}`}`}
         >
           <Column single={single}>
             <Timeline
@@ -138,10 +145,13 @@ function PropertiesRow(props: {
   thread: Thread;
   view: ReaderView;
   onView: (view: ReaderView) => void;
+  side: boolean;
 }) {
   const composer = useComposerState();
   return (
-    <div className="flex h-13 shrink-0 items-center border-s border-b px-3">
+    <div
+      className={`flex h-13 shrink-0 items-center border-s border-b px-3 ${props.side ? "md:border-0" : ""}`}
+    >
       <Properties thread={props.thread}>
         <ViewToggle
           view={props.view}
@@ -182,6 +192,7 @@ function isSingleEmail(
 }
 
 const SECTION = "flex min-w-0 flex-1 flex-col";
+const SIDE = "md:mb-1.5 md:me-1.5 md:rounded-xl md:border md:border-card-edge md:bg-background";
 const SCROLLER = "flex min-h-0 flex-1 flex-col";
 const COLUMN = "flex w-full grow flex-col";
 const PAGE = "flex w-full grow flex-col gap-6 px-5 pt-5";
@@ -352,7 +363,7 @@ function Actions({ thread, subject }: { thread: Thread; subject: string }) {
 
   return (
     <div
-      className={`flex h-bar shrink-0 items-center gap-3 border-b px-4 ${fullScreen ? "" : "border-s"}`}
+      className={`flex h-bar shrink-0 items-center gap-3 border-b px-4 ${fullScreen ? "" : "border-s md:mt-1.5 md:border-0"}`}
     >
       {fullScreen && <PageNav />}
       {fullScreen && (
