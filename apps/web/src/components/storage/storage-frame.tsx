@@ -1,4 +1,5 @@
 import { PageBarActions } from "@/components/ui/button";
+import { PresenceStack } from "@/components/talk/presence-stack";
 import type { ReactNode } from "react";
 import { PageNav } from "@/components/shell/page-nav";
 
@@ -22,6 +23,9 @@ export function StorageFrame(props: {
       <div className="flex min-w-0 items-center">{props.title}</div>
       <span className="min-w-0 flex-1 truncate text-xs text-subtle-foreground">
         {props.caption}
+      </span>
+      <span className="flex shrink-0 max-md:hidden">
+        <PresenceStack />
       </span>
       {props.actions && (
         <div className="flex shrink-0 items-center gap-1.5">

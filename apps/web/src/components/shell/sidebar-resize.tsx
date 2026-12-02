@@ -2,9 +2,11 @@ import { createContext, use, useState, type ReactNode } from "react";
 import { ResizeGrip, useStoredWidth } from "@/components/ui/resize-grip";
 import { SidebarProvider, useSidebar } from "@/components/ui/sidebar";
 
-const SIDEBAR_WIDTH = 300;
+const SIDEBAR_WIDTH = 264;
 const SIDEBAR_MIN = 200;
 const SIDEBAR_MAX = 420;
+
+const keepOpen = () => {};
 
 const WidthContext = createContext<
   (ReturnType<typeof useStoredWidth> & { setResizing: (resizing: boolean) => void }) | null
@@ -25,6 +27,8 @@ export function ResizableSidebarProvider({
   const [resizing, setResizing] = useState(false);
   return (
     <SidebarProvider
+      isOpen
+      onOpenChange={keepOpen}
       style={
         {
           "--sidebar-width": `${sidebar.width}px`,

@@ -129,10 +129,12 @@ function Shell() {
               {settings ? <SettingsNav /> : <AppSidebar />}
               <NotificationsPanel />
               <CommandMenu />
+              <div className="relative hidden w-0 shrink-0 md:block">
+                <SidebarResizeGrip />
+              </div>
               <SidebarInset
                 className={`min-w-0 md:my-1.5 md:me-1.5 md:min-h-0 md:overflow-hidden md:rounded-xl md:border md:border-card-edge ${controls ? "md:mt-12" : ""}`}
               >
-                <SidebarResizeGrip />
                 <ModuleBoundary>
                   <Outlet />
                 </ModuleBoundary>

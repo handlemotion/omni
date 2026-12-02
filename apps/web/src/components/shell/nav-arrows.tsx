@@ -27,12 +27,12 @@ function Arrow(props: { label: string; isDisabled: boolean; onPress: () => void;
 }
 
 /** Back and forward through the pages this window has shown, as a desktop app's title bar has. */
-export function NavArrows({ vertical = false }: { vertical?: boolean }) {
+export function NavArrows() {
   const router = useRouter();
   const back = useCanGoBack();
   useRouterState({ select: (state) => state.location.href });
   return (
-    <span className={vertical ? "flex flex-col gap-1" : "flex"}>
+    <span className="flex">
       <Arrow label="Previous page" back isDisabled={!back} onPress={() => router.history.back()} />
       <Arrow
         label="Next page"

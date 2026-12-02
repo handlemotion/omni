@@ -232,7 +232,7 @@ after a spike. Swift side: Foundation and FileProvider only.
 - **First run.** A hosted build opens its configured origin directly. A build with no origin
   shows the server picker; the answer is stored and changeable from the app menu.
 - **Window.** macOS: `titleBarStyle: Overlay`, hidden title, traffic lights positioned to sit on
-  the title bar's content line (48px row, centres level with the workspace switcher's, about 24pt down, and the buttons as far from the window's left edge as from its top, 17pt). The window is see-through over the system's sidebar material (`transparent`, the `Sidebar` effect, following the window's focus), and the shell tells the page so before it loads (`window.__OMNI_TRANSLUCENT__`): the page clears its ground, so the title row, the sidebar and right panels sit on the material and the page itself on a white card inset from the window's edges. An older shell sets nothing and the page stays opaque. Windows: no native title bar. The web app draws minimize,
+  the title bar's content line (48px row, centres about 24pt down, and the buttons as far from the window's left edge as from its top, 17pt). The window is see-through over the system's sidebar material (`transparent`, the `Sidebar` effect, following the window's focus), and the shell tells the page so before it loads (`window.__OMNI_TRANSLUCENT__`): the page clears its ground, so the title row, the sidebar and right panels sit on the material and the page itself on a white card inset from the window's edges. An older shell sets nothing and the page stays opaque. Windows: no native title bar. The web app draws minimize,
   maximize (restore when maximized) and close at the window's top right corner, on every screen,
   as Windows draws them (46px wide, the title row's height, Segoe Fluent Icons' glyphs, close red
   under the pointer, glyphs muted while the window is inactive), and the title bar leaves them
@@ -260,8 +260,7 @@ after a spike. Swift side: Foundation and FileProvider only.
   Because the UI comes from the server, a shell update is rare: native code, the extension,
   Tauri itself.
   Once one is downloaded the shell tells the page (`update-ready`, `update_ready`), and the
-  nav panel shows a blue "Restart to update" row, a nav row's height, at its foot; with the
-  sidebar closed the rail shows a blue tile above Settings instead. Either restarts into the
+  sidebar shows a blue "Restart to update" row, a nav row's height, at its foot. It restarts into the
   update with the window shown (`update_install`). "Check for Updates…" in the tray and the app
   menu checks at once: a download brings the window forward to that row, otherwise a
   notification says Wok is up to date or that the check failed.
@@ -273,24 +272,23 @@ is loaded by dynamic import, so the browser bundle does not carry it). These are
 `apps/web`, asked for by the founder; they follow `DESIGN.md`, use existing `components/ui`
 primitives, and add no text.
 
-- **The shell** (every viewport wider than a phone, in the browser too): a very subtle grey
-  window (`--shell`, #fafafa) holding the white content: the nav panel and the page, the panel's
-  top corner rounded, with light hairlines.
-  - A **title bar** across the top, 48px: the workspace switcher (mark, name, chevron) past the
-    traffic lights, then the sidebar toggle and back and forward arrows (disabled at either end
-    of the window's history); at the far end the teammates online (Talk), search (it opens the
-    command menu, as `/` and `⌘K` do; there is no search field in the page headers, except a
-    search icon in the mail list header on a phone, where the title bar is hidden), then
-    notifications. The whole row is a drag region except its controls.
-  - A **module rail** down the left edge: Mail, Drive, Calendar and (where set up) Meetings as
-    icon tiles with their coloured marks, the current one on a white tile; Settings at the foot.
-    Clients, on its way out, has no tile; its pages open only from links. It never moves.
-  - The **nav panel** beside it, titled with the module (or Settings; Calendar has no title,
-    its month sits there), its top row 44px and in line with the page headers. The sidebar
-    toggle hides only the panel; while it is hidden, resting on the toggle previews the panel
-    over the page. The panel can be resized.
-  - Notifications open under the title bar, sliding in from the window's right edge under
-    their button.
+- **The shell** (every viewport wider than a phone, in the browser too): the window's material
+  (`--shell`: a light grey in a browser, the system's see-through sidebar material in the macOS
+  app) holding the sidebar, and the page on a white card inset 6px from the window's top, right
+  and bottom.
+  - The **sidebar** is always open; it has no closed state. Its edge has the same resize grip as
+    the app's other panels (a pill on hover), and it starts at 264px.
+  - Its **top row**, 48px, past the traffic lights: search (it opens the command menu, as `/` and
+    `⌘K` do), then back and forward (disabled at either end of the window's history). The whole
+    row is a drag region except its controls.
+  - Under it, the **modules as tabs**: Mail, Pages, Calendar and (where set up) Meetings by their
+    coloured marks, the current one a white island with its name. Clients, on its way out, has no
+    tab; its pages open only from links. Then the module's own nav.
+  - At its **foot**, the workspace switcher (its menu holds settings, the other workspaces and log
+    out) and, opposite, notifications.
+  - The teammates online (Talk) sit at the right of the page headers, before their actions.
+  - Right panels (an event, a record's details) sit beside the card on the material
+    (`ShellPanel`). Notifications float over the page's right edge.
 - On a phone the sidebar is the sheet it was, with the workspace switcher in its top row and the
   module switcher at its foot.
 - `⌘[` / `⌘]` (`Alt+←` / `Alt+→` on Windows) go back and forward; `⌘,` opens Settings; `⌘N`
@@ -400,11 +398,12 @@ machines and reported in the PR, pass or fail per line:
 
 ## Decisions
 
-- **No page tabs.** Tried across workspaces in the title bar, then removed: the module rail and
+- **No page tabs.** Tried across workspaces in the title bar, then removed: the module tabs and
   the browser's own tabs cover moving between pages.
-- **The title bar and module rail shell.** A Notion-like shell (a workspace rail and the module
-  name atop a white sidebar, no title bar) was tried and dropped for the grey title bar and
-  module rail, kept in the newer, lighter colours.
+- **A material shell with module tabs, always open.** The grey title bar and module rail were
+  replaced by a Notion-like sidebar on the window's material with the modules as tabs on top. A
+  closed sidebar was tried (a rail of tiles, then a bare column) and dropped: the sidebar stays
+  open and is resized instead.
 - **Bundle identifier `app.omnidirectional.desktop`, shown as "Wok".** Permanent once installed.
   The extension is `app.omnidirectional.desktop.fileprovider`; the app group is
   `group.app.omnidirectional.desktop`. All three stay build config.
