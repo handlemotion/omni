@@ -232,7 +232,8 @@ function Page(props: EditorProps & { doc: LiveDoc | null }) {
         className="relative flex min-h-0 flex-1 flex-col overflow-auto overscroll-contain"
       >
         {isOmniDoc(props.file.mimeType) && <h1 className="document-title">{name}</h1>}
-        <EditorContent editor={editor} className="flex-1" />
+        <EditorContent editor={editor} className={props.afterBody ? undefined : "flex-1"} />
+        {props.afterBody && <div className="document-attachments">{props.afterBody}</div>}
         {doc && <CollaboratorFaces editor={editor} scroller={scroller} />}
         {doc && <AgentFace editor={editor} scroller={scroller} agent={agent} />}
         <BlockHandle editor={editor} />

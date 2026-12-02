@@ -81,7 +81,6 @@ test("what a colleague does to a space shows in an open Pages sidebar without a 
   await anaSide.api("PATCH", `/api/storage/nodes/${brief.node.id}`, { parentId: wrap.node.id });
   await row("Brief").waitFor({ state: "detached", ...LIVE });
   await row("Wrap").click();
-  await page.getByRole("button", { name: "Attachments", exact: true }).click();
   await page.getByRole("row", { name: /Brief/ }).waitFor(LIVE);
   await anaSide.api("PATCH", `/api/storage/nodes/${brief.node.id}`, { teamspaceId: ts });
   await row("Brief").waitFor(LIVE);

@@ -99,7 +99,6 @@ test("files and folders move by dragging them onto folders and sidebar pages", a
   await page.getByRole("row", { name: /Photos/ }).waitFor({ state: "detached" });
 
   await sidebar("Projects").click();
-  await page.getByRole("button", { name: "Attachments", exact: true }).click();
   const sketches = page.getByRole("row", { name: /Sketches/ });
   await sketches.click();
   await page.waitForURL(new RegExp(`/files/t/${teamspaceId}/${drafts}$`));

@@ -11,7 +11,6 @@ import {
   IconFolderMove,
   IconMarkdown,
   IconNewDoc,
-  IconPaperclip,
   IconPencil,
   IconTrash,
   IconUserAdd,
@@ -84,7 +83,6 @@ export function FileList({ drive, folderId }: { drive: DriveRoot; folderId?: str
   const { view } = useSearch({ strict: false }) as { view?: string };
   const page = list.folder?.node;
   const native = page && isOmniDoc(page.mimeType) ? page : undefined;
-  const attachments = view === "attachments";
   const href = useStorageHref();
   const canTrash = useCanTrash();
   const menu = useRowMenu(canTrash);
@@ -94,15 +92,14 @@ export function FileList({ drive, folderId }: { drive: DriveRoot; folderId?: str
   const hidden = "space" in drive && drive.space === "personal";
   const drafts = path[0];
   const openPage = useCallback(
-    (node: StorageNode) => void navigate({ href: href(driveOf(node), node.id) }),
+    (node: StorageNode, replace = false) =>
+      void navigate({ href: href(driveOf(node), node.id), replace }),
     [href, navigate],
   );
   return (
     <FolderView
-      page={attachments ? undefined : native}
-      pageAttachments={!!native}
+      page={native}
       openPage={openPage}
-      pageAction={(node) => <PageAttachmentsButton url={href(driveOf(node), node.id)} />}
       title={(leaf) => (
         <FolderCrumbs
           compact={!!native}
@@ -113,21 +110,13 @@ export function FileList({ drive, folderId }: { drive: DriveRoot; folderId?: str
           }
           path={hidden ? path.slice(1) : path}
           href={(id) => href(drive, id)}
-          leaf={
-            leaf ??
-            (native && attachments
-              ? "Attachments"
-              : view === "files" && !folderId
-                ? "Files"
-                : undefined)
-          }
+          leaf={leaf ?? (view === "files" && !folderId ? "Files" : undefined)}
         />
       )}
       actions={
         <FileListActions
           drive={drive}
           folder={folderId ? path.at(-1) : undefined}
-          page={native}
           view={view}
           showShare={!(hidden && path.length <= 1)}
         />
@@ -157,30 +146,13 @@ export function FileList({ drive, folderId }: { drive: DriveRoot; folderId?: str
   );
 }
 
-function PageAttachmentsButton({ url }: { url: string }) {
-  const navigate = useNavigate();
-  return (
-    <Button
-      size="sm"
-      intent="outline"
-      onPress={() =>
-        void navigate({ href: `${url}${url.includes("?") ? "&" : "?"}view=attachments` })
-      }
-    >
-      <IconPaperclip data-slot="icon" />
-      Attachments
-    </Button>
-  );
-}
-
 function FileListActions(props: {
   drive: DriveRoot;
   folder: { id: string; name: string } | undefined;
-  page: StorageNode | undefined;
   view: string | undefined;
   showShare: boolean;
 }) {
-  const { drive, folder, page, view, showShare } = props;
+  const { drive, folder, view, showShare } = props;
   const href = useStorageHref();
   const navigate = useNavigate();
   return (
@@ -188,15 +160,6 @@ function FileListActions(props: {
       {!folder && "teamspaceId" in drive && view === "files" && (
         <Button size="sm" intent="outline" onPress={() => void navigate({ href: href(drive) })}>
           Pages
-        </Button>
-      )}
-      {page && view === "attachments" && (
-        <Button
-          size="sm"
-          intent="outline"
-          onPress={() => void navigate({ href: href(drive, page.id) })}
-        >
-          Page
         </Button>
       )}
       {showShare && <ShareButton drive={drive} folder={folder ?? null} />}

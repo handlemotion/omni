@@ -77,6 +77,7 @@ export function PreviewPanel(props: {
   /** Opened through a link whose doc this person joins live (`live` in its answer). */
   sharedLive?: boolean;
   pageActions?: ReactNode;
+  afterBody?: ReactNode;
 }) {
   const { node } = props;
   const tools = usePreviewTools(node, props.shareId, {
@@ -141,14 +142,23 @@ export function PreviewPanel(props: {
             onDownload={props.onDownload}
             page={page}
             onFloating={setFloating}
+            afterBody={props.afterBody}
           />
         ) : (
-          <Stage node={node} url={props.url} tools={tools} onDownload={download} />
+          <>
+            <Stage node={node} url={props.url} tools={tools} onDownload={download} />
+            <PreviewAttachments>{props.afterBody}</PreviewAttachments>
+          </>
         )}
       </div>
       <Details node={shown?.node ?? node} border={!props.fullScreen} shown={details} />
     </section>
   );
+}
+
+function PreviewAttachments({ children }: { children: ReactNode }) {
+  if (!children) return null;
+  return <div className="max-h-1/2 shrink-0 overflow-y-auto px-5">{children}</div>;
 }
 
 function PanelHeader(props: {
@@ -221,6 +231,7 @@ function EditingBody(props: {
   onDownload?: (() => void) | undefined;
   page: boolean;
   onFloating: (floating: boolean) => void;
+  afterBody?: ReactNode;
 }) {
   const { session, comments, onFloating } = props;
   const area = useRef<HTMLDivElement>(null);
@@ -233,7 +244,13 @@ function EditingBody(props: {
     <DocCommentsContext value={comments}>
       <div className="flex min-h-0 flex-1">
         <div ref={area} className="relative flex min-w-0 flex-1 flex-col">
-          {session.editing && <DocumentEditor session={session} onDownload={props.onDownload} />}
+          {session.editing && (
+            <DocumentEditor
+              session={session}
+              afterBody={props.afterBody}
+              onDownload={props.onDownload}
+            />
+          )}
           {floating && <FloatingOutline root={area} />}
           {isDoc(session.editor.node) && !session.shown && <DocLoading />}
         </div>

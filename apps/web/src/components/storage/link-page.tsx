@@ -1,5 +1,5 @@
 import { isOmniDoc } from "@omni/docs/file";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { fileType, formatBytes } from "@omni/client";
 import { useCallback, useMemo, useState } from "react";
 import {
@@ -7,7 +7,6 @@ import {
   IconComment,
   IconDownload,
   IconFolderMove,
-  IconPaperclip,
   IconPencil,
   IconTrash,
 } from "@/components/icons/central";
@@ -35,9 +34,6 @@ import { downloadFile, downloadZip } from "@/lib/download.ts";
 
 export function LinkPage({ shareId, nodeId }: { shareId: string; nodeId?: string | undefined }) {
   const link = useStorageLink(shareId, nodeId);
-  const attachments =
-    useSearch({ strict: false, select: (search) => (search as { view?: string }).view }) ===
-    "attachments";
   const item = link.item;
   if (!item && link.isError) {
     return (
@@ -52,7 +48,7 @@ export function LinkPage({ shareId, nodeId }: { shareId: string; nodeId?: string
   const upload = first?.uploading?.find((pending) => pending.id === item.node.id);
   if (upload) return <UploadingCard shareId={shareId} upload={upload} />;
   const page = isOmniDoc(item.node.mimeType);
-  if (page && attachments) {
+  if (page) {
     return (
       <SharedFolder
         shareId={shareId}
@@ -73,9 +69,6 @@ export function LinkPage({ shareId, nodeId }: { shareId: string; nodeId?: string
           menu={[]}
           fullScreen
           shell={false}
-          pageActions={
-            page && <SharedPageToggle shareId={shareId} nodeId={nodeId} attachments={false} />
-          }
           canWrite={item.role === "member" || item.role === "editor"}
           canComment={item.role !== "viewer"}
           canExport={downloads}
@@ -214,29 +207,6 @@ type Item = NonNullable<Link["item"]>;
 const linkHref = (shareId: string, folderId?: string) =>
   `/s/${encodeURIComponent(shareId)}${folderId ? `?node=${encodeURIComponent(folderId)}` : ""}`;
 
-function SharedPageToggle(props: {
-  shareId: string;
-  nodeId: string | undefined;
-  attachments: boolean;
-}) {
-  const navigate = useNavigate();
-  const url = linkHref(props.shareId, props.nodeId);
-  return (
-    <Button
-      size="sm"
-      intent="outline"
-      onPress={() =>
-        void navigate({
-          href: props.attachments ? url : `${url}${props.nodeId ? "&" : "?"}view=attachments`,
-        })
-      }
-    >
-      {!props.attachments && <IconPaperclip data-slot="icon" />}
-      {props.attachments ? "Page" : "Attachments"}
-    </Button>
-  );
-}
-
 function SharedFolder(props: {
   shareId: string;
   nodeId: string | undefined;
@@ -335,10 +305,13 @@ function SharedFolder(props: {
       />
       <FolderView
         sidebar={false}
-        pageAttachments={!!props.page}
-        openPage={(node) => void navigate({ href: linkHref(shareId, node.id) })}
-        actions={
-          props.page && <SharedPageToggle shareId={shareId} nodeId={props.nodeId} attachments />
+        page={props.page ? item.node : undefined}
+        pageEditing={{
+          writable: item.role === "member" || item.role === "editor",
+          sharedLive: !!first && "live" in first && first.live === true,
+        }}
+        openPage={(node, replace = false) =>
+          void navigate({ href: linkHref(shareId, node.id), replace })
         }
         title={(leaf) => (
           <FolderCrumbs
@@ -346,7 +319,7 @@ function SharedFolder(props: {
             top={{ name: top.name, href: linkHref(shareId) }}
             path={below}
             href={(id) => linkHref(shareId, id)}
-            leaf={leaf ?? (props.page ? "Attachments" : undefined)}
+            leaf={leaf}
           />
         )}
         source={{

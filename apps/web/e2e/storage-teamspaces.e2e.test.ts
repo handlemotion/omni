@@ -171,9 +171,13 @@ test("a page opens from its space and keeps uploads and folders under Attachment
     )
     .toContain("The launch is scheduled for Thursday.");
 
-  await page.getByRole("button", { name: "Attachments", exact: true }).click();
-  await page.getByText("No Attachments Yet", { exact: true }).waitFor();
-  await uploadFiles(page, [
+  const inline = page.getByRole("region", { name: "Attachments", exact: true });
+  const chooser = page.waitForEvent("filechooser");
+  await inline.getByRole("button", { name: "New", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Upload files" }).click();
+  await (
+    await chooser
+  ).setFiles([
     {
       name: "Release checklist.txt",
       mimeType: "text/plain",
@@ -185,14 +189,27 @@ test("a page opens from its space and keeps uploads and folders under Attachment
       buffer: Buffer.from("team,contact\npress,Jamie"),
     },
   ]);
-  const uploads = page.getByRole("row", { name: /Release checklist/ });
+  const uploads = inline.getByRole("row", { name: /Release checklist/ });
   await uploads.waitFor({ timeout: 30_000 });
   await api("POST", "/api/storage/folders", { parentId: id, name: "Launch Assets" });
-  await page.getByRole("row", { name: /Launch Assets/ }).waitFor();
+  await inline.getByRole("row", { name: /Launch Assets/ }).waitFor();
+  expect(await page.getByRole("complementary", { name: "Page Attachments" }).count()).toBe(0);
+  await body.getByText(/The launch is scheduled/).waitFor();
   if (SHOTS)
     await page.screenshot({
       path: `${SHOTS}/page-attachments.png`,
-      clip: { x: 0, y: 0, width: 1280, height: 420 },
+      clip: { x: 0, y: 0, width: 1280, height: 565 },
+    });
+
+  await page.getByRole("button", { name: "Attachments", exact: true }).click();
+  const aside = page.getByRole("complementary", { name: "Page Attachments" });
+  await aside.getByRole("row", { name: /Launch Assets/ }).waitFor();
+  await inline.getByRole("row", { name: /Launch Assets/ }).waitFor();
+  await body.getByText(/The launch is scheduled/).waitFor();
+  if (SHOTS)
+    await page.screenshot({
+      path: `${SHOTS}/page-attachment-sidebar.png`,
+      clip: { x: 0, y: 0, width: 1280, height: 565 },
     });
 
   await uploads.click();
@@ -200,14 +217,16 @@ test("a page opens from its space and keeps uploads and folders under Attachment
     .getByRole("region", { name: "Release checklist.txt" })
     .getByText("Confirm launch date")
     .waitFor();
-  await page.goBack();
-  await page.getByRole("button", { name: "Page", exact: true }).click();
   await body.getByText(/The launch is scheduled/).waitFor();
+  await page.goBack();
+  await aside.getByRole("button", { name: "Close Attachments" }).click();
+  await aside.waitFor({ state: "hidden" });
+  await uploads.waitFor();
   if (SHOTS) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({
       path: `${SHOTS}/page-phone.png`,
-      clip: { x: 0, y: 0, width: 390, height: 290 },
+      clip: { x: 0, y: 0, width: 390, height: 640 },
     });
     await page.setViewportSize({ width: 1280, height: 800 });
   }

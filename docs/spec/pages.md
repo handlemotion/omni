@@ -6,9 +6,11 @@ New Page creates a native page at the top of the selected space, or in private D
 there is no selected space. Older root-level folders, uploads and files are available under
 the space’s Files row, and their existing links keep working.
 
-A page opens in the existing editor. Attachments opens a view within that page with the usual
-folder, upload, download, preview and move controls. Files, folders and subpages can be moved
-into a page, including by dropping them on a page title. An existing Wok doc is already a page
+A page opens in the existing editor, with its draggable attachment cards directly below the
+page text in the same scroll area. The header’s Attachments button opens a compact right
+sidebar listing those same items. Opening an attachment preview keeps the editor on screen.
+The cards retain the usual upload, folder, download and move controls. Files, folders and
+subpages can be moved into a page, including by dropping them on a page title. An existing Wok doc is already a page
 and keeps its ID, body, history and shares. Uploaded Markdown can still be edited and gains
 attachment storage when converted to a Wok Page.
 
