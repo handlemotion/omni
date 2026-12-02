@@ -10,6 +10,8 @@ import {
 import type { SettingsRowMenuItem } from "@/components/settings/kit/settings-row-menu";
 import { PageNav } from "@/components/shell/page-nav";
 import { Button, PageBarActions } from "@/components/ui/button";
+import { useInShellPanel } from "@/components/shell/shell-panel";
+import { PresenceStack } from "@/components/talk/presence-stack";
 import {
   DescriptionDetails,
   DescriptionList,
@@ -95,7 +97,8 @@ export function PreviewPanel(props: {
   );
   const canEdit = props.canWrite && canEditFile(node) && !shown;
   const doc = canEditFile(node) && !shown && isDoc(node);
-  const inset = headerInset(props.fullScreen);
+  const edgeless = useEdgeless(props.fullScreen);
+  const inset = headerInset(edgeless);
   const editingBody = useAlwaysEditing(session, doc);
   const comments = useDocCommentsState(
     node.id,
@@ -127,12 +130,12 @@ export function PreviewPanel(props: {
           items={props.menu}
           session={session}
           text={exports}
-          border={!props.fullScreen}
+          border={!edgeless}
           canExport={props.canExport}
         />
       )}
       <div
-        className={`flex min-h-0 flex-1 flex-col ${page ? "bg-background" : "bg-surface"} ${props.fullScreen ? "" : "border-s"}`}
+        className={`flex min-h-0 flex-1 flex-col ${page ? "bg-background" : "bg-surface"} ${edgeless ? "" : "border-s"}`}
       >
         {editingBody ? (
           <EditingBody
@@ -151,7 +154,7 @@ export function PreviewPanel(props: {
           </>
         )}
       </div>
-      <Details node={shown?.node ?? node} border={!props.fullScreen} shown={details} />
+      <Details node={shown?.node ?? node} border={!edgeless} shown={details} />
     </section>
   );
 }
@@ -192,6 +195,7 @@ function PanelHeader(props: {
       <Title node={node} rename={props.rename} trail={page ? props.trail : undefined} />
       <div className="flex shrink-0 items-center gap-1.5">
         {props.shell && <FileEditors nodeId={node.id} />}
+        {props.fullScreen && props.shell && <PresenceStack />}
         <PageBarActions bare={page && session.editing}>
           {page && exports && (
             <DocBarActions
@@ -463,5 +467,7 @@ function Title(props: {
     </Heading>
   );
 }
+
+const useEdgeless = (fullScreen: boolean) => useInShellPanel() || fullScreen;
 
 const headerInset = (fullScreen: boolean) => (fullScreen ? "" : "border-s");

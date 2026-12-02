@@ -12,6 +12,7 @@ import { GridList, GridListItem } from "@/components/ui/grid-list";
 import type { FolderSource } from "./folder-view.tsx";
 import type { OpenFile } from "@/hooks/use-open-storage-file.ts";
 import { RowTile } from "./row-tile.tsx";
+import { PANEL_ISLAND, ShellPane, useInShellPanel } from "@/components/shell/shell-panel";
 
 function PageAttachmentSidebar(props: {
   source: FolderSource;
@@ -20,9 +21,12 @@ function PageAttachmentSidebar(props: {
 }) {
   const { source, open, onClose } = props;
   const { list } = source;
+  const inPanel = useInShellPanel();
   return (
-    <aside aria-label="Page Attachments" className="flex min-h-0 flex-1 flex-col">
-      <div className="flex h-bar shrink-0 items-center justify-between gap-2 border-b px-4">
+    <aside aria-label="Page Attachments" className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div
+        className={`flex h-bar shrink-0 items-center justify-between gap-2 px-4 ${inPanel ? "" : "border-b"}`}
+      >
         <h2 className="text-md">Attachments</h2>
         <Button size="sq-sm" intent="outline" aria-label="Close Attachments" onPress={onClose}>
           <IconX />
@@ -31,7 +35,7 @@ function PageAttachmentSidebar(props: {
       <GridList
         aria-label="Attached Items"
         items={list.nodes}
-        className="min-h-0 flex-1 overflow-y-auto p-2"
+        className={`min-h-0 flex-1 overflow-y-auto p-2 ${inPanel ? PANEL_ISLAND : ""}`}
         onAction={(id) => open.select(String(id))}
         renderEmptyState={() => (
           <div className="px-2 py-4 text-sm text-muted-foreground">No Attachments Yet</div>
@@ -119,6 +123,7 @@ export function PageWithAttachments(props: {
       />
       <PageAttachmentPane
         source={source}
+        shell={props.shell}
         open={open}
         show={showSidebar}
         onClose={() => setView(null)}
@@ -151,6 +156,7 @@ function PageAttachmentCards(props: {
 
 function PageAttachmentPane(props: {
   source: FolderSource;
+  shell: boolean;
   open: OpenFile;
   show: boolean;
   onClose: () => void;
@@ -163,8 +169,11 @@ function PageAttachmentPane(props: {
   const { download } = source;
   if (!props.show && !node) return null;
   return (
-    <div
-      className={`absolute inset-y-0 end-0 z-20 flex max-w-full border-s bg-background md:static md:z-auto md:shrink-0 ${node ? "w-md" : "w-72"}`}
+    <ShellPane
+      shell={props.shell}
+      island={!!node}
+      width={node ? 448 : 288}
+      inPlace="absolute inset-y-0 end-0 z-20 flex max-w-full border-s bg-background md:static md:z-auto md:shrink-0"
       onKeyDown={props.onKeyDown}
     >
       {node ? (
@@ -186,6 +195,6 @@ function PageAttachmentPane(props: {
       ) : (
         <PageAttachmentSidebar source={source} open={open} onClose={props.onClose} />
       )}
-    </div>
+    </ShellPane>
   );
 }

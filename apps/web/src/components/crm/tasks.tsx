@@ -29,6 +29,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox, CheckboxField } from "@/components/ui/checkbox";
 import { Heading } from "@/components/ui/heading";
 import { ResizeGrip, useStoredWidth } from "@/components/ui/resize-grip";
+import { ShellPane } from "@/components/shell/shell-panel";
 import { useIsMobile } from "@/hooks/use-mobile.ts";
 import { Link } from "@/components/ui/link";
 import { contextMenuProps } from "@/components/ui/context-menu";
@@ -129,23 +130,31 @@ export function TasksPage(props: {
           {list}
         </div>
         {props.task && (
-          <div
-            style={phone ? undefined : { width }}
-            className={`relative flex min-w-0 ${phone ? "flex-1 *:border-s-0" : "shrink"}`}
+          <ShellPane
+            shell={!phone}
+            width={phone ? undefined : width}
+            inPlace={`relative flex min-w-0 ${phone ? "flex-1 *:border-s-0" : "shrink"}`}
+            grip={
+              phone
+                ? undefined
+                : (className) => (
+                    <ResizeGrip
+                      className={className}
+                      label="Resize tasks"
+                      width={() => listRef.current?.offsetWidth ?? 0}
+                      onResize={(next) =>
+                        panel.set(
+                          (listRef.current?.offsetWidth ?? 0) + width - Math.max(LIST_MIN, next),
+                        )
+                      }
+                      onReset={panel.reset}
+                      onResizingChange={setResizing}
+                    />
+                  )
+            }
           >
-            {!phone && (
-              <ResizeGrip
-                label="Resize tasks"
-                width={() => listRef.current?.offsetWidth ?? 0}
-                onResize={(width) =>
-                  panel.set((rowRef.current?.offsetWidth ?? 0) - Math.max(LIST_MIN, width))
-                }
-                onReset={panel.reset}
-                onResizingChange={setResizing}
-              />
-            )}
             <TaskPanel key={stableId(props.task)} id={props.task} onClose={open.close} />
-          </div>
+          </ShellPane>
         )}
       </div>
     </OpenTaskContext>

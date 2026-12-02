@@ -12,6 +12,7 @@ import {
   IconX,
 } from "@/components/icons/central";
 import { Button, PageBarActions } from "@/components/ui/button";
+import { useInShellPanel } from "@/components/shell/shell-panel";
 import { Menu, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { useCalendarTask } from "@/hooks/use-calendar-tasks.ts";
 import { useHasCrm } from "@/hooks/use-crm.ts";
@@ -94,7 +95,10 @@ function CalendarTaskPanel(props: PanelProps) {
   useCloseOnEscape(props.onClose);
   if (task?.record && hasCrm) return <CrmTaskPanel {...props} />;
   return (
-    <section aria-label="Task" className="flex min-w-0 flex-1 flex-col border-s bg-background">
+    <section
+      aria-label="Task"
+      className={`flex min-w-0 flex-1 flex-col bg-background ${useInShellPanel() ? "" : "border-s"}`}
+    >
       {task ? (
         <OwnTask task={task} onClose={props.onClose} canLink={hasCrm} />
       ) : (
@@ -153,13 +157,14 @@ function Unloaded(props: {
 }
 
 function CrmTaskPanel(props: PanelProps) {
+  const inPanel = useInShellPanel();
   const query = useCrmTask(props.id);
   const task = query.data?.task;
   useCloseOnEscape(props.onClose);
   return (
     <section
       aria-label="Task"
-      className={`flex min-w-0 flex-1 flex-col bg-background ${props.inPlace ? "" : "border-s"}`}
+      className={`flex min-w-0 flex-1 flex-col bg-background ${props.inPlace || inPanel ? "" : "border-s"}`}
     >
       {task ? (
         <LoadedTask task={task} onClose={props.onClose} inPlace={props.inPlace} />

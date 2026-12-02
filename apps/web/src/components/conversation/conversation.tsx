@@ -14,6 +14,7 @@ import {
 import { Button, PageBarActions } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
 import { PageNav } from "@/components/shell/page-nav";
+import { PANEL_ISLAND, useInShellPanel } from "@/components/shell/shell-panel";
 import { MiddleTruncate } from "@/components/ui/middle-truncate";
 import { ShowMore } from "@/components/ui/show-more";
 import { Tooltip, TooltipTrigger } from "@/components/ui/tooltip";
@@ -73,6 +74,7 @@ export function Conversation({ threadId }: { threadId: string }) {
       } as never),
   );
   const [fullScreen] = useFullScreen();
+  const inPanel = useInShellPanel();
   const scroller = useRef<HTMLDivElement>(null);
   const reader = useReaderView(threadId, thread, isSingleEmail(thread, pending.length, helpdesk));
   const single = reader.view === "email";
@@ -94,6 +96,7 @@ export function Conversation({ threadId }: { threadId: string }) {
 
   if (!thread) return <ConversationPlaceholder fetchStatus={fetchStatus} error={error} />;
   const subject = threadSubject(thread) ?? "";
+  const edge = inPanel || fullScreen ? "" : "border-s";
 
   return (
     <section aria-label="Conversation" className={SECTION}>
@@ -111,7 +114,7 @@ export function Conversation({ threadId }: { threadId: string }) {
         <div
           ref={scroller}
           onScroll={onScroll}
-          className={`${SCROLLER} overflow-y-auto overscroll-none ${fullScreen ? "" : "border-s"}`}
+          className={`${SCROLLER} overflow-y-auto overscroll-none ${edge}`}
         >
           <Column single={single}>
             <Timeline
@@ -141,7 +144,9 @@ function PropertiesRow(props: {
 }) {
   const composer = useComposerState();
   return (
-    <div className="flex h-13 shrink-0 items-center border-s border-b px-3">
+    <div
+      className={`flex h-13 shrink-0 items-center px-3 ${useInShellPanel() ? "" : "border-s border-b"}`}
+    >
       <Properties thread={props.thread}>
         <ViewToggle
           view={props.view}
@@ -188,8 +193,14 @@ const PAGE = "flex w-full grow flex-col gap-6 px-5 pt-5";
 
 function Column({ single, children }: { single: boolean; children: ReactNode }) {
   const composer = useComposerState();
+  const inPanel = useInShellPanel();
   const replying = !single && composer.email && composer.mode === "public";
-  return <div className={`${single ? PAGE : COLUMN} ${replying ? "" : "pb-20"}`}>{children}</div>;
+  const look = single
+    ? `${PAGE} ${inPanel ? `${PANEL_ISLAND} pb-20` : ""}`
+    : `${COLUMN} ${inPanel ? "gap-1.5" : ""}`;
+  return (
+    <div className={`${look} ${replying || (single && inPanel) ? "" : "pb-20"}`}>{children}</div>
+  );
 }
 
 function ConversationPlaceholder(props: { fetchStatus: FetchStatus; error: unknown }) {
@@ -203,7 +214,10 @@ function ConversationPlaceholder(props: { fetchStatus: FetchStatus; error: unkno
 function ConversationOffline() {
   const retry = useRetryNow();
   return (
-    <section aria-label="Conversation" className={`${SECTION} border-s`}>
+    <section
+      aria-label="Conversation"
+      className={`${SECTION} ${useInShellPanel() ? "" : "border-s"}`}
+    >
       <OfflineState retry={retry} />
     </section>
   );
@@ -211,7 +225,10 @@ function ConversationOffline() {
 
 function ConversationSkeleton() {
   return (
-    <section aria-label="Conversation" className={`${SECTION} border-s`}>
+    <section
+      aria-label="Conversation"
+      className={`${SECTION} ${useInShellPanel() ? "" : "border-s"}`}
+    >
       <Skeleton
         loading
         label="Loading conversation"
@@ -271,6 +288,7 @@ function Timeline(props: {
     requestAnimationFrame(() => requestAnimationFrame(() => scrollToMessage(id)));
   };
   const lines = useEventLines(mailboxId, helpdesk?.events ?? []);
+  const inPanel = useInShellPanel();
   const byHeader = new Map(messages.map((m) => [m.messageIdHeader, m]));
   const entries: { at: string; key: string; row?: boolean; node: ReactNode }[] = [
     ...messages.map((message) => ({
@@ -310,7 +328,7 @@ function Timeline(props: {
   const hidden = entries.length - head.length - tail.length;
 
   const render = (entry: (typeof entries)[number]) => (
-    <Entry key={entry.key} kind={flat ? "page" : entry.row ? "row" : "line"}>
+    <Entry key={entry.key} kind={flat ? "page" : entry.row ? (inPanel ? "island" : "row") : "line"}>
       {entry.node}
     </Entry>
   );
@@ -318,7 +336,7 @@ function Timeline(props: {
     <>
       {head.map(render)}
       {fold && (
-        <div className={flat ? undefined : "border-b px-5 py-3"}>
+        <div className={flat ? undefined : `px-5 py-3 ${inPanel ? "" : "border-b"}`}>
           <ShowMore isSelected={false} onChange={() => setUnfolded(true)}>
             {hidden} earlier
           </ShowMore>
@@ -329,7 +347,12 @@ function Timeline(props: {
   );
 }
 
-const ENTRY = { page: "-m-1.5 gap-3 p-1.5", row: "", line: "gap-3 px-5 py-3" };
+const ENTRY = {
+  page: "-m-1.5 gap-3 p-1.5",
+  row: "",
+  island: `overflow-hidden ${PANEL_ISLAND} *:last:border-b-0`,
+  line: "gap-3 px-5 py-3",
+};
 
 function Entry({ kind, children }: { kind: keyof typeof ENTRY; children: ReactNode }) {
   return (
@@ -349,10 +372,11 @@ function Actions({ thread, subject }: { thread: Thread; subject: string }) {
   const [fullScreen, toggleFullScreen] = useFullScreen();
   const navigate = useNavigate();
   const closeHref = useOpenList()?.closeHref;
+  const inPanel = useInShellPanel();
 
   return (
     <div
-      className={`flex h-bar shrink-0 items-center gap-3 border-b px-4 ${fullScreen ? "" : "border-s"}`}
+      className={`flex h-bar shrink-0 items-center gap-3 px-4 ${inPanel ? "" : "border-b"} ${fullScreen || inPanel ? "" : "border-s"}`}
     >
       {fullScreen && <PageNav />}
       {fullScreen && (
