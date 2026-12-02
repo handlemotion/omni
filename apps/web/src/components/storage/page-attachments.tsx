@@ -1,7 +1,6 @@
 import type { KeyboardEvent, ReactNode } from "react";
 import type { SettingsRowMenuItem } from "@/components/settings/kit/settings-row-menu";
 import type { InlineRename } from "@/hooks/use-inline-rename.ts";
-import { useIsMobile } from "@/hooks/use-mobile.ts";
 import { useOptimisticSearch } from "@/hooks/use-optimistic-search.ts";
 import type { StorageNode } from "@/lib/storage.ts";
 import { PreviewPanel } from "./preview/preview-panel.tsx";
@@ -12,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import { GridList, GridListItem } from "@/components/ui/grid-list";
 import type { FolderSource } from "./folder-view.tsx";
 import type { OpenFile } from "@/hooks/use-open-storage-file.ts";
-import { InPane } from "./in-pane.ts";
 import { RowTile } from "./row-tile.tsx";
 
 function PageAttachmentSidebar(props: {
@@ -139,7 +137,6 @@ function PageAttachmentCards(props: {
   actions: ReactNode;
 }) {
   const { source } = props;
-  const compact = useIsMobile();
   if (!source.canWrite && !source.list.nodes.length && !source.list.isPending) return null;
   return (
     <section aria-label="Attachments">
@@ -147,7 +144,7 @@ function PageAttachmentCards(props: {
         <h2 className="text-sm text-muted-foreground">Attachments</h2>
         <div className="flex gap-2">{props.actions}</div>
       </div>
-      <InPane value={compact}>{props.children}</InPane>
+      <div className="-mx-4">{props.children}</div>
     </section>
   );
 }

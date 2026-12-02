@@ -24,7 +24,7 @@
   transition: margin-inline-start var(--outline-move) var(--ease-out);
 }
 /* While the outline is open the page slides right, its text 2.5rem clear of the open list. */
-[data-outline-open] :is(.document-title, .document-page, .document-attachments) {
+[data-outline-open] :is(.document-title, .document-page) {
   margin-inline-start: max(17rem, calc((100% - 48rem) / 2));
 }
 @media (prefers-reduced-motion: reduce) {

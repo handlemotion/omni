@@ -235,7 +235,7 @@ function EditingBody(props: {
 }) {
   const { session, comments, onFloating } = props;
   const area = useRef<HTMLDivElement>(null);
-  const floating = props.page;
+  const floating = props.page && !props.afterBody;
   useEffect(() => {
     onFloating(floating);
     return () => onFloating(false);
