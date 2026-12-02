@@ -428,10 +428,8 @@ test("a move names the folders it left and entered, so apps refetch only those",
       .id as string;
   const [fromId, intoId] = [await folder("From"), await folder("Into")];
   const file = await stack.upload(ana.jar, { parentId: fromId }, "plan.txt", bytes("plan"));
-  const [anaHears, boHears] = await Promise.all([
-    listen(token, acme.id),
-    listen(await connect(bo), acme.id),
-  ]);
+  const boToken = await connect(bo);
+  const [anaHears, boHears] = await Promise.all([listen(token, acme.id), listen(boToken, acme.id)]);
 
   const moved = await sync(token, "PATCH", `/${acme.id}/nodes/${file.id}`, { parentId: intoId });
   expect(moved.status).toBe(200);

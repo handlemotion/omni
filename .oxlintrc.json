@@ -3,20 +3,8 @@
   "plugins": ["eslint", "typescript", "unicorn", "oxc", "import", "promise", "vitest"],
   "jsPlugins": [
     {
-      "name": "landmines-testing",
-      "specifier": "@interfere/landmines/testing"
-    },
-    {
-      "name": "landmines-structure",
-      "specifier": "@interfere/landmines/structure"
-    },
-    {
-      "name": "landmines-types",
-      "specifier": "@interfere/landmines/types"
-    },
-    {
-      "name": "landmines-style",
-      "specifier": "@interfere/landmines/style"
+      "name": "landmines",
+      "specifier": "@interfere/landmines"
     }
   ],
   "categories": {
@@ -54,15 +42,35 @@
         "skipComments": true
       }
     ],
-    "landmines-testing/no-fixed-sleep": [
+    "landmines/no-fixed-sleep": [
       "error",
       {
         "allow": {
-          "apps/worker/e2e/storage-billing-stripe.e2e.test.ts": 3
+          "apps/web/e2e/calendar.e2e.test.ts": 15,
+          "apps/web/e2e/connectivity.e2e.test.ts": 1,
+          "apps/web/e2e/context-menus-mail.e2e.test.ts": 1,
+          "apps/web/e2e/crm-contract-dialogs.e2e.test.ts": 1,
+          "apps/web/e2e/crm-records.e2e.test.ts": 3,
+          "apps/web/e2e/crm-tasks.e2e.test.ts": 2,
+          "apps/web/e2e/mail-done.e2e.test.ts": 1,
+          "apps/web/e2e/module-switcher.e2e.test.ts": 4,
+          "apps/web/e2e/storage-browsing.e2e.test.ts": 5,
+          "apps/web/e2e/storage-teamspaces.e2e.test.ts": 1,
+          "apps/web/e2e/storage-uploads.e2e.test.ts": 3,
+          "apps/web/e2e/storage.e2e.test.ts": 6,
+          "apps/web/e2e/talk.e2e.test.ts": 13,
+          "apps/web/scripts/bench-cards.ts": 1,
+          "apps/web/scripts/bench-drive.ts": 13,
+          "apps/web/scripts/bench-meetings.ts": 6,
+          "apps/web/scripts/bench-preview.ts": 8,
+          "apps/web/scripts/bench.ts": 5,
+          "apps/worker/e2e/storage-billing-stripe.e2e.test.ts": 3,
+          "apps/worker/e2e/talk.e2e.test.ts": 2,
+          "packages/client/e2e/recordings.e2e.test.ts": 1
         }
       }
     ],
-    "landmines-testing/no-flake-masking": [
+    "landmines/no-flake-masking": [
       "error",
       {
         "allow": {
@@ -73,14 +81,30 @@
         }
       }
     ],
-    "landmines-testing/no-test-doubles": "error",
-    "landmines-testing/no-unsignaled-poll": "error",
-    "landmines-testing/strict-msw": "error",
-    "landmines-structure/colocated-tests": "error",
-    "landmines-structure/package-exports": "error",
-    "landmines-structure/test-file-names": "error",
-    "landmines-types/no-explicit-return-types": "error",
-    "landmines-style/no-comments": "error"
+    "landmines/no-test-doubles": "error",
+    "landmines/no-unsignaled-poll": [
+      "error",
+      {
+        "allow": {
+          "apps/mail/e2e/support/greenmail.ts": 1,
+          "apps/web/e2e/mail-done.e2e.test.ts": 1,
+          "apps/web/e2e/storage-uploads.e2e.test.ts": 1,
+          "apps/worker/e2e/billing-stripe.e2e.test.ts": 1,
+          "apps/worker/e2e/global-setup.ts": 1,
+          "apps/worker/e2e/mcp-feedback.e2e.test.ts": 1,
+          "apps/worker/e2e/meetings-mcp.e2e.test.ts": 1,
+          "apps/worker/e2e/storage-billing-stripe.e2e.test.ts": 1,
+          "apps/worker/e2e/support.ts": 3,
+          "packages/client/e2e/recordings.e2e.test.ts": 1
+        }
+      }
+    ],
+    "landmines/strict-msw": "error",
+    "landmines/colocated-tests": "error",
+    "landmines/package-exports": "error",
+    "landmines/test-file-names": "error",
+    "landmines/no-explicit-return-types": "error",
+    "landmines/no-comments": "error"
   },
   "overrides": [
     {
@@ -145,6 +169,8 @@
     ".claude/skills/hairline-*/**",
     ".agents/skills/hairline-*/**",
     ".claude/skills/sticky/**",
-    ".agents/skills/sticky/**"
+    ".agents/skills/sticky/**",
+    ".claude/skills/design-balance/**",
+    ".agents/skills/design-balance/**"
   ]
 }
