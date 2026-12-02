@@ -47,7 +47,7 @@ test("⌘K opens the command menu anywhere, finds a thread and marks it done", a
 
   const origin = String(worker.url);
   const cookie = await signIn({ url: new URL(origin) }, db, email);
-  const context = await browser.newContext();
+  const context = await browser.newContext({ deviceScaleFactor: 2 });
   await context.addCookies(
     cookie.split("; ").map((pair) => {
       const at = pair.indexOf("=");
@@ -100,22 +100,52 @@ test("⌘K opens the command menu anywhere, finds a thread and marks it done", a
 
   await page.goto(new URL("/menu/files", origin).toString());
   await page.getByRole("main").waitFor();
-  const [spaceId, chowId] = await page.evaluate(async () => {
+  const [spaceId, chowId, pageId] = await page.evaluate(async () => {
     const post = async (path: string, body: object) => {
       const res = await fetch(`/api/storage/${path}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
       });
-      return (await res.json()) as { node: { id: string } } & { teamspace: { id: string } };
+      return (await res.json()) as { node: { id: string } } & {
+        teamspace: { id: string };
+        upload: { id: string };
+      };
     };
     const space = (await post("teamspaces", { name: "Kitchen", private: true })).teamspace.id;
     const recipes = (await post("folders", { name: "Recipes", teamspaceId: space })).node.id;
-    return [space, (await post("folders", { name: "Chow Mein", parentId: recipes })).node.id];
+    const chow = (await post("folders", { name: "Chow Mein", parentId: recipes })).node.id;
+    const { upload } = await post("uploads", {
+      name: "Notes",
+      size: 0,
+      mimeType: "text/vnd.omni.doc",
+      teamspaceId: space,
+    });
+    const native = (await post(`uploads/${upload.id}/complete`, {})).node.id;
+    await post("folders", { name: "Chow attachments", parentId: native });
+    return [space, chow, native];
   });
+  await page.goto(new URL(`/menu/pages/t/${spaceId}/${pageId}`, origin).toString());
+  await page.getByRole("row", { name: "Chow attachments" }).waitFor();
+  await page
+    .getByRole("navigation", { name: "Modules" })
+    .getByRole("link", { name: "Drive" })
+    .click();
+  await page.waitForURL(new RegExp(`/files/t/${spaceId}$`));
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await menu.getByRole("radio", { name: "Drive", checked: true }).waitFor();
+  const searched = page.waitForResponse(
+    (response) => response.ok() && response.url().includes("/api/storage/search?q=chow"),
+  );
   await page.keyboard.type("chow");
+  await searched;
+  await menu.getByRole("option", { name: "Chow Mein" }).waitFor();
+  expect(await menu.getByRole("option", { name: "Chow attachments" }).count()).toBe(0);
+  const screenshot = process.env.COMMAND_MENU_SHOT;
+  if (screenshot) {
+    await menu.getByLabel("Searching", { exact: true }).waitFor({ state: "hidden" });
+    await menu.screenshot({ path: screenshot });
+  }
   await menu.getByRole("option", { name: "Chow Mein" }).click();
   await page.waitForURL(new RegExp(`/files/t/${spaceId}/${chowId}$`));
   await context.close();

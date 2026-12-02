@@ -60,21 +60,28 @@ test("what a colleague does to a space shows in an open Pages sidebar without a 
     memberIds: [ben.id],
   });
   const ts = studio.teamspace.id;
+  const archive = await anaSide.api("POST", "/api/storage/folders", {
+    name: "Archive",
+    teamspaceId: ts,
+  });
   const { page } = await signedIn(ben.id, org.id, org.slug);
   const row = (name: string) =>
     page.locator('a[data-slot="sidebar-item"]', { hasText: new RegExp(`^${name}$`) });
   await row("Studio").waitFor({ timeout: 30_000 });
 
-  const create = async (name: string) => {
+  const create = async (
+    name: string,
+    place: { teamspaceId: string } | { parentId: string } = { teamspaceId: ts },
+  ) => {
     const { upload } = await anaSide.api("POST", "/api/storage/uploads", {
       name,
-      teamspaceId: ts,
+      ...place,
       mimeType: DOC_TYPE,
       size: 0,
     });
     return anaSide.api("POST", `/api/storage/uploads/${upload.id}/complete`);
   };
-  const brief = await create("Brief");
+  const brief = await create("Brief", { parentId: archive.node.id });
   await row("Brief").waitFor(LIVE);
 
   const wrap = await create("Wrap");
@@ -102,6 +109,7 @@ test("what a colleague does to a space shows in an open Pages sidebar without a 
   await expect.poll(() => row("Launch").count(), LIVE).toBe(0);
 
   await anaSide.api("DELETE", `/api/storage/nodes/${brief.node.id}`);
+  await anaSide.api("DELETE", `/api/storage/nodes/${archive.node.id}`);
   await anaSide.api("DELETE", `/api/storage/teamspaces/${ts}`);
   await expect.poll(() => row("Atelier").count(), LIVE).toBe(0);
 });

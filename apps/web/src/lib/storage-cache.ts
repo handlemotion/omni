@@ -239,7 +239,7 @@ const staleFor = (change: StorageDriveChange) => {
   return (key: QueryKey, data: ListData | undefined) => {
     const drive = driveOfList(key, data);
     if (drive !== undefined && drive !== changed) return false;
-    if (!named) return true;
+    if (isPagesList(key) || !named) return true;
     const place = placeIn(key);
     if (!("parentId" in place)) return named.has(null);
     return (
