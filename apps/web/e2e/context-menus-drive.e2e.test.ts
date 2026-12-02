@@ -88,7 +88,7 @@ test("a right-click between a folder's items offers New folder, and it starts on
   await menu.waitFor();
   await expect
     .poll(() => menu.getByRole("menuitem").allInnerTexts())
-    .toEqual(["New folder", "New doc", "Upload files", "Upload folder", "Select all"]);
+    .toEqual(["New folder", "New Page", "Upload files", "Upload folder", "Select all"]);
   await page.getByRole("menuitem", { name: "New folder" }).click();
   await page.getByRole("textbox", { name: "Folder name" }).waitFor();
   await page.keyboard.type("Drafts");
@@ -131,10 +131,10 @@ test("a right-click on a file opens its own actions, and Move to trash from it t
     .not.toBeNull();
 });
 
-test("a sidebar folder's right-click offers its actions; a place with none shows no system menu", async () => {
+test("a sidebar page's right-click offers its actions; a place with none shows no system menu", async () => {
   const person = await account(`ctx-side-${Date.now()}@gmail.test`);
-  await person.folder("Clients");
-  const page = await person.page(await person.space());
+  await person.nativePage("Clients");
+  const page = await person.page(`${await person.space()}?view=files`);
   const link = page.getByRole("link", { name: "Clients" }).first();
   await link.waitFor({ timeout: 30_000 });
 
@@ -145,7 +145,7 @@ test("a sidebar folder's right-click offers its actions; a place with none shows
     expect.arrayContaining([
       "Open",
       "New folder",
-      "New doc",
+      "New Page",
       "Upload files",
       "Share",
       "Move to trash",
@@ -165,7 +165,7 @@ test("a sidebar folder's right-click offers its actions; a place with none shows
 test("the sidebar's New folder on the space already open starts the folder there", async () => {
   const person = await account(`ctx-here-${Date.now()}@gmail.test`);
   await person.folder("Archive");
-  const page = await person.page(await person.space());
+  const page = await person.page(`${await person.space()}?view=files`);
   await page.getByRole("row", { name: /Archive/ }).waitFor({ timeout: 30_000 });
 
   await page.getByRole("link", { name: SPACE }).first().click({ button: "right" });
@@ -204,6 +204,15 @@ async function account(email: string) {
     async space(folderId?: string) {
       const top = `/files/t/${encodeURIComponent(await teamspace())}`;
       return folderId ? `${top}/${encodeURIComponent(folderId)}` : top;
+    },
+    async nativePage(name: string) {
+      const { upload } = await api("POST", "/uploads", {
+        name,
+        size: 0,
+        mimeType: "text/vnd.omni.doc",
+        teamspaceId: await teamspace(),
+      });
+      return api("POST", `/uploads/${upload.id}/complete`);
     },
     async folder(name: string, parentId?: string) {
       const place = parentId ? { parentId } : { teamspaceId: await teamspace() };

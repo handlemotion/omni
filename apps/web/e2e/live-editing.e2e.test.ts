@@ -134,7 +134,7 @@ test("two editors on one Markdown file see each other's typing, and the page is 
 
 const pageText = (page: Page) => page.locator("[contenteditable=true]").innerText();
 
-test("New doc opens an empty page, and blocks picked from / are saved as Markdown", async () => {
+test("New Page opens an empty page, and blocks picked from / are saved as Markdown", async () => {
   const origin = String(worker.url);
   const cookie = await signInWithPersonalSpace(
     { url: new URL(origin) },
@@ -150,12 +150,11 @@ test("New doc opens an empty page, and blocks picked from / are saved as Markdow
   );
   const page = await own.newPage();
   await page.goto(new URL("/files", origin).toString());
-  await openSpace(page);
-  await page.getByRole("main").getByRole("button", { name: "New", exact: true }).click();
-  await page.getByRole("menuitem", { name: "New doc" }).click();
+  await openSpace(page, "Studio", "pages");
+  await page.getByRole("main").getByRole("button", { name: "New Page", exact: true }).click();
   const body = page.locator("[contenteditable=true]");
   await body.waitFor({ timeout: 15_000 });
-  await expect.poll(() => new URL(page.url()).searchParams.get("file")).toBeTruthy();
+  await expect.poll(() => new URL(page.url()).pathname.split("/").filter(Boolean).length).toBe(5);
 
   await body.focus();
   await page.keyboard.type("/head");
@@ -172,7 +171,7 @@ test("New doc opens an empty page, and blocks picked from / are saved as Markdow
   await page.keyboard.press("Enter");
   await page.keyboard.type("Who");
 
-  const id = new URL(page.url()).searchParams.get("file") ?? "";
+  const id = new URL(page.url()).pathname.split("/").at(-1) ?? "";
   await expect
     .poll(
       () =>

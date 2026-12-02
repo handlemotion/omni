@@ -44,7 +44,9 @@ function useItems() {
       return {
         node,
         folderHref: folder,
-        href: `${folder}${folder.includes("?") ? "&" : "?"}file=${encodeURIComponent(node.id)}`,
+        href: isOmniDoc(node.mimeType)
+          ? href(driveOf(node), node.id)
+          : `${folder}${folder.includes("?") ? "&" : "?"}file=${encodeURIComponent(node.id)}`,
         url: storageFileUrl(node.id),
       };
     });

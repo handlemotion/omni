@@ -38,11 +38,12 @@ const trashCursor = z.object({ trashedAt: z.coerce.date(), id: z.string().min(1)
  */
 export const storageReads = new Hono<AppEnv>()
   .get("/nodes", zValidator("query", storageListQuerySchema), async (c) => {
-    const { space, teamspace, parent, cursor, limit } = c.req.valid("query");
+    const { space, teamspace, parent, cursor, limit, type } = c.req.valid("query");
     const place = placeOf({ parentId: parent, space, teamspaceId: teamspace });
     const listed = await memberStorage(c).list(place, {
       cursor: decodeCursor(cursor, listCursor),
       limit,
+      ...(type ? { type } : {}),
     });
     if (listed.status !== "ok") return refused(c, listed.status);
     return c.json({

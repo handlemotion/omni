@@ -2,7 +2,7 @@ import {
   storageCompleteUploadQuerySchema,
   STORAGE_MAX_PARTS,
   storageMoveUploadBodySchema,
-  storageOpenUploadBodySchema,
+  storagePageUploadBodySchema,
   type StorageNodeResponse,
   type StorageUploadPartResponse,
   type StorageUploadResponse,
@@ -213,8 +213,9 @@ export async function completeUpload(
 }
 
 export const storageUploads = new Hono<AppEnv>()
-  .post("/uploads", zValidator("json", storageOpenUploadBodySchema), async (c) => {
-    const { name, size, mimeType, sha256, parentId, space, teamspaceId } = c.req.valid("json");
+  .post("/uploads", zValidator("json", storagePageUploadBodySchema), async (c) => {
+    const { name, size, mimeType, sha256, parentId, space, teamspaceId, pageAttachment } =
+      c.req.valid("json");
     const { db, config } = c.var;
     const { files, orgId } = writeDoor(c);
     const refusedSize = tooLarge(c, size);
@@ -226,6 +227,7 @@ export const storageUploads = new Hono<AppEnv>()
       mimeType,
       limitBytes,
       sha256,
+      pageAttachment,
       caps: uploadCaps(config),
     });
     if (opened.status !== "ok") return refused(c, opened.status);

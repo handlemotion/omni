@@ -29,7 +29,7 @@ export function SidebarTreeRow(props: {
   const rail = state === "collapsed" && !isMobile;
   if (rail && props.depth > 0) return null;
   const expand = rail ? undefined : props.expand;
-  if (props.heading) return <SectionTitle label={props.label} expand={expand} />;
+  if (props.heading && !props.href) return <SectionTitle label={props.label} expand={expand} />;
   return (
     <div className="group/tree relative">
       <SidebarItem
@@ -42,7 +42,7 @@ export function SidebarTreeRow(props: {
         }}
         onHoverEnd={() => clearTimeout(intent.current)}
         style={rail ? undefined : { paddingInlineStart: 8 + props.depth * INDENT_PX }}
-        className={expand ? "pe-8" : undefined}
+        className={cn(expand && "pe-8", props.heading && "text-label text-subtle-foreground")}
       >
         {props.icon}
         <SidebarLabel>{props.label}</SidebarLabel>

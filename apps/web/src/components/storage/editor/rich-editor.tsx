@@ -1,3 +1,4 @@
+import { isOmniDoc } from "@omni/docs/file";
 import { driveOf } from "@/lib/storage.ts";
 import { useQuery } from "@tanstack/react-query";
 import { Collaboration, isChangeOrigin } from "@tiptap/extension-collaboration";
@@ -230,6 +231,7 @@ function Page(props: EditorProps & { doc: LiveDoc | null }) {
         ref={setScroller}
         className="relative flex min-h-0 flex-1 flex-col overflow-auto overscroll-contain"
       >
+        {isOmniDoc(props.file.mimeType) && <h1 className="document-title">{name}</h1>}
         <EditorContent editor={editor} className="flex-1" />
         {doc && <CollaboratorFaces editor={editor} scroller={scroller} />}
         {doc && <AgentFace editor={editor} scroller={scroller} agent={agent} />}

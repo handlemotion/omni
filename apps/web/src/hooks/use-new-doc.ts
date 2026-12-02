@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { DOC_TYPE } from "@omni/docs/file";
-import { storageChanged, type StorageNode, type StoragePlace } from "@/lib/storage.ts";
+import { storageNodeChanged } from "@/lib/storage-cache.ts";
+import type { StorageNode, StoragePlace } from "@/lib/storage.ts";
 import { uploadFile } from "@/lib/storage-upload.ts";
 import { identityChecks, identityOf } from "@/lib/storage-uploads.ts";
 
@@ -20,6 +21,7 @@ export function useNewDoc(
       return uploadFile({
         file: new File([""], NEW_DOC_NAME, { type: DOC_TYPE }),
         place: at ?? place,
+        pageAttachment: true,
         shareId,
         signal,
         onOpened: () => {},
@@ -28,7 +30,7 @@ export function useNewDoc(
       });
     },
     onSuccess: (node) => {
-      void storageChanged(client);
+      void storageNodeChanged(client, node);
       onMade(node);
     },
   });

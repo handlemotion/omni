@@ -76,6 +76,7 @@ export function PreviewPanel(props: {
   trail?: ((leaf: string) => ReactNode) | undefined;
   /** Opened through a link whose doc this person joins live (`live` in its answer). */
   sharedLive?: boolean;
+  pageActions?: ReactNode;
 }) {
   const { node } = props;
   const tools = usePreviewTools(node, props.shareId, {
@@ -168,6 +169,7 @@ function PanelHeader(props: {
   doc: boolean;
   details: boolean;
   onDetails: () => void;
+  pageActions?: ReactNode;
   onFullScreen?: (() => void) | undefined;
   onClose?: (() => void) | undefined;
 }) {
@@ -191,6 +193,7 @@ function PanelHeader(props: {
               outline={!props.floating}
             />
           )}
+          {props.pageActions}
           <EditActions session={session} canEdit={props.canEdit} doc={props.doc} />
           <HeaderMenu
             dirty={session.dirty}

@@ -106,6 +106,7 @@ export type CrmProjectsSearch = z.infer<typeof crmProjectsSearch>;
  */
 export const filesSearch = z.object({
   mailbox: optionalId,
+  view: optional(z.enum(["files", "attachments"])),
   file: optionalId,
   comments: optionalId,
 });
@@ -148,7 +149,12 @@ export const composeSearch = z.object({
 export const verifySignInEmailSearch = z.object({ token: optional(z.string()) });
 
 /** A shared link: the folder inside it (`node`), and the file open in the preview. */
-export const linkSearch = z.object({ node: optionalId, file: optionalId, comments: optionalId });
+export const linkSearch = z.object({
+  node: optionalId,
+  file: optionalId,
+  comments: optionalId,
+  view: optional(z.literal("attachments")),
+});
 
 export const calendarSearch = z.object({
   /** The day shown, `YYYY-MM-DD`; today when left out. */

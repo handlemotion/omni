@@ -1,13 +1,23 @@
 /* A doc as a page: the blocks Tiptap renders, in the app's tokens. */
 @reference "../../../styles.css";
 
+.document-title,
 .document-page {
-  @apply w-full max-w-3xl px-10 py-10 text-md/6 text-foreground outline-none;
+  @apply w-full max-w-3xl px-5 sm:px-10;
   margin-inline: max(0px, calc((100% - 48rem) / 2));
+}
+.document-title {
+  @apply pt-10 text-2xl/8 font-semibold break-words;
+}
+.document-title + div .document-page {
+  @apply pt-3;
+}
+.document-page {
+  @apply py-10 text-md/6 text-foreground outline-none;
   transition: margin-inline-start var(--outline-move) var(--ease-out);
 }
 /* While the outline is open the page slides right, its text 2.5rem clear of the open list. */
-[data-outline-open] .document-page {
+[data-outline-open] :is(.document-title, .document-page) {
   margin-inline-start: max(17rem, calc((100% - 48rem) / 2));
 }
 @media (prefers-reduced-motion: reduce) {

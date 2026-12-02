@@ -9,6 +9,7 @@ import {
 
 export {
   baseMimeType,
+  isStoragePage,
   opensAsDoc,
   STORAGE_CANVAS_TYPE,
   STORAGE_DOC_TYPE,
@@ -149,6 +150,7 @@ export const storageListQuerySchema = z
     space: storageSpaceSchema.optional(),
     teamspace: id.optional(),
     parent: id.optional(),
+    type: z.literal("page").optional(),
     ...page,
   })
   .refine((query) => exactlyOne(query.parent, query.space, query.teamspace), {
@@ -217,14 +219,22 @@ export const storageFolderIconsResponseSchema = z.object({
 
 const sha256 = z.string().regex(/^[0-9a-f]{64}$/);
 
-/** `POST /uploads`: opens an upload of `size` bytes. `sha256` is the bytes' hash, if known. */
-export const storageOpenUploadBodySchema = z
+const openUploadBody = {
+  name,
+  size: z.number().int().nonnegative(),
+  mimeType: z.string().max(255).nullish(),
+  sha256: sha256.optional(),
+  ...place,
+};
+
+/** The upload body used by desktop sync. */
+export const storageOpenUploadBodySchema = z.object(openUploadBody).refine(...onePlace);
+
+/** `POST /uploads`: a direct page attachment remains visible alongside folders and other files. */
+export const storagePageUploadBodySchema = z
   .object({
-    name,
-    size: z.number().int().nonnegative(),
-    mimeType: z.string().max(255).nullish(),
-    sha256: sha256.optional(),
-    ...place,
+    ...openUploadBody,
+    pageAttachment: z.boolean().optional(),
   })
   .refine(...onePlace);
 
@@ -427,7 +437,7 @@ export const storageSharedQuerySchema = z.object({ node: id.optional(), ...page 
 export const storageSharedResponseSchema = z.object({
   /** The node opened: the shared one, or `node` inside it. */
   item: storageNodeViewSchema,
-  /** Its contents when it is a folder; empty for a file. */
+  /** Its contents when it is a folder or Wok page; empty for other files. */
   nodes: z.array(storageNodeSchema),
   nextCursor: z.string().nullable(),
   /**
@@ -447,6 +457,7 @@ export const storageSharedResponseSchema = z.object({
    * Absent from a Worker older than live sharing.
    */
   live: z.boolean().optional(),
+  canWriteChildren: z.boolean().optional(),
 });
 
 /**

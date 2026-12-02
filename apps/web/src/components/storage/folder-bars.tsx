@@ -132,12 +132,12 @@ function AddMenu(props: {
       <Menu placement="bottom end" aria-label="New" popover={{ className: "min-w-56" }}>
         <MenuItem
           id="doc"
-          textValue="New doc"
+          textValue="New Page"
           isDisabled={!props.onNewDoc}
           onAction={props.onNewDoc}
         >
           <IconNewDoc data-slot="icon" />
-          <MenuLabel>New doc</MenuLabel>
+          <MenuLabel>New Page</MenuLabel>
         </MenuItem>
         <MenuItem id="sheet" textValue="New sheet" isDisabled>
           <IconTable data-slot="icon" />

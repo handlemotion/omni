@@ -38,7 +38,7 @@ interface Actions {
   onNewDoc?: (() => void) | undefined;
   newDocPending?: boolean | undefined;
   onFiles: (files: File[] | Picked) => void;
-  /** The page's own actions (a record's Add from Drive), placed before New doc. */
+  /** The page's own actions (a record's Add from Drive), placed before New Page. */
   extra?: ReactNode;
 }
 
@@ -247,12 +247,12 @@ export function HeaderActions(props: Actions & { canWrite: boolean }) {
           </MenuItem>
           <MenuItem
             id="doc"
-            textValue="New doc"
+            textValue="New Page"
             isDisabled={!props.onNewDoc}
             onAction={props.onNewDoc}
           >
             <IconNewDoc data-slot="icon" />
-            <MenuLabel>New doc</MenuLabel>
+            <MenuLabel>New Page</MenuLabel>
           </MenuItem>
           <MenuItem id="sheet" textValue="New sheet" isDisabled>
             <IconTable data-slot="icon" />

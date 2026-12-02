@@ -4,7 +4,6 @@ import {
   IconArrowUpRight,
   IconChevronDown,
   IconChevronRight,
-  IconFileZip,
   IconFolder,
   IconFolderPlus,
   IconNewDoc,
@@ -25,47 +24,51 @@ import {
   useTrashNode,
   useUploads,
 } from "@/hooks/use-storage.ts";
-import { downloadZip } from "@/lib/download.ts";
-import type { DriveRoot, StorageNode, StoragePlace } from "@/lib/storage.ts";
+import {
+  driveOf,
+  storagePath,
+  type DriveRoot,
+  type StorageNode,
+  type StoragePlace,
+} from "@/lib/storage.ts";
 import type { Picked } from "@/lib/storage-upload-tree.ts";
 import { useCanTrash } from "./file-list.tsx";
-import { pickFiles, requestNewFolder } from "./folder-context.tsx";
 import { ShareDialog } from "./share-dialog.tsx";
+import { pickFiles, requestNewFolder } from "./folder-context.tsx";
 import { SpaceIconDialog } from "./space-icons.tsx";
 import { storageErrorToast } from "./storage-errors.ts";
 import { TeamspaceSettingsDialog } from "./teamspace-dialogs.tsx";
 
 type Expand = { value: boolean; toggle: () => void } | undefined;
 
-function useMakeIn(place: StoragePlace, path: string) {
+function useMakeIn(place: StoragePlace, filesPath: string) {
   const navigate = useNavigate();
   const { href } = useWorkspacePaths();
   const { upload } = useUploads();
   const doc = useNewDoc(place, undefined, (node) => {
-    void navigate({ href: href(`${path}?file=${encodeURIComponent(node.id)}`) });
+    void navigate({ href: href(`${storagePath(driveOf(node), node.id)}`) });
   });
   const send = (files: File[] | Picked) =>
-    upload(files, { place }, (name, error) =>
+    upload(files, { place, pageAttachment: "parentId" in place }, (name, error) =>
       storageErrorToast(error, `“${name}” was not uploaded`),
     );
   return {
-    open: () => void navigate({ href: href(path) }),
     entries: [
       {
         icon: IconFolderPlus,
         label: "New folder",
         onAction: () => {
           requestNewFolder(place);
-          void navigate({ href: href(path) });
+          void navigate({ href: href(filesPath) });
         },
       },
       {
         icon: IconNewDoc,
-        label: "New doc",
+        label: "New Page",
         disabled: doc.isPending,
         onAction: () =>
           doc.mutate(undefined, {
-            onError: (error) => storageErrorToast(error, "The doc was not made"),
+            onError: (error) => storageErrorToast(error, "The page was not created"),
           }),
       },
       { icon: IconUpload, label: "Upload files", onAction: () => pickFiles(send) },
@@ -86,7 +89,7 @@ const expandEntry = (expand: Expand) =>
  * for a space, its settings and, for whoever manages it, its icon and deleting it. Spread `props` on the row; render `dialogs` beside it.
  */
 export function useDriveRowMenu(drive: DriveRoot, path: string, expand: Expand) {
-  const make = useMakeIn(drive, path);
+  const make = useMakeIn(drive, `${path}?view=files`);
   const { teamspaces } = useTeamspaces();
   const teamspace =
     "teamspaceId" in drive ? teamspaces.find((each) => each.id === drive.teamspaceId) : undefined;
@@ -136,40 +139,52 @@ export function useDriveRowMenu(drive: DriveRoot, path: string, expand: Expand) 
   };
 }
 
-/** A folder's row in the sidebar: what its row in the folder offers that needs no inline edit. */
-export function useFolderRowMenu(node: StorageNode, path: string, expand: Expand) {
-  const make = useMakeIn({ parentId: node.id }, path);
-  const canTrash = useCanTrash();
-  const trash = useTrashNode();
+export function usePageRowMenu(node: StorageNode, path: string, search: string) {
+  const { href, place } = useWorkspacePaths();
+  const navigate = useNavigate();
   const [share, setShare] = useState(false);
-  const entries = () =>
-    [
-      { icon: IconArrowUpRight, label: "Open", onAction: make.open },
-      expandEntry(expand),
-      "separator",
-      ...make.entries,
-      "separator",
-      { icon: IconUserAdd, label: "Share", onAction: () => setShare(true) },
-      { icon: IconFileZip, label: "Download", onAction: () => downloadZip([node.id]) },
-      canTrash(node) && "separator",
-      canTrash(node) && {
-        icon: IconTrash,
-        label: "Move to trash",
-        danger: true,
-        onAction: () =>
-          trash.mutate(
-            { id: node.id },
-            { onError: (error) => storageErrorToast(error, "It was not moved to Trash") },
-          ),
-      },
-    ] satisfies ContextMenuEntry[];
+  const mayTrash = useCanTrash();
+  const trash = useTrashNode();
+  const make = useMakeIn(
+    { parentId: node.id },
+    `${path}${search ? `${search}&` : "?"}view=attachments`,
+  );
   return {
-    props: contextMenuProps(entries, `Actions for ${node.name}`),
+    props: contextMenuProps(
+      () => [
+        {
+          icon: IconArrowUpRight,
+          label: "Open",
+          onAction: () => void navigate({ href: href(path + search) }),
+        },
+        !node.lockedAt && "separator",
+        ...(!node.lockedAt ? make.entries : []),
+        "separator",
+        { icon: IconUserAdd, label: "Share", onAction: () => setShare(true) },
+        mayTrash(node) && {
+          icon: IconTrash,
+          label: "Move to trash",
+          danger: true,
+          onAction: () =>
+            trash.mutate(
+              { id: node.id },
+              {
+                onSuccess: () => {
+                  if (place === path)
+                    void navigate({ href: href(storagePath(driveOf(node)) + search) });
+                },
+                onError: (error) => storageErrorToast(error, "It was not moved to Trash"),
+              },
+            ),
+        },
+      ],
+      `Actions for ${node.name}`,
+    ),
     dialogs: share && <ShareDialog node={node} onClose={() => setShare(false)} />,
   };
 }
 
-/** Drive's sidebar between its rows: New space, and Browse spaces when there are more to join. */
+/** The Pages sidebar between its rows: New space, and Browse spaces when there are more to join. */
 export function SpacesArea(props: {
   onNewSpace: () => void;
   onBrowse: (() => void) | undefined;

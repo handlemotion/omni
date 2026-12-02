@@ -1,3 +1,4 @@
+import { isOmniDoc } from "@omni/docs/file";
 import type { StorageListPage } from "@omni/client";
 import type { InfiniteData, QueryClient, QueryKey } from "@tanstack/react-query";
 import { currentWorkspaceId } from "./current-workspace.ts";
@@ -12,8 +13,10 @@ export const placeOf = (node: Pick<StorageNode, "parentId" | "space" | "teamspac
 
 const placeIn = (key: QueryKey) => key.at(-1) as StoragePlace;
 
-const lists = (client: QueryClient) =>
-  client.getQueriesData<ListData>({ queryKey: keys.storageLists() });
+const lists = (client: QueryClient) => [
+  ...client.getQueriesData<ListData>({ queryKey: keys.storageLists() }),
+  ...client.getQueriesData<ListData>({ queryKey: keys.storagePages() }),
+];
 
 const holds = (place: StoragePlace, node: StorageNode) =>
   "parentId" in place
@@ -80,13 +83,14 @@ const touching = (client: QueryClient, id: string) =>
   lists(client).flatMap(([key, data]) => (shows(data, id) || within(data, id) ? [key] : []));
 
 const BRANCH = keys.storageLists().length - 1;
+const isPagesList = (key: QueryKey) => key[BRANCH] === "pages";
 
 const refresh = (client: QueryClient, touched: QueryKey[]) =>
   Promise.all([
     ...touched.map((queryKey) => client.invalidateQueries({ queryKey, exact: true })),
     client.invalidateQueries({
       queryKey: keys.storage(),
-      predicate: (query) => query.queryKey[BRANCH] !== "list",
+      predicate: (query) => query.queryKey[BRANCH] !== "list" && !isPagesList(query.queryKey),
     }),
   ]);
 
@@ -122,8 +126,14 @@ export async function storageNodesChanged(
   const mine = nodes.filter((node) => node.orgId === workspace);
   const found = new Map<string, QueryKey>();
   for (const node of mine) {
-    for (const key of [keys.storageList(placeOf(node)), ...touching(client, node.id)])
-      found.set(JSON.stringify(key), key);
+    const keysToRefresh: QueryKey[] = [
+      keys.storageList(placeOf(node)),
+      ...touching(client, node.id),
+    ];
+    if (node.teamspaceId && !node.parentId && isOmniDoc(node.mimeType)) {
+      keysToRefresh.push(keys.storagePages({ teamspaceId: node.teamspaceId }));
+    }
+    for (const key of keysToRefresh) found.set(JSON.stringify(key), key);
   }
   const touched = [...found.values()];
   if (!mine.length) return touched;
@@ -133,7 +143,9 @@ export async function storageNodesChanged(
     const place = placeIn(key);
     const next = mine.reduce(
       (list, node) =>
-        holds(place, node) ? withNode(list, node) : withFolder(without(list, node.id), node),
+        holds(place, node) && (!isPagesList(key) || isOmniDoc(node.mimeType))
+          ? withNode(list, node)
+          : withFolder(without(list, node.id), node),
       data,
     );
     if (next !== data) client.setQueryData<ListData>(key, next);

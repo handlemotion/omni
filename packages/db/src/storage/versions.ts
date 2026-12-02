@@ -1,3 +1,4 @@
+import { isStoragePage } from "@omni/contracts";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import type { Db } from "../client.ts";
 import { members, users } from "../schema/auth.ts";
@@ -173,6 +174,7 @@ async function setContent(
   },
 ) {
   const { writtenByMemberId, writtenAt, writtenByAgent } = content;
+  const mimeType = isStoragePage(node.mimeType) ? node.mimeType : content.mimeType;
   const writtenByGuest = content.writtenByGuest ?? null;
   const coauthors = content.coauthors ?? null;
   const written = { writtenByMemberId, writtenAt, writtenByAgent, writtenByGuest, coauthors };
@@ -188,7 +190,7 @@ async function setContent(
     .update(storageNodes)
     .set({
       size: content.size,
-      mimeType: content.mimeType,
+      mimeType,
       r2Key: content.r2Key,
       contentSha256: content.sha256,
       contentVersion: sql`${storageNodes.contentVersion} + 1`,

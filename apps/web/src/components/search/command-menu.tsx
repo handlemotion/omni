@@ -1,3 +1,4 @@
+import { isOmniDoc } from "@omni/docs/file";
 import { driveOf } from "@/lib/storage.ts";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { defaultFilter } from "cmdk";
@@ -83,7 +84,7 @@ const COMMANDS = COMMAND_IDS.filter((id) => id in COMMAND_ICONS);
 const SCOPES: { id: Scope; label: string }[] = [
   { id: "all", label: "All" },
   { id: "mail", label: "Mail" },
-  { id: "files", label: "Drive" },
+  { id: "files", label: "Pages" },
   { id: "crm", label: "Clients" },
   { id: "settings", label: "Settings" },
 ];
@@ -187,7 +188,7 @@ function MenuPanel({ seed, onClose }: { seed?: SearchSeed | undefined; onClose: 
       void router.navigate({ href: `/s/${encodeURIComponent(node.shareId)}` });
       return;
     }
-    if (node.kind === "folder") {
+    if (node.kind === "folder" || isOmniDoc(node.mimeType)) {
       void router.navigate({ href: storageHref(driveOf(node), node.id) });
       return;
     }
@@ -216,7 +217,7 @@ function MenuPanel({ seed, onClose }: { seed?: SearchSeed | undefined; onClose: 
           )}
         </CommandEmpty>
         {show.mail && <PageGroup heading="Mail" pages={MAIL_PAGES} onOpen={openPage} />}
-        {show.files && <PageGroup heading="Drive" pages={drivePages()} onOpen={openPage} />}
+        {show.files && <PageGroup heading="Pages" pages={drivePages()} onOpen={openPage} />}
         {show.crm && company && <PageGroup heading="Clients" pages={CRM_PAGES} onOpen={openPage} />}
         <RecordGroups
           show={show}

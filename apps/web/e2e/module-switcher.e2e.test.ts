@@ -74,7 +74,7 @@ async function openInbox(slug: string, options: { reducedMotion?: "reduce" } = {
   return page;
 }
 
-const LABELS = { mail: "Mail", files: "Drive", calendar: "Calendar" } as const;
+const LABELS = { mail: "Mail", files: "Pages", calendar: "Calendar" } as const;
 const rail = (page: Page, name: string) => ({
   click: async () => {
     await page
@@ -130,7 +130,7 @@ test("the module switcher opens each module and the pages glide along", async ()
   const frames = slideFrames(page);
   await page
     .getByRole("navigation", { name: "Modules" })
-    .getByRole("link", { name: "Drive", exact: true })
+    .getByRole("link", { name: "Pages", exact: true })
     .click();
   await page.waitForURL((url) => place(url) === "/files");
   await shows(page, "files");
@@ -142,7 +142,7 @@ test("the module switcher opens each module and the pages glide along", async ()
   await shows(page, "calendar");
   await expect.poll(() => pageAt(page)).toBe(2);
 
-  await rail(page, "Drive").click();
+  await rail(page, "Pages").click();
   await page.waitForURL((url) => place(url) === "/files");
   await expect.poll(() => pageAt(page)).toBe(1);
 });
@@ -150,7 +150,7 @@ test("the module switcher opens each module and the pages glide along", async ()
 test("the CRM has no rail tile, but a link to it still opens its pages", async () => {
   const page = await openInbox("no-crm-tile");
   const tiles = page.getByRole("navigation", { name: "Modules" });
-  await tiles.getByRole("link", { name: "Drive", exact: true }).waitFor();
+  await tiles.getByRole("link", { name: "Pages", exact: true }).waitFor();
   expect(await tiles.getByRole("link", { name: "Clients", exact: true }).count()).toBe(0);
 
   await page.goto(page.url().replace(/\/mail\/.*$/, "/crm/companies"));
@@ -184,9 +184,9 @@ test("each pick in the switcher stays on the module it opened", async () => {
   const wants = {
     Mail: "/mail/inbox",
     Calendar: "/calendar",
-    Drive: "/files",
+    Pages: "/files",
   } as const;
-  for (const name of ["Calendar", "Mail", "Drive", "Mail", "Calendar", "Drive"] as const) {
+  for (const name of ["Calendar", "Mail", "Pages", "Mail", "Calendar", "Pages"] as const) {
     await rail(page, name).click();
     await page.waitForURL((url) => place(url) === wants[name]);
     await page.waitForTimeout(400);
@@ -209,13 +209,13 @@ test("Tab never lands in a module's page that isn't shown", async () => {
   const page = await openInbox("inert");
   const drive = page.locator('[data-module-page="files"] a').first();
   expect(await drive.count()).toBe(0);
-  await rail(page, "Drive").click();
+  await rail(page, "Pages").click();
   await shows(page, "files");
   await rail(page, "Mail").click();
   await shows(page, "mail");
   await drive.evaluate((link) => (link as HTMLElement).focus());
   expect(await drive.evaluate((link) => document.activeElement === link)).toBe(false);
-  await rail(page, "Drive").click();
+  await rail(page, "Pages").click();
   await shows(page, "files");
   await drive.evaluate((link) => (link as HTMLElement).focus());
   expect(await drive.evaluate((link) => document.activeElement === link)).toBe(true);
@@ -223,7 +223,7 @@ test("Tab never lands in a module's page that isn't shown", async () => {
 
 test("switching module keeps a document's edits, and the pages glide there", async () => {
   const page = await openInbox("blocked");
-  await rail(page, "Drive").click();
+  await rail(page, "Pages").click();
   await shows(page, "files");
   await openSpace(page);
   const spaceAt = page.url();

@@ -67,6 +67,8 @@ test("a member makes a private teamspace from the sidebar, files land in it, and
   await page.waitForURL(/\/files\/t\/[^/?]+/);
   const teamspaceId = decodeURIComponent(new URL(page.url()).pathname.split("/").at(-1)!);
 
+  await page.getByText("No Pages Yet", { exact: true }).waitFor();
+  await page.getByRole("link", { name: "Files", exact: true }).click();
   await page.getByText("No files yet", { exact: true }).waitFor();
   await uploadFiles(page, {
     name: "nda.txt",
@@ -118,6 +120,102 @@ test("a member makes a private teamspace from the sidebar, files land in it, and
   await expect.poll(() => other.page.getByText("Browse spaces", { exact: true }).count()).toBe(0);
 });
 
+test("a page opens from its space and keeps uploads and folders under Attachments", async () => {
+  const org = await createOrg(db, "product-studio");
+  await createMailbox(db, org.id, "hello@product-studio.test");
+  const member = await createMember(db, org.id, `pages-${Date.now()}@studio.test`);
+  const { page, api } = await signedIn(member.id, org.id, org.slug);
+  const { teamspace } = await api("POST", "/api/storage/teamspaces", { name: "Product Studio" });
+  const root = { teamspaceId: teamspace.id as string };
+  const create = async (name: string) => {
+    const { upload } = await api("POST", "/api/storage/uploads", {
+      ...root,
+      name,
+      size: 0,
+      mimeType: "text/vnd.omni.doc",
+    });
+    return (await api("POST", `/api/storage/uploads/${upload.id}/complete`)).node.id as string;
+  };
+  const id = await create("Launch Plan");
+  await create("Research Notes");
+  await create("Weekly Review");
+  await api("POST", "/api/storage/folders", { ...root, name: "Archive" });
+  await page.goto(new URL(`/${org.slug}/files/t/${root.teamspaceId}`, page.url()).href);
+  const sidebar = page.locator('[data-slot="sidebar"]');
+  await sidebar.getByRole("link", { name: "Launch Plan" }).click({ timeout: 45_000 });
+  await page.waitForURL(new RegExp(`/files/t/${root.teamspaceId}/${id}$`));
+  await page.getByRole("heading", { name: "Launch Plan", exact: true }).waitFor();
+  expect(await sidebar.getByRole("link", { name: "Archive", exact: true }).count()).toBe(0);
+  const body = page.locator(".document-page");
+  await body.click();
+  await page.keyboard.insertText(
+    "The launch is scheduled for Thursday. Review the release checklist and the assets below.",
+  );
+  if (SHOTS)
+    await page.screenshot({
+      path: `${SHOTS}/page-editor.png`,
+      clip: { x: 0, y: 0, width: 1280, height: 420 },
+    });
+  await expect
+    .poll(
+      async () => {
+        const answer = await page.request.get(
+          new URL(`/api/storage/files/${id}/content`, page.url()).href,
+          {
+            headers: { "omni-workspace": org.id },
+          },
+        );
+        return answer.text();
+      },
+      { timeout: 12_000 },
+    )
+    .toContain("The launch is scheduled for Thursday.");
+
+  await page.getByRole("button", { name: "Attachments", exact: true }).click();
+  await page.getByText("No Attachments Yet", { exact: true }).waitFor();
+  await uploadFiles(page, [
+    {
+      name: "Release checklist.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("Confirm launch date"),
+    },
+    {
+      name: "Press contacts.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from("team,contact\npress,Jamie"),
+    },
+  ]);
+  const uploads = page.getByRole("row", { name: /Release checklist/ });
+  await uploads.waitFor({ timeout: 30_000 });
+  await api("POST", "/api/storage/folders", { parentId: id, name: "Launch Assets" });
+  await page.getByRole("row", { name: /Launch Assets/ }).waitFor();
+  if (SHOTS)
+    await page.screenshot({
+      path: `${SHOTS}/page-attachments.png`,
+      clip: { x: 0, y: 0, width: 1280, height: 420 },
+    });
+
+  await uploads.click();
+  await page
+    .getByRole("region", { name: "Release checklist.txt" })
+    .getByText("Confirm launch date")
+    .waitFor();
+  await page.goBack();
+  await page.getByRole("button", { name: "Page", exact: true }).click();
+  await body.getByText(/The launch is scheduled/).waitFor();
+  if (SHOTS) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({
+      path: `${SHOTS}/page-phone.png`,
+      clip: { x: 0, y: 0, width: 390, height: 290 },
+    });
+    await page.setViewportSize({ width: 1280, height: 800 });
+  }
+
+  await sidebar.getByRole("link", { name: "Files", exact: true }).click();
+  await page.getByRole("row", { name: /Archive/ }).waitFor();
+});
+
 test("a folder shared out of a private space shows in the recipient's Recents", async () => {
   const org = await createOrg(db, "shared-folders");
   await createMailbox(db, org.id, `hello-${Date.now()}@shared-folders.test`);
@@ -167,7 +265,7 @@ test("a deal made elsewhere shows its space in the open Drive sidebar", async ()
     .toBeGreaterThan(0);
 });
 
-test("the Drive sidebar reads a space's folders only once the space nears the screen", async () => {
+test("the Pages sidebar reads a space's pages only once the space nears the screen", async () => {
   const org = await createOrg(db, "many-spaces");
   await createMailbox(db, org.id, `hello-${Date.now()}@many-spaces.test`);
   const ana = await createMember(db, org.id, `ana-${Date.now()}@many-spaces.test`);
@@ -251,7 +349,9 @@ test("a space's row changes its icon, and a folder's row no longer offers one", 
     teamspaces.map((each: { name: string; icon: string | null }) => [each.name, each.icon]),
   ).toEqual([["Launch", "rocket"]]);
 
-  const folder = sidebarRow("Plans");
+  expect(await sidebarRow("Plans").count()).toBe(0);
+  await page.getByRole("link", { name: "Files", exact: true }).click();
+  const folder = page.getByRole("row", { name: /Plans/ });
   await folder.waitFor();
   await folder.click({ button: "right" });
   await page.getByRole("menuitem", { name: "Share" }).waitFor();
@@ -268,7 +368,10 @@ async function signedIn(memberId: string, orgId: string, slug: string) {
   if (!user) throw new Error("no such member");
   const cookie = await signIn({ url: new URL(origin) }, db, user.email);
   await context?.close();
-  context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  context = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+    deviceScaleFactor: 2,
+  });
   await context.addCookies(
     cookie.split("; ").map((pair) => {
       const at = pair.indexOf("=");

@@ -1,3 +1,4 @@
+import { STORAGE_DOC_TYPE } from "@omni/contracts";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { ensurePersonalSpace, schema } from "@omni/db";
 import { eq } from "drizzle-orm";
@@ -605,4 +606,67 @@ test("an image that belongs to a doc never reaches a synced computer", async () 
   const token = await connect(ana);
   const mine = await drain(token, acme.id, "personal");
   expect(mine.changes.map((change) => change.node?.name)).toEqual(["Plan.md"]);
+});
+
+test("moving a folder into a Wok page removes the folder and its descendants from Finder sync", async () => {
+  const org = await stack.company(`page-sync-${randomUUID().slice(0, 6)}`);
+  const owner = await stack.member(org.id);
+  const made = await stack.api(owner.jar, "POST", "/teamspaces", { name: "Studio" });
+  const teamspaceId = made.body.teamspace.id as string;
+  const token = await connect(owner);
+  const page = await stack.upload(
+    owner.jar,
+    { teamspaceId },
+    "Launch Plan",
+    bytes("Plan"),
+    STORAGE_DOC_TYPE,
+  );
+  const folder = await stack.api(owner.jar, "POST", "/folders", {
+    teamspaceId,
+    name: "References",
+  });
+  const id = folder.body.node.id as string;
+  const file = await stack.upload(owner.jar, { parentId: id }, "notes.txt", bytes("Notes"));
+  const target = { teamspace: teamspaceId };
+  const initial = await drain(token, org.id, target);
+  expect(initial.changes).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: page.id,
+        node: expect.objectContaining({ name: "Launch Plan" }),
+      }),
+      expect.objectContaining({ id, node: expect.objectContaining({ name: "References" }) }),
+      expect.objectContaining({
+        id: file.id,
+        node: expect.objectContaining({ name: "notes.txt" }),
+      }),
+    ]),
+  );
+  const move = (place: { teamspaceId: string } | { parentId: string }) =>
+    stack.api(owner.jar, "PATCH", `/nodes/${id}`, place);
+  expect((await move({ parentId: page.id })).status).toBe(200);
+  const moved = await drain(token, org.id, target, initial.cursor);
+  const full = await drain(token, org.id, target);
+  for (const { changes } of [moved, full]) {
+    expect(changes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id, node: null, inTrash: false, gone: true }),
+        expect.objectContaining({ id: file.id, node: null, inTrash: false, gone: true }),
+      ]),
+    );
+  }
+  expect((await move({ teamspaceId })).status).toBe(200);
+  const restored = await drain(token, org.id, target, moved.cursor);
+  expect(restored.changes).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id,
+        node: expect.objectContaining({ parentId: null }),
+      }),
+      expect.objectContaining({
+        id: file.id,
+        node: expect.objectContaining({ parentId: id }),
+      }),
+    ]),
+  );
 });

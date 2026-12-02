@@ -2,6 +2,8 @@
 
 Nov 21, 2026 · Draft for review · Extends `docs/spec/v1.md` and `docs/spec/mcp.md` ("Docs")
 
+[Wok Pages](pages.md) specifies the current web navigation and page attachments.
+
 ## Summary
 
 A doc is a Wok document, not a Markdown file that happens to open as a page. It has its own
