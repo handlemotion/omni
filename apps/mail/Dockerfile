@@ -13,6 +13,10 @@ RUN pnpm --filter @omni/mail build \
 
 FROM node:26-bookworm-slim
 ENV NODE_ENV=production
+# Take Debian's security fixes that landed after the base image was published.
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/*
 # The runtime only runs node; drop the bundled npm (and its advisories).
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 WORKDIR /app
