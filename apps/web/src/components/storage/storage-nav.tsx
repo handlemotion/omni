@@ -28,17 +28,19 @@ function BrowseTeamspacesRow(props: { onPress: () => void }) {
 }
 
 /** `/files` with no teamspace: the way to make one. */
-export function NoTeamspaces() {
+export function NoTeamspaces({ pages = false }: { pages?: boolean }) {
   const [open, setOpen] = useState(false);
   const self = useMember().member.id;
   const page = useCreatePage();
   return (
     <StorageFrame
-      title={<h1 className="text-md">Pages</h1>}
+      title={<h1 className="text-md">{pages ? "Pages" : "Drive"}</h1>}
       actions={
-        <Button size="sm" isPending={page.pending} onPress={() => void page.create()}>
-          New Page
-        </Button>
+        pages && (
+          <Button size="sm" isPending={page.pending} onPress={() => void page.create()}>
+            New Page
+          </Button>
+        )
       }
     >
       <div className="flex flex-1 flex-col">
@@ -62,6 +64,10 @@ type Row = {
   action?: () => void;
 };
 
+const PAGES_PLACES: Row[] = [
+  { label: "Drafts", path: DRAFTS_PATH, icon: <IconFileEdit className="size-icon" /> },
+];
+
 const PLACES: Row[] = [
   {
     label: "Search",
@@ -71,11 +77,6 @@ const PLACES: Row[] = [
     action: () => openSearch({ q: "", scope: "files" }),
   },
   {
-    label: "Drafts",
-    path: DRAFTS_PATH,
-    icon: <IconFileEdit className="size-icon" />,
-  },
-  {
     label: "Recents",
     path: "/files/recents",
     icon: <IconClock3 className="size-icon" />,
@@ -83,7 +84,13 @@ const PLACES: Row[] = [
 ];
 
 /** A nav link that keeps showing `mailbox`, the switcher's choice, for the way back to mail. */
-export function StorageNav({ mailbox }: { mailbox: string | undefined }) {
+export function StorageNav({
+  mailbox,
+  pages = false,
+}: {
+  mailbox: string | undefined;
+  pages?: boolean;
+}) {
   const { teamspaces } = useTeamspaces();
   const self = useMember().member.id;
   const [dialog, setDialog] = useState<"new" | "browse" | null>(null);
@@ -97,8 +104,8 @@ export function StorageNav({ mailbox }: { mailbox: string | undefined }) {
       {dialog === "new" && <NewTeamspaceDialog selfId={self} onClose={close} />}
       {dialog === "browse" && <BrowseTeamspacesDialog onClose={close} />}
       <SidebarSection>
-        <NewMenu onNewSpace={newSpace} />
-        <Rows rows={PLACES} mailbox={mailbox} />
+        <NewMenu onNewSpace={newSpace} pages={pages} />
+        <Rows rows={pages ? PAGES_PLACES : PLACES} mailbox={mailbox} />
         {browse && <BrowseTeamspacesRow onPress={browse} />}
       </SidebarSection>
       <div className="flex flex-col gap-1">
@@ -110,6 +117,7 @@ export function StorageNav({ mailbox }: { mailbox: string | undefined }) {
               teamspaceId={teamspace.id}
               label={teamspace.name}
               mailbox={mailbox}
+              pages={pages}
             />
           ))}
       </div>

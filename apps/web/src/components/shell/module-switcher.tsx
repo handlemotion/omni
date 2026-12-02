@@ -18,6 +18,7 @@ import {
   IconCircleCheckFilled,
   IconConnections,
   IconFileText,
+  IconFolderFilled,
   IconCalendarFilled,
   IconMicrophoneFilled,
   IconHandshakeFilled,
@@ -45,7 +46,7 @@ import { useOpenSettings } from "@/hooks/use-settings.ts";
 import { ariaKeyShortcuts } from "@/lib/shortcuts.ts";
 import { useOpenWorkspace, useWorkspaceSlug, useWorkspaces } from "@/hooks/use-workspaces.ts";
 
-export type ModuleId = "mail" | "files" | "crm" | "calendar" | "meetings";
+export type ModuleId = "mail" | "files" | "pages" | "crm" | "calendar" | "meetings";
 
 interface Module {
   id: ModuleId;
@@ -54,6 +55,7 @@ interface Module {
   home:
     | "/$workspace/mail/inbox"
     | "/$workspace/files"
+    | "/$workspace/pages"
     | "/$workspace/crm/companies"
     | "/$workspace/calendar"
     | "/$workspace/meetings";
@@ -67,12 +69,19 @@ const MAIL: Module = {
   home: "/$workspace/mail/inbox",
   fill: "bg-module-mail",
 };
-const PAGES: Module = {
+const DRIVE: Module = {
   id: "files",
-  label: "Pages",
-  icon: IconFileText,
+  label: "Drive",
+  icon: IconFolderFilled,
   home: "/$workspace/files",
   fill: "bg-module-drive",
+};
+const PAGES: Module = {
+  id: "pages",
+  label: "Pages",
+  icon: IconFileText,
+  home: "/$workspace/pages",
+  fill: "bg-module-calendar",
 };
 const CRM: Module = {
   id: "crm",
@@ -97,7 +106,8 @@ const MEETINGS: Module = {
 };
 const BY_ID = {
   mail: MAIL,
-  files: PAGES,
+  files: DRIVE,
+  pages: PAGES,
   crm: CRM,
   calendar: CALENDAR,
   meetings: MEETINGS,
@@ -110,6 +120,7 @@ const under = (pathname: string, root: string) =>
  *  route is mail's). Paths are `/<workspace>/<module>/…`. */
 export const moduleOf: (pathname: string) => ModuleId = (pathname) => {
   const place = `/${pathname.split("/").slice(2).join("/")}`;
+  if (under(place, "/pages")) return "pages";
   if (under(place, "/files")) return "files";
   if (under(place, "/crm")) return "crm";
   if (under(place, "/calendar")) return "calendar";
@@ -260,7 +271,7 @@ export function useModules() {
   const hasMeetings = useMeetingsEnabled();
   const crm = hasCrm && onCrm;
   return useMemo(
-    () => [MAIL, PAGES, ...(crm ? [CRM] : []), CALENDAR, ...(hasMeetings ? [MEETINGS] : [])],
+    () => [MAIL, DRIVE, PAGES, ...(crm ? [CRM] : []), CALENDAR, ...(hasMeetings ? [MEETINGS] : [])],
     [crm, hasMeetings],
   );
 }

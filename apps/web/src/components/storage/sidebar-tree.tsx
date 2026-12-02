@@ -1,13 +1,12 @@
-import { useSearch } from "@tanstack/react-router";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useMemo, useRef } from "react";
 import { useDrop } from "react-aria-components/useDrop";
-import { IconEllipsis, IconFolder, IconFileText } from "@/components/icons/central";
+import { IconEllipsis, IconFileText } from "@/components/icons/central";
 import { SidebarTreeBones, SidebarTreeRow } from "@/components/shell/sidebar-tree-row";
 import { SidebarSection } from "@/components/ui/sidebar";
 import { useSidebarExpanded } from "@/hooks/use-sidebar-expanded.ts";
 import { useWorkspacePaths } from "@/hooks/use-workspaces.ts";
-import { storagePagesQuery, storagePath, type StorageNode } from "@/lib/storage.ts";
+import { pagePath, storagePagesQuery, storagePath, type StorageNode } from "@/lib/storage.ts";
 import { useSeen } from "./file-card.tsx";
 import { dropOperation, useDropInto, useNodeDrag, type DropData } from "./node-drag.tsx";
 import { useDriveRowMenu, usePageRowMenu } from "./sidebar-menus.tsx";
@@ -16,18 +15,18 @@ export function SidebarGroup(props: {
   teamspaceId: string;
   label: string;
   mailbox?: string | undefined;
+  pages: boolean;
 }) {
   const { teamspaceId } = props;
-  const closed = useSidebarExpanded("drive-groups-closed", `teamspace:${teamspaceId}`);
+  const closed = useSidebarExpanded(
+    props.pages ? "pages-groups-closed" : "drive-groups-closed",
+    `teamspace:${teamspaceId}`,
+  );
   const open = { value: !closed.value, toggle: closed.toggle };
-  const path = storagePath({ teamspaceId });
+  const path = (props.pages ? pagePath : storagePath)({ teamspaceId });
   const { href, place } = useWorkspacePaths();
-  const view = useSearch({
-    strict: false,
-    select: (search) => (search as { view?: string; file?: string }).view,
-  });
   const mail = props.mailbox ? `?mailbox=${encodeURIComponent(props.mailbox)}` : "";
-  const menu = useDriveRowMenu({ teamspaceId }, path, open);
+  const menu = useDriveRowMenu({ teamspaceId }, path, props.pages ? open : undefined, props.pages);
   const section = useRef<HTMLDivElement>(null);
   const seen = useSeen(section);
   return (
@@ -38,22 +37,22 @@ export function SidebarGroup(props: {
           heading
           href={href(path + mail)}
           depth={0}
-          isCurrent={place === path && !view}
+          isCurrent={place === path}
           label={props.label}
-          expand={open}
+          expand={props.pages ? open : undefined}
         />
       </div>
-      {open.value && seen && <PageRows teamspaceId={teamspaceId} mailbox={props.mailbox} />}
+      {props.pages && open.value && seen && (
+        <PageRows teamspaceId={teamspaceId} mailbox={props.mailbox} />
+      )}
     </SidebarSection>
   );
 }
 
 function PageRows(props: { teamspaceId: string; mailbox?: string | undefined }) {
   const { teamspaceId, mailbox } = props;
-  const { href, place } = useWorkspacePaths();
-  const view = useSearch({ strict: false, select: (search) => (search as { view?: string }).view });
   const list = useInfiniteQuery(storagePagesQuery(teamspaceId));
-  const path = storagePath({ teamspaceId });
+  const path = pagePath({ teamspaceId });
   const query = mailbox ? `?mailbox=${encodeURIComponent(mailbox)}` : "";
   return (
     <>
@@ -70,13 +69,6 @@ function PageRows(props: { teamspaceId: string; mailbox?: string | undefined }) 
           onPress={() => !list.isFetchingNextPage && void list.fetchNextPage()}
         />
       )}
-      <SidebarTreeRow
-        href={href(`${path}?view=files${mailbox ? `&mailbox=${encodeURIComponent(mailbox)}` : ""}`)}
-        isCurrent={place === path && view === "files"}
-        depth={0}
-        icon={<IconFolder className="size-icon" />}
-        label="Files"
-      />
     </>
   );
 }

@@ -84,6 +84,11 @@ const touching = (client: QueryClient, id: string) =>
 
 const BRANCH = keys.storageLists().length - 1;
 const isPagesList = (key: QueryKey) => key[BRANCH] === "pages";
+const isDriveList = (key: QueryKey) => key[BRANCH + 1] === "drive";
+const listsNode = (key: QueryKey, node: StorageNode) =>
+  isPagesList(key) || key[BRANCH + 1] === "page"
+    ? isOmniDoc(node.mimeType)
+    : !isDriveList(key) || !isOmniDoc(node.mimeType);
 
 const refresh = (client: QueryClient, touched: QueryKey[]) =>
   Promise.all([
@@ -128,9 +133,11 @@ export async function storageNodesChanged(
   for (const node of mine) {
     const keysToRefresh: QueryKey[] = [
       keys.storageList(placeOf(node)),
+      keys.storageList(placeOf(node), "drive"),
+      keys.storageList(placeOf(node), "page"),
       ...touching(client, node.id),
     ];
-    if (node.teamspaceId && !node.parentId && isOmniDoc(node.mimeType)) {
+    if (node.teamspaceId && isOmniDoc(node.mimeType)) {
       keysToRefresh.push(keys.storagePages({ teamspaceId: node.teamspaceId }));
     }
     for (const key of keysToRefresh) found.set(JSON.stringify(key), key);
@@ -143,7 +150,9 @@ export async function storageNodesChanged(
     const place = placeIn(key);
     const next = mine.reduce(
       (list, node) =>
-        holds(place, node) && (!isPagesList(key) || isOmniDoc(node.mimeType))
+        holds(place, node) &&
+        listsNode(key, node) &&
+        !(isDriveList(key) && list.pages[0]?.folder?.inPages)
           ? withNode(list, node)
           : withFolder(without(list, node.id), node),
       data,
@@ -175,6 +184,7 @@ export function storageFolderMade(client: QueryClient, node: StorageNode) {
     folder: {
       node,
       role: parent?.role ?? "member",
+      inPages: parent?.inPages ?? false,
       path: [...(parent?.path ?? []), { id: node.id, name: node.name }],
     },
     nodes: [],

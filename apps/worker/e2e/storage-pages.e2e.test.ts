@@ -29,7 +29,7 @@ test("only Wok pages occupy the page listing and a listed attachment is distinct
     STORAGE_DOC_TYPE,
   );
   const markdown = await stack.upload(owner.jar, root, "Old notes.md", bytes("# Old notes"));
-  await stack.api(owner.jar, "POST", "/folders", { ...root, name: "Archive" });
+  const archive = await stack.api(owner.jar, "POST", "/folders", { ...root, name: "Archive" });
   const list = (query: string) => stack.api(owner.jar, "GET", `/nodes?${query}`);
 
   expect((await list(`teamspace=${teamspaceId}&type=page&limit=1`)).body).toMatchObject({
@@ -37,6 +37,34 @@ test("only Wok pages occupy the page listing and a listed attachment is distinct
     nextCursor: null,
   });
   expect((await list(`teamspace=${teamspaceId}`)).body.nodes).toHaveLength(3);
+  expect((await list(`teamspace=${teamspaceId}&type=drive`)).body.nodes).toMatchObject([
+    { name: "Archive" },
+    { id: markdown.id },
+  ]);
+
+  const bucket = await stack.bucket();
+  const { objects } = await bucket.list({ prefix: `orgs/${org.id}/pages/` });
+  expect(objects.map(({ key }) => key)).toEqual([`orgs/${org.id}/pages/${page.id}`]);
+  expect(await bucket.head(`orgs/${org.id}/${markdown.id}`)).toMatchObject({ size: 11 });
+  expect((await stack.api(owner.jar, "GET", "/search?q=launch&library=drive")).body.nodes).toEqual(
+    [],
+  );
+  expect(
+    (await stack.api(owner.jar, "GET", "/search?q=launch&library=pages")).body.nodes,
+  ).toMatchObject([{ id: page.id }]);
+
+  const pageIndex = (jar: CookieJar) =>
+    fetch(new URL(`/api/pages/spaces/${teamspaceId}`, stack.worker.url), {
+      headers: { cookie: jar.header },
+    });
+  expect((await pageIndex(other.jar)).status).toBe(404);
+  expect(
+    (await stack.api(owner.jar, "PATCH", `/nodes/${page.id}`, { parentId: archive.body.node.id }))
+      .status,
+  ).toBe(200);
+  expect(await (await pageIndex(owner.jar)).json()).toMatchObject({ nodes: [{ id: page.id }] });
+  expect((await list(`parent=${archive.body.node.id}&type=drive`)).body.nodes).toEqual([]);
+  expect((await stack.api(owner.jar, "PATCH", `/nodes/${page.id}`, root)).status).toBe(200);
   const folder = await stack.api(owner.jar, "POST", "/folders", {
     parentId: page.id,
     name: "References",
@@ -71,6 +99,13 @@ test("only Wok pages occupy the page listing and a listed attachment is distinct
     { name: "reference.png" },
   ]);
   expect((await stack.api(other.jar, "GET", `/nodes?parent=${page.id}`)).status).toBe(404);
+  expect((await list(`parent=${page.id}&type=drive`)).body).toMatchObject({
+    folder: { inPages: true },
+    nodes: [],
+  });
+  expect(
+    (await stack.api(owner.jar, "GET", "/search?q=reference&library=drive")).body.nodes,
+  ).toEqual([]);
   expect((await stack.download(other.jar, id)).status).toBe(404);
   expect(
     (await stack.api(owner.jar, "POST", "/folders", { parentId: markdown.id, name: "No" })).status,

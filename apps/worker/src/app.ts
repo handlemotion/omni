@@ -60,6 +60,7 @@ import { workspaceInvitations } from "./routes/workspace-invitations.ts";
 import { invitations } from "./routes/invitations.ts";
 import { onboarding } from "./routes/onboarding.ts";
 import { account as accountPicture, pictures, workspaceLogo } from "./routes/pictures.ts";
+import { pages } from "./storage/pages.ts";
 import { storage } from "./storage/routes.ts";
 import { storageShared } from "./storage/shared.ts";
 import { storageSigning } from "./storage/signing.ts";
@@ -170,6 +171,7 @@ const api = new Hono<AppEnv>()
   .route("/", billing)
   .route("/", billingCards)
   .route("/storage", storage)
+  .route("/pages", pages)
   .route("/crm", crm)
   .route("/calendar", calendar)
   .route("/talk", talk)

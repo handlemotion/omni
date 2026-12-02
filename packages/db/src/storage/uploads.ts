@@ -225,7 +225,7 @@ export function uploadOperations(db: Db, door: Door) {
             sha256: file.sha256 ?? null,
             agent: file.agent ?? null,
             pageAttachment: file.pageAttachment ?? false,
-            r2Key: storageObjectKey(orgId, id),
+            r2Key: storageObjectKey(orgId, id, file.mimeType),
             expiresAt: new Date(Date.now() + STORAGE_UPLOAD_TTL_MS),
           })
           .returning();
@@ -274,7 +274,11 @@ export function uploadOperations(db: Db, door: Door) {
             mimeType: file.mimeType ?? null,
             sha256: file.sha256 ?? null,
             agent: file.agent ?? null,
-            r2Key: storageObjectKey(node.orgId, id),
+            r2Key: storageObjectKey(
+              node.orgId,
+              id,
+              isStoragePage(node.mimeType) ? node.mimeType : file.mimeType,
+            ),
             expiresAt: new Date(Date.now() + STORAGE_UPLOAD_TTL_MS),
           })
           .returning();

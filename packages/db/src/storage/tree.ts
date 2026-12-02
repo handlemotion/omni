@@ -72,6 +72,7 @@ export interface StorageNodeView {
   path: StoragePathEntry[];
   /** In Trash itself or inside a folder that is: only a member reaches such a node. */
   inTrash: boolean;
+  inPages: boolean;
 }
 
 /** What a sync client read: a change is refused when the node has moved on since. */
@@ -130,6 +131,7 @@ const view = (chain: NodeRow[], access: Access) =>
       .toReversed()
       .map((row) => ({ id: row.id, name: row.name })),
     inTrash: inTrash(chain),
+    inPages: chain.some((row) => isStoragePage(row.mimeType)),
   }) satisfies StorageNodeView;
 
 /** The node's chain and what the door allows on it, or null when the door opens nothing. */
@@ -340,14 +342,27 @@ export function treeOperations(db: Db, door: Door) {
 
     async list(
       place: StoragePlace,
-      page: { cursor?: StorageListCursor | null; limit?: number; type?: "page" } = {},
+      page: { cursor?: StorageListCursor | null; limit?: number; type?: "page" | "drive" } = {},
     ) {
       const at = await resolvePlace(db, door, place);
       if (!at) return NOT_FOUND satisfies ListResult;
       const guest = Boolean(at.access && at.access.role !== "member");
-      const { nodes, nextCursor } = await listChildren(db, at.drive, at.parentId, page, guest);
       const folder = at.access ? view(at.chain, at.access) : null;
+      if (page.type === "drive" && folder?.inPages) {
+        return { status: "ok", folder, nodes: [], nextCursor: null } satisfies ListResult;
+      }
+      const { nodes, nextCursor } = await listChildren(db, at.drive, at.parentId, page, guest);
       return { status: "ok", folder, nodes, nextCursor } satisfies ListResult;
+    },
+
+    async listPages(
+      teamspaceId: string,
+      page: { cursor: StorageListCursor | null; limit?: number },
+    ) {
+      const drive = await door.teamspace(db, teamspaceId);
+      if (!drive) return NOT_FOUND satisfies ListResult;
+      const listed = await listChildren(db, drive, undefined, { ...page, type: "page" });
+      return { status: "ok", folder: null, ...listed } satisfies ListResult;
     },
 
     async createFolder(place: StoragePlace, name: string, options: { teamOnly?: boolean } = {}) {

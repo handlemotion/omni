@@ -1,34 +1,43 @@
-# Wok Pages
+# Wok Pages and Drive
 
-Wok Pages is the web workspace for writing. The module opens on the first space the member
-can reach. A space lists its native pages in the main pane and under its name in the sidebar.
-New Page creates a native page at the top of the selected space, or in private Drafts when
-there is no selected space. Older root-level folders, uploads and files are available under
-the space’s Files row, and their existing links keep working.
+Wok Pages is the writing module in the web and desktop app. Drive is the file library.
+Each opens on the first space the member can reach. The same workspace and teamspace membership
+governs both modules.
 
-A page opens in the existing editor, with its draggable attachment cards directly below the
-page text in the same scroll area. The header’s Attachments button opens a compact right
-sidebar listing those same items. Opening an attachment preview keeps the editor on screen.
-The cards retain the usual upload, folder, download and move controls. Files, folders and
-subpages can be moved into a page, including by dropping them on a page title. An existing Wok doc is already a page
-and keeps its ID, body, history and shares. Uploaded Markdown can still be edited and gains
-attachment storage when converted to a Wok Page.
+- **Pages** opens at `/<workspace>/pages`. A space lists its native pages in the main pane and
+  sidebar, including pages previously filed in Drive folders. Subpages appear under their parent
+  page. New Page creates a native page at the top of the selected space, or in private Drafts
+  when there is no selected space.
+- **Drive** opens at `/<workspace>/files`. A space lists its folders and uploaded files.
+  Markdown files stay in Drive, render as formatted Markdown, and can still be edited in place.
+  An explicit conversion preserves the file’s ID and version history and makes it a native page.
+- Workspace search offers Drive and Pages scopes. Drive search and Recents omit native pages and
+  their descendants. Pages search includes native pages, including subpages.
+
+A page opens in the existing editor, with its draggable attachment cards below the page text.
+The header’s Attachments button opens the same items in a right sidebar. Opening an attachment
+preview keeps the editor on screen. Files, folders and subpages can be filed under a page. An
+existing Wok doc keeps its ID, body, history and shares. Legacy member-facing `/files` links for
+native pages and their attachment folders open the corresponding Pages route.
 
 ## Storage
 
-- A page is an existing `text/vnd.omni.doc` file node that can also be the parent of storage
-  nodes. Attachments follow the same workspace, name, cycle, access, trash and restore rules
-  as other children. The page retains its native type when its content changes.
-- `GET /api/storage/nodes?teamspace=<id>&type=page` filters before pagination. The unfiltered
-  root listing and existing `/files` URLs remain supported.
+- A page is a `text/vnd.omni.doc` node. It can contain attachments and subpages, which follow the
+  same access, cycle, trash and restore rules as other children. New native page bodies and
+  revisions use `orgs/<orgId>/pages/` in object storage. Drive Markdown keeps its file type and
+  ordinary object namespace. Existing bodies and versions remain readable via their stored object
+  keys. The modules share node identity, permissions and lifecycle metadata.
+- `GET /api/pages/spaces/:id` lists the space's top-level pages, including pages whose ancestors
+  are ordinary folders, before pagination. Drive asks `GET /api/storage/nodes` for `type=drive`
+  to list folders and files. Existing unscoped queries and `type=page` remain compatible.
 - An upload directly into a page sets `pageAttachment: true` to create a visible child.
-  Existing editor image uploads still use the inline path. Their nodes stay out of attachment
-  listings and remain readable where an editor needs them. A shared page lists its attachments
-  through its existing sharing door and download policy.
-- Finder sync and ZIP exports still represent a page as a file. Page attachments are available
-  in Wok, and moving a folder across the page boundary updates Finder visibility for its
-  descendants. A folder selected directly for ZIP export still includes its regular files.
-- The storage API, MIME type and MCP tool names remain compatible with existing clients.
+  Editor image uploads still use the inline path. Their nodes stay out of attachment listings and
+  remain readable where an editor needs them. A shared page lists its attachments through its
+  existing sharing door and download policy.
+- Finder sync and ZIP exports still represent a page as a file for compatibility. Page attachments
+  are available inside Wok. Moving a folder across the page boundary updates Finder visibility for
+  its descendants. A folder selected directly for ZIP export still includes its regular files.
+  iOS and MCP can continue to use the existing storage endpoints.
 
-The Pages navigation in this spec supersedes the Drive navigation in
-[Teamspaces](teamspaces.md). [Docs](docs.md) still specifies the editor, exports and history.
+[Teamspaces](teamspaces.md) specifies space membership and [Docs](docs.md) specifies the editor,
+exports and history.

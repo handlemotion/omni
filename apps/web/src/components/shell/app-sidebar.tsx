@@ -90,6 +90,7 @@ export function AppSidebar() {
   const pages = {
     mail: <MailNav mailbox={mailbox} />,
     files: <StorageNav mailbox={mailbox} />,
+    pages: <StorageNav mailbox={mailbox} pages />,
     crm: <CrmNav mailbox={mailbox} />,
     calendar: <CalendarNav />,
     meetings: <MeetingsNav />,

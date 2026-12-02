@@ -39,13 +39,17 @@ export const driveOf: (node: Pick<StorageNode, "space" | "teamspaceId">) => Driv
     : { space: node.space === "personal" ? "personal" : "shared" };
 
 /** Existing storage URLs also address native Wok pages by ID. */
-export const storagePath = (drive: DriveRoot, nodeId?: string) => {
+export const storagePath = (
+  drive: DriveRoot,
+  nodeId?: string,
+  module: "files" | "pages" = "files",
+) => {
   const root =
     "teamspaceId" in drive
-      ? `/files/t/${encodeURIComponent(drive.teamspaceId)}`
+      ? `/${module}/t/${encodeURIComponent(drive.teamspaceId)}`
       : drive.space === "personal"
-        ? "/files/my"
-        : "/files/shared";
+        ? `/${module}/my`
+        : `/${module}/shared`;
   return nodeId ? `${root}/${encodeURIComponent(nodeId)}` : root;
 };
 
@@ -61,18 +65,32 @@ export type StorageSpaceIcon = NonNullable<
 >;
 
 /** A folder's contents, folders first, then by name. The first page carries the folder itself. */
-export const storageListQuery = (place: StoragePlace) =>
-  storageContentsQuery(place, keys.storageList(place));
+export const pagePath = (drive: DriveRoot, id?: string) => storagePath(drive, id, "pages");
 
-export const storagePagesQuery = (teamspaceId: string) => {
-  const place = { teamspaceId };
-  return storageContentsQuery(place, keys.storagePages(place), "page");
-};
+export const storageListQuery = (place: StoragePlace, type?: "page" | "drive") =>
+  storageContentsQuery(place, keys.storageList(place, type), type);
+
+export const storagePagesQuery = (teamspaceId: string) =>
+  infiniteQueryOptions({
+    queryKey: keys.storagePages({ teamspaceId }),
+    queryFn: ({ pageParam, signal }) =>
+      call(
+        api.pages.spaces[":id"].$get(
+          {
+            param: { id: teamspaceId },
+            query: { ...(pageParam ? { cursor: pageParam } : {}), limit: pageSize(pageParam) },
+          },
+          { init: { signal } },
+        ),
+      ),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page) => page.nextCursor,
+  });
 
 const storageContentsQuery = (
   place: StoragePlace,
-  queryKey: ReturnType<typeof keys.storageList> | ReturnType<typeof keys.storagePages>,
-  type?: "page",
+  queryKey: ReturnType<typeof keys.storageList>,
+  type?: "page" | "drive",
 ) =>
   infiniteQueryOptions({
     queryKey,

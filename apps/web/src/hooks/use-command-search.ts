@@ -1,3 +1,4 @@
+import { isOmniDoc } from "@omni/docs/file";
 import type { CrmCompany, CrmDeal, CrmPerson, CrmTask, ThreadSummary } from "@omni/client";
 import {
   useInfiniteQuery,
@@ -160,12 +161,15 @@ function taskHits(
 }
 
 /** Records named like `text`: local ones at once, the server's merged in as they arrive. */
-export function useCommandSearch(text: string, company: boolean) {
+export function useCommandSearch(text: string, company: boolean, library?: "drive" | "pages") {
   const client = useQueryClient();
   const version = useCacheVersion(client);
   const needle = text.trim().toLowerCase();
   const settled = useDebouncedValue(needle, SERVER_DELAY_MS);
-  const files = useQuery({ ...storageSearchQuery(settled), placeholderData: (prev) => prev });
+  const files = useQuery({
+    ...storageSearchQuery(settled, library ? { library } : undefined),
+    placeholderData: (prev) => prev,
+  });
   const crm = useQuery({
     ...crmFindQuery(settled),
     enabled: company && settled.length > 0,
@@ -196,11 +200,12 @@ export function useCommandSearch(text: string, company: boolean) {
       files: pick(
         [
           ...cached<StorageNode>(client, keys.storageLists(), "nodes"),
+          ...cached<StorageNode>(client, keys.storagePages(), "nodes"),
           ...cached<SharedItem>(client, keys.storageSharedWithMe(), "items").flatMap((item) =>
             item.shareId ? [{ ...item.node, shareId: item.shareId }] : [],
           ),
           ...(drive.stale?.nodes ?? []),
-        ],
+        ].filter((node) => !library || (library === "pages") === isOmniDoc(node.mimeType)),
         drive.found?.nodes,
         needle,
         (n) => n.name,
@@ -226,5 +231,5 @@ export function useCommandSearch(text: string, company: boolean) {
       ),
       searching: !fresh || files.isFetching || crm.isFetching || tasks.isFetching,
     };
-  }, [version, client, needle, settled, company, files, crm, tasks]) satisfies CommandHits;
+  }, [version, client, needle, settled, company, files, crm, tasks, library]) satisfies CommandHits;
 }

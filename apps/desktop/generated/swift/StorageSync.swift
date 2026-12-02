@@ -104,17 +104,20 @@ public extension StorageListResponse {
 
 // MARK: - StorageNodeView
 public struct StorageNodeView: Codable, Equatable {
+    public let inPages: Bool?
     public let node: StorageNode
     public let path: [Path]
     public let role: Role
 
     public enum CodingKeys: String, CodingKey {
+        case inPages = "inPages"
         case node = "node"
         case path = "path"
         case role = "role"
     }
 
-    public init(node: StorageNode, path: [Path], role: Role) {
+    public init(inPages: Bool?, node: StorageNode, path: [Path], role: Role) {
+        self.inPages = inPages
         self.node = node
         self.path = path
         self.role = role
@@ -140,11 +143,13 @@ public extension StorageNodeView {
     }
 
     func with(
+        inPages: Bool?? = nil,
         node: StorageNode? = nil,
         path: [Path]? = nil,
         role: Role? = nil
     ) -> StorageNodeView {
         return StorageNodeView(
+            inPages: inPages ?? self.inPages,
             node: node ?? self.node,
             path: path ?? self.path,
             role: role ?? self.role

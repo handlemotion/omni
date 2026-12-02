@@ -6,6 +6,7 @@ import { keys } from "./query-keys.ts";
 export interface StorageSearchFilter {
   drive?: "team";
   type?: string;
+  library?: "drive" | "pages";
 }
 
 /** Files and folders whose name holds `q`, folders first, narrowed by `filter` before the limit. */
@@ -18,10 +19,11 @@ export const storageSearchQuery = (q: string, filter?: StorageSearchFilter) =>
   });
 
 /** The files changed most recently in the member's spaces and drives, newest first. */
-export const storageRecentQuery = () =>
+export const storageRecentQuery = (library?: "drive" | "pages") =>
   queryOptions({
-    queryKey: keys.storageRecent(),
-    queryFn: ({ signal }) => call(api.storage.recent.$get(undefined, { init: { signal } })),
+    queryKey: keys.storageRecent(library),
+    queryFn: ({ signal }) =>
+      call(api.storage.recent.$get({ query: library ? { library } : {} }, { init: { signal } })),
     select: (data) => data.nodes,
   });
 

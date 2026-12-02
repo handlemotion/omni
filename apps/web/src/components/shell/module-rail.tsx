@@ -1,4 +1,5 @@
 import { useLocation, useSearch } from "@tanstack/react-router";
+import { IconFileText } from "@/components/icons/central";
 import { cn } from "cn";
 import type { ComponentType, ReactNode } from "react";
 import {
@@ -29,6 +30,7 @@ import { UpdateRow } from "./update-row";
 const MARKS: Record<ModuleId, ComponentType<{ className?: string }>> = {
   mail: IconMailMark,
   files: IconDriveMark,
+  pages: IconFileText,
   crm: IconCrmMark,
   calendar: IconCalendarMark,
   meetings: IconMeetingsMark,
@@ -37,6 +39,7 @@ const MARKS: Record<ModuleId, ComponentType<{ className?: string }>> = {
 const PATHS: Record<ModuleId, string> = {
   mail: "mail/inbox",
   files: "files",
+  pages: "pages",
   crm: "crm/companies",
   calendar: "calendar",
   meetings: "meetings",

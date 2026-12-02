@@ -39,7 +39,7 @@ import {
 import { useWorkspacePaths } from "@/hooks/use-workspaces.ts";
 import type { StorageTeamspace, StorageTeamspaceMember } from "@/lib/storage-teamspaces.ts";
 import { storageErrorToast } from "./storage-errors.ts";
-import { drivePath } from "./storage-nav.tsx";
+import { pagePath, storagePath } from "@/lib/storage.ts";
 
 function useWorkspacePeople() {
   const query = useMembers();
@@ -106,7 +106,7 @@ function PrivateSwitch(props: { value: boolean; onChange: (value: boolean) => vo
 export function NewTeamspaceDialog(props: { selfId: string | undefined; onClose: () => void }) {
   const create = useCreateTeamspace();
   const navigate = useNavigate();
-  const { href } = useWorkspacePaths();
+  const { href, place } = useWorkspacePaths();
   const [name, setName] = useState("");
   const [closed, setClosed] = useState(false);
   const [people, setPeople] = useState<string[]>([]);
@@ -119,7 +119,11 @@ export function NewTeamspaceDialog(props: { selfId: string | undefined; onClose:
       {
         onSuccess: ({ teamspace }) => {
           props.onClose();
-          void navigate({ href: href(drivePath({ teamspaceId: teamspace.id })) });
+          void navigate({
+            href: href(
+              (place.startsWith("/pages") ? pagePath : storagePath)({ teamspaceId: teamspace.id }),
+            ),
+          });
         },
         onError: (error) => storageErrorToast(error, "The space was not made"),
       },
@@ -157,7 +161,7 @@ export function BrowseTeamspacesDialog(props: { onClose: () => void }) {
   const { teamspaces } = useTeamspaces();
   const join = useJoinTeamspace();
   const navigate = useNavigate();
-  const { href } = useWorkspacePaths();
+  const { href, place } = useWorkspacePaths();
   const open = teamspaces.filter((teamspace) => teamspace.role === null);
   return (
     <Dialog size="md" isOpen onOpenChange={(isOpen) => !isOpen && props.onClose()}>
@@ -177,7 +181,13 @@ export function BrowseTeamspacesDialog(props: { onClose: () => void }) {
                   join.mutate(teamspace.id, {
                     onSuccess: () => {
                       props.onClose();
-                      void navigate({ href: href(drivePath({ teamspaceId: teamspace.id })) });
+                      void navigate({
+                        href: href(
+                          (place.startsWith("/pages") ? pagePath : storagePath)({
+                            teamspaceId: teamspace.id,
+                          }),
+                        ),
+                      });
                     },
                     onError: (error) => storageErrorToast(error, "You did not join it"),
                   })
@@ -349,7 +359,7 @@ const memberMenu = (
 function DeleteTeamspace(props: { teamspace: StorageTeamspace; onDone: () => void }) {
   const remove = useDeleteTeamspace();
   const navigate = useNavigate();
-  const { href } = useWorkspacePaths();
+  const { href, place } = useWorkspacePaths();
   return (
     <Button
       intent="danger"
@@ -358,7 +368,7 @@ function DeleteTeamspace(props: { teamspace: StorageTeamspace; onDone: () => voi
         remove.mutate(props.teamspace.id, {
           onSuccess: () => {
             props.onDone();
-            void navigate({ href: href("/files") });
+            void navigate({ href: href(place.startsWith("/pages") ? "/pages" : "/files") });
           },
           onError: (error) => storageErrorToast(error, "The space was not deleted"),
         })

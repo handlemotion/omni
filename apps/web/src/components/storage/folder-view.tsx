@@ -94,6 +94,7 @@ export function FolderView(props: {
   sidebar?: boolean;
   source: FolderSource;
   page?: StorageNode | undefined;
+  allowNewPage?: boolean;
   openPage?: OpenPage | undefined;
   pageEditing?: { writable: boolean; sharedLive: boolean };
   /** More of the header's actions, before New folder and Upload (a CRM record's Add from Drive). */
@@ -149,7 +150,7 @@ export function FolderView(props: {
   );
   const menu = useMemo(() => menuAt("list"), [menuAt]);
 
-  const docs = useDocs(source, open, props.openPage);
+  const docs = useDocs(source, open, props.openPage, props.allowNewPage ?? false);
   const node = props.page ? undefined : open.node;
   const { page, phone, hideFolder, split } = useLayout(
     node,
@@ -413,19 +414,25 @@ function useLayout(
   return { page, phone, hideFolder, split: !!node && !hideFolder };
 }
 
-function useDocs(source: FolderSource, open: OpenFile, openPage: OpenPage | undefined) {
+function useDocs(
+  source: FolderSource,
+  open: OpenFile,
+  openPage: OpenPage | undefined,
+  allowNewPage: boolean,
+) {
   const made = useNewDoc(source.place, source.shareId, (node) => {
     if (openPage) openPage(node);
     else open.select(node.id);
   });
   const [fullScreen, toggleFullScreen] = useFullScreen();
   return {
-    make: source.shareId
-      ? undefined
-      : () =>
-          made.mutate(undefined, {
-            onError: (error) => storageErrorToast(error, "The page was not created"),
-          }),
+    make:
+      source.shareId || !allowNewPage
+        ? undefined
+        : () =>
+            made.mutate(undefined, {
+              onError: (error) => storageErrorToast(error, "The page was not created"),
+            }),
     making: made.isPending,
     wide: fullScreen,
     toggleWide: toggleFullScreen,

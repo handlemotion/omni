@@ -44,10 +44,10 @@ import { useWorkspaceSlug } from "@/hooks/use-workspaces.ts";
 import { COMMAND_IDS, keyLabel, SHORTCUTS, type ShortcutId } from "@/lib/shortcuts.ts";
 import type { FileHit } from "@/hooks/use-command-search.ts";
 import { workspaceHref } from "@/lib/workspaces.ts";
-import { CRM_PAGES, drivePages, MAIL_PAGES, type Page } from "./command-pages";
+import { CRM_PAGES, WRITING_PAGES, drivePages, MAIL_PAGES, type Page } from "./command-pages";
 import { RecordGroups, ResultBones } from "./command-results.tsx";
 
-export type Scope = "all" | "mail" | "files" | "crm" | "settings";
+export type Scope = "all" | "mail" | "files" | "pages" | "crm" | "settings";
 
 /**
  * What search opens holding: the words already searched, the mailbox they were scoped to, and
@@ -84,7 +84,8 @@ const COMMANDS = COMMAND_IDS.filter((id) => id in COMMAND_ICONS);
 const SCOPES: { id: Scope; label: string }[] = [
   { id: "all", label: "All" },
   { id: "mail", label: "Mail" },
-  { id: "files", label: "Pages" },
+  { id: "files", label: "Drive" },
+  { id: "pages", label: "Pages" },
   { id: "crm", label: "Clients" },
   { id: "settings", label: "Settings" },
 ];
@@ -132,6 +133,7 @@ function sections(scope: Scope, query: string) {
   return {
     mail: all || scope === "mail",
     files: all || scope === "files",
+    pages: all || scope === "pages",
     crm: all || scope === "crm",
     commands: all || scope === "mail",
     messages: (all && !!query) || scope === "mail",
@@ -147,11 +149,16 @@ function MenuPanel({ seed, onClose }: { seed?: SearchSeed | undefined; onClose: 
   const company = useHasCrm();
   const settingsPages = [...useAccountPages(), ...useWorkspacePages()];
   const storageHref = useStorageHref();
+  const pageHref = useStorageHref(true);
   const { threads: inbox } = useThreads({ view: "inbox" });
   const [q, setQ] = useState(seed?.q ?? "");
   const [scope, setScope] = useState<Scope>(seed?.scope ?? "all");
   useWarmCommandSearch(company);
-  const hits = useCommandSearch(q, company);
+  const hits = useCommandSearch(
+    q,
+    company,
+    scope === "pages" ? "pages" : scope === "files" ? "drive" : undefined,
+  );
   const input = useRef<HTMLInputElement>(null);
   const query = q.trim();
   const show = sections(scope, query);
@@ -188,7 +195,11 @@ function MenuPanel({ seed, onClose }: { seed?: SearchSeed | undefined; onClose: 
       void router.navigate({ href: `/s/${encodeURIComponent(node.shareId)}` });
       return;
     }
-    if (node.kind === "folder" || isOmniDoc(node.mimeType)) {
+    if (isOmniDoc(node.mimeType)) {
+      void router.navigate({ href: pageHref(driveOf(node), node.id) });
+      return;
+    }
+    if (node.kind === "folder") {
       void router.navigate({ href: storageHref(driveOf(node), node.id) });
       return;
     }
@@ -217,7 +228,8 @@ function MenuPanel({ seed, onClose }: { seed?: SearchSeed | undefined; onClose: 
           )}
         </CommandEmpty>
         {show.mail && <PageGroup heading="Mail" pages={MAIL_PAGES} onOpen={openPage} />}
-        {show.files && <PageGroup heading="Pages" pages={drivePages()} onOpen={openPage} />}
+        {show.files && <PageGroup heading="Drive" pages={drivePages()} onOpen={openPage} />}
+        {show.pages && <PageGroup heading="Pages" pages={WRITING_PAGES} onOpen={openPage} />}
         {show.crm && company && <PageGroup heading="Clients" pages={CRM_PAGES} onOpen={openPage} />}
         <RecordGroups
           show={show}
