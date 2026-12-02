@@ -121,6 +121,36 @@ export function IconDriveMark({ className }: { className?: string }) {
   );
 }
 
+/** A red document with a folded corner and white lines of type. */
+export function IconPagesMark({ className }: { className?: string }) {
+  const id = useIds();
+  return (
+    <Mark className={className}>
+      <defs>
+        <Drop id={`${id}d`} />
+        <Fade id={`${id}p`} from="#ff6a78" to="#c71942" />
+        <Fade id={`${id}f`} from="#fff3f4" to="#ffadb8" />
+      </defs>
+      <path
+        d="M5 1.75h6.1c.6 0 1.2.24 1.62.67l3.36 3.36c.43.42.67 1.02.67 1.62v8.85a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3.75a2 2 0 0 1 2-2Z"
+        fill={`url(#${id}p)`}
+        filter={`url(#${id}d)`}
+        stroke="#9e1535"
+        strokeOpacity=".45"
+        strokeWidth=".5"
+      />
+      <path d="M11.5 2l5 5h-3.6a1.4 1.4 0 0 1-1.4-1.4Z" fill={`url(#${id}f)`} />
+      <path
+        d="M6.5 9.5h6.8m-6.8 2.6h6.8m-6.8 2.6h4.2"
+        stroke="#fff"
+        strokeOpacity=".9"
+        strokeWidth="1.15"
+        strokeLinecap="round"
+      />
+    </Mark>
+  );
+}
+
 /** A white desk calendar under a burnt-orange header, two rings on top, a few days marked. */
 export function IconCalendarMark({ className }: { className?: string }) {
   const id = useIds();

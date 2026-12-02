@@ -1,5 +1,4 @@
 import { useLocation, useSearch } from "@tanstack/react-router";
-import { IconFileText } from "@/components/icons/central";
 import { cn } from "cn";
 import type { ComponentType, ReactNode } from "react";
 import {
@@ -8,6 +7,7 @@ import {
   IconDriveMark,
   IconMailMark,
   IconMeetingsMark,
+  IconPagesMark,
 } from "@/components/icons/module-marks";
 import { Sidebar, SidebarContent, SidebarItem } from "@/components/ui/sidebar";
 import { contextMenuProps, type ContextMenuEntry } from "@/components/ui/context-menu";
@@ -30,7 +30,7 @@ import { UpdateRow } from "./update-row";
 const MARKS: Record<ModuleId, ComponentType<{ className?: string }>> = {
   mail: IconMailMark,
   files: IconDriveMark,
-  pages: IconFileText,
+  pages: IconPagesMark,
   crm: IconCrmMark,
   calendar: IconCalendarMark,
   meetings: IconMeetingsMark,
