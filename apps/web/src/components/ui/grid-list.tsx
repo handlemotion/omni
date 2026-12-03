@@ -51,8 +51,13 @@ export function GridListHeader({
 export function GridListItem({
   className,
   children,
+  checkbox = true,
   ...props
-}: GridListItemProps & { ref?: React.Ref<HTMLDivElement> }) {
+}: GridListItemProps & {
+  ref?: React.Ref<HTMLDivElement>;
+  /** False drops the selection checkbox of a toggle list: rows still select (by key, or a click once some are selected) and show it by their fill. */
+  checkbox?: boolean;
+}) {
   const textValue = typeof children === "string" ? children : undefined;
   return (
     <GridListItemPrimitive
@@ -76,11 +81,13 @@ export function GridListItem({
             </Button>
           )}
 
-          {values.selectionMode === "multiple" && values.selectionBehavior === "toggle" && (
-            <CheckboxField className="gap-x-0" slot="selection">
-              <Checkbox className="col-span-1" />
-            </CheckboxField>
-          )}
+          {checkbox &&
+            values.selectionMode === "multiple" &&
+            values.selectionBehavior === "toggle" && (
+              <CheckboxField className="gap-x-0" slot="selection">
+                <Checkbox className="col-span-1" />
+              </CheckboxField>
+            )}
           {typeof children === "function" ? children(values) : children}
         </>
       )}

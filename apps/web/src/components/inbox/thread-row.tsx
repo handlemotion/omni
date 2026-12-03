@@ -40,25 +40,28 @@ export function ThreadRow({
       onHoverStart={hover.start}
       onHoverEnd={hover.end}
       textValue={`${sender} ${thread.subject}`}
-      className={`mx-2.5 h-10 gap-3 rounded-lg px-3 selected:bg-primary-subtle **:data-[slot=indicator]:mix-blend-multiply ${isCurrent ? "bg-accent" : ""}`}
+      checkbox={false}
+      className={`mx-2.5 h-10 gap-3 rounded-lg px-3 selected:bg-primary-subtle ${isCurrent ? "bg-accent" : ""}`}
     >
-      <span className={`w-[min(--spacing(36),25%)] shrink-0 truncate ${tone}`}>{sender}</span>
       <SenderAvatar
         isSquare
         who={byAddress(thread.senderAddress)}
         name={sender}
         className="shrink-0 bg-accent text-foreground outline-0 mix-blend-multiply [--avatar-radius:var(--radius-sm)] [--avatar-size:--spacing(5)]"
       />
+      <span className={`w-[min(--spacing(36),25%)] shrink-0 truncate ${tone}`}>{sender}</span>
       <span className="ms-3 flex w-[min(--spacing(64),30%)] shrink-0 items-center gap-2 @max-4xl:min-w-0 @max-4xl:flex-1">
-        <span className={`min-w-0 truncate ${tone}`}>{thread.subject || "(no subject)"}</span>
-        {thread.unread && (
-          <span aria-label="Unread" className="size-1.5 shrink-0 rounded-full bg-primary" />
-        )}
-        {(thread.count ?? 0) > 1 && (
-          <span className="ms-auto shrink-0 text-xs text-subtle-foreground tabular-nums">
-            {thread.count}
-          </span>
-        )}
+        <span className={`min-w-0 flex-1 truncate ${tone}`}>
+          {thread.subject || "(no subject)"}
+        </span>
+        <span className="flex w-1.5 shrink-0 justify-center">
+          {thread.unread && (
+            <span aria-label="Unread" className="size-1.5 rounded-full bg-primary" />
+          )}
+        </span>
+        <span className="w-4 shrink-0 text-end text-xs text-subtle-foreground tabular-nums">
+          {(thread.count ?? 0) > 1 && thread.count}
+        </span>
       </span>
       <span className="ms-3 min-w-0 flex-1 truncate text-subtle-foreground @max-4xl:hidden">
         {thread.snippet}
@@ -85,7 +88,7 @@ export function DateHeader(props: { label: string; count: number; first: boolean
   return (
     <GridListHeader
       data-fluid-hover-skip
-      className={`mx-2.5 flex items-end gap-1.5 ps-2.5 pe-3 pb-3 text-sm text-muted-foreground ${props.first ? "h-9" : "h-12"}`}
+      className={`mx-2.5 flex items-end gap-1.5 px-3 pb-3 text-sm text-muted-foreground ${props.first ? "h-9" : "h-12"}`}
     >
       {label}
       <span className="text-subtle-foreground tabular-nums">{count}</span>
@@ -94,19 +97,19 @@ export function DateHeader(props: { label: string; count: number; first: boolean
 }
 
 /**
- * The list while its rows load, drawn from skullet's boxes on the row's own grid (checkbox,
- * sender, avatar, subject, preview), enough rows to fill the list. Not measured from sample
+ * The list while its rows load, drawn from skullet's boxes on the row's own grid (the sender's
+ * logo, sender, subject, preview), enough rows to fill the list. Not measured from sample
  * rows: the skeleton is held back 150 ms and usually never shows, and measuring cost every switch.
  */
 export function RowBones() {
   return (
     <div className="px-2.5 pt-2">
       {Array.from({ length: 20 }, (_, i) => (
-        <div key={i} className="flex h-10 items-center gap-3 ps-6.5 pe-3">
+        <div key={i} className="flex h-10 items-center gap-3 px-3">
+          <SkeletonBox width={20} height={20} radius="var(--radius-sm)" />
           <span className="w-[min(--spacing(36),25%)] shrink-0">
             <SkeletonBox width={`${45 + ((i * 17) % 30)}%`} height={10} />
           </span>
-          <SkeletonBox width={20} height={20} radius="var(--radius-sm)" />
           <span className="ms-3 w-[min(--spacing(64),30%)] shrink-0">
             <SkeletonBox width={`${55 + ((i * 23) % 35)}%`} height={10} />
           </span>
