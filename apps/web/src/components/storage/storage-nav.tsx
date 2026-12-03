@@ -1,9 +1,14 @@
 import { useState, type ReactNode } from "react";
-import { IconClock3, IconFileEdit, IconPlus, IconUsers } from "@/components/icons/central";
+import {
+  IconClock3Filled,
+  IconFileEditFilled,
+  IconPlus,
+  IconSearchFilled,
+  IconUsersFilled,
+} from "@/components/icons/central";
 import { EmptyState } from "@/components/empty/empty-state";
 import { Button } from "@/components/ui/button";
 import { useMember } from "@/hooks/use-session.ts";
-import { IconSearch } from "@/components/icons/sidebar";
 import { openSearch } from "@/components/search/command-menu.tsx";
 import { SidebarItem, SidebarLabel, SidebarSection, useSidebar } from "@/components/ui/sidebar";
 import { useTeamspaces } from "@/hooks/use-storage.ts";
@@ -21,7 +26,7 @@ export const drivePath = storagePath;
 function BrowseTeamspacesRow(props: { onPress: () => void }) {
   return (
     <SidebarItem onPress={props.onPress} tooltip="Browse spaces">
-      <IconUsers className="size-icon" />
+      <IconUsersFilled className="size-icon" />
       <SidebarLabel>Browse spaces</SidebarLabel>
     </SidebarItem>
   );
@@ -65,21 +70,21 @@ type Row = {
 };
 
 const PAGES_PLACES: Row[] = [
-  { label: "Drafts", path: DRAFTS_PATH, icon: <IconFileEdit className="size-icon" /> },
+  { label: "Drafts", path: DRAFTS_PATH, icon: <IconFileEditFilled className="size-icon" /> },
 ];
 
 const PLACES: Row[] = [
   {
     label: "Search",
     path: "search",
-    icon: <IconSearch />,
+    icon: <IconSearchFilled className="size-icon" />,
     mobile: true,
     action: () => openSearch({ q: "", scope: "files" }),
   },
   {
     label: "Recents",
     path: "/files/recents",
-    icon: <IconClock3 className="size-icon" />,
+    icon: <IconClock3Filled className="size-icon" />,
   },
 ];
 

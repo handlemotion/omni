@@ -17,7 +17,7 @@ import {
   IconChevronsUpDown,
   IconCircleCheckFilled,
   IconConnections,
-  IconFileText,
+  IconFileTextFilled,
   IconFolderFilled,
   IconCalendarFilled,
   IconMicrophoneFilled,
@@ -79,7 +79,7 @@ const DRIVE: Module = {
 const PAGES: Module = {
   id: "pages",
   label: "Pages",
-  icon: IconFileText,
+  icon: IconFileTextFilled,
   home: "/$workspace/pages",
   fill: "bg-module-calendar",
 };

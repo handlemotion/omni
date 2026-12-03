@@ -77,7 +77,7 @@ export function NewTab() {
                   textValue={p.label}
                   className="h-8 cursor-pointer gap-2.5 rounded-lg px-2 hover:bg-hover"
                 >
-                  <p.Mark className="size-4.5 shrink-0" />
+                  <p.Mark className="size-icon shrink-0 text-muted-foreground group-hover:text-foreground group-focus-visible:text-foreground" />
                   <span className="truncate">{p.label}</span>
                 </GridListItem>
               ))}

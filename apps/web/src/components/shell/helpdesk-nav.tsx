@@ -1,12 +1,13 @@
 import { useLocation, useSearch } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { IconCircleCheck, IconUserCog } from "@/components/icons/central";
 import {
-  IconBubble,
-  IconBubbleAnnotation,
-  IconInbox,
-  IconWarning,
-} from "@/components/icons/sidebar";
+  IconBubbleDotsFilled,
+  IconBubbleFilled,
+  IconCircleCheckFilled,
+  IconInboxFilled,
+  IconTriangleAlertFilled,
+  IconUserCogFilled,
+} from "@/components/icons/central";
 import { SidebarItem, SidebarLabel } from "@/components/ui/sidebar";
 import { useConversationCounts } from "@/hooks/use-conversation.ts";
 import type { HelpdeskView } from "@/lib/types.ts";
@@ -17,12 +18,16 @@ type NavView = Exclude<HelpdeskView, "all">;
 
 /** The views in navigation order, with the names the plan gives them. */
 export const VIEW_NAV: { view: NavView; label: string; icon: ReactNode }[] = [
-  { view: "unassigned", label: "Unassigned", icon: <IconInbox /> },
-  { view: "mine", label: "Mine", icon: <IconUserCog className="size-icon" /> },
-  { view: "open", label: "Open", icon: <IconBubble /> },
-  { view: "pending", label: "Pending", icon: <IconBubbleAnnotation /> },
-  { view: "resolved", label: "Resolved", icon: <IconCircleCheck className="size-icon" /> },
-  { view: "sla_at_risk", label: "SLA at risk", icon: <IconWarning /> },
+  { view: "unassigned", label: "Unassigned", icon: <IconInboxFilled className="size-icon" /> },
+  { view: "mine", label: "Mine", icon: <IconUserCogFilled className="size-icon" /> },
+  { view: "open", label: "Open", icon: <IconBubbleFilled className="size-icon" /> },
+  { view: "pending", label: "Pending", icon: <IconBubbleDotsFilled className="size-icon" /> },
+  { view: "resolved", label: "Resolved", icon: <IconCircleCheckFilled className="size-icon" /> },
+  {
+    view: "sla_at_risk",
+    label: "SLA at risk",
+    icon: <IconTriangleAlertFilled className="size-icon" />,
+  },
 ];
 
 export const viewLabel = (view: HelpdeskView) =>
