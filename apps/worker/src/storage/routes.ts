@@ -8,8 +8,10 @@ import {
   type StorageFolderIconsResponse,
   type StorageListResponse,
   type StorageNodeResponse,
+  type StorageFavoritesResponse,
   type StorageTrashResponse,
   type StorageUsage,
+  type StorageUsageBreakdown,
 } from "@omni/contracts";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -121,6 +123,41 @@ export const storage = new Hono<AppEnv>()
   })
 
   .on(["GET", "POST"], "/zip", (c) => zip(c, memberStorage(c).archive))
+
+  .get("/favorites", async (c) => {
+    const nodes = await memberStorage(c).favorites();
+    return c.json({ nodes: nodes.map(wireNode) } satisfies StorageFavoritesResponse);
+  })
+
+  .put("/favorites/:id", async (c) => {
+    const saved = await memberStorage(c).favorite(c.req.param("id"));
+    if (saved.status !== "ok") return refused(c, saved.status);
+    return c.json({ node: wireNode(saved.node) } satisfies StorageNodeResponse);
+  })
+
+  .delete("/favorites/:id", async (c) => {
+    await memberStorage(c).unfavorite(c.req.param("id"));
+    return c.body(null, 204);
+  })
+
+  .get("/usage/breakdown", async (c) => {
+    const storage = memberStorage(c);
+    const [usage, found] = await Promise.all([storage.usage(), storage.breakdown()]);
+    const usedBytes = usage?.bytes ?? 0;
+    const seen =
+      found.drives.reduce((total, drive) => total + drive.bytes, 0) +
+      found.trashBytes +
+      found.versionBytes;
+    return c.json({
+      usedBytes,
+      spaces: found.drives,
+      groups: found.groups,
+      trashBytes: found.trashBytes,
+      versionBytes: found.versionBytes,
+      elsewhereBytes: Math.max(0, usedBytes - seen),
+      largest: found.largest.map(wireNode),
+    } satisfies StorageUsageBreakdown);
+  })
 
   .get("/search", zValidator("query", storageSearchQuerySchema), async (c) => {
     const { q, drive, type, library } = c.req.valid("query");

@@ -551,6 +551,54 @@ export const storageZipQuerySchema = z.object({
     .pipe(z.array(id).max(STORAGE_ZIP_MAX_ENTRIES)),
 });
 
+/**
+ * `GET /favorites`: the member's Favorites in their spaces, the first saved first, live ones only.
+ * `PUT /favorites/:id` saves one (answers `{ node }`; `404` outside their spaces), and
+ * `DELETE /favorites/:id` takes it out (`204`, also when it was not saved).
+ */
+export const storageFavoritesResponseSchema = z.object({ nodes: z.array(storageNodeSchema) });
+
+/** What a file counts as in the usage breakdown, by its type. */
+export const STORAGE_FILE_GROUPS = [
+  "images",
+  "videos",
+  "audio",
+  "documents",
+  "pages",
+  "archives",
+  "other",
+] as const;
+export const storageFileGroupSchema = z.enum(STORAGE_FILE_GROUPS);
+
+const bytes = z.number().int().nonnegative();
+
+/**
+ * `GET /usage/breakdown`: where the workspace's bytes sit, as far as the member can see. Per space
+ * and per kind of file count live files only; Trash and older versions are their own lines.
+ * `elsewhereBytes` is what the workspace stores outside the member's spaces (other people's
+ * private spaces), so the lines add up to `usedBytes`.
+ */
+export const storageUsageBreakdownSchema = z.object({
+  usedBytes: bytes,
+  spaces: z.array(
+    z.object({
+      space: storageNodeSpaceSchema,
+      teamspaceId: id.nullable(),
+      bytes,
+      files: bytes,
+    }),
+  ),
+  groups: z.array(z.object({ group: storageFileGroupSchema, bytes, files: bytes })),
+  trashBytes: bytes,
+  versionBytes: bytes,
+  elsewhereBytes: bytes,
+  /** The largest live files, largest first. */
+  largest: z.array(storageNodeSchema),
+});
+
+export type StorageFavoritesResponse = z.infer<typeof storageFavoritesResponseSchema>;
+export type StorageFileGroup = z.infer<typeof storageFileGroupSchema>;
+export type StorageUsageBreakdown = z.infer<typeof storageUsageBreakdownSchema>;
 export type StorageSpace = z.infer<typeof storageSpaceSchema>;
 export type StorageNodeSpace = z.infer<typeof storageNodeSpaceSchema>;
 export type StorageChangedEvent = z.infer<typeof storageChangedEventSchema>;
