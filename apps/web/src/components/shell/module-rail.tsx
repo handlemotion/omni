@@ -40,7 +40,7 @@ function FootRow({ switcher }: { switcher: boolean }) {
   return (
     <div className="flex items-center gap-2">
       {switcher && <WorkspaceSwitcher chevron placement="top start" />}
-      <span className="ms-auto me-[4.5px] flex items-center gap-1">
+      <span className="ms-auto flex items-center gap-1">
         <NotificationsButton />
       </span>
     </div>
