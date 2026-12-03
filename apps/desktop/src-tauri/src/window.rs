@@ -84,7 +84,8 @@ const TRANSLUCENT_SCRIPT: &str = "window.__OMNI_TRANSLUCENT__ = true;";
 
 /// The window chrome (docs/spec/desktop.md, "Window"). macOS: the title bar overlays the page,
 /// no title, traffic lights on the web title bar's centre line, and the window see-through over
-/// the system's sidebar material, which follows the window's focus as Finder's sidebar does. Windows starts with the native
+/// the system's sidebar material, kept active while another window has focus so it stays see-through
+/// rather than turning flat grey. Windows starts with the native
 /// frame; a web app that draws minimize, maximize and close takes it off (`set_decorations`), and
 /// the system shadow, the rounded corners and the resize edges stay. Linux keeps the frame.
 fn chrome<'a, R: Runtime, M: Manager<R>>(
@@ -102,7 +103,7 @@ fn chrome<'a, R: Runtime, M: Manager<R>>(
         .transparent(true)
         .effects(tauri::utils::config::WindowEffectsConfig {
             effects: vec![tauri::window::Effect::Sidebar],
-            state: Some(tauri::window::EffectState::FollowsWindowActiveState),
+            state: Some(tauri::window::EffectState::Active),
             radius: None,
             color: None,
             interactive: false,
