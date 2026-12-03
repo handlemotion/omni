@@ -5,11 +5,13 @@ import { dirname, join, normalize } from "node:path";
 /**
  * The modules and what each may use. Mail's tables predate `<module>_*` and keep their names: a
  * rename is a destructive migration that buys nothing. Mail's Worker
- * folder calls Storage's door to save an attachment to drive.
+ * folder calls Storage's door to save an attachment to drive. Pages are Storage's nodes: its
+ * Worker folder reads them through Storage's door and answers in Storage's wire shapes.
  */
 export const MODULES = {
   mail: { uses: [], workerUses: ["storage"], prefixed: false },
   storage: { uses: [], prefixed: true },
+  pages: { uses: ["storage"], workerUses: ["storage"], prefixed: true },
   calendar: { uses: ["mail"], prefixed: true },
   talk: { uses: ["storage"], prefixed: true },
   meetings: { uses: ["calendar", "storage"], prefixed: true },

@@ -1,4 +1,4 @@
-import { STORAGE_DOC_TYPE, STORAGE_MARKDOWN_NAME } from "@omni/contracts";
+import { STORAGE_MARKDOWN_NAME } from "@omni/contracts";
 import { and, asc, desc, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import type { Db } from "../client.ts";
 import { members, users } from "../schema/auth.ts";
@@ -10,6 +10,7 @@ import {
   storageNodes,
   storageVersions,
 } from "../schema/storage.ts";
+import { isPageMime } from "./core.ts";
 
 /** One run of a live document's change log, as the journal job writes it. */
 export interface DocRun {
@@ -54,7 +55,7 @@ export async function docsOwedJournal(db: Db, limit = 20) {
         isNull(storageNodes.trashedAt),
         sql`${storageContents.writtenAt} > now() - interval '1 day'`,
         or(
-          sql`split_part(lower(${storageNodes.mimeType}), ';', 1) = ${STORAGE_DOC_TYPE}`,
+          isPageMime(storageNodes.mimeType),
           sql`${storageNodes.name} ~* ${STORAGE_MARKDOWN_NAME}`,
         ),
         or(
