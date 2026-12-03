@@ -13,7 +13,6 @@ import {
 } from "@/components/icons/central";
 import { CalendarNav } from "@/components/calendar/calendar-nav";
 import { MeetingsNav } from "@/components/meetings/meetings-nav";
-import { CrmNav } from "@/components/crm/crm-nav";
 import { StorageNav } from "@/components/storage/storage-nav";
 import { HelpdeskItems } from "./helpdesk-nav";
 import { MailboxSwitcher } from "./mailbox-switcher";
@@ -123,7 +122,6 @@ export function AppSidebar() {
     mail: <MailNav mailbox={mailbox} />,
     files: <StorageNav mailbox={mailbox} />,
     pages: <StorageNav mailbox={mailbox} pages />,
-    crm: <CrmNav mailbox={mailbox} />,
     calendar: <CalendarNav />,
     meetings: <MeetingsNav />,
   };

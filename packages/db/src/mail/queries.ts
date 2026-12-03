@@ -3,7 +3,6 @@ import type { Db } from "../client.ts";
 import { members } from "../schema/index.ts";
 import { conversationReadQueries } from "./conversation-reads.ts";
 import { conversationViewQueries } from "./conversation-views.ts";
-import { memberCrmSharing } from "./crm-sharing.ts";
 import { grantScope, type IsGrantee } from "./grants.ts";
 import { inboxReportQueries } from "./inbox-report.ts";
 import { inboxViewQueries } from "./inbox-views.ts";
@@ -24,7 +23,6 @@ export type MemberQueries = ReturnType<typeof mailQueries>;
 export function memberMail(db: Db, memberId: string) {
   return {
     ...mailQueries(db, (grantee) => sql`${grantee} = ${memberId}`),
-    ...memberCrmSharing(db, memberId),
   };
 }
 

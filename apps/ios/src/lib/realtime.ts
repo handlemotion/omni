@@ -31,7 +31,6 @@ function refetchAfterMissedEvents(client: QueryClient) {
   void client.invalidateQueries({ queryKey: keys.counts() }, quiet);
   void client.invalidateQueries({ queryKey: keys.mailboxes() }, quiet);
   void client.invalidateQueries({ queryKey: keys.driveAll() }, quiet);
-  void client.invalidateQueries({ queryKey: keys.crmAll() }, quiet);
 }
 
 function invalidateOnEvents(client: QueryClient) {
@@ -87,11 +86,6 @@ function invalidateOnEvents(client: QueryClient) {
       case "action":
         if (event.status === "failed") refetchAfterMissedEvents(client);
         return;
-      case "crm.changed":
-        if (event.kind === "contract") {
-          void client.invalidateQueries({ queryKey: keys.driveAll() });
-        }
-        return void client.invalidateQueries({ queryKey: keys.crmAll() });
       case "storage.changed":
         return void client.invalidateQueries({ queryKey: keys.driveAll() });
     }

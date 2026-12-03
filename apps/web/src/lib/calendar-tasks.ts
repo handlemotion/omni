@@ -9,7 +9,7 @@ import type { Api } from "@omni/client";
 import type { InferRequestType, InferResponseType } from "hono/client";
 import { api, call } from "./api.ts";
 import { holdQueries, lastWrite, restoreQueries } from "./cache.ts";
-import { currentId, pendingFailed, pendingMade, settledId } from "./crm-pending.ts";
+import { currentId, pendingFailed, pendingMade, settledId } from "./task-pending.ts";
 import { closureAfter } from "./task-status.ts";
 import { keys } from "./query-keys.ts";
 
@@ -20,7 +20,7 @@ type CalendarTaskPage = InferResponseType<Tasks["$get"], 200>;
 /** A task as the calendar holds it: private while `record` is null. */
 export type CalendarTask = CalendarTaskPage["tasks"][number];
 export type NewCalendarTask = Json<InferRequestType<Tasks["$post"]>>;
-type CalendarTaskChange = Json<InferRequestType<Tasks[":id"]["$patch"]>>;
+export type CalendarTaskChange = Json<InferRequestType<Tasks[":id"]["$patch"]>>;
 /** What the calendar draws of a to-do, whichever list it came from. */
 export type Todo = Pick<CalendarTask, "id" | "title" | "dueAt" | "completedAt" | "record">;
 
@@ -77,7 +77,6 @@ const settle = (client: QueryClient) => ({
   onSettled: () => {
     if (!lastWrite(client, writes())) return;
     void client.invalidateQueries({ queryKey: calendarTaskKeys.all() });
-    void client.invalidateQueries({ queryKey: keys.crmTasks() });
   },
 });
 
@@ -186,16 +185,11 @@ export const createCalendarTaskMutation = (client: QueryClient, self: string) =>
 export const updateCalendarTaskMutation = (client: QueryClient, self: string) =>
   mutationOptions({
     meta: { handlesError: true },
-    mutationFn: async ({
-      id,
-      linked,
-      ...json
-    }: CalendarTaskChange & { id: string; linked?: boolean }) => {
+    mutationFn: async ({ id, ...json }: CalendarTaskChange & { id: string }) => {
       const param = { id: await settledId(id) };
-      if (linked) await call(api.crm.tasks[":id"].$patch({ param, json }));
-      else await call(api.calendar.tasks[":id"].$patch({ param, json }));
+      await call(api.calendar.tasks[":id"].$patch({ param, json }));
     },
-    onMutate: async ({ id, done, status, linked: _linked, ...change }) => {
+    onMutate: async ({ id, done, status, ...change }) => {
       const snapshot = await hold(client);
       const defined = Object.fromEntries(
         Object.entries(change).filter(([, value]) => value !== undefined),

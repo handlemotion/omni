@@ -1,20 +1,22 @@
-import { dayOf, type CrmTask } from "@omni/client";
+import type { CalendarTask } from "@/lib/calendar-tasks.ts";
+import { dayOf } from "@omni/client";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Skeleton, SkeletonBox } from "skullet/react";
 import { IconCalendar, IconLink, IconUserRound } from "@/components/icons/central";
-import { MemberAvatar, NoMemberAvatar } from "@/components/crm/member-avatar.tsx";
-import { useMemberNames } from "@/components/crm/task-dialog.tsx";
+import { MemberAvatar, NoMemberAvatar } from "./member-avatar.tsx";
+import { useMembers } from "@/hooks/use-organization.ts";
+import { useMemo } from "react";
 import { ago, DAY_YEAR } from "@/lib/dates.ts";
-import { taskActivityQuery, type TaskActivityItem, type TaskSource } from "@/lib/task-activity.ts";
+import { taskActivityQuery, type TaskActivityItem } from "@/lib/task-activity.ts";
 import { PRIORITIES, STATUSES, StatusIcon } from "./task-fields.tsx";
 
 type Person = { id: string; name: string; image: string | null };
 
 /** What happened to the task, oldest first: its making, then each change and who made it. */
-export function TaskActivity(props: { task: CrmTask; source: TaskSource }) {
-  const { task, source } = props;
-  const query = useQuery(taskActivityQuery(source, task.id));
+export function TaskActivity(props: { task: CalendarTask }) {
+  const { task } = props;
+  const query = useQuery(taskActivityQuery(task.id));
   const people = useMemberNames();
   const person = (id: string | null) => people.find((p) => p.id === id) ?? null;
   return (
@@ -187,5 +189,18 @@ function ActivityBones() {
         </div>
       ))}
     </div>
+  );
+}
+
+function useMemberNames() {
+  const members = useMembers().data?.members;
+  return useMemo(
+    () =>
+      (members ?? []).map((m) => ({
+        id: m.id,
+        name: m.user.name || m.user.email,
+        image: m.user.image ?? null,
+      })),
+    [members],
   );
 }

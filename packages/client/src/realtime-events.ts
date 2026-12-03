@@ -1,5 +1,4 @@
 import type {
-  CrmChangedKind,
   HelpdeskRealtimeEvent,
   MailActionKind,
   SlaTarget,
@@ -68,17 +67,6 @@ const isActionKind = keyOf<MailActionKind>({
   not_spam: true,
 });
 
-const isCrmChangedKind = keyOf<CrmChangedKind>({
-  company: true,
-  person: true,
-  deal: true,
-  note: true,
-  stages: true,
-  settings: true,
-  contract: true,
-  task: true,
-});
-
 const isPresenceState = keyOf<Extract<HelpdeskRealtimeEvent, { type: "presence" }>["state"]>({
   viewing: true,
   replying: true,
@@ -128,8 +116,6 @@ const MAIL_PARSERS: Record<string, Parser> = {
       : undefined,
   "notification.removed": ({ threadId }) =>
     isId(threadId) ? { type: "notification.removed", threadId } : undefined,
-  "crm.changed": ({ kind, ids }) =>
-    isCrmChangedKind(kind) && isIds(ids) ? { type: "crm.changed", kind, ids } : undefined,
   "calendar.changed": ({ calendarIds }) =>
     isIds(calendarIds) && calendarIds.length > 0
       ? { type: "calendar.changed", calendarIds }

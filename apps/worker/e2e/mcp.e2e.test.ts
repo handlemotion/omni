@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
-import { ensurePersonalSpace, forMember, schema } from "@omni/db";
+import { schema } from "@omni/db";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import {
@@ -55,7 +55,7 @@ const at = (path: string) => new URL(path, worker.url);
 const NAVIGATION = { accept: "text/html", "sec-fetch-mode": "navigate" };
 
 const AGENT_SCOPES =
-  "mail:read mail:triage mail:draft crm:read crm:write drive:read drive:write meetings:read meetings:write";
+  "mail:read mail:triage mail:draft drive:read drive:write meetings:read meetings:write";
 
 function challenged(response: Response) {
   return /scope="([^"]*)"/.exec(response.headers.get("www-authenticate") ?? "")?.[1]?.split(" ");
@@ -270,7 +270,7 @@ describe("discovery", () => {
     expect(server.token_endpoint_auth_methods_supported).toContain("none");
   });
 
-  test("a client that requests what the first challenge names can use the CRM and Drive tools", async () => {
+  test("a client that requests what the first challenge names can use Drive and mail tools", async () => {
     const org = await createOrg(db, "challenged");
     await createMember(db, org.id, "kim@challenged.test");
     const jar = new CookieJar();
@@ -283,7 +283,6 @@ describe("discovery", () => {
     const scope = ["openid", ...challenged(first)!, "offline_access"].join(" ");
     const { access_token } = await connect(jar, { scope });
     for (const [name, args] of [
-      ["crm_search", { query: "Ida" }],
       ["drive_search", { query: "plan" }],
       ["triage", { changes: [] }],
     ] as const) {
@@ -450,10 +449,9 @@ describe("what a grant reaches", () => {
     const jar = new CookieJar();
     await signIn(worker, db, "cara@work.test", jar);
     const everything = await connect(jar);
-    expect((await inbox(everything.access_token)).mailboxes.map((m) => m.address).sort()).toEqual([
-      "cara@side.test",
-      "cara@work.test",
-    ]);
+    expect(
+      (await inbox(everything.access_token)).mailboxes.map((m) => m.address).toSorted(),
+    ).toEqual(["cara@side.test", "cara@work.test"]);
     const workOnly = await connect(jar, { workspace: work.id });
     const result = await inbox(workOnly.access_token);
     expect(result.mailboxes.map((m) => m.address)).toEqual(["cara@work.test"]);
@@ -636,7 +634,7 @@ describe("finding and reading mail", () => {
     });
     const seen = [...first.data.results, ...second.data.results].map((r) => r.id);
     expect(new Set(seen).size).toBe(seen.length);
-    expect(seen.sort()).toEqual([invoice, lunch, ticket].sort());
+    expect(seen.toSorted()).toEqual([invoice, lunch, ticket].toSorted());
     expect(second.data.next_cursor).toBeUndefined();
   });
 
@@ -847,7 +845,12 @@ describe("changing mail", () => {
       changes: [change],
     });
     expect(first.data.results[0]).toMatchObject({ ok: true });
-    expect(first.data.results[0]!.applied.sort()).toEqual(["archived", "lane", "later", "read"]);
+    expect(first.data.results[0]!.applied.toSorted()).toEqual([
+      "archived",
+      "lane",
+      "later",
+      "read",
+    ]);
 
     const [thread] = await db
       .select()
@@ -870,7 +873,7 @@ describe("changing mail", () => {
       .from(schema.triageFeedback)
       .where(eq(schema.triageFeedback.threadId, personal.threadId));
     expect(feedback).toMatchObject([{ toBucket: "fyi", memberId: member }]);
-    const queued = (await actionsFor(personal.threadId)).map((a) => a.kind).sort();
+    const queued = (await actionsFor(personal.threadId)).map((a) => a.kind).toSorted();
     expect(queued).toEqual(["archive", "mark_read"]);
     const audit = await db
       .select()
@@ -980,8 +983,8 @@ describe("changing mail", () => {
       .select({ kind: schema.conversationEvents.kind })
       .from(schema.conversationEvents)
       .where(eq(schema.conversationEvents.threadId, ticket));
-    expect(events.map((e) => e.kind).sort()).toEqual(
-      ["assigned", "priority", "status", "tag_added"].sort(),
+    expect(events.map((e) => e.kind).toSorted()).toEqual(
+      ["assigned", "priority", "status", "tag_added"].toSorted(),
     );
     const [stranger] = await db
       .select()
@@ -1077,240 +1080,5 @@ describe("changing mail", () => {
 
     const elsewhere = await tool(token, "draft_reply", { thread_id: strangers, body: "Hi" });
     expect(elsewhere.isError).toBe(true);
-  });
-});
-
-describe("the CRM", () => {
-  interface Row {
-    kind: string;
-    id: string;
-    name: string;
-    url: string;
-    workspace: string;
-  }
-  interface Found {
-    people: (Row & { email: string | null })[];
-    companies: Row[];
-    deals: Row[];
-  }
-  interface Fetched {
-    people: (Row & {
-      email: string | null;
-      company: Row | null;
-      notes: { text: string }[];
-      threads: { id: string; url: string }[];
-      activity: Record<string, unknown>[];
-    })[];
-    companies: (Row & { contracts: { id: string; status: string }[] })[];
-    not_found?: string[];
-  }
-
-  async function join(orgId: string, userId: string) {
-    const [joined] = await db
-      .insert(schema.members)
-      .values({ id: crypto.randomUUID(), organizationId: orgId, userId, createdAt: new Date() })
-      .returning();
-    return joined!;
-  }
-
-  async function addPerson(memberId: string, name: string, address: string) {
-    const added = await forMember(db, memberId).crm.addPerson({ name, address });
-    if (added.status !== "ok") throw new Error(added.status);
-    return added.person;
-  }
-
-  test("CRM tools ask a token without crm:read or crm:write to step up", async () => {
-    const org = await createOrg(db, "crmscope");
-    const member = await createMember(db, org.id, "gus@crmscope.test");
-    const person = await addPerson(member.id, "Ida Quinn", "ida@client.test");
-    const jar = new CookieJar();
-    await signIn(worker, db, "gus@crmscope.test", jar);
-    const mailOnly = (await connect(jar)).access_token;
-    const reader = (await connect(jar, { scope: "openid mail:read crm:read" })).access_token;
-
-    const note = { record: { kind: "person", id: person.id }, text: "Hi" };
-    const calls = [
-      [mailOnly, "crm_search", "crm:read", { query: "Ida" }],
-      [mailOnly, "crm_fetch", "crm:read", { records: [{ kind: "person", id: person.id }] }],
-      [reader, "crm_write", "crm:write", { note }],
-    ] as const;
-    for (const [token, name, scope, args] of calls) {
-      const response = await legacyCall(token, {
-        jsonrpc: "2.0",
-        id: 1,
-        method: "tools/call",
-        params: { name, arguments: args },
-      });
-      expect(response.status).toBe(403);
-      expect(challenged(response)).toEqual(
-        token === mailOnly ? ["mail:read", scope] : ["mail:read", "crm:read", scope],
-      );
-    }
-    const notes = await forMember(db, member.id).crm.notes({ personId: person.id });
-    expect(notes.status === "ok" && notes.items).toEqual([]);
-
-    const found = await tool<Found>(reader, "crm_search", { query: "Ida" });
-    expect(found.isError).toBe(false);
-    expect(found.data.people.map((p) => p.id)).toEqual([person.id]);
-  });
-
-  test("a grant for one workspace sees and changes only that workspace's records", async () => {
-    const work = await createOrg(db, "crmwork");
-    const side = await createOrg(db, "crmside");
-    const member = await createMember(db, work.id, "hal@crmwork.test");
-    const sideMember = await join(side.id, member.userId);
-    const atWork = await addPerson(member.id, "Pat Work", "pat@work-client.test");
-    const atSide = await addPerson(sideMember.id, "Pat Side", "pat@side-client.test");
-
-    const jar = new CookieJar();
-    await signIn(worker, db, "hal@crmwork.test", jar);
-    const scope = "openid mail:read crm:read crm:write";
-    const everything = (await connect(jar, { scope })).access_token;
-    const all = await tool<Found>(everything, "crm_search", { query: "Pat" });
-    expect(all.data.people.map((p) => p.name).sort()).toEqual(["Pat Side", "Pat Work"]);
-
-    const workOnly = (await connect(jar, { scope, workspace: work.id })).access_token;
-    const found = await tool<Found>(workOnly, "crm_search", { query: "Pat" });
-    expect(found.data.people).toEqual([
-      expect.objectContaining({ id: atWork.id, workspace: work.id }),
-    ]);
-    expect(found.text).not.toContain("Pat Side");
-
-    const fetched = await tool(workOnly, "crm_fetch", {
-      records: [{ kind: "person", id: atSide.id }],
-    });
-    expect(fetched.isError).toBe(true);
-    expect(fetched.text).not.toContain("Pat Side");
-    const named = await tool(workOnly, "crm_search", { query: "Pat", workspace: side.id });
-    expect(named.isError).toBe(true);
-    for (const args of [
-      { note: { record: { kind: "person", id: atSide.id }, text: "From the wrong grant" } },
-      { person: { id: atSide.id, job_title: "Changed" } },
-      { person: { name: "New Side", email: "new@side-client.test" }, workspace: side.id },
-    ]) {
-      expect((await tool(workOnly, "crm_write", args)).isError).toBe(true);
-    }
-    const sideCrm = forMember(db, sideMember.id).crm;
-    const sideNotes = await sideCrm.notes({ personId: atSide.id });
-    expect(sideNotes.status === "ok" && sideNotes.items).toEqual([]);
-    const sidePerson = await sideCrm.person(atSide.id);
-    expect(sidePerson.status === "ok" && sidePerson.person.jobTitle).toBeNull();
-    const sidePeople = await sideCrm.listPeople();
-    expect(sidePeople.status === "ok" && sidePeople.people.map((p) => p.name)).toEqual([
-      "Pat Side",
-    ]);
-
-    const personal = await ensurePersonalSpace(db, member.userId);
-    const personalOnly = (await connect(jar, { scope, workspace: personal })).access_token;
-    const none = await tool<Found>(personalOnly, "crm_search", { query: "Pat" });
-    expect(none.isError).toBeFalsy();
-    expect(none.data.people).toEqual([]);
-  });
-
-  test("crm_write adds a person that crm_fetch then reads, with their thread", async () => {
-    const org = await createOrg(db, "crmwrite");
-    const member = await createMember(db, org.id, "ivy@crmwrite.test");
-    const box = await createMailbox(db, org.id, "ivy@crmwrite.test", "personal");
-    await grant(db, org.id, box.id, member.id);
-    const { threadId } = await seedMessage(db, box, {
-      subject: "Proposal for Q3",
-      fromAddress: "Lena@BigCo.test",
-      to: ["ivy@crmwrite.test"],
-      uid: 1,
-    });
-    const jar = new CookieJar();
-    await signIn(worker, db, "ivy@crmwrite.test", jar);
-    const { access_token } = await connect(jar, { scope: "openid mail:read crm:read crm:write" });
-
-    const written = await tool<{ result: string; person: Row }>(access_token, "crm_write", {
-      person: { name: "Lena Ortiz", email: "lena@bigco.test", job_title: "CTO" },
-    });
-    expect(written.isError).toBe(false);
-    expect(written.data.result).toBe("added");
-    const id = written.data.person.id;
-    expect(new URL(written.data.person.url).pathname).toBe(`/${org.slug}/crm/people/${id}`);
-    const extra = await tool(access_token, "crm_write", {
-      person: { name: "Ola Ortiz", email: "ola@bigco.test", add_emails: ["ola@home.test"] },
-    });
-    expect(extra.isError).toBe(true);
-    const noted = await tool(access_token, "crm_write", {
-      note: { record: { kind: "person", id }, text: "Met at the conference." },
-    });
-    expect(noted.isError).toBe(false);
-
-    const fetched = await tool<Fetched>(access_token, "crm_fetch", {
-      records: [
-        { kind: "person", id },
-        { kind: "deal", id },
-      ],
-    });
-    expect(fetched.isError).toBe(false);
-    expect(fetched.data.people).toHaveLength(1);
-    expect(fetched.data.people[0]).toMatchObject({
-      id,
-      name: "Lena Ortiz",
-      email: "lena@bigco.test",
-      workspace: org.id,
-      notes: [{ text: "Met at the conference." }],
-      threads: [{ id: threadId }],
-    });
-    expect(new URL(fetched.data.people[0]!.threads[0]!.url).pathname).toBe(`/all/${threadId}`);
-    expect(fetched.data.people[0]!.company).not.toBeNull();
-    expect(fetched.data.not_found).toEqual([id]);
-    expect(fetched.data.people[0]!.activity).toEqual([]);
-
-    const zoe = await createMember(db, org.id, "zoe@crmwrite.test");
-    const zoeBox = await createMailbox(db, org.id, "zoe@crmwrite.test", "personal");
-    await db
-      .insert(schema.mailboxAccess)
-      .values({ orgId: org.id, mailboxId: zoeBox.id, memberId: zoe.id, role: "owner" });
-    const sentAt = new Date("2026-11-12T10:00:00.000Z");
-    const zoes = await seedMessage(db, zoeBox, {
-      subject: "Zoe's pricing",
-      fromAddress: "lena@bigco.test",
-      to: ["zoe@crmwrite.test"],
-      uid: 1,
-      sentAt,
-    });
-    const set = await forMember(db, zoe.id).setCrmSharing(zoeBox.id, "activity");
-    expect(set.status).toBe("ok");
-    const withActivity = await tool<Fetched>(access_token, "crm_fetch", {
-      records: [{ kind: "person", id }],
-    });
-    expect(withActivity.data.people[0]!.threads).toEqual([
-      expect.objectContaining({ id: threadId }),
-    ]);
-    expect(withActivity.data.people[0]!.activity).toEqual([
-      {
-        key: expect.any(String),
-        mailbox: { kind: "personal", name: "zoe@crmwrite.test" },
-        last_message_at: sentAt.toISOString(),
-        direction: "in",
-        subject: null,
-      },
-    ]);
-    expect(withActivity.text).not.toContain(zoes.threadId);
-
-    const crm = forMember(db, member.id).crm;
-    const companyId = fetched.data.people[0]!.company!.id;
-    const other = await crm.createCompany({ name: "Elsewhere" });
-    if (other.status !== "ok") throw new Error(other.status);
-    const ours = await crm.createContract({ title: "MSA", companyId });
-    const theirs = await crm.createContract({ title: "NDA", companyId: other.company.id });
-    if (ours.status !== "ok" || theirs.status !== "ok") throw new Error("contract not made");
-    const company = await tool<Fetched>(access_token, "crm_fetch", {
-      records: [{ kind: "company", id: companyId }],
-    });
-    expect(company.data.companies[0]!.contracts).toEqual([
-      expect.objectContaining({ id: ours.contract.id, status: "draft" }),
-    ]);
-
-    const loose = await tool<{ result: string; person: Row }>(access_token, "crm_write", {
-      person: { name: "Max Ortiz", email: "max@bigco.test", company_id: null },
-    });
-    expect(loose.isError).toBe(false);
-    const max = await crm.person(loose.data.person.id);
-    if (max.status !== "ok") throw new Error(max.status);
-    expect(max.person.companyId).toBeNull();
   });
 });

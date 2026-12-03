@@ -1,8 +1,6 @@
 # Wok contracts: Drive's own contracts
 
-Nov 22, 2026 · Draft for review · Extends `docs/spec/docs.md` and `docs/spec/crm.md` ("Store the
-contract", "Sign the contract in Wok"); builds on versions by editing session (#706), agent
-versions and `drive_versions` (#707), and Storage's signing
+Nov 22, 2026 · Draft for review · Extends `docs/spec/docs.md` and Storage signing
 
 ## Summary
 
@@ -11,22 +9,13 @@ lives in Drive, is written in the doc editor, and adds what a contract needs and
 named drafts you can compare, a record of who wrote each passage (a person or an agent), and
 sending for signature from the file itself.
 
-The CRM stops owning the document. A deal's contract record references a contract that lives in
-Drive, wherever it is: a Wok contract, or any PDF or Word file the team already has. Picking
-one never forces an upload or a copy.
-
-Two words, used the same way throughout:
-
-- **Wok contract:** the Drive file, type `text/vnd.omni.contract`.
-- **Contract record:** the CRM's row (`crm_contracts`) on a deal or a company. It references one
-  Drive file as its document and keeps the CRM's own facts: the record it is on, the people it
-  involves, its dates and its place on the timeline.
+A **Wok contract** is a Drive file of type `text/vnd.omni.contract`.
 
 ## What it is, and what it is not
 
 | A Wok contract is                                          | It is not                                                  |
 | ------------------------------------------------------------ | ---------------------------------------------------------- |
-| A Drive file, shared, found and moved like any other         | A CRM object: it lives in Drive and works without the CRM  |
+| A Drive file, shared, found and moved like any other         | A PDF or Word file  |
 | A doc's body and editor, live for the whole team             | A layout tool: no page setup, fonts or fields placed on a page |
 | Named drafts on one line of history, compared two at a time   | Branches: two drafts are never edited in parallel           |
 | Attributed passage by passage, to members and their agents   | A tracked-changes Word file                                |
@@ -105,7 +94,7 @@ or someone outside the workspace editing through a link.
 ## Send for signature
 
 Sending freezes one version, renders it to a PDF, and runs Storage's signing on that PDF
-(`docs/spec/crm.md`, "Sign the contract in Wok"). Signers read and sign the PDF, never the live
+using Storage signing. Signers read and sign the PDF, never the live
 document.
 
 1. **Freeze.** Send for signature, in the contract's bar or from a deal, takes the current
@@ -130,37 +119,8 @@ document.
   contract, `content_version`, the frozen version, `pdf_node_id`), written in the transaction
   that opens the request. A contract's signing state is its latest send's request: draft (none,
   or the latest voided), out, signed.
-- Only members send, as today, and an agent never does: `drive_*` and `crm_write` cannot send or
+- Only members send, as today, and an agent never does: `drive_*` cannot send or
   void.
-
-## In the CRM
-
-A contract record references a contract in Drive. Today's picker offers the files of the
-record's own folder or an upload; it becomes three ways in:
-
-- **From Drive.** Any file in the workspace's drives the member can open: a Wok contract, a
-  PDF, a Word file, anything. It is referenced where it lives, as "Add from Drive" links files: it
-  is not moved into the deal's `Admin` folder or copied. Only a file loose in the deal's own folder
-  is filed into `Admin`, as today. A file in someone's My files is refused (`documentNodeId`): it
-  is not the team's. A signed copy picked this way is any PDF in the workspace's drives.
-- **New Wok contract.** Makes a Wok contract in the deal's `Admin` folder (the company's
-  folder for a company's record), named after the record's title, and opens it.
-- **Upload PDF.** Stays: the file lands in the record's folder, as now.
-
-What follows from referencing in place:
-
-- **Locking where it lives.** A contract marked signed locks its file in its own folder; the lock
-  is the same lock, so the file cannot be renamed, moved or deleted there either.
-- **Freelancers.** A freelancer the contract involves gets viewer on its document and signed copy
-  wherever they are, and loses it when taken off, as today.
-- **One contract, several deals.** One MSA can be the document of records on several deals.
-- **Signing a Wok contract.** A record whose document is a Wok contract sends it through the
-  contract's own send (`POST /contracts/:id/send` calls it), and its `signatureRequestId` is that
-  send's request. Its status follows the file: `sent` while the contract is out, `signed` with the
-  sealed copy as `signedNodeId` when it completes, `draft` when voided. Every record referencing
-  that contract follows the same send, so signing the MSA from one deal shows it signed on every
-  deal it is on. `ended` and the dates stay the record's, so expiry keeps running in the CRM's
-  daily job. Mark sent and Mark signed by hand stay for PDFs and Word files only.
 
 ## API
 
@@ -176,27 +136,19 @@ Storage, under `/api/storage`, shapes in `@omni/contracts/storage.ts`:
 | `GET /files/:id/contract`                          | Its sends, newest first, each with the frozen version, PDF, signers and sealed copy.   |
 
 Comparing needs no route: both bodies come from `GET /files/:id/versions/:id/content`, and the
-diff runs in the browser. The CRM's routes keep their shapes; `CrmContract` gains `document`
-(`{ id, name, mimeType }`, null when none or not visible) so the apps show a file that sits outside
-the record's folder by name.
+diff runs in the browser.
 
 ## Agents
 
 - `drive_create_doc` takes `kind: "contract"` and makes a Wok contract. `drive_edit_doc` edits
   one as a doc, and the edit is attributed to the agent, for its member.
 - `drive_versions` lists named drafts with their names and compares any two.
-- `crm_write`'s `contract` takes any workspace file as its document. Agents name drafts; they
-  never send, void or mark signed.
+- Agents name drafts. Sending and voiding are member actions.
 
 ## Expand, then contract
 
-Every contract record already references a Drive file, so nothing existing has to move. Each
-step is its own deploy, in this order; step 3 waits until step 2 is live in production:
+Ship readers before enabling creation.
 
-1. **Reference any workspace file** (no migration). A contract's document and signed copy may be
-   any file the member opens outside My files, in place; the check becomes "not in My files" (not
-   "in Shared"), so teamspace files (`docs/spec/teamspaces.md`) work the day they ship. The web's
-   picker gains From Drive. Old clients keep sending `documentNodeId` as before.
 2. **Readers first** (no migration): `CONTRACT_TYPE` and `isOmniContract` in `@omni/docs`,
    `isDocFile` answering true for it, and every gate that asks it (the web's `file-kind.ts`, the
    Worker's doc routes and tools in `storage/docs.ts`) opening a contract as a doc. Nothing makes
@@ -209,14 +161,7 @@ step is its own deploy, in this order; step 3 waits until step 2 is live in prod
    and 0068. The purge skips named versions from the same deploy as the table.
 5. **Attribution:** the optional `by` stamp, then the authors file. Readers that do not know the
    stamp ignore it; versions without an authors file read as their writer's.
-6. **Send:** `storage_contract_sends`, the PDF render and the contract's send routes; then the
-   CRM's send delegates for Wok contracts and its minute job settles every record referencing a
-   completed send.
-7. **The CRM's ways in:** New Wok contract, and `document` on `CrmContract`.
-
-Contract, once no client needs it: the web's folder-only select goes (From Drive covers it), and
-the Shared-only wording leaves `crm.md`. No column is dropped: PDF and Word contracts keep using
-every field they use now.
+6. **Send:** `storage_contract_sends`, the PDF render and the contract send routes.
 
 ## Not in this change
 
@@ -230,13 +175,10 @@ every field they use now.
 
 ## Verify
 
-- Layer 1: `packages/db/e2e/crm-contracts.e2e.test.ts`: a deal's contract references a Shared
-  file outside the deal's folder, which stays where it is when made, changed and signed, and is
-  locked there; a My files file is refused. On the stack: pick a contract from Drive on a deal.
 - Drafts: a named version survives its session's autosaves and the 30-day purge; Compare shows the
   changes between two drafts.
 - Attribution: a member's and an agent's edits in one session come back as two authors' spans; a
   record reusing another author's client id is refused.
 - Send: a frozen version renders the same PDF twice; while out, the live layer refuses edits; on
-  completion every record referencing the contract is `signed` with the sealed copy; voiding
+  completion Drive holds the sealed copy; voiding
   unlocks it.

@@ -94,25 +94,3 @@ export type Notification = NotificationPage["notifications"][number];
 /** A Drive listing (`GET /api/storage/nodes`) and one file or folder in it. */
 export type StorageListPage = InferResponseType<Api["storage"]["nodes"]["$get"], 200>;
 export type DriveNode = StorageListPage["nodes"][number];
-
-type Crm = Api["crm"];
-export type CrmCompanyPage = InferResponseType<Crm["companies"]["$get"], 200>;
-export type CrmCompany = CrmCompanyPage["companies"][number];
-export type CrmPersonPage = InferResponseType<Crm["people"]["$get"], 200>;
-export type CrmPerson = CrmPersonPage["people"][number];
-export type CrmDealPage = InferResponseType<Crm["deals"]["$get"], 200>;
-export type CrmDeal = CrmDealPage["deals"][number];
-export type CrmStage = InferResponseType<Crm["stages"]["$get"], 200>["stages"][number];
-export type CrmStageKind = CrmStage["kind"];
-export type CrmContract = InferResponseType<Crm["contracts"]["$get"], 200>["contracts"][number];
-export type CrmTaskPage = InferResponseType<Crm["tasks"]["$get"], 200>;
-export type CrmTask = CrmTaskPage["tasks"][number];
-/** A project's plan: its milestones and deliverables. */
-export type CrmPlan = InferResponseType<Crm["deals"][":id"]["plan"]["$get"], 200>;
-export type CrmMilestone = CrmPlan["milestones"][number];
-export type CrmDeliverable = CrmPlan["deliverables"][number];
-/** One grant on a project: who may see it, and how much. */
-export type CrmProjectAccess = InferResponseType<
-  Crm["deals"][":id"]["access"]["$get"],
-  200
->["access"][number];

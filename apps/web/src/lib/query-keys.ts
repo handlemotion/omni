@@ -12,7 +12,6 @@ const scoped = <const B extends string>(branch: B) => inOrg(currentWorkspaceId()
 const mail = () => scoped("mail");
 const org = () => scoped("org");
 const storage = () => scoped("storage");
-const crm = () => scoped("crm");
 const calendar = () => scoped("calendar");
 const talk = () => scoped("talk");
 const meetings = () => scoped("meetings");
@@ -172,11 +171,6 @@ export const keys = {
   storageLinkUploading: (shareId: string, nodeId: string | undefined) =>
     [...storage(), "link-uploading", shareId, nodeId ?? null] as const,
 
-  /** The client portal: projects the person is a client on, across workspaces. */
-  portalProjects: () => ["portal", "projects"] as const,
-  portalProject: (id: string) => ["portal", "project", id] as const,
-  /** The CRM: every list, record, timeline and the stages. */
-  crm: () => crm(),
   /** Everything the calendar caches, in the current workspace. */
   calendar: () => calendar(),
   /** The member's booking links. */
@@ -189,38 +183,6 @@ export const keys = {
   calendarTaskLists: () => [...calendar(), "tasks", "list"] as const,
   calendarTaskList: (status: "open" | "done") => [...calendar(), "tasks", "list", status] as const,
   calendarTask: (id: string) => [...calendar(), "tasks", "one", id] as const,
-  /** A list by every filter, sort and search it is asked with, so each view caches apart. */
-  crmCompanies: (filter: object) => [...crm(), "companies", filter] as const,
-  crmPeople: (filter: object) => [...crm(), "people", filter] as const,
-  /** Every live company's name, for the Company columns. */
-  crmCompanyIndex: () => [...crm(), "company-index"] as const,
-  /** Every deals list (the board's and the searched ones), so a move patches them all. */
-  crmDealLists: () => [...crm(), "deals"] as const,
-  crmDeals: (filter: object) => [...crm(), "deals", filter] as const,
-  crmCompany: (id: string) => [...crm(), "company", id] as const,
-  crmPerson: (id: string) => [...crm(), "person", id] as const,
-  crmDeal: (id: string) => [...crm(), "deal", id] as const,
-  crmStages: () => [...crm(), "stages"] as const,
-  crmSettings: () => [...crm(), "settings"] as const,
-  crmTimelines: () => [...crm(), "timeline"] as const,
-  crmTimeline: (kind: string, id: string) => [...crm(), "timeline", kind, id] as const,
-  /** Every project's Meetings tab, or one project's. */
-  crmMeetings: (dealId?: string) =>
-    dealId ? ([...crm(), "meetings", dealId] as const) : ([...crm(), "meetings"] as const),
-  /** Every CRM task list, task and count. */
-  crmTasks: () => [...crm(), "tasks"] as const,
-  crmTaskLists: () => [...crm(), "tasks", "list"] as const,
-  crmTaskList: (filter: object) => [...crm(), "tasks", "list", filter] as const,
-  crmTask: (id: string) => [...crm(), "tasks", "one", id] as const,
-  crmTaskCounts: () => [...crm(), "tasks", "counts"] as const,
-  /** A project's milestones and deliverables. */
-  crmPlan: (dealId: string) => [...crm(), "plan", dealId] as const,
-  /** The people outside the team on a project. */
-  crmAccess: (dealId: string) => [...crm(), "access", dealId] as const,
-  crmContracts: (where: { company: string } | { deal: string }) =>
-    [...crm(), "contracts", where] as const,
-  /** People, companies and deals whose name starts with `q`, for pickers. */
-  crmFind: (q: string) => [...crm(), "find", { q }] as const,
   /**
    * A file's preview: `image`, `thumbnail`, `text` or `sheets`, by the URL it is read
    * through and the file's `updatedAt`, so a new version is a new key.

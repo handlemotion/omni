@@ -43,7 +43,7 @@ export interface OutboxOptions {
   store?: Pick<MailStore, "storeSent">;
   /** Reads a send's attachments. Required for sends that carry any. */
   files?: SendFiles;
-  /** The CRM forwarding address. Required for `forward_copy`. */
+  /** The forwarding address. Required for `forward_copy`. */
   forwarding?: Forwarding;
   maxAttempts?: number;
   retryBaseMs?: number;
@@ -259,8 +259,8 @@ export class OutboxExecutor {
     if (!action.smtpAcceptedAt) {
       await this.deliverOnce(action, mailbox, raw, async () => {
         const { to, cc = [], bcc = [] } = action.payload;
-        const crm = await this.options.forwarding?.target(mailbox.id);
-        return [...to, ...cc, ...bcc, ...(crm ? [crm] : [])];
+        const forwardedTo = await this.options.forwarding?.target(mailbox.id);
+        return [...to, ...cc, ...bcc, ...(forwardedTo ? [forwardedTo] : [])];
       });
     }
 

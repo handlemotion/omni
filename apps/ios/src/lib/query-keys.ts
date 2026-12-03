@@ -23,20 +23,6 @@ export const keys = {
     ["drive-file", "card-text", fileId, version] as const,
   storageHeaders: () => ["storage-headers"] as const,
   /** One kind's lists (`companies`, `people`, `deals`), each order and filter apart. */
-  crmList: (records: string, query?: Record<string, string>) =>
-    query ? (["crm", records, query] as const) : (["crm", records] as const),
-  crmSettings: () => ["crm", "settings"] as const,
-  crmRecord: (kind: string, id: string) => ["crm", kind, id] as const,
-  crmStages: () => ["crm", "stages"] as const,
-  crmTimeline: (kind: string, id: string) => ["crm", "timeline", kind, id] as const,
-  crmPlan: (dealId: string) => ["crm", "plan", dealId] as const,
-  crmAccess: (dealId: string) => ["crm", "access", dealId] as const,
-  crmCompanySearch: (q: string) => ["crm", "company-search", q] as const,
-  crmTasks: (filter: object) => ["crm", "tasks", "list", filter] as const,
-  crmTask: (id: string) => ["crm", "tasks", "one", id] as const,
-  crmTaskCounts: () => ["crm", "tasks", "counts"] as const,
-  crmMe: () => ["crm-me"] as const,
-  crmMembers: () => ["crm-members"] as const,
   me: () => ["me"] as const,
   /** The workspace's plan (`{ enabled: false }` without billing). */
   billing: () => ["billing"] as const,
@@ -51,7 +37,6 @@ export const keys = {
   threadLists: () => ["threads"] as const,
   threadDetails: () => ["thread"] as const,
   conversations: () => ["conversation"] as const,
-  crmAll: () => ["crm"] as const,
   /** Your notifications: every list (all, unread only). */
   notifications: () => ["notifications"] as const,
   notificationList: (unread: boolean) => ["notifications", { unread }] as const,
@@ -61,6 +46,5 @@ export const keys = {
   /** A `/s/<shareId>` link, as the person opened it: outside `["drive"]`, it is no workspace's. */
   driveLinkAll: (shareId: string) => ["drive-link", shareId] as const,
   driveLink: (shareId: string, node?: string) => ["drive-link", shareId, node ?? "root"] as const,
-  crmSearch: (q: string) => ["crm", "search", q] as const,
   attachmentFile: (attachmentId: string) => ["attachment", attachmentId] as const,
 };

@@ -11,7 +11,6 @@ import {
 import { BottomSheet, useSheet } from "@/components/ui/bottom-sheet.tsx";
 import { FloatingButton } from "@/components/ui/floating.tsx";
 import { IconButton } from "@/components/ui/icon-button.tsx";
-import type { CrmPage } from "@/lib/crm.ts";
 import type { DrivePlace } from "@/lib/drive-actions.ts";
 import { DRIVE_PAGES, useTeamspaces } from "@/lib/drive.ts";
 import { iconSize } from "@/theme/tokens.ts";
@@ -20,14 +19,6 @@ import type { FloatingBarAction } from "./floating-bar.tsx";
 import { useMenu } from "./menu-context.tsx";
 import { useMenuPlace, type Module } from "./menu-nav.ts";
 import { MenuRow } from "./menu-row.tsx";
-
-const NEW_RECORD: Record<CrmPage, { kind: string; label: string }> = {
-  companies: { kind: "company", label: "New company" },
-  people: { kind: "person", label: "New person" },
-  deals: { kind: "deal", label: "New deal" },
-  projects: { kind: "deal", label: "New deal" },
-  tasks: { kind: "task", label: "New task" },
-};
 
 type ModuleAction = FloatingBarAction & { title: string; glyphSize: number };
 
@@ -47,7 +38,6 @@ function useModuleAction() {
     : { space: shared ? "shared" : "personal" };
   const addLabel = targetSpace ? targetSpace.name : DRIVE_PAGES[shared ? "shared" : "my"].label;
   const add = useAddActions(addPlace);
-  const record = NEW_RECORD[place.crmPage ?? "companies"];
 
   const actions: Partial<Record<Module, ModuleAction>> = {
     mail: {
@@ -71,17 +61,6 @@ function useModuleAction() {
       onPress: () => {
         close();
         adding.open();
-      },
-    },
-    crm: {
-      icon: IconPlus,
-      glyphSize: iconSize.md,
-      title: "New",
-      label: record.label,
-      onPress: () => {
-        close();
-        if (record.kind === "task") router.push("/crm/task-new");
-        else router.push({ pathname: "/crm/form", params: { kind: record.kind } });
       },
     },
   };

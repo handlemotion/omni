@@ -234,13 +234,6 @@ export {
   type TaskActivity,
   type TaskActivityItem,
 } from "./calendar/task-activity.ts";
-export {
-  countLinkedTasks,
-  dropTasksOn,
-  linkedTasks,
-  type LinkedTaskFilter,
-} from "./calendar/linked-tasks.ts";
-export { saveTask } from "./calendar/task-writes.ts";
 
 /** A member is leaving: their private tasks go, their linked ones stay unassigned. */
 export const releaseCalendarTasks = (db: Db, input: { orgId: string; memberId: string }) =>

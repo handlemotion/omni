@@ -5,7 +5,6 @@ import {
   IconCreditCard,
   IconFolder,
   IconForward,
-  IconHandshake,
   IconInbox,
   IconKeyboard,
   IconMail,
@@ -161,12 +160,6 @@ export const WORKSPACE_PAGES: PageDefinition[] = [
     ],
   },
   {
-    id: "pipeline",
-    title: "Pipeline",
-    icon: glyph(IconHandshake),
-    terms: ["crm", "stages", "deals", "won", "lost", "board", "rename", "reorder"],
-  },
-  {
     id: "ai",
     title: "AI",
     icon: glyph(IconAi),
@@ -186,7 +179,7 @@ export const WORKSPACE_PAGES: PageDefinition[] = [
   },
 ];
 
-const MANAGER_PAGES = new Set(["ai", "pipeline"]);
+const MANAGER_PAGES = new Set(["ai"]);
 
 /** The workspace's pages; Billing only where the install bills (it is optional). */
 export function useWorkspacePages() {

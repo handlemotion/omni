@@ -1,21 +1,7 @@
 import { isOmniDoc } from "@omni/docs/file";
-import type {
-  CrmCompany,
-  CrmDeal,
-  CrmPerson,
-  CrmTask,
-  StorageListPage,
-  ThreadSummary,
-} from "@omni/client";
-import {
-  useInfiniteQuery,
-  useQuery,
-  useQueryClient,
-  type QueryClient,
-} from "@tanstack/react-query";
+import type { StorageListPage, ThreadSummary } from "@omni/client";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { crmCompaniesQuery, crmDealsQuery, crmFindQuery, crmPeopleQuery } from "../lib/crm.ts";
-import { crmTasksQuery } from "../lib/crm-tasks.ts";
 import { threadsQuery } from "../lib/mail-queries.ts";
 import { keys } from "../lib/query-keys.ts";
 import type { StorageNode } from "../lib/storage.ts";
@@ -33,11 +19,6 @@ type SharedItem = { node: StorageNode; shareId: string | null };
 
 export interface CommandHits {
   files: FileHit[];
-  companies: CrmCompany[];
-  people: CrmPerson[];
-  deals: CrmDeal[];
-  /** Open tasks, by title. */
-  tasks: CrmTask[];
   threads: ThreadSummary[];
   /** True while a server search for the current text is still on its way. */
   searching: boolean;
@@ -102,24 +83,14 @@ function useCacheVersion(client: QueryClient) {
   return version;
 }
 
-const personText = (p: CrmPerson) => [p.name, ...p.addresses.map((a) => a.address)].join(" ");
 const threadText = (t: ThreadSummary) => `${t.subject} ${senderLabel(t)}`;
 
-/**
- * Fills the cache the local search reads, once per menu opening: the CRM's first
- * pages and the inbox, so a module never opened this session still answers at once. Each is a
- * no-op while its data is fresh.
- */
-export function useWarmCommandSearch(company: boolean) {
+/** Warms the cache for immediate inbox search. */
+export function useWarmCommandSearch() {
   const client = useQueryClient();
   useEffect(() => {
     void client.prefetchInfiniteQuery(threadsQuery({ view: "inbox" }));
-    if (!company) return;
-    void client.prefetchInfiniteQuery(crmCompaniesQuery(""));
-    void client.prefetchInfiniteQuery(crmPeopleQuery(""));
-    void client.prefetchInfiniteQuery(crmDealsQuery(""));
-    void client.prefetchInfiniteQuery(crmTasksQuery({ status: "open" }));
-  }, [client, company]);
+  }, [client]);
 }
 
 function split<T>(query: { data?: T | undefined; isPlaceholderData: boolean }, fresh: boolean) {
@@ -128,54 +99,8 @@ function split<T>(query: { data?: T | undefined; isPlaceholderData: boolean }, f
     : { found: undefined, stale: query.data };
 }
 
-type CrmFound = { companies: CrmCompany[]; people: CrmPerson[]; deals: CrmDeal[] };
-
-function crmHits(
-  client: QueryClient,
-  needle: string,
-  answer: { found?: CrmFound | undefined; stale?: CrmFound | undefined },
-) {
-  const crmKey = keys.crm();
-  const { found, stale } = answer;
-  return {
-    companies: pick(
-      [
-        ...cached<CrmCompany>(client, [...crmKey, "companies"], "companies"),
-        ...(stale?.companies ?? []),
-      ],
-      found?.companies,
-      needle,
-      (c) => c.name,
-    ),
-    people: pick(
-      [...cached<CrmPerson>(client, [...crmKey, "people"], "people"), ...(stale?.people ?? [])],
-      found?.people,
-      needle,
-      personText,
-    ),
-    deals: pick(
-      [...cached<CrmDeal>(client, keys.crmDealLists(), "deals"), ...(stale?.deals ?? [])],
-      found?.deals,
-      needle,
-      (d) => d.name,
-    ),
-  };
-}
-
-function taskHits(
-  client: QueryClient,
-  needle: string,
-  answer: { found?: CrmTask[] | undefined; stale?: CrmTask[] | undefined },
-) {
-  const open = [
-    ...cached<CrmTask>(client, keys.crmTaskLists(), "tasks"),
-    ...(answer.stale ?? []),
-  ].filter((task) => !task.completedAt);
-  return pick(open, answer.found, needle, (task) => task.title);
-}
-
 /** Records named like `text`: local ones at once, the server's merged in as they arrive. */
-export function useCommandSearch(text: string, company: boolean, library?: "drive" | "pages") {
+export function useCommandSearch(text: string, library?: "drive" | "pages") {
   const client = useQueryClient();
   const version = useCacheVersion(client);
   const needle = text.trim().toLowerCase();
@@ -184,26 +109,12 @@ export function useCommandSearch(text: string, company: boolean, library?: "driv
     ...storageSearchQuery(settled, library ? { library } : undefined),
     placeholderData: (prev) => prev,
   });
-  const crm = useQuery({
-    ...crmFindQuery(settled),
-    enabled: company && settled.length > 0,
-    placeholderData: (prev) => prev,
-  });
-  const tasks = useInfiniteQuery({
-    ...crmTasksQuery({ status: "open", q: settled }),
-    enabled: company && settled.length > 0,
-    placeholderData: (prev) => prev,
-  });
 
   return useMemo(() => {
     void version;
     if (!needle) {
       return {
         files: [],
-        companies: [],
-        people: [],
-        deals: [],
-        tasks: [],
         threads: [],
         searching: false,
       };
@@ -224,26 +135,13 @@ export function useCommandSearch(text: string, company: boolean, library?: "driv
         needle,
         (n) => n.name,
       ),
-      ...(company
-        ? crmHits(client, needle, split(crm, fresh))
-        : { companies: [], people: [], deals: [] }),
-      tasks: company
-        ? taskHits(
-            client,
-            needle,
-            split(
-              { data: tasks.data?.pages[0]?.tasks, isPlaceholderData: tasks.isPlaceholderData },
-              fresh,
-            ),
-          )
-        : [],
       threads: pick(
         cached<ThreadSummary>(client, keys.threadLists(), "threads"),
         undefined,
         needle,
         threadText,
       ),
-      searching: !fresh || files.isFetching || crm.isFetching || tasks.isFetching,
+      searching: !fresh || files.isFetching,
     };
-  }, [version, client, needle, settled, company, files, crm, tasks, library]) satisfies CommandHits;
+  }, [version, client, needle, settled, files, library]) satisfies CommandHits;
 }

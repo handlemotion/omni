@@ -1,7 +1,7 @@
 import { dayOf, dueAtOf, dueGroup, dueLabel, type DueGroup } from "@omni/client";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { crmErrorToast } from "@/components/crm/crm-errors.ts";
+import { taskErrorToast } from "@/components/tasks/task-errors.ts";
 import { IconCheck, IconEye, IconPlus, IconRestore } from "@/components/icons/central";
 import { Button } from "@/components/ui/button";
 import { Checkbox, CheckboxField } from "@/components/ui/checkbox";
@@ -16,7 +16,7 @@ import {
 } from "@/hooks/use-calendar-tasks.ts";
 import { useOpenTask } from "@/components/tasks/task-panel.tsx";
 import { endDrag, startDrag, timedTodo } from "@/lib/calendar-drag.ts";
-import { stableId } from "@/lib/crm-pending.ts";
+import { stableId } from "@/lib/task-pending.ts";
 import type { Todo } from "@/lib/calendar-tasks.ts";
 import { TIME } from "@/lib/dates.ts";
 
@@ -58,8 +58,8 @@ export function useToggleTodo() {
   const update = useUpdateCalendarTask();
   return (task: Todo, done: boolean) =>
     update.mutate(
-      { id: task.id, done, linked: !!task.record },
-      { onError: (error) => crmErrorToast(error, "The to-do was not changed") },
+      { id: task.id, done },
+      { onError: (error) => taskErrorToast(error, "The to-do was not changed") },
     );
 }
 
@@ -133,7 +133,7 @@ function NewTodo({ section, onDone }: { section: DueGroup; onDone: () => void })
     if (!trimmed) return onDone();
     setTitle("");
     create.create({ title: trimmed, dueAt: dueFor(section) }, (error) =>
-      crmErrorToast(error, "The to-do was not added"),
+      taskErrorToast(error, "The to-do was not added"),
     );
   };
   return (

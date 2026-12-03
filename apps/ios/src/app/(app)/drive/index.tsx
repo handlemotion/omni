@@ -30,7 +30,7 @@ import {
   useTrash,
 } from "@/lib/drive.ts";
 import { useDebounced } from "@/lib/use-debounced.ts";
-import { hasCrm, useWorkspace } from "@/lib/workspace.ts";
+import { hasWorkspace, useWorkspace } from "@/lib/workspace.ts";
 import { colors, floatingFade, space } from "@/theme/tokens.ts";
 
 const CLEAR_OF_FADE = floatingFade - space(8);
@@ -38,7 +38,7 @@ const CLEAR_OF_FADE = floatingFade - space(8);
 /** A Drive page: Recents, a teamspace or legacy space, or Trash, matching the web's `StorageNav`. */
 export default function DriveHome() {
   const params = useLocalSearchParams<{ page?: string; space?: string }>();
-  const company = hasCrm(useWorkspace().active);
+  const company = hasWorkspace(useWorkspace().active);
   const page = drivePageIn(params.page, company);
   const typed = useMenu().query.trim();
   const q = useDebounced(typed);

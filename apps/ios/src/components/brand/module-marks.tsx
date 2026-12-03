@@ -103,38 +103,6 @@ export function IconDriveMark({ size }: ModuleMarkProps) {
   );
 }
 
-/** A violet contacts book: a darker spine, a white bust on its cover (ported from the web/desktop rail). */
-export function IconCrmMark({ size }: ModuleMarkProps) {
-  const id = useIds();
-  return (
-    <Mark size={size}>
-      <Defs>
-        <Fade id={`${id}b`} from="#a687ff" to="#6a3fd0" />
-        <Fade id={`${id}p`} from="#ffffff" to="#ece4ff" />
-      </Defs>
-      <Rect x={3} y={1.75} width={14.5} height={16.5} rx={2.5} fill={`url(#${id}b)`} />
-      <Path
-        d="M6 1.75v16.5h-.5A2.5 2.5 0 0 1 3 15.75v-11.5a2.5 2.5 0 0 1 2.5-2.5Z"
-        fill="#3d1d96"
-        fillOpacity={0.22}
-      />
-      <Path d="M6.25 2.3v15.4" stroke="#fff" strokeOpacity={0.3} strokeWidth={0.5} />
-      <Circle cx={11.75} cy={8} r={2.45} fill={`url(#${id}p)`} />
-      <Path d="M7.9 14.6a3.85 3.1 0 0 1 7.7 0q0 .6-.6.6H8.5q-.6 0-.6-.6Z" fill={`url(#${id}p)`} />
-      <Rect
-        x={3.25}
-        y={2}
-        width={14}
-        height={16}
-        rx={2.25}
-        stroke="#3d1d96"
-        strokeOpacity={0.45}
-        strokeWidth={0.5}
-      />
-    </Mark>
-  );
-}
-
 /** A white desk calendar under a burnt-orange header, two rings on top, a few days marked. */
 export function IconCalendarMark({ size }: ModuleMarkProps) {
   const id = useIds();

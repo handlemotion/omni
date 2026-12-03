@@ -15,7 +15,6 @@ const SETTINGS_PAGES = [
   "inboxes",
   "shared",
   "helpdesk",
-  "pipeline",
   "ai",
   "billing",
   "trash",

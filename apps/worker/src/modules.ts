@@ -10,7 +10,6 @@ import type { Effect } from "effect";
 import type Stripe from "stripe";
 import type { BillingRun } from "./billing-run.ts";
 import { calendarArrived, calendarMinute } from "./calendar/jobs.ts";
-import { crmDaily, crmMinute } from "./crm/jobs.ts";
 import type { JobError } from "./job-effects.ts";
 import type { Logger } from "./log.ts";
 import { mailMinute } from "./mail/jobs.ts";
@@ -85,12 +84,6 @@ const storage: Module = {
   workspaceDeleted: (db, { orgId }) => deleteWorkspaceStorage(db, orgId),
 };
 
-const crm: Module = {
-  name: "crm",
-  minute: crmMinute,
-  daily: crmDaily,
-};
-
 const calendar: Module = {
   name: "calendar",
   minute: calendarMinute,
@@ -106,7 +99,7 @@ const meetings: Module = {
     handOverMemberMeetings(db, { memberId, toMemberId: byMemberId }),
 };
 
-export const modules: readonly Module[] = [mail, storage, crm, calendar, meetings];
+export const modules: readonly Module[] = [mail, storage, calendar, meetings];
 
 /** Every module's queue consumers by job kind. Two modules never consume one kind. */
 export const moduleConsumers: Record<string, ModuleConsumer> = {};

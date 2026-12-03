@@ -8,7 +8,7 @@ import {
   updateCalendarTaskMutation,
   type NewCalendarTask,
 } from "../lib/calendar-tasks.ts";
-import { pendingId } from "../lib/crm-pending.ts";
+import { pendingId } from "../lib/task-pending.ts";
 import { useMember } from "./use-session.ts";
 
 /** The member's own and assigned tasks, open or done; `tasks` is every loaded page. */
