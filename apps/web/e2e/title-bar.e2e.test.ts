@@ -14,7 +14,15 @@ import {
   SYSTEM_MAIL_FROM,
   type TestDb,
 } from "../../worker/e2e/support.ts";
-import { openInNewTab, selectTab, showsTab } from "./tabs.ts";
+import {
+  anyTabInFront,
+  openInNewTab,
+  openNotifications,
+  selectTab,
+  showsNotifications,
+  showsTab,
+  tabNames,
+} from "./tabs.ts";
 
 const place = (url: URL | string) => `/${new URL(url).pathname.split("/").slice(2).join("/")}`;
 
@@ -75,17 +83,24 @@ async function openInbox(slug: string) {
 
 const SHOTS = process.env.SHELL_SHOTS;
 
-test("the title bar steps back and forward and opens search; + opens a module in a new tab; the inbox at the tab row's end opens Notifications as a page", async () => {
+test("the title bar steps back and forward and opens search; + opens a module in a new tab; Notifications is a pinned tab that leaves the others as they were", async () => {
   const page = await openInbox("title-bar");
   const previous = page.getByRole("button", { name: "Previous page" });
   const next = page.getByRole("button", { name: "Next page" });
   await showsTab(page, "Inbox");
+  await page
+    .getByRole("navigation", { name: "Tabs" })
+    .getByRole("button", { name: "New tab" })
+    .click();
+  const offers = page.getByRole("menu", { name: "New tab" }).getByRole("menuitem");
+  expect(await offers.allTextContents()).toEqual(["Close", "Mail", "Drive", "Pages", "Calendar"]);
+  await offers.filter({ hasText: "Close" }).click();
+  await offers.first().waitFor({ state: "detached" });
+  expect(await tabNames(page)).toEqual(["Inbox"]);
   await openInNewTab(page, "Drive");
   await page.waitForURL((url) => place(url).startsWith("/files"));
   await showsTab(page, "Drive");
-  expect(
-    await page.getByRole("navigation", { name: "Tabs" }).getByRole("link").allTextContents(),
-  ).toEqual(["Inbox", "Drive"]);
+  expect(await tabNames(page)).toEqual(["Inbox", "Drive"]);
   await previous.click();
   await page.waitForURL((url) => place(url).startsWith("/mail/inbox"));
   await next.click();
@@ -99,16 +114,18 @@ test("the title bar steps back and forward and opens search; + opens a module in
 
   await selectTab(page, "Inbox");
   await page.waitForURL((url) => place(url).startsWith("/mail/inbox"));
-  await page
-    .getByRole("navigation", { name: "Tabs" })
-    .getByRole("button", { name: "Notifications" })
-    .click();
+  await openNotifications(page);
   await page.waitForURL((url) => place(url) === "/notifications");
   await page.getByRole("heading", { name: "Notifications", level: 1 }).waitFor();
-  await showsTab(page, "Notifications");
-  const shown = page.getByRole("navigation", { name: "Tabs" }).getByRole("link");
-  expect(await shown.allTextContents()).toEqual(["Notifications", "Drive"]);
+  await showsNotifications(page);
+  expect(await tabNames(page)).toEqual(["Inbox", "Drive"]);
+  expect(await anyTabInFront(page)).toBe(false);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/notifications.png` });
+
+  await selectTab(page, "Drive");
+  await page.waitForURL((url) => place(url).startsWith("/files"));
+  await showsTab(page, "Drive");
+  expect(await tabNames(page)).toEqual(["Inbox", "Drive"]);
 });
 
 test("the sidebar has no close toggle and resizes by the grip on its edge, which the page does not cover", async () => {

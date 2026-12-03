@@ -14,6 +14,13 @@ const KEY = "omni:tabs:";
 
 export const newTabId = () => Math.random().toString(36).slice(2, 10);
 
+/**
+ * Notifications are the pinned tab at the row's far end, not a page a tab shows: in front while
+ * the URL is `/<workspace>/notifications`, the other tabs keeping their pages under it.
+ */
+export const isPinnedHref = (href: string) =>
+  new URL(href, "http://tab").pathname.split("/")[2] === "notifications";
+
 /** Where a workspace's last tab goes when it is closed: the Inbox. */
 export const homeHref = (workspace: string) => `/${encodeURIComponent(workspace)}/mail/inbox`;
 
@@ -27,7 +34,10 @@ function parse(raw: string | null) {
   const tabs = Array.isArray(saved?.tabs)
     ? saved.tabs.filter(
         (tab): tab is ShellTab =>
-          typeof tab?.id === "string" && typeof tab.href === "string" && tab.href.startsWith("/"),
+          typeof tab?.id === "string" &&
+          typeof tab.href === "string" &&
+          tab.href.startsWith("/") &&
+          !isPinnedHref(tab.href),
       )
     : [];
   const first = tabs[0];
@@ -39,7 +49,7 @@ function parse(raw: string | null) {
 /**
  * The workspace's tabs as this browser left them, opened at `href`: a tab already showing it
  * comes forward, else the tab that was in front takes it (the URL always wins). None saved: one
- * tab, at `href`.
+ * tab, at `href`, or at the Inbox when `href` is the pinned tab's.
  */
 export function loadTabs(workspace: string, href: string) {
   let saved: ShellTabs | undefined;
@@ -48,7 +58,7 @@ export function loadTabs(workspace: string, href: string) {
   } catch {
     saved = undefined;
   }
-  if (!saved) return single(href);
+  if (!saved) return single(isPinnedHref(href) ? homeHref(workspace) : href);
   const showing = saved.tabs.find((tab) => tab.href === href);
   return showing ? { ...saved, selected: showing.id } : follow(saved, href);
 }
@@ -61,10 +71,10 @@ export function saveTabs(workspace: string, state: ShellTabs) {
   }
 }
 
-/** The tab in front now shows `href`. */
+/** The tab in front now shows `href`; the pinned tab's page leaves every tab as it was. */
 export function follow(state: ShellTabs, href: string) {
   const front = state.tabs.find((tab) => tab.id === state.selected);
-  if (!front || front.href === href) return state;
+  if (!front || front.href === href || isPinnedHref(href)) return state;
   return {
     ...state,
     tabs: state.tabs.map((tab) => (tab.id === state.selected ? { ...tab, href } : tab)),

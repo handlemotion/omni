@@ -97,6 +97,8 @@ export interface MenuProps<T> {
   popover?: {
     className?: string;
     offset?: number;
+    /** Shift along the trigger's edge, as `offset` shifts away from it. */
+    alignOffset?: number;
     placement?: Placement;
     /** Room kept from the window's edges (16px). Less for a trigger that sits closer. */
     collisionPadding?: number;
@@ -134,6 +136,7 @@ function positionProps(
   return {
     ...(nested ? {} : toSideAlign(popover?.placement ?? placement ?? "bottom start")),
     sideOffset: popover?.offset ?? 8,
+    alignOffset: popover?.alignOffset ?? 0,
     collisionPadding: popover?.collisionPadding ?? 16,
     ...(popover?.anchor ? { anchor: popover.anchor } : {}),
     ...(popover?.container ? { container: popover.container } : {}),

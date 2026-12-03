@@ -15,6 +15,7 @@ import {
   SYSTEM_MAIL_FROM,
   type TestDb,
 } from "../../worker/e2e/support.ts";
+import { openNotifications } from "./tabs.ts";
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
 let db: TestDb;
@@ -97,7 +98,7 @@ async function twoInASpace(name: string) {
 }
 
 async function openNotification(page: Page, fileName: string) {
-  await page.getByRole("button", { name: /^Notifications/ }).click();
+  await openNotifications(page);
   const list = page.getByRole("grid", { name: "Notifications", exact: true });
   const row = list.getByRole("row").filter({ hasText: `${fileName}:` });
   await row.waitFor({ timeout: 15_000 });

@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { useLocation } from "@tanstack/react-router";
 import { useEffect, useRef, type ComponentType } from "react";
 import {
   IconCalendarFilled,
@@ -15,10 +16,14 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@/components/ui/link";
 import { useSidebar } from "@/components/ui/sidebar";
 import { PresenceStack } from "@/components/talk/presence-stack";
+import { useNotifications } from "@/hooks/use-notifications.ts";
 import { useShellTabs } from "@/hooks/use-shell-tabs.tsx";
+import { useWorkspaceSlug } from "@/hooks/use-workspaces.ts";
+import { isPinnedHref } from "@/lib/shell-tabs.ts";
+import { workspaceHref } from "@/lib/workspaces.ts";
+import { CountBadge } from "./count-badge";
 import { moduleOf, type ModuleId } from "./module-switcher";
 import { NewTabMenu } from "./new-tab";
-import { NotificationsButton } from "./notifications";
 
 type Glyph = ComponentType<{ className?: string }>;
 
@@ -68,7 +73,6 @@ export function shellPlaceOf(pathname: string) {
 export function tabTitle(href: string) {
   const url = new URL(href, "http://tab");
   const place = shellPlaceOf(url.pathname);
-  if (place === "notifications") return { label: "Notifications", Mark: IconInboxFilled as Glyph };
   if (place === "settings") return { label: "Settings", Mark: IconSettingsFilled as Glyph };
   const module = moduleOf(url.pathname);
   const folder = url.pathname.split("/")[3] ?? "";
@@ -95,13 +99,17 @@ const CLOSE = "absolute inset-y-0 end-px my-auto";
 
 /**
  * The workspace's tabs, as a browser draws them, over the page's card on the window's material
- * (not on a phone, where the sidebar's foot switches modules), then +, a menu of the modules and
- * Notifications that opens the one chosen in a new tab. Each tab is
+ * (not on a phone, where the sidebar's foot switches modules), then +, a menu of the modules that
+ * opens the one chosen in a new tab. Each tab is
  * a place: the page it shows, named for that page (a mail folder by its name, a module by its
  * own), with its mark and a close button at its far end (its ink as far from the tab's end as the mark's from its start, 12px; shown on the tab in front and on hover;
  * hidden, it leaves the label the room; shown, the label stops 4px short of it). A tab is 176px
  * and shrinks to 128px; past that the tabs scroll sideways, the one in front kept in view, with +
- * after them, and the teammates (Talk) then Notifications at the row's far end. The strip is 1px taller than the row, so each tab's foot still reaches into the card,
+ * after them, and the teammates (Talk) then Notifications at the row's far end. Notifications are a
+ * pinned tab: the inbox glyph alone with your unread count, a bare glyph when idle (its face a pill
+ * on hover, as an idle tab's), drawn as the tab in front while its page shows, flush with the
+ * card's right edge (no flare there, the card's corner square under it: `data-flush-end`). Its
+ * page leaves the other tabs as they were. The strip is 1px taller than the row, so each tab's foot still reaches into the card,
  * and 10px longer at its end (given back before +), so the last tab's flare isn't clipped.
  *
  * The top row shares one line through every mark, 24px down, where the macOS traffic lights sit:
@@ -124,6 +132,7 @@ const CLOSE = "absolute inset-y-0 end-px my-auto";
 export function ShellTabs() {
   const { isMobile } = useSidebar();
   const { tabs, selected, select, add, close } = useShellTabs();
+  const pinned = useLocation({ select: (location) => isPinnedHref(location.href) });
   const strip = useRef<HTMLDivElement>(null);
   useEffect(() => {
     strip.current
@@ -134,14 +143,14 @@ export function ShellTabs() {
   return (
     <nav
       aria-label="Tabs"
-      className="relative z-10 flex h-title-row min-w-0 shrink-0 items-end gap-1 pe-2 **:[--btn-overlay:var(--color-shell-hover)]! **:aria-expanded:[--btn-bg:var(--color-shell-hover)]!"
+      className="relative z-10 flex h-title-row min-w-0 shrink-0 items-end gap-1 **:[--btn-overlay:var(--color-shell-hover)]! **:aria-expanded:[--btn-bg:var(--color-shell-hover)]!"
     >
       <div
         ref={strip}
         className="-me-2.5 flex h-[calc(100%+1px)] min-w-0 items-end gap-1 self-start overflow-x-auto overflow-y-hidden pe-2.5"
       >
         {tabs.map((tab, at) => {
-          const isCurrent = tab.id === selected;
+          const isCurrent = tab.id === selected && !pinned;
           const flush = at === 0;
           const { label, Mark } = tabTitle(tab.href);
           return (
@@ -193,10 +202,35 @@ export function ShellTabs() {
           }
         />
       </div>
-      <div className="ms-auto flex h-full shrink-0 items-center gap-2 pt-0.5">
+      <div className="ms-auto flex h-full shrink-0 items-center pe-1 pt-0.5">
         <PresenceStack />
-        <NotificationsButton />
       </div>
+      <PinnedTab isCurrent={pinned} />
     </nav>
+  );
+}
+
+function PinnedTab({ isCurrent }: { isCurrent: boolean }) {
+  const { unread } = useNotifications();
+  const workspace = useWorkspaceSlug();
+  return (
+    <div className="flex h-[calc(100%+1px)] shrink-0 items-end self-start">
+      <div
+        data-flush-end={isCurrent ? "" : undefined}
+        className={cn(TAB, "w-11 min-w-11 shrink-0", isCurrent ? [CURRENT, FLARE_START] : IDLE)}
+      >
+        <span className={cn(FACE, !isCurrent && "group-hover/tab:bg-shell-hover")}>
+          <Link
+            href={workspaceHref(workspace, "/notifications")}
+            aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
+            aria-current={isCurrent ? "page" : undefined}
+            className={cn(LINK, "relative justify-center ps-0 pe-0")}
+          >
+            <IconInboxFilled className="size-icon shrink-0" />
+            <CountBadge count={unread} className="pointer-events-none absolute end-0.5 top-0" />
+          </Link>
+        </span>
+      </div>
+    </div>
   );
 }

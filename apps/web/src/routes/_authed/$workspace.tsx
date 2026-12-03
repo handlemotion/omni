@@ -154,7 +154,7 @@ function Shell() {
 }
 
 const CARD =
-  "min-h-0 min-w-0 md:mb-1.5 md:overflow-hidden md:rounded-xl md:border md:border-card-edge md:group-has-data-flush/card:rounded-tl-none";
+  "min-h-0 min-w-0 md:mb-1.5 md:overflow-hidden md:rounded-xl md:border md:border-card-edge md:group-has-data-flush/card:rounded-tl-none md:group-has-data-flush-end/card:rounded-tr-none";
 
 function useSettingsLocation() {
   const router = useRouter();

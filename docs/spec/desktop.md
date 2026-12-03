@@ -283,8 +283,9 @@ primitives, and add no text.
     except its controls.
   - The **tabs** beside it, over the page's white card, as a browser draws them: each tab a place
     in the workspace (named for its page, with its module's filled glyph), the one in front the card's
-    white, joined to the card by flared feet, and + for a menu of the modules and
-    Notifications, the one chosen opening in a new tab. A tab follows its page as you move in it; the tabs are kept per workspace in
+    white, joined to the card by flared feet, and + for a select of the modules: + grows into the
+    menu in place, its + turning into the × of a greyed Close row, the modules under it, the one
+    chosen opening in a new tab. A tab follows its page as you move in it; the tabs are kept per workspace in
     the browser.
     The title row, the tabs and a right panel's title and actions share one line (the traffic
     lights' centre, 24px down); the card and a right panel's island start under it, at 46px.
@@ -293,10 +294,11 @@ primitives, and add no text.
     settings, so there is no separate settings button). It is 260px
     wide by default and can be resized by its edge's grip, as every other column; a click on the
     grip puts it back.
-  - The **teammates** (Talk), then the Notifications inbox, sit at the far end of the tab row, on
-    the title row's line.
-  - Notifications are a page: the inbox button at the tab row's far end opens it in the tab in
-    front.
+  - The **teammates** (Talk) sit at the far end of the tab row, on the title row's line, then
+    **Notifications**, a pinned tab flush with the card's right edge: its inbox glyph alone with
+    the unread count, idle a bare glyph, in front drawn as the tab in front (white, joined to the
+    card, the card's corner square under it). Its page leaves every other tab as it was; a link
+    out of it (a thread, a file) opens in the tab that was in front.
 - On a phone the sidebar is the sheet it was, with the workspace switcher in its top row and the
   module switcher at its foot.
 - `⌘[` / `⌘]` (`Alt+←` / `Alt+→` on Windows) go back and forward; `⌘,` opens Settings; `⌘N`
@@ -411,9 +413,11 @@ machines and reported in the PR, pass or fail per line:
 - **Tabs are places, not modules.** One tab per module gave way to real tabs with +: each tab
   keeps its own page (a mail folder, a Drive folder), + chooses what to open, and
   Notifications became a page a tab can show instead of a drawer.
-- **+ is a menu, not a New tab page.** A New tab that listed the modules as a page gave way to a
-  menu under +: choosing opens the place straight away, with no blank tab in between. The
-  Notifications inbox moved from the sidebar's foot to the tab row's far end.
+- **+ is a select, not a New tab page.** A New tab that listed the modules as a page gave way to a
+  menu that grows out of +: choosing opens the place straight away, with no blank tab in between.
+- **Notifications are a pinned tab, not a page in a tab.** Opening them in the tab in front
+  replaced that tab's page; pinned at the row's far end, they sit beside the tabs instead. They
+  moved there from the sidebar's foot.
 - **Module tabs over the card, not in the sidebar.** Tabs in a row atop the sidebar (the
   current one a white island) gave way to browser tabs over the page's card: the open module
   reads as the card's own tab, and the sidebar keeps only that module's nav.

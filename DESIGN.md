@@ -47,8 +47,9 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   (`components/shell/shell-panel.tsx`), which moves it out of the card.
 - **Tabs over the card.** The shell has real tabs, as a browser does (`ShellTabs`,
   `components/shell/shell-tabs.tsx`): each tab is a place in the workspace, named and marked for
-  the page it shows (a mail folder by its name, a module by its own), with + opening a menu
-  that lists what it can open (the modules and Notifications). The sidebar holds the shown
+  the page it shows (a mail folder by its name, a module by its own), with + growing into a
+  menu of the modules (its + turning into a greyed Close row's ×), and Notifications a pinned
+  tab at the row's far end: a glyph alone, drawn as the tab in front when its page shows. The sidebar holds the shown
   module's nav. The tab in front is the card's white with its hairline, top corners rounded as
   the card's, and flares at its foot curving into the card's edge; the first tab sits flush with
   the card, whose corner goes square under it.

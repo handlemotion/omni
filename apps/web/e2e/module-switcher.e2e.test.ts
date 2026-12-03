@@ -15,7 +15,7 @@ import {
   type TestDb,
 } from "../../worker/e2e/support.ts";
 import { openSpace } from "./spaces.ts";
-import { openInNewTab, showsTab } from "./tabs.ts";
+import { openInNewTab, openNotifications, showsNotifications, showsTab } from "./tabs.ts";
 import { uploadFiles } from "./uploads.ts";
 
 const place = (url: URL | string) => `/${new URL(url).pathname.split("/").slice(2).join("/")}`;
@@ -147,9 +147,9 @@ test("Notifications keep the sidebar on the module you were in", async () => {
   await page.waitForURL((url) => place(url) === "/calendar");
   await expect.poll(() => pageAt(page)).toBe(3);
 
-  await page.getByRole("button", { name: "Notifications" }).click();
+  await openNotifications(page);
   await page.waitForURL((url) => place(url) === "/notifications");
-  await showsTab(page, "Notifications");
+  await showsNotifications(page);
   expect(await pageAt(page)).toBe(3);
   await page.locator('[data-module-page="calendar"]').waitFor({ state: "visible" });
 });
