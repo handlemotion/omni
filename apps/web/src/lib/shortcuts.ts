@@ -94,6 +94,8 @@ export const SHORTCUTS = {
     keys: [["c"], ...inDesktop(["Mod+n"])],
     command: true,
   },
+  newInDrive: { label: "New", group: "General", place: "files", keys: [["n"]] },
+  newInPages: { label: "New", group: "General", place: "pages", keys: [["n"]] },
   search: { label: "Search", group: "General", keys: [["/"]] },
   commandMenu: { label: "Search and commands", group: "General", keys: [["Mod+k"]] },
   help: { label: "Keyboard shortcuts", group: "General", keys: [["?"]], command: true },

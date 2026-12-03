@@ -12,7 +12,8 @@ workspace and teamspace membership governs both modules.
   parent page’s sidebar. New Page creates a native page at the top of the space on screen (the
   open page’s, or the one the home shows), or in private Drafts when there is none.
 - **Drive** opens at `/<workspace>/files`, on the first space. A space lists its folders and
-  uploaded files. Its sidebar lists Home, Recents, Shared with me, Favorites, the spaces, then
+  uploaded files. Its sidebar lists New (`N`), Home, Recents, Shared with me, Favorites, then each
+  space as a folding title over its folders (the title is not a link; the folders are), then
   Trash and Storage (with the bytes the workspace stores). Home (`/files/home`) shows the
   member's Favorites, then their most recently changed files, as cards. Favorites are each
   member's own (`storage_favorites`): any file or folder in their spaces, added and removed from
