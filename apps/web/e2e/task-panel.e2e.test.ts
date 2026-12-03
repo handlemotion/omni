@@ -54,16 +54,10 @@ test("status and priority picked in the panel save, a cancelled task leaves the 
   await db.update(schema.members).set({ role: "owner" }).where(eq(schema.members.id, member.id));
   const cookie = await signIn({ url: new URL(origin) }, db, email);
   const headers = { cookie, origin, "content-type": "application/json", "omni-workspace": org.id };
-  const deal = await fetch(new URL("/api/crm/deals", origin), {
+  const made = await fetch(new URL("/api/calendar/tasks", origin), {
     method: "POST",
     headers,
-    body: JSON.stringify({ name: "Harbor launch" }),
-  });
-  const dealId = ((await deal.json()) as { deal: { id: string } }).deal.id;
-  const made = await fetch(new URL("/api/crm/tasks", origin), {
-    method: "POST",
-    headers,
-    body: JSON.stringify({ title: "Confirm the venue", dealId }),
+    body: JSON.stringify({ title: "Confirm the venue" }),
   });
   const { task } = (await made.json()) as { task: { id: string } };
 
@@ -75,7 +69,7 @@ test("status and priority picked in the panel save, a cancelled task leaves the 
     }),
   );
   const page = await context.newPage();
-  await page.goto(new URL(`/${org.slug}/crm/tasks?task=${task.id}`, origin).toString());
+  await page.goto(new URL(`/${org.slug}/calendar?task=${task.id}`, origin).toString());
   const panel = page.getByRole("region", { name: "Task", exact: true });
   const activity = panel.getByRole("region", { name: "Activity" });
   await expect
@@ -104,12 +98,12 @@ test("status and priority picked in the panel save, a cancelled task leaves the 
   await panel.getByRole("button", { name: "Status: In progress" }).click();
   await page.getByRole("menuitemradio", { name: "Cancelled" }).click();
   await expect.poll(async () => (await row(task.id))?.completedAt ?? null).not.toBeNull();
-  await fetch(new URL("/api/crm/tasks", origin), {
+  await fetch(new URL("/api/calendar/tasks", origin), {
     method: "POST",
     headers,
-    body: JSON.stringify({ title: "Book the crew", dealId }),
+    body: JSON.stringify({ title: "Book the crew" }),
   });
-  await page.goto(new URL(`/${org.slug}/crm/tasks?assignee=anyone`, origin).toString());
+  await page.goto(new URL(`/${org.slug}/calendar`, origin).toString());
   await expect
     .poll(() => page.getByRole("link", { name: "Book the crew" }).isVisible(), { timeout: 10_000 })
     .toBe(true);

@@ -1,7 +1,7 @@
 # Meetings: record a call, get a transcript with names, and notes that remember
 
 Nov 22, 2026 · Draft for review · Extends `docs/spec/modules.md`, `docs/spec/calendar.md`
-("Recording, later", now this document) and `docs/spec/crm.md`
+("Recording, later", now this document)
 
 ## Summary
 
@@ -12,13 +12,10 @@ follow-up email ready to send. Meetings that belong together (every week's kicko
 with one client) read as one page with a running summary and a timeline of what was decided, like
 the reference screenshot from Amie.
 
-It is a new module, **Meetings**, next to Calendar and the CRM:
+It is a new module, **Meetings**, next to Calendar:
 
 - **It works with the calendar.** Recording an event uses the event's title, time and attendees,
   and its notes are the event's notes doc. A recording with no event works too.
-- **It works with the CRM.** A deal (a project) has a Meetings tab: every recorded call on it,
-  newest first, with its summary and its open actions. People and companies show their meetings
-  in their timelines.
 - **It is good where it matters.** Words right in English and Spanish, mixed in one call, and
   the right name on every line.
 
@@ -58,7 +55,7 @@ interface, so a self-hoster can point it at any OpenAI-compatible server or Work
 | Botless capture (Granola, Amie)       | The desktop app records the mic and the computer's sound       | The iPhone records the room          |
 | Notes you type, made better (Granola) | You type in the meeting's notes doc; the AI writes around them | Templates per kind of meeting        |
 | Names on the transcript (Circleback)  | The recorder by their microphone, others by the invite and AI  | Voices remembered, with consent      |
-| Actions (Circleback, Amie)            | Tasks and a follow-up email draft, accepted with one click     | Actions that update CRM fields       |
+| Actions (Circleback, Amie)            | Tasks and a follow-up email draft, accepted with one click     |        |
 | Memory across meetings (Amie)         | A series or a client is one page: summary, timeline, actions   | Ask across every meeting             |
 | Ask about a meeting (Amie)            | Ask one meeting or one group, answers cite the moment          | Ask across all of them               |
 | A bot in the call (Circleback)        | No                                                             | An optional bot, if people ask twice |
@@ -118,7 +115,7 @@ over it.
   change. Nothing is sent by the AI.
 - **Notes**: the doc, with what the person typed and the AI's notes above it.
 - **Transcript**: turns with a face, a name and a time. Pressing a name renames that speaker in
-  the whole meeting: pick an attendee, a teammate, a CRM person, or type a name.
+  the whole meeting: pick an attendee, a teammate, or type a name.
 - **Ask** at the foot: a question about this meeting (or this group), answered from the
   transcript, with the times it comes from.
 
@@ -126,7 +123,7 @@ over it.
 Previous 30 days and Past, like the reference:
 
 - A **series**: the meetings of one recurring event (`UID`), with its count ("Week Kickoff 34").
-- A **client**: meetings with one outside company, named by its domain or CRM company, with its
+- A **client**: meetings with one outside company, named by its domain, with its
   logo ("amie.so 41").
 - A **meeting** on its own, with a doc glyph, when it is neither.
 
@@ -141,12 +138,7 @@ deal's people (`meetingsWith`, the calendar's rule), and anyone who can open the
 it to another deal or take it off. A company's and a person's timeline shows a recorded meeting
 with its summary.
 
-How the CRM finds them: a meeting is on a deal when someone put it there, or when an attendee is
-one of the deal's people or at its company's domains, unless someone put it on another record or
-took it off; a person's and a company's timelines show every meeting they were in, by their
-addresses and domains, plus the ones put on them (`docs/spec/crm.md`, "The timeline"). Putting
-it on a record and taking it off go through the CRM's routes, which check the record first; the
-meeting's `PATCH` only takes it off (`record: null`).
+
 
 On the web: a project's page has a **Meetings** tab (each meeting's title, when, how long, its
 open actions and summary, opening its page; its menu takes it off the project); every record's
@@ -365,7 +357,7 @@ and a person's correction always wins.
    on the meeting.
 
 A name joins a person by address when it can: an attendee's address makes a speaker a teammate
-(their face) or a CRM person (their record), at read time. A speaker no step could name reads
+(their face), at read time. A speaker no step could name reads
 "Speaker 2".
 
 **Voiceprints are deferred on purpose.** Remembering voices would name people in a room meeting
@@ -403,7 +395,7 @@ written from the recording; after that the doc is the people's and is never rewr
 only when nobody can open the doc who cannot open the meeting (Storage's door says who reaches
 the doc, a teamspace's members included); otherwise the doc gets a link to the meeting instead,
 so the doc never shows a summary to someone the meeting's sharing leaves out. The
-structured parts are also kept on the meeting for its page, its group and the CRM.
+structured parts are also kept on the meeting for its page and its group.
 
 How "once" holds (`apps/worker/src/meetings/doc.ts`): the write step queues a `meeting-doc` job
 just before it saves the notes, and that job does the writing with retries of its own.
@@ -477,7 +469,7 @@ access covers the meeting page, its transcript, its notes, its actions, and its 
   recorded and by whom, never its content, unless it was shared with them.
 
 Why not make the meeting a Drive node and reuse Storage's grants: a meeting has a transcript,
-speakers, actions and a group, which a file does not, and the CRM and the calendar would have to
+speakers, actions and a group, which a file does not, and the calendar would have to
 reach a meeting through Storage. The grant rows are small and copy Drive's shape (address, role,
 who granted, when) so the sharing panel can be the same component.
 
@@ -525,7 +517,7 @@ All tables carry `org_id`, cascade with the workspace, and are named `meetings_*
 
 | Table                | Key fields                                                                                                                                                                                                                                                                                                                                       | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `meetings_meetings`  | id, org_id, title, started_at, ended_at, duration_ms, event_uid, event_recurrence_id, group_key, record_kind, record_id, access (`restricted` · `workspace`), link_access (`off` · `signed_in` · `anyone`), link_token, recorded_by_member_id, part, consent_at, status, language, audio_node_id, video_node_id (null without video), notes_node_id, failure, created_at, updated_at | Unique on (org_id, event_uid, event_recurrence_id, part) where the event is set, with `part` counting from 1; `event_recurrence_id` is `''` for an event that does not repeat, never null, so the key holds for it. `status`: `recording` · `uploaded` · `transcribing` · `naming` · `writing` · `ready` · `failed`. The event is referenced by its iCalendar identity, the CRM record by kind (`company` · `person` · `deal`, or `none` once a person took it off every record) and id, with no foreign key into either module. |
+| `meetings_meetings`  | id, org_id, title, started_at, ended_at, duration_ms, event_uid, event_recurrence_id, group_key, record_kind, record_id, access (`restricted` · `workspace`), link_access (`off` · `signed_in` · `anyone`), link_token, recorded_by_member_id, part, consent_at, status, language, audio_node_id, video_node_id (null without video), notes_node_id, failure, created_at, updated_at | Unique on (org_id, event_uid, event_recurrence_id, part) where the event is set, with `part` counting from 1; `event_recurrence_id` is `''` for an event that does not repeat, never null, so the key holds for it. `status`: `recording` · `uploaded` · `transcribing` · `naming` · `writing` · `ready` · `failed`. The event is referenced by its iCalendar identity. Legacy record columns remain during the compatibility release. |
 | `meetings_attendees` | meeting_id, org_id, address, name                                                                                                                                                                                                                                                                                                                | Copied from the event at start, or added on the page; each gets a `viewer` grant.                                                                                                                                                                                                                                                                                                                                                              |
 | `meetings_grants`    | meeting_id, org_id, address, role (`owner` · `editor` · `viewer`), granted_by_member_id, created_at                                                                                                                                                                                                                                              | Key (meeting_id, address). Drive's grant shape, by address.                                                                                                                                                                                                                                                                                                                                                                                    |
 | `meetings_speakers`  | meeting_id, label, org_id, name, address, source (`mic` · `engine` · `ai` · `person`), confidence                                                                                                                                                                                                                                                | Key (meeting_id, label). The label is the engine's.                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -542,20 +534,7 @@ outside company (the most common outside domain among the attendees, skipping we
 
 Reads and writes go through `forMember(db, memberId).meetings` and, for people outside the
 workspace, `forUser(db, userId).meetings`; both apply "Sharing" by the user's verified
-addresses. The surface offers search to the Worker's merged search, and the CRM three reads and
-a write, each through the member door so they only ever narrow what the member can open:
-
-- `on({ record, addresses, domains, only?, before?, limit })`: the meetings on a CRM record,
-  newest first, each with its summary and its count of open actions. A meeting is on it when it
-  was put there (`record_kind`, `record_id`), or when an attendee is at one of the addresses or
-  domains the CRM gives (a person's addresses; a company's people's and its domains; a deal's
-  people's and its company's domains). `only: "unplaced"`, for a deal's tab, leaves out meetings
-  a person put on another record or took off every one; a person's or a company's timeline keeps
-  them, since they were in it. Indexed on attendees by (org, address) and (org, domain).
-- `setRecord(meeting, record | null)`: editors put it on one record the CRM checked, or take it
-  off every record (`record_kind = 'none'`), so the CRM no longer places it by its people.
-- `taskMeeting(taskId)`: the meeting a calendar task was accepted from (`meetings_actions.task_id`,
-  indexed), or not found when the member cannot open that meeting.
+addresses. The surface offers search to the Worker.
 
 ## Importing
 
@@ -702,7 +681,7 @@ meeting the caller cannot see answers `404`, and a removed grant closes it on th
 | `GET /:id/transcript`                                                | Segments with speakers                                                    |
 | `GET /:id/audio`                                                     | The audio, through Storage's door                                         |
 | `GET /:id/video`                                                     | The video, when the desktop recorder took one, the same way               |
-| `PATCH /:id` `{ title?, access?, link?, record? }`                   | Change, general access and the link; `record: null` takes it off every record (put it on one with `PUT /api/crm/deals/:id/meetings/:meetingId`) |
+| `PATCH /:id` `{ title?, access?, link? }` | Change the title, general access or the link. |
 | `GET /tasks/:taskId`                                                 | The meeting a calendar task was accepted from, so the task links back to it |
 | `GET /:id/grants` · `PUT /:id/grants/:address` `{ role }` · `DELETE` | Who it is shared with; invite, change, remove                             |
 | `PUT /:id/speakers/:label` `{ name, address? }`                      | Rename a speaker                                                          |
@@ -718,14 +697,12 @@ can see it, so the page fills in without polling.
 ## Twined with the other modules
 
 `scripts/check-modules.mjs` gains `meetings: { uses: ["calendar", "storage"], prefixed: true }`,
-and the CRM's `uses` gains `meetings`.
 
 | Link                 | What a person sees                                                     | How                                                                          |
 | -------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | Calendar → Meetings  | Record on an event; its attendees and its notes doc                    | Meetings reads the event and the notes doc through the calendar's surface    |
 | Meetings → Calendar  | An accepted task                                                       | The calendar's task surface: the accepter's private task, made once          |
 | Meetings → Storage   | The audio, the raw file and the AI's notes in the doc                  | Storage's door, as Talk and the calendar do                                  |
-| CRM → Meetings       | A deal's Meetings tab; meetings in a person's and a company's timeline | The CRM checks the record and the project, then reads `meetingsOn(record)`   |
 | Meetings → Mail      | Send the follow-up                                                     | Nothing on the server: the web opens the composer with the draft             |
 | The calendar's panel | A recorded event's summary, **Recording** (its page) and **Notes** (its doc), one row per part | The web asks `GET /api/meetings?event=<uid>&recurrence=`; the calendar does not read Meetings |
 | A task's panel       | **Meeting**: the meeting an accepted task came from, as a link         | The web asks `GET /api/meetings/tasks/:taskId`; the calendar does not read Meetings |
@@ -733,9 +710,7 @@ and the CRM's `uses` gains `meetings`.
 An accepted task is the accepter's private task in the calendar, with a line naming its meeting.
 Accepting twice at once makes one: both requests make a task, only one decides the action, and
 the other deletes the task it made. A task on the meeting's deal is not built yet. Nothing blocks it now that tasks are the
-calendar's alone (`docs/spec/calendar.md`, "The move from `crm_tasks`"): the calendar's surface
-will make the task on the deal, after checking the accepter can open the deal. Until then, the
-person moves the task onto the deal with "Add to CRM".
+calendar's alone.
 
 ## Agents
 
@@ -803,7 +778,7 @@ the rest. The migration in M2 numbers on top of whatever is on `main` then.
 
 | #   | Layer                                                                                                                                                                                                                                                                                        | Depends on |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| M0  | This document, and the calendar, modules and CRM specs to match                                                                                                                                                                                                                              | main       |
+| M0  | This document, and the calendar and modules specs to match                                                                                                                                                                                                                              | main       |
 | M1  | `@omni/ai`: normalizers for AssemblyAI, OpenAI-compatible and Workers AI; `resolveSpeakers`; the names and notes prompts; recorded fixtures. An eval on public AMI meetings (CC BY 4.0) and two anonymized Spanish and mixed calls, comparing AssemblyAI, Scribe and Soniox on WER and cpWER | M0         |
 | M2  | `@omni/db`: the schema, the migration, the member door, `meetingsOn`; leak tests; `check-modules` entry                                                                                                                                                                                      | M1         |
 | M3  | Worker: `/api/meetings`, Drive upload into `Recordings`, the pipeline jobs and engines, realtime, the variables; e2e on the local stack with recorded engine and model responses                                                                                                             | M2         |
@@ -811,7 +786,6 @@ the rest. The migration in M2 numbers on top of whatever is on `main` then.
 | M4  | Desktop: the recorder (Core Audio tap, ScreenCaptureKit, WASAPI), the spool and upload, the pill, the tray and the start notification                                                                                                                                                        | M3         |
 | M4b | Desktop and Worker: video (macOS picker, H.264 fragments in the spool, `video_node_id`, `GET /:id/video`, the video in the meeting page's player card) | M4 |
 | M5  | Web (Rodrigo, from Figma): the Meetings module, Record in the event panel, the browser recorder                                                                                                                                                                                              | M3         |
-| M6  | CRM: the Meetings tab on a deal, meetings in timelines                                                                                                                                                                                                                                       | M5         |
 | M7  | MCP: `meetings_search`, `meetings_fetch`, `meetings_group`, `meetings_decide`, `meetings_rename_speaker`, `meetings_share`, scopes `meetings:read` and `meetings:write`                                                                                                                      | M3         |
 
 What each layer must prove:

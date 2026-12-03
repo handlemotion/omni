@@ -1,15 +1,6 @@
 import type { Page } from "playwright-core";
 
-const LEGACY = new Set([
-  "files",
-  "pages",
-  "mail",
-  "crm",
-  "calendar",
-  "meetings",
-  "settings",
-  "inbox",
-]);
+const LEGACY = new Set(["files", "pages", "mail", "calendar", "meetings", "settings", "inbox"]);
 
 /**
  * Makes a private space in the workspace `page` is in (it must be on a page inside one), opens

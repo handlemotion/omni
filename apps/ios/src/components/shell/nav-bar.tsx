@@ -20,11 +20,8 @@ import { scheduleOnRN } from "react-native-worklets";
 import type { SvgProps } from "react-native-svg";
 import {
   IconBubble,
-  IconBuildings,
-  IconChecklist,
   IconClock,
   IconClock3,
-  IconHandshake,
   IconInbox,
   IconMail,
   IconTrash,
@@ -32,9 +29,8 @@ import {
   IconUsers,
 } from "@/components/icons.ts";
 import { MAIL_PAGES, type MailPage } from "@/lib/mail.ts";
-import { CRM_PAGES, type CrmPage } from "@/lib/crm.ts";
 import { DRIVE_PAGES, type DrivePage } from "@/lib/drive.ts";
-import { hasCrm, useWorkspace } from "@/lib/workspace.ts";
+import { hasWorkspace, useWorkspace } from "@/lib/workspace.ts";
 import { colors, iconSize, radius, space } from "@/theme/tokens.ts";
 import { useMenu } from "./menu-context.tsx";
 import { useMenuPlace, useShownModule, type Module } from "./menu-nav.ts";
@@ -66,29 +62,16 @@ const MAIL: { id: MailPage; icon: Glyph }[] = [
   { id: "later", icon: IconClock },
   { id: "all", icon: IconMail },
 ];
-const CRM: { id: CrmPage; icon: Glyph }[] = [
-  { id: "companies", icon: IconBuildings },
-  { id: "people", icon: IconUsers },
-  { id: "deals", icon: IconHandshake },
-  { id: "tasks", icon: IconChecklist },
-];
 
 function useShortcuts(shown: Module) {
   const place = useMenuPlace();
-  const company = hasCrm(useWorkspace().active);
+  const company = hasWorkspace(useWorkspace().active);
   const landed = shown === place.module;
   if (shown === "mail") {
     return {
       current: landed ? place.mailPage : undefined,
       items: MAIL.map((p) => ({ ...p, label: MAIL_PAGES[p.id].label })),
       open: (id: string) => place.openMail({ page: id as MailPage }),
-    };
-  }
-  if (shown === "crm") {
-    return {
-      current: landed ? place.crmPage : undefined,
-      items: CRM.map((p) => ({ ...p, label: CRM_PAGES[p.id].label })),
-      open: (id: string) => place.openPage("crm", id),
     };
   }
   if (shown === "drive") {

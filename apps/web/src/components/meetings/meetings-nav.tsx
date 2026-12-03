@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { IconMicrophoneFilled, IconRepeatFilled } from "@/components/icons/central";
-import { RecordMark } from "@/components/crm/record-list";
+import { SenderAvatar } from "@/components/avatar/sender-avatar";
 import { SidebarTreeBones, SidebarTreeRow } from "@/components/shell/sidebar-tree-row";
 import { SidebarSection } from "@/components/ui/sidebar";
 import { useMeetingGroups, useMeetingList, usePrefetchMeetingPlace } from "@/hooks/use-meetings.ts";
@@ -79,7 +79,13 @@ function GroupRow({ group }: { group: MeetingGroup }) {
         depth={0}
         icon={
           kind === "domain" ? (
-            <RecordMark name={title} square size={16} who={{ domain: title }} />
+            <SenderAvatar
+              name={title}
+              isSquare
+              who={{ domain: title }}
+              className="bg-secondary text-muted-foreground outline-0 mix-blend-tint"
+              style={{ "--avatar-size": "16px" } as React.CSSProperties}
+            />
           ) : kind === "series" ? (
             <IconRepeatFilled className="size-icon" />
           ) : (

@@ -1,12 +1,12 @@
-import type { CrmTask } from "@omni/client";
+import type { CalendarTask } from "./calendar-tasks.ts";
 
-export type TaskStatus = NonNullable<CrmTask["status"]>;
-export type TaskPriority = NonNullable<CrmTask["priority"]>;
+export type TaskStatus = NonNullable<CalendarTask["status"]>;
+export type TaskPriority = NonNullable<CalendarTask["priority"]>;
 
 export const isClosed = (status: TaskStatus) => status === "done" || status === "cancelled";
 
 /** A task's status as shown: an older Worker sends none, and then `completedAt` says it. */
-export const statusOf = (task: Pick<CrmTask, "status" | "completedAt">) =>
+export const statusOf = (task: Pick<CalendarTask, "status" | "completedAt">) =>
   task.status ?? ((task.completedAt ? "done" : "todo") satisfies TaskStatus);
 
 /**
@@ -14,7 +14,7 @@ export const statusOf = (task: Pick<CrmTask, "status" | "completedAt">) =>
  * over `done`, and closing a closed task (or reopening an open one) keeps when it was closed.
  */
 export function closureAfter(
-  task: Pick<CrmTask, "status" | "completedAt" | "completedByMemberId">,
+  task: Pick<CalendarTask, "status" | "completedAt" | "completedByMemberId">,
   change: { done?: boolean; status?: TaskStatus },
   self: string | null,
 ) {

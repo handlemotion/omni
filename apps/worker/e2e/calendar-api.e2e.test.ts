@@ -4,7 +4,7 @@ import { parseCalendar } from "@omni/mail-core/calendar";
 import { schema } from "@omni/db";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { startCrmStack, type CrmStack, type Person } from "./crm-support.ts";
+import { startCalendarStack, type CalendarStack, type Person } from "./calendar-support.ts";
 import {
   createMailbox,
   grant,
@@ -19,9 +19,9 @@ const invite = readFileSync(
   "utf8",
 );
 
-let stack: CrmStack;
+let stack: CalendarStack;
 beforeAll(async () => {
-  stack = await startCrmStack();
+  stack = await startCalendarStack();
 }, 60_000);
 afterAll(() => stack?.stop());
 

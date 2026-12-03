@@ -177,15 +177,11 @@ test("an abandoned account's empty Personal space goes with it; one holding mail
   await createMember(db, sharedSpace, `hire-${shared.id}@omni.test`);
   const crm = await signUp("personal-crm", 45);
   const crmSpace = await ensurePersonalSpace(db, crm.id);
-  const [crmMember] = await db
-    .select({ id: schema.members.id })
-    .from(schema.members)
-    .where(eq(schema.members.organizationId, crmSpace));
-  const added = await forMember(db, crmMember!.id).crm.addPerson({
-    name: "Ana",
-    address: "ana@client.test",
+  await db.insert(schema.crmPeople).values({
+    id: crypto.randomUUID(),
+    orgId: crmSpace,
+    name: "Legacy record",
   });
-  expect(added.status).toBe("ok");
   const paying = await signUp("personal-paying", 45);
   const payingSpace = await ensurePersonalSpace(db, paying.id);
   await db

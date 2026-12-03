@@ -8,7 +8,7 @@ The per-workspace realtime Durable Object (`Realtime`, one per org) numbers what
 members and keeps the last hour of it. An app whose socket dropped sends how far it had heard
 when it reconnects, and the object sends the events it missed, in order, before anything new.
 The app knows nothing was lost and skips its refetch. Before, a dropped socket could not tell
-what went by, so every reconnect refetched mail, CRM and Drive, and every deploy (which closes
+what went by, so every reconnect refetched mail and Drive, and every deploy (which closes
 every socket at once) made every open app refetch at once.
 
 S2 stays where it is, behind live documents (`docs/spec/live-sharing.md`). The object already
@@ -21,7 +21,7 @@ Every event the object sends to members, but presence:
 
 | Events                                                                    | Heard by                       |
 | ------------------------------------------------------------------------- | ------------------------------ |
-| Mail and helpdesk (`changed`, `merged`, `thread.changed`, `note.created`, `action.*`, `sla.*`), notifications, `domain`, `crm.changed`, `calendar.changed` | The members it was sent to (watch sockets: `WATCHED` ones) |
+| Mail and helpdesk (`changed`, `merged`, `thread.changed`, `note.created`, `action.*`, `sla.*`), notifications, `domain`, `calendar.changed` | The members it was sent to (watch sockets: `WATCHED` ones) |
 | `storage.changed`                                                         | As `driveAudience`: a teamspace's members, everyone for Shared, the owner's app and sync sockets for My files |
 | `talk.message`, `talk.changed`                                            | The two members' `team` sockets |
 | `talk.online`                                                             | Every `team` socket             |
@@ -56,7 +56,7 @@ gives it from the session, so a forged `since` reaches nothing it would not have
 
 - One hour, at most 20,000 events, pruned every 256 appends and before each replay.
 - At most 500 of a socket's events replayed; past that a refetch is cheaper.
-- The web app skips its mail, CRM and Drive refetch on a resumed reconnect; Talk still refetches
+- The web app skips its mail and Drive refetch on a resumed reconnect; Talk still refetches
   on every open, since a fetch started before the socket may land after it, and so does the
   teamspace list, whose changes send no event to replay.
 - iOS keeps refetching on every return to the foreground (it opens a new socket, so it has no

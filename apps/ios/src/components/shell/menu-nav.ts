@@ -3,10 +3,9 @@ import { HeaderHeightContext } from "expo-router/react-navigation";
 import { createContext, use } from "react";
 import { useLastPlaces, usePending, useSetPending } from "./menu-context.tsx";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { isCrmPage, type CrmPage } from "@/lib/crm.ts";
 import { drivePageIn, type DrivePage } from "@/lib/drive.ts";
 import { isMailPage, type MailPage } from "@/lib/mail.ts";
-import { hasCrm, useWorkspace } from "@/lib/workspace.ts";
+import { hasWorkspace, useWorkspace } from "@/lib/workspace.ts";
 import { space } from "@/theme/tokens.ts";
 
 /** The shell's round buttons (the module actions) and the top bar's height below the status bar. */
@@ -26,12 +25,11 @@ export function useTopInset() {
   return provided ?? header ?? 0;
 }
 
-export type Module = "mail" | "drive" | "crm" | "calendar" | "meetings";
+export type Module = "mail" | "drive" | "calendar" | "meetings";
 
 export const MODULE_HOME = {
   mail: "/mail",
   drive: "/drive",
-  crm: "/crm",
   calendar: "/calendar",
   meetings: "/meetings",
 } as const;
@@ -39,7 +37,6 @@ export const MODULE_HOME = {
 function moduleOf(pathname: string) {
   let module: Module = "mail";
   if (pathname.startsWith("/drive")) module = "drive";
-  else if (pathname.startsWith("/crm")) module = "crm";
   else if (pathname.startsWith("/calendar")) module = "calendar";
   else if (pathname.startsWith("/meetings")) module = "meetings";
   return module;
@@ -81,7 +78,7 @@ export function useMenuPlace() {
   const root = use(RootPlace);
   const pathname = usePathname();
   const global = useGlobalSearchParams<PlaceParams>();
-  const company = hasCrm(useWorkspace().active);
+  const company = hasWorkspace(useWorkspace().active);
   const last = useLastPlaces();
   const setPending = useSetPending();
   const module = root?.module ?? moduleOf(pathname);
@@ -93,8 +90,6 @@ export function useMenuPlace() {
   const driveSpace = onRoot && module === "drive" && params.space ? params.space : undefined;
   const drivePage: DrivePage | undefined =
     onRoot && module === "drive" && !driveSpace ? drivePageIn(params.page, company) : undefined;
-  const crmPage: CrmPage | undefined =
-    onRoot && module === "crm" ? (isCrmPage(params.page) ? params.page : "companies") : undefined;
   const mailbox = mailPage ? params.mailbox : undefined;
 
   const openModule = (next: Module) => {
@@ -134,7 +129,6 @@ export function useMenuPlace() {
     mailPage,
     drivePage,
     driveSpace,
-    crmPage,
     mailbox,
     openModule,
     openPage,

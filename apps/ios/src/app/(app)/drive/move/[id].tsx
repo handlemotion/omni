@@ -13,7 +13,7 @@ import { Text } from "@/components/ui/text.tsx";
 import { driveErrorAlert, useChangeNode, useNode } from "@/lib/drive-actions.ts";
 import { DRIVE_PAGES, useFolder } from "@/lib/drive.ts";
 import { keys } from "@/lib/query-keys.ts";
-import { hasCrm, useWorkspace } from "@/lib/workspace.ts";
+import { hasWorkspace, useWorkspace } from "@/lib/workspace.ts";
 import { colors, space } from "@/theme/tokens.ts";
 
 type Space = Exclude<DriveNode["space"], "teamspace">;
@@ -44,7 +44,7 @@ type FolderPages = InfiniteData<{ folder: { path: Step[] } | null }>;
 
 function MovePicker({ node }: { node: DriveNode }) {
   const client = useQueryClient();
-  const company = hasCrm(useWorkspace().active);
+  const company = hasWorkspace(useWorkspace().active);
   const move = useChangeNode();
   const [at, setAt] = useState<At>(() => {
     const parent = node.parentId

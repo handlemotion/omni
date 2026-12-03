@@ -62,7 +62,10 @@ async function openInbox(slug: string, options: { reducedMotion?: "reduce" } = {
   await grant(db, acme.orgId, box.id, acme.memberId);
   const origin = String(worker.url);
   const cookie = await signIn({ url: new URL(origin) }, db, email);
-  context = await browser.newContext({ viewport: { width: 1280, height: 800 }, ...options });
+  context = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+    ...options,
+  });
   await context.addCookies(
     cookie.split("; ").map((pair) => {
       const at = pair.indexOf("=");
@@ -138,21 +141,17 @@ test("the module switcher opens each module and the pages glide along", async ()
   await expect.poll(() => pageAt(page)).toBe(2);
 });
 
-test("a New tab doesn't offer the CRM, but a link to it still opens its pages", async () => {
-  const page = await openInbox("no-crm-tile");
-  await page
-    .getByRole("navigation", { name: "Tabs" })
-    .getByRole("button", { name: "New tab", exact: true })
-    .click();
-  const offers = page.getByRole("grid", { name: "Open" });
-  await offers.getByRole("row", { name: "Pages", exact: true }).waitFor();
-  expect(await offers.getByRole("row", { name: "Clients", exact: true }).count()).toBe(0);
+test("Notifications keep the sidebar on the module you were in", async () => {
+  const page = await openInbox("notifications-nav");
+  await rail(page, "Calendar").click();
+  await page.waitForURL((url) => place(url) === "/calendar");
+  await expect.poll(() => pageAt(page)).toBe(3);
 
-  await page.goto(page.url().replace(/\/new$/, "/crm/companies"));
-  const crm = page.locator('[data-module-page="crm"]');
-  await crm.getByRole("link", { name: "Companies" }).waitFor();
-  expect(await crm.evaluate((el) => (el as HTMLElement).inert)).toBe(false);
-  await showsTab(page, "Clients");
+  await page.getByRole("button", { name: "Notifications" }).click();
+  await page.waitForURL((url) => place(url) === "/notifications");
+  await showsTab(page, "Notifications");
+  expect(await pageAt(page)).toBe(3);
+  await page.locator('[data-module-page="calendar"]').waitFor({ state: "visible" });
 });
 
 test("a sideways swipe leaves the module where it is; only opening another moves between modules", async () => {
@@ -268,3 +267,20 @@ async function freePort() {
   await new Promise((resolve) => server.close(resolve));
   return port;
 }
+
+test("the retired Clients module has no launcher or routes", async () => {
+  const page = await openInbox("retired-clients");
+  await page
+    .getByRole("navigation", { name: "Tabs" })
+    .getByRole("button", { name: "New tab", exact: true })
+    .click();
+  const offers = page.getByRole("grid", { name: "Open" });
+  await offers.getByRole("row", { name: "Pages", exact: true }).waitFor();
+  expect(await offers.getByRole("row", { name: "Clients", exact: true }).count()).toBe(0);
+  const oldRoute = page.url().replace(/\/new$/, "/crm/companies");
+  await page.goto(oldRoute);
+  await page.waitForURL((url) => place(url) === "/mail/inbox");
+  await shows(page, "mail");
+  const status = await page.evaluate(async () => (await fetch("/api/crm/companies")).status);
+  expect(status).toBe(404);
+});

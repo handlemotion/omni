@@ -1,11 +1,11 @@
-import { dayOf, dueAtOf, onRecord, type CrmTask } from "@omni/client";
+import type { CalendarTask, CalendarTaskChange } from "@/lib/calendar-tasks.ts";
+import { dayOf, dueAtOf } from "@omni/client";
 import { parseDate, type CalendarDate } from "@internationalized/date";
 import { useState, type ReactNode } from "react";
 import { Button as AriaButton } from "react-aria-components/Button";
 import { Group } from "react-aria-components/Group";
 import { cn } from "cn";
 import {
-  IconBuildings,
   IconCalendar,
   IconCircle,
   IconCircleAlert,
@@ -13,23 +13,14 @@ import {
   IconCircleDashed,
   IconCircleHalf,
   IconCircleX,
-  IconHandshake,
-  IconLink,
   IconMinus,
   IconSignalHigh,
   IconSignalLow,
   IconSignalMedium,
-  IconUserRound,
-  IconX,
 } from "@/components/icons/central";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
-import { Link } from "@/components/ui/link";
 import { Menu, MenuItem, MenuLabel, MenuTrigger } from "@/components/ui/menu";
-import { MemberAvatar, NoMemberAvatar } from "@/components/crm/member-avatar.tsx";
-import { useRecordHref } from "@/components/crm/record-trail.tsx";
-import { RecordPicker, useMemberNames } from "@/components/crm/task-dialog.tsx";
-import { taskRecord, type TaskChange } from "@/lib/crm-tasks.ts";
 import { DAY_YEAR } from "@/lib/dates.ts";
 import { isClosed, statusOf, type TaskPriority, type TaskStatus } from "@/lib/task-status.ts";
 
@@ -78,7 +69,10 @@ export function PropertyRow(props: { label: string; children: ReactNode }) {
   );
 }
 
-export function StatusField(props: { task: CrmTask; onSave: (change: TaskChange) => void }) {
+export function StatusField(props: {
+  task: CalendarTask;
+  onSave: (change: CalendarTaskChange) => void;
+}) {
   const status = statusOf(props.task);
   return (
     <PropertyRow label="Status">
@@ -113,7 +107,10 @@ export function StatusField(props: { task: CrmTask; onSave: (change: TaskChange)
   );
 }
 
-export function PriorityField(props: { task: CrmTask; onSave: (change: TaskChange) => void }) {
+export function PriorityField(props: {
+  task: CalendarTask;
+  onSave: (change: CalendarTaskChange) => void;
+}) {
   const current: PriorityKey = props.task.priority ?? NO_PRIORITY;
   const { icon: Icon, label } = PRIORITIES[current];
   const set = current !== NO_PRIORITY;
@@ -157,55 +154,10 @@ export function PriorityField(props: { task: CrmTask; onSave: (change: TaskChang
   );
 }
 
-const NOBODY = "nobody";
-
-export function AssigneeField(props: { task: CrmTask; onSave: (change: TaskChange) => void }) {
-  const people = useMemberNames();
-  const value = props.task.assigneeMemberId;
-  const chosen = people.find((person) => person.id === value);
-  return (
-    <PropertyRow label="Assignee">
-      <MenuTrigger>
-        <Button
-          intent="property-plain"
-          size="property"
-          data-empty={chosen ? undefined : ""}
-          aria-label={chosen ? `Assignee: ${chosen.name}` : "Assign"}
-        >
-          {chosen ? <MemberAvatar name={chosen.name} image={chosen.image} /> : <IconUserRound />}
-          <span className="truncate">{chosen?.name ?? "Assign"}</span>
-        </Button>
-        <Menu
-          placement="bottom start"
-          aria-label="Assignee"
-          selectionMode="single"
-          selectedKeys={[value ?? NOBODY]}
-        >
-          {[...people, { id: NOBODY, name: "Nobody", image: null }].map((person) => (
-            <MenuItem
-              key={person.id}
-              id={person.id}
-              textValue={person.name}
-              onAction={() => {
-                const next = person.id === NOBODY ? null : person.id;
-                if (next !== value) props.onSave({ assigneeMemberId: next });
-              }}
-            >
-              {person.id === NOBODY ? (
-                <NoMemberAvatar />
-              ) : (
-                <MemberAvatar name={person.name} image={person.image} />
-              )}
-              <MenuLabel>{person.name}</MenuLabel>
-            </MenuItem>
-          ))}
-        </Menu>
-      </MenuTrigger>
-    </PropertyRow>
-  );
-}
-
-export function DueField(props: { task: CrmTask; onSave: (change: TaskChange) => void }) {
+export function DueField(props: {
+  task: CalendarTask;
+  onSave: (change: CalendarTaskChange) => void;
+}) {
   const [open, setOpen] = useState(false);
   const day = dayOf(props.task.dueAt) || null;
   const save = (next: string | null) => {
@@ -247,84 +199,6 @@ export function DueField(props: { task: CrmTask; onSave: (change: TaskChange) =>
           </AriaButton>
         </Group>
       </DatePicker>
-    </PropertyRow>
-  );
-}
-
-const RECORD_ICONS: Record<"companies" | "people" | "deals", Glyph> = {
-  companies: IconBuildings,
-  people: IconUserRound,
-  deals: IconHandshake,
-};
-
-/**
- * The record the task is on, a link to it, which can be taken off; on none, a way to pick one
- * (for a private task, where the workspace has the CRM, that puts it in the CRM).
- */
-export function RecordField(props: {
-  task: CrmTask;
-  onSave: (change: TaskChange) => void;
-  isPrivate?: boolean;
-}) {
-  const record = taskRecord(props.task);
-  const recordHref = useRecordHref();
-  const [picking, setPicking] = useState(false);
-  const label = props.isPrivate ? "Add to CRM" : "Linked to";
-  if (record) {
-    const Icon = RECORD_ICONS[record.kind];
-    return (
-      <PropertyRow label="Linked to">
-        <Link
-          href={recordHref(record.kind, record.id)}
-          className={buttonStyles({ intent: "property", size: "property" })}
-        >
-          <Icon />
-          <span className="truncate">{record.name}</span>
-        </Link>
-        <Button
-          size="sq-2xs"
-          intent="plain"
-          aria-label="Remove from record"
-          className="opacity-0 group-hover/property:opacity-100 focus-visible:opacity-100"
-          onPress={() => props.onSave({ companyId: null, personId: null, dealId: null })}
-        >
-          <IconX />
-        </Button>
-      </PropertyRow>
-    );
-  }
-  return (
-    <PropertyRow label={label}>
-      {picking ? (
-        <div className="w-full">
-          <RecordPicker
-            label={false}
-            autoFocus
-            value={null}
-            onBlur={() => setPicking(false)}
-            onChange={(picked) => {
-              if (!picked) return;
-              setPicking(false);
-              props.onSave({
-                companyId: null,
-                personId: null,
-                dealId: null,
-                ...onRecord(picked.kind, picked.id),
-              });
-            }}
-          />
-        </div>
-      ) : (
-        <Button
-          intent="property-plain"
-          size="property"
-          data-empty=""
-          onPress={() => setPicking(true)}
-        >
-          <IconLink />
-          <span className="truncate">Add to record</span>
-        </Button>
-      )}
     </PropertyRow>
   );
 }

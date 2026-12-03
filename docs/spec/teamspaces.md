@@ -1,6 +1,6 @@
 # Teamspaces: Drive organized like Notion
 
-Nov 22, 2026 · Draft · Extends `docs/spec/v1.md` (Drive) and `docs/spec/crm.md` ("Keep the files")
+Nov 22, 2026 · Draft · Extends `docs/spec/v1.md` (Drive)
 
 [Wok Pages](pages.md) specifies the Pages and Drive destinations and page attachments.
 
@@ -9,8 +9,7 @@ Nov 22, 2026 · Draft · Extends `docs/spec/v1.md` (Drive) and `docs/spec/crm.md
 Drive no longer has My files or Shared. A workspace holds
 **teamspaces**: named places anyone in the workspace can make, each with its own members. A
 teamspace holds folders, docs and files, and the sidebar is the navigator: teamspaces, and the
-folders inside them. A CRM deal gets its own private teamspace whose members are the project's
-people.
+folders inside them.
 
 "Workspace" stays the company (an organization, `org_id`). "Personal space" stays the Just me
 workspace, which has teamspaces like any other. The new thing is a teamspace in code and a **space** in the UI.
@@ -55,13 +54,6 @@ members and settings). Folders show as cards only.
 - **Inside it,** a member does what they do in Shared now: everyone writes, and the uploader, the
   teamspace's owners and the workspace's owners and admins move something out of it (to Trash or
   to another teamspace). Grants, links, comments, versions, locks and signatures work as before.
-- **CRM.** Creating a deal creates an open teamspace named after it: the team reaches every
-  project, as before. Its creator owns it and the deal's owner is in it; the deal's folder sits at
-  its top. Freelancers and clients on the project are not in it: they keep reaching the project's
-  folder through its grant, so the team-only Admin folder stays out of their reach. A company's
-  folder, and the folder of a deal made before teamspaces, is made the first time it is needed at
-  the top of a new open teamspace named after the record, owned by whoever needed it.
-
 ## Model
 
 - `storage_teamspaces`: `id`, `org_id`, `name`, `private`, `created_by_member_id`, timestamps.

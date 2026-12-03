@@ -8,7 +8,6 @@ import {
 } from "@tanstack/react-query";
 import {
   answerMutation,
-  attendeesInCrmQuery,
   calendarEventsQuery,
   calendarPrefsMutation,
   calendarsQuery,
@@ -54,6 +53,3 @@ export function useCalendarWrites() {
     prefs: useMutation(calendarPrefsMutation(client)),
   };
 }
-
-export const useAttendeesInCrm = (addresses: readonly string[], hasCrm: boolean) =>
-  useQuery({ ...attendeesInCrmQuery(addresses), enabled: hasCrm && addresses.length > 0 });

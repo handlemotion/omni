@@ -116,7 +116,7 @@ limit.
 
 A Personal space is the workspace Wok makes for a person (Just me, mail on an address no company
 claims, a Drive item shared with them). It is a workspace like any other: it takes invitations,
-teams, shared inboxes, a CRM, Talk and a Shared drive, and an owner may delete it. It has a plan,
+teams, shared inboxes, Talk and a Shared drive, and an owner may delete it. It has a plan,
 caps and meters, and without a trial or a plan it is read-only. Someone who was only shared a
 file never pays: a shared item is read and changed under the sharing workspace's plan
 (`/api/storage/shared`), never their own.

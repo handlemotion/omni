@@ -10,10 +10,6 @@ export const MAIL_READ_SCOPE = "mail:read";
 export const MAIL_TRIAGE_SCOPE = "mail:triage";
 /** Write drafts for the person to send: `draft_reply`. */
 export const MAIL_DRAFT_SCOPE = "mail:draft";
-/** Read the CRM of the person's company workspaces: `crm_search`, `crm_fetch`. */
-export const CRM_READ_SCOPE = "crm:read";
-/** Add and change CRM records and notes, never delete: `crm_write`. */
-export const CRM_WRITE_SCOPE = "crm:write";
 
 /** Read Drive: `drive_search`, `drive_list`, `drive_fetch`. */
 export const DRIVE_READ_SCOPE = "drive:read";
@@ -48,8 +44,6 @@ export const MCP_SCOPES = [
   MAIL_READ_SCOPE,
   MAIL_TRIAGE_SCOPE,
   MAIL_DRAFT_SCOPE,
-  CRM_READ_SCOPE,
-  CRM_WRITE_SCOPE,
   DRIVE_READ_SCOPE,
   DRIVE_WRITE_SCOPE,
   MEETINGS_READ_SCOPE,

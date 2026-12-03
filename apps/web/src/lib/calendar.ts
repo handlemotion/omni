@@ -217,17 +217,3 @@ export const calendarTone = (calendars: readonly CalendarItem[], calendarId: str
   );
   return `var(--calendar-${(index % 8) + 1})`;
 };
-
-/** The CRM people, companies and deals an event's attendees are (`GET /api/crm/lookup`). */
-export const attendeesInCrmQuery = (addresses: readonly string[]) =>
-  queryOptions({
-    queryKey: [...calendarKeys.all(), "crm", [...addresses].toSorted()] as const,
-    queryFn: ({ signal }) =>
-      call(
-        api.crm.lookup.$get(
-          { query: { address: addresses.slice(0, 50).join(",") } },
-          { init: { signal } },
-        ),
-      ),
-    enabled: addresses.length > 0,
-  });
