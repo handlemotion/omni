@@ -181,7 +181,7 @@ function TaskBody(props: {
 
 function PanelHeader(props: { onClose: () => void; children?: React.ReactNode }) {
   return (
-    <div className="h-bar flex shrink-0 items-center gap-1.5 px-4">
+    <div className="flex h-bar shrink-0 items-center gap-1.5 ps-4 pe-2">
       <PageBarActions>
         <Button intent="outline" size="sq-sm" aria-label="Close task" onPress={props.onClose}>
           <IconChevronDoubleRight />
