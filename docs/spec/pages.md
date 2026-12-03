@@ -37,8 +37,11 @@ editor’s `/` menu offers: pressing one adds it after the block being written, 
 it where it lands. The header’s Insert button shows or hides it, remembered per browser; it is
 absent for someone who may only read. Opening an attachment preview takes the right panel and
 keeps the editor on screen. Files, folders and subpages can be filed under a page. An existing
-Wok doc keeps its ID, body, history and shares. Legacy member-facing `/files` links for native
-pages and their attachment folders open the corresponding Pages route.
+Wok doc keeps its ID, body, history and shares. A folder link opens in the module that shows the
+folder, whichever module its URL names: `/files` links for native pages and their attachment
+folders open the Pages route, and `/pages` links for Drive folders (a page's trail above it)
+open Drive's. That move happens before the page shows, so neither module remembers the other's
+URL, and a module whose remembered page sends it elsewhere opens on its home next time.
 
 ## Storage
 

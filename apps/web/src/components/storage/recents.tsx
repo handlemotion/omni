@@ -39,6 +39,7 @@ function useItems() {
     if (pages < SHARED_PAGES) void fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage, pages]);
   const href = useStorageHref();
+  const pageHref = useStorageHref(true);
   const items = useMemo(() => {
     const own: Item[] = (recent.data ?? []).map((node) => {
       const folder = href(driveOf(node), node.parentId ?? undefined);
@@ -46,7 +47,7 @@ function useItems() {
         node,
         folderHref: folder,
         href: isOmniDoc(node.mimeType)
-          ? href(driveOf(node), node.id)
+          ? pageHref(driveOf(node), node.id)
           : `${folder}${folder.includes("?") ? "&" : "?"}file=${encodeURIComponent(node.id)}`,
         url: storageFileUrl(node.id),
       };
@@ -66,7 +67,7 @@ function useItems() {
     return [...own, ...theirs.filter((item) => !seen.has(item.node.id))].toSorted((a, b) =>
       b.node.updatedAt.localeCompare(a.node.updatedAt),
     );
-  }, [recent.data, shared.items, href]);
+  }, [recent.data, shared.items, href, pageHref]);
   return {
     items,
     isPending: recent.isPending || shared.isPending,

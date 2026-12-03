@@ -15,13 +15,15 @@ import { useFavoriteItem } from "./favorite-item.ts";
 /** Where an item opens: a folder its listing, a page its editor, a file its folder, previewing it. */
 export function useNodeHref() {
   const href = useStorageHref();
+  const pageHref = useStorageHref(true);
   return useCallback(
     (node: StorageNode) => {
-      if (node.kind === "folder" || isOmniDoc(node.mimeType)) return href(driveOf(node), node.id);
+      if (isOmniDoc(node.mimeType)) return pageHref(driveOf(node), node.id);
+      if (node.kind === "folder") return href(driveOf(node), node.id);
       const folder = href(driveOf(node), node.parentId ?? undefined);
       return `${folder}${folder.includes("?") ? "&" : "?"}file=${encodeURIComponent(node.id)}`;
     },
-    [href],
+    [href, pageHref],
   );
 }
 

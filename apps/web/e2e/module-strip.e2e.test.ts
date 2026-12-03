@@ -208,6 +208,89 @@ test("switching module keeps a document's edits", async () => {
   await page.locator("[contenteditable=true]").getByRole("heading", { name: "Plan B" }).waitFor();
 });
 
+async function workspaceOf(page: Page) {
+  const { origin, pathname } = new URL(page.url());
+  const slug = decodeURIComponent(pathname.split("/")[1] ?? "");
+  const listed = await page.request.get(`${origin}/api/workspaces?include=personal`);
+  const { workspaces } = (await listed.json()) as { workspaces: { id: string; slug: string }[] };
+  const id = workspaces.find((each) => each.slug === slug)?.id ?? "";
+  const call = async (method: "POST" | "PUT", path: string, data: unknown) => {
+    const response = await page.request.fetch(`${origin}/api/storage${path}`, {
+      method,
+      data,
+      headers: { "omni-workspace": id },
+    });
+    if (response.status() >= 300) throw new Error(`${method} ${path}: ${response.status()}`);
+    return response.json() as Promise<{ node: { id: string }; upload: { id: string } }>;
+  };
+  return { origin, slug, call };
+}
+
+async function pageInFolder(page: Page, teamspaceId: string) {
+  const { call } = await workspaceOf(page);
+  const folder = (await call("POST", "/folders", { teamspaceId, name: "Episodes" })).node.id;
+  const body = Buffer.from("04 Yomo");
+  const { upload } = await call("POST", "/uploads", {
+    parentId: folder,
+    name: "04 Yomo",
+    size: body.length,
+    mimeType: "text/vnd.omni.doc",
+  });
+  await call("PUT", `/uploads/${upload.id}/parts/1`, body);
+  const made = (await call("POST", `/uploads/${upload.id}/complete`, {})).node.id;
+  return { folder, page: made };
+}
+
+test("Pages opens Pages again after a page's trail led into its Drive folder", async () => {
+  const page = await openInbox("pages-trail");
+  await openModule(page, "Drive");
+  const space = await openSpace(page);
+  const filed = await pageInFolder(page, space);
+  const { origin, slug } = await workspaceOf(page);
+  const pageAt = `/pages/t/${space}/${filed.page}`;
+  await page.goto(`${origin}/${slug}${pageAt}`);
+  await shows(page, "pages");
+
+  await page.getByRole("main").getByRole("link", { name: "Episodes", exact: true }).click();
+  await page.waitForURL((url) => place(url) === `/files/t/${space}/${filed.folder}`);
+  await shows(page, "files");
+
+  await openModule(page, "Pages");
+  await page.waitForURL((url) => place(url) === pageAt);
+  await shows(page, "pages");
+  expect(place(page.url())).toBe(pageAt);
+});
+
+test("a tab that kept a Drive folder as its Pages place opens Pages' home after one bounce", async () => {
+  const page = await openInbox("pages-stale");
+  await openModule(page, "Drive");
+  const space = await openSpace(page);
+  const filed = await pageInFolder(page, space);
+  const { slug } = await workspaceOf(page);
+  const stale = `/${slug}/pages/t/${space}/${filed.folder}`;
+  await page.evaluate(
+    ({ key, stale }) => {
+      const saved = JSON.parse(localStorage.getItem(key) ?? "null") as {
+        tabs: { places?: Record<string, string> }[];
+      };
+      for (const tab of saved.tabs) tab.places = { ...tab.places, pages: stale };
+      localStorage.setItem(key, JSON.stringify(saved));
+    },
+    { key: `omni:tabs:${slug}`, stale },
+  );
+  await page.reload();
+  await shows(page, "files");
+
+  await openModule(page, "Pages");
+  await page.waitForURL((url) => place(url) === `/files/t/${space}/${filed.folder}`);
+  await shows(page, "files");
+  const tile = strip(page).getByRole("link", { name: "Pages", exact: true });
+  await expect.poll(() => tile.getAttribute("href")).toBe(`/${slug}/pages`);
+  await openModule(page, "Pages");
+  await page.waitForURL((url) => place(url) === "/pages");
+  await shows(page, "pages");
+});
+
 async function freePort() {
   const server = createServer();
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
