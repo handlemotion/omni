@@ -49,7 +49,7 @@ afterAll(async () => {
   await database?.teardown();
 });
 
-test("what a colleague does to a space shows in an open Pages sidebar without a reload", async () => {
+test("what a colleague does to a space shows on an open Pages home and sidebar without a reload", async () => {
   const org = await createOrg(db, "live-drive");
   await createMailbox(db, org.id, `hello-${Date.now()}@live-drive.test`);
   const ana = await createMember(db, org.id, `ana-${Date.now()}@live-drive.test`);
@@ -67,6 +67,7 @@ test("what a colleague does to a space shows in an open Pages sidebar without a 
   const { page } = await signedIn(ben.id, org.id, org.slug);
   const row = (name: string) =>
     page.locator('a[data-slot="sidebar-item"]', { hasText: new RegExp(`^${name}$`) });
+  const card = (name: string) => page.getByRole("row", { name: new RegExp(`^${name}\\b`) });
   await row("Studio").waitFor({ timeout: 30_000 });
 
   const create = async (
@@ -82,20 +83,23 @@ test("what a colleague does to a space shows in an open Pages sidebar without a 
     return anaSide.api("POST", `/api/storage/uploads/${upload.id}/complete`);
   };
   const brief = await create("Brief", { parentId: archive.node.id });
-  await row("Brief").waitFor(LIVE);
+  await card("Brief").waitFor(LIVE);
 
   const wrap = await create("Wrap");
   await anaSide.api("PATCH", `/api/storage/nodes/${brief.node.id}`, { parentId: wrap.node.id });
-  await row("Brief").waitFor({ state: "detached", ...LIVE });
-  await row("Wrap").click();
-  await page.getByRole("row", { name: /Brief/ }).waitFor(LIVE);
+  await card("Brief").waitFor({ state: "detached", ...LIVE });
+  await card("Wrap").click();
+  const subpage = page.locator('[data-slot="sidebar"]').getByRole("link", { name: "Brief" });
+  await subpage.waitFor(LIVE);
   await anaSide.api("PATCH", `/api/storage/nodes/${brief.node.id}`, { teamspaceId: ts });
-  await row("Brief").waitFor(LIVE);
+  await subpage.waitFor({ state: "detached", ...LIVE });
+  await row("Studio").click();
+  await card("Brief").waitFor(LIVE);
   await anaSide.api("PATCH", `/api/storage/nodes/${wrap.node.id}`, { name: "Wrapped" });
-  await row("Wrapped").waitFor(LIVE);
+  await card("Wrapped").waitFor(LIVE);
   await anaSide.api("DELETE", `/api/storage/nodes/${wrap.node.id}`);
-  await expect.poll(() => row("Wrapped").count(), LIVE).toBe(0);
-  expect(await row("Brief").count()).toBe(1);
+  await expect.poll(() => card("Wrapped").count(), LIVE).toBe(0);
+  expect(await card("Brief").count()).toBe(1);
 
   await anaSide.api("PATCH", `/api/storage/teamspaces/${ts}`, { name: "Atelier" });
   await row("Atelier").waitFor(LIVE);

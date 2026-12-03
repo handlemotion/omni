@@ -1,4 +1,5 @@
 import type { Editor, Range } from "@tiptap/core";
+import type { EditorView } from "@tiptap/pm/view";
 import {
   IconBlockquote,
   IconBold,
@@ -154,6 +155,46 @@ export function findBlocks(query: string) {
       word.startsWith(q),
     ),
   );
+}
+
+/** What a block dragged from the Insert panel carries: its kind's id. */
+export const BLOCK_DRAG_TYPE = "application/x-wok-block";
+
+/**
+ * Adds a block of this kind: at `at` (between two top-level blocks), else after the block the
+ * cursor is in, or at the end of a page the cursor hasn't moved in. An empty line at the cursor
+ * becomes the block instead.
+ */
+export function insertBlock(editor: Editor, block: BlockKind, at?: number) {
+  const { selection, doc } = editor.state;
+  const { $from } = selection;
+  let pos = at;
+  if (pos === undefined) {
+    const line = $from.parent;
+    if ($from.depth === 1 && line.type.name === "paragraph" && line.content.size === 0)
+      return block.run(editor);
+    pos = $from.depth > 0 && selection.from > 1 ? $from.after(1) : doc.content.size;
+  }
+  editor
+    .chain()
+    .focus()
+    .insertContentAt(pos, { type: "paragraph" })
+    .setTextSelection(pos + 1)
+    .run();
+  block.run(editor);
+}
+
+/** Where a block dropped at the pointer goes: before or after the top-level block under it. */
+export function dropPosition(view: EditorView, event: DragEvent) {
+  const found = view.posAtCoords({ left: event.clientX, top: event.clientY });
+  if (!found) return view.state.doc.content.size;
+  const $pos = view.state.doc.resolve(found.pos);
+  if ($pos.depth === 0) return found.pos;
+  const before = $pos.before(1);
+  const dom = view.nodeDOM(before);
+  if (!(dom instanceof HTMLElement)) return $pos.after(1);
+  const box = dom.getBoundingClientRect();
+  return event.clientY < box.top + box.height / 2 ? before : $pos.after(1);
 }
 
 /** Runs a kind picked from the `/` menu: the typed `/query` goes, then the block changes. */

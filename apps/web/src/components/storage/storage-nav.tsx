@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from "react";
 import {
   IconClock3Filled,
-  IconFileEditFilled,
   IconPlus,
   IconSearchFilled,
   IconUsersFilled,
@@ -13,7 +12,7 @@ import { openSearch } from "@/components/search/command-menu.tsx";
 import { SidebarItem, SidebarLabel, SidebarSection, useSidebar } from "@/components/ui/sidebar";
 import { useTeamspaces } from "@/hooks/use-storage.ts";
 import { storagePath } from "@/lib/storage.ts";
-import { DRAFTS_PATH, NewMenu, useCreatePage } from "./new-menu.tsx";
+import { NewMenu, useCreatePage } from "./new-menu.tsx";
 import { StorageFrame } from "./storage-frame.tsx";
 import { BrowseTeamspacesDialog, NewTeamspaceDialog } from "./teamspace-dialogs.tsx";
 import { SpacesArea } from "./sidebar-menus.tsx";
@@ -69,10 +68,6 @@ type Row = {
   action?: () => void;
 };
 
-const PAGES_PLACES: Row[] = [
-  { label: "Drafts", path: DRAFTS_PATH, icon: <IconFileEditFilled className="size-icon" /> },
-];
-
 const PLACES: Row[] = [
   {
     label: "Search",
@@ -89,13 +84,7 @@ const PLACES: Row[] = [
 ];
 
 /** A nav link that keeps showing `mailbox`, the switcher's choice, for the way back to mail. */
-export function StorageNav({
-  mailbox,
-  pages = false,
-}: {
-  mailbox: string | undefined;
-  pages?: boolean;
-}) {
+export function StorageNav({ mailbox }: { mailbox: string | undefined }) {
   const { teamspaces } = useTeamspaces();
   const self = useMember().member.id;
   const [dialog, setDialog] = useState<"new" | "browse" | null>(null);
@@ -109,8 +98,8 @@ export function StorageNav({
       {dialog === "new" && <NewTeamspaceDialog selfId={self} onClose={close} />}
       {dialog === "browse" && <BrowseTeamspacesDialog onClose={close} />}
       <SidebarSection>
-        <NewMenu onNewSpace={newSpace} pages={pages} />
-        <Rows rows={pages ? PAGES_PLACES : PLACES} mailbox={mailbox} />
+        <NewMenu onNewSpace={newSpace} pages={false} />
+        <Rows rows={PLACES} mailbox={mailbox} />
         {browse && <BrowseTeamspacesRow onPress={browse} />}
       </SidebarSection>
       <div className="flex flex-col gap-1">
@@ -122,7 +111,6 @@ export function StorageNav({
               teamspaceId={teamspace.id}
               label={teamspace.name}
               mailbox={mailbox}
-              pages={pages}
             />
           ))}
       </div>

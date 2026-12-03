@@ -195,6 +195,51 @@ test("New Page opens an empty page, and blocks picked from / are saved as Markdo
   await own.close();
 });
 
+test("Insert adds blocks where the page is being written, and the sidebar lists and ticks its to-dos, all saved as Markdown", async () => {
+  const origin = String(worker.url);
+  const cookie = await signInWithPersonalSpace(
+    { url: new URL(origin) },
+    db,
+    `insert-${Date.now()}@gmail.test`,
+  );
+  const own = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await own.addCookies(
+    cookie.split("; ").map((pair) => {
+      const at = pair.indexOf("=");
+      return { name: pair.slice(0, at), value: pair.slice(at + 1), url: origin };
+    }),
+  );
+  const page = await own.newPage();
+  await page.goto(new URL("/files", origin).toString());
+  await openSpace(page, "Studio", "pages");
+  await page.getByRole("main").getByRole("button", { name: "New Page", exact: true }).click();
+  const body = page.locator("[contenteditable=true]");
+  await body.waitFor({ timeout: 15_000 });
+  const id = new URL(page.url()).pathname.split("/").at(-1) ?? "";
+  const insert = page.getByRole("complementary", { name: "Insert" });
+  const sidebar = page.locator('[data-slot="sidebar"]');
+
+  await body.focus();
+  await page.keyboard.type("Intro");
+  await insert.getByRole("row", { name: "Heading 1" }).click();
+  await page.keyboard.type("Plan");
+  await sidebar.getByRole("link", { name: "Plan", exact: true }).waitFor();
+  await insert.getByRole("row", { name: "To-do list" }).click();
+  await page.keyboard.type("Ship it");
+
+  await sidebar.getByRole("radio", { name: "Tasks" }).click();
+  await sidebar.getByRole("checkbox", { name: "Complete Ship it" }).click({ force: true });
+  await expect.poll(() => body.locator('li[data-checked="true"]').count()).toBe(1);
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async (at) => (await fetch(at)).text(), `/api/storage/files/${id}/content`),
+      { timeout: 20_000 },
+    )
+    .toMatch(/^Intro\n\n# Plan\n\n- \[x\] Ship it\n*$/);
+  await own.close();
+});
+
 const DOT_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",

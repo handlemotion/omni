@@ -11,6 +11,7 @@ import { IconChevronRight } from "@/components/icons/central";
 import { useDocComments, useLiveComments } from "@/hooks/use-doc-comments.ts";
 import { useDocFiles } from "@/hooks/use-doc-files.ts";
 import { useFilePlace } from "@/hooks/use-storage.ts";
+import type { EditorView } from "@tiptap/pm/view";
 import type * as Y from "yjs";
 import { useAgentEditing } from "@/hooks/use-agent-editing.ts";
 import { openLiveDoc, type LiveDoc } from "@/lib/live-doc.ts";
@@ -26,6 +27,8 @@ import { commentOnSelection, useCommentMarks, useCommentsExtension } from "./com
 import { useOptionalStorageHref } from "../file-list.tsx";
 import { storageErrorToast } from "../storage-errors.ts";
 import { docExtensions, Dropdown, pageLoss, readableMarkdown } from "@omni/docs";
+import { showOpenEditor } from "../../pages/open-page.ts";
+import { BLOCK_DRAG_TYPE, BLOCKS, dropPosition, insertBlock } from "./blocks.ts";
 import { DriveFiles } from "./drive-files.tsx";
 import { DocThreads } from "./doc-threads.tsx";
 import { SlashMenu } from "./slash-menu.tsx";
@@ -195,9 +198,18 @@ function Page(props: EditorProps & { doc: LiveDoc | null }) {
   const agent = useAgentEditing(doc);
   const editable = props.editable ?? true;
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
+  const made = useRef<Editor | null>(null);
   const editorProps = useMemo(
     () => ({
       attributes: { class: "document-page", "aria-label": name, tabindex: editable ? "-1" : "0" },
+      handleDrop: (view: EditorView, event: DragEvent) => {
+        const id = event.dataTransfer?.getData(BLOCK_DRAG_TYPE);
+        const block = id ? BLOCKS.find((each) => each.id === id) : undefined;
+        if (!block || !made.current?.isEditable) return false;
+        event.preventDefault();
+        insertBlock(made.current, block, dropPosition(view, event));
+        return true;
+      },
     }),
     [name, editable],
   );
@@ -217,8 +229,12 @@ function Page(props: EditorProps & { doc: LiveDoc | null }) {
     },
   });
   useEffect(() => {
+    made.current = editor;
+  }, [editor]);
+  useEffect(() => {
     onReady(() => editor.getMarkdown());
   }, [editor, onReady]);
+  useEffect(() => showOpenEditor(props.nodeId, editor), [props.nodeId, editor]);
   useCommentMarks(editor, comments);
   useAgentInk(editor, doc);
   useEffect(() => {

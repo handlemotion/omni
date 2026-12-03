@@ -1,75 +1,30 @@
-import type { KeyboardEvent, ReactNode } from "react";
+import { lazy, Suspense, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { SettingsRowMenuItem } from "@/components/settings/kit/settings-row-menu";
 import type { InlineRename } from "@/hooks/use-inline-rename.ts";
-import { useOptimisticSearch } from "@/hooks/use-optimistic-search.ts";
+import { useIsMobile } from "@/hooks/use-mobile.ts";
 import type { StorageNode } from "@/lib/storage.ts";
 import { PreviewPanel } from "./preview/preview-panel.tsx";
 import { UploadsPanel } from "./uploads-panel.tsx";
-import { isOmniDoc } from "@omni/docs/file";
-import { IconPaperclip, IconX } from "@/components/icons/central";
+import { IconPlus } from "@/components/icons/central";
 import { Button } from "@/components/ui/button";
-import { GridList, GridListItem } from "@/components/ui/grid-list";
 import type { FolderSource } from "./folder-view.tsx";
 import type { OpenFile } from "@/hooks/use-open-storage-file.ts";
-import { RowTile } from "./row-tile.tsx";
-import { PANEL_ISLAND, ShellPane, useInShellPanel } from "@/components/shell/shell-panel";
+import { ShellPane } from "@/components/shell/shell-panel";
 
-function PageAttachmentSidebar(props: {
-  source: FolderSource;
-  open: OpenFile;
-  onClose: () => void;
-}) {
-  const { source, open, onClose } = props;
-  const { list } = source;
-  const inPanel = useInShellPanel();
-  return (
-    <aside aria-label="Page Attachments" className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div
-        className={`flex h-bar shrink-0 items-center justify-between gap-2 ps-4 pe-2 ${inPanel ? "" : "border-b"}`}
-      >
-        <h2 className="text-md">Attachments</h2>
-        <Button size="sq-sm" intent="outline" aria-label="Close Attachments" onPress={onClose}>
-          <IconX />
-        </Button>
-      </div>
-      <GridList
-        aria-label="Attached Items"
-        items={list.nodes}
-        className={`min-h-0 flex-1 overflow-y-auto p-2 ${inPanel ? PANEL_ISLAND : ""}`}
-        onAction={(id) => open.select(String(id))}
-        renderEmptyState={() => (
-          <div className="px-2 py-4 text-sm text-muted-foreground">No Attachments Yet</div>
-        )}
-      >
-        {(node) => (
-          <GridListItem
-            id={node.id}
-            textValue={node.name}
-            href={
-              node.kind === "folder" || isOmniDoc(node.mimeType)
-                ? source.folderHref(node)
-                : undefined
-            }
-            className="h-12 cursor-pointer gap-3 rounded-lg px-2 hover:bg-hover"
-          >
-            <RowTile node={node} url={source.fileUrl(node)} />
-            <span className="truncate text-sm">{node.name}</span>
-          </GridListItem>
-        )}
-      </GridList>
-      {list.hasNextPage && (
-        <Button
-          size="sm"
-          intent="outline"
-          onPress={() => void list.fetchNextPage()}
-          isPending={list.isFetchingNextPage}
-          className="m-2 self-start"
-        >
-          Show More
-        </Button>
-      )}
-    </aside>
-  );
+const InsertPanel = lazy(() => import("../pages/insert-panel.tsx"));
+
+const INSERT_KEY = "omni:page-insert";
+
+function useInsertShown() {
+  const phone = useIsMobile();
+  const [kept, setKept] = useState(() => localStorage.getItem(INSERT_KEY) !== "closed");
+  const [onPhone, setOnPhone] = useState(false);
+  const set = (open: boolean) => {
+    if (phone) return setOnPhone(open);
+    localStorage.setItem(INSERT_KEY, open ? "open" : "closed");
+    setKept(open);
+  };
+  return [phone ? onPhone : kept, set] as const;
 }
 
 export function PageWithAttachments(props: {
@@ -86,8 +41,8 @@ export function PageWithAttachments(props: {
   onKeyDown: (event: KeyboardEvent) => void;
 }) {
   const { node, source, open } = props;
-  const [view, setView] = useOptimisticSearch("view");
-  const showSidebar = view === "attachments";
+  const writable = props.editing?.writable ?? source.canWrite;
+  const [inserting, setInserting] = useInsertShown();
   const attached = open.node;
   return (
     <>
@@ -98,22 +53,25 @@ export function PageWithAttachments(props: {
         menu={props.editing ? [] : props.menu(node)}
         fullScreen
         shell={props.shell}
-        canWrite={props.editing?.writable ?? source.canWrite}
+        canWrite={writable}
+        outline={false}
         canComment={source.canComment}
         canExport={source.canExport}
         shareId={source.shareId}
         sharedLive={props.editing?.sharedLive === true}
         rename={props.rename}
         pageActions={
-          <Button
-            size="sm"
-            intent="outline"
-            aria-expanded={showSidebar}
-            onPress={() => setView(showSidebar ? null : "attachments")}
-          >
-            <IconPaperclip data-slot="icon" />
-            Attachments
-          </Button>
+          writable && (
+            <Button
+              size="sm"
+              intent="outline"
+              aria-expanded={inserting}
+              onPress={() => setInserting(!inserting)}
+            >
+              <IconPlus data-slot="icon" />
+              Insert
+            </Button>
+          )
         }
         afterBody={
           <PageAttachmentCards source={source} actions={props.actions}>
@@ -122,11 +80,12 @@ export function PageWithAttachments(props: {
         }
       />
       <PageAttachmentPane
+        pageId={node.id}
         source={source}
         shell={props.shell}
         open={open}
-        show={showSidebar}
-        onClose={() => setView(null)}
+        insert={writable && inserting}
+        onClose={() => setInserting(false)}
         rename={props.rename}
         onKeyDown={props.onKeyDown}
         menu={attached ? props.menu(attached) : []}
@@ -155,10 +114,11 @@ function PageAttachmentCards(props: {
 }
 
 function PageAttachmentPane(props: {
+  pageId: string;
   source: FolderSource;
   shell: boolean;
   open: OpenFile;
-  show: boolean;
+  insert: boolean;
   onClose: () => void;
   rename: InlineRename;
   menu: SettingsRowMenuItem[];
@@ -167,7 +127,7 @@ function PageAttachmentPane(props: {
   const { source, open } = props;
   const { node } = open;
   const { download } = source;
-  if (!props.show && !node) return null;
+  if (!props.insert && !node) return null;
   return (
     <ShellPane
       shell={props.shell}
@@ -193,7 +153,9 @@ function PageAttachmentPane(props: {
           onClose={() => open.select(null)}
         />
       ) : (
-        <PageAttachmentSidebar source={source} open={open} onClose={props.onClose} />
+        <Suspense fallback={null}>
+          <InsertPanel pageId={props.pageId} onClose={props.onClose} />
+        </Suspense>
       )}
     </ShellPane>
   );

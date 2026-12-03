@@ -66,7 +66,6 @@ test("files and folders move by dragging within Drive and filing them under Page
     { name: "forest.png", mimeType: "image/png", buffer: Buffer.from("forest") },
   ]);
   await page.getByRole("row", { name: /forest\.png/ }).waitFor({ timeout: 30_000 });
-  const sidebar = (name: string) => page.getByRole("link", { name, exact: true });
 
   await drag(
     page,
@@ -100,7 +99,7 @@ test("files and folders move by dragging within Drive and filing them under Page
   await page.getByRole("row", { name: /Photos/ }).waitFor({ state: "detached" });
 
   await openInNewTab(page, "Pages");
-  await sidebar("Projects").click();
+  await page.getByRole("row", { name: /Projects/ }).click();
   const sketches = page.getByRole("row", { name: /Sketches/ });
   await sketches.click();
   await page.waitForURL(new RegExp(`/pages/t/${teamspaceId}/${drafts}$`));

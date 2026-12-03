@@ -80,6 +80,8 @@ export function PreviewPanel(props: {
   sharedLive?: boolean;
   pageActions?: ReactNode;
   afterBody?: ReactNode;
+  /** False where the page's headings are listed elsewhere (Pages' sidebar): no Outline. */
+  outline?: boolean;
 }) {
   const { node } = props;
   const tools = usePreviewTools(node, props.shareId, {
@@ -183,6 +185,7 @@ function PanelHeader(props: {
   details: boolean;
   onDetails: () => void;
   pageActions?: ReactNode;
+  outline?: boolean | undefined;
   onFullScreen?: (() => void) | undefined;
   onClose?: (() => void) | undefined;
 }) {
@@ -204,7 +207,7 @@ function PanelHeader(props: {
               session={session}
               text={exports}
               canExport={props.canExport}
-              outline={!props.floating}
+              outline={props.outline !== false && !props.floating}
             />
           )}
           {props.pageActions}
