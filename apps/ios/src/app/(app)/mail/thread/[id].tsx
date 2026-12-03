@@ -96,7 +96,11 @@ function Conversation({ thread }: { thread: Thread }) {
       return next;
     });
   return (
-    <CardScrollView style={styles.body} contentContainerStyle={styles.content}>
+    <CardScrollView
+      style={styles.body}
+      contentContainerStyle={styles.content}
+      maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+    >
       <View style={styles.subject}>
         <Text size="heading" weight="semibold" accessibilityRole="header" selectable>
           {thread.messages[0]?.subject ?? ""}
