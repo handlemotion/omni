@@ -14,8 +14,8 @@ const KEY = "omni:tabs:";
 
 export const newTabId = () => Math.random().toString(36).slice(2, 10);
 
-/** The New tab's page in a workspace: where a tab opened with + starts. */
-export const newTabHref = (workspace: string) => `/${encodeURIComponent(workspace)}/new`;
+/** Where a workspace's last tab goes when it is closed: the Inbox. */
+export const homeHref = (workspace: string) => `/${encodeURIComponent(workspace)}/mail/inbox`;
 
 function single(href: string) {
   const id = newTabId();

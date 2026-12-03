@@ -2,10 +2,13 @@ import type { Page } from "playwright-core";
 
 const tabs = (page: Page) => page.getByRole("navigation", { name: "Tabs" });
 
-/** Opens a module (or Notifications) as the shell does from +: a New tab, then its row. */
+/** Opens a module (or Notifications) in a new tab, as the shell does from +: its menu, then the row. */
 export async function openInNewTab(page: Page, name: string) {
   await tabs(page).getByRole("button", { name: "New tab", exact: true }).click();
-  await page.getByRole("grid", { name: "Open" }).getByRole("row", { name, exact: true }).click();
+  await page
+    .getByRole("menu", { name: "New tab" })
+    .getByRole("menuitem", { name, exact: true })
+    .click();
 }
 
 /** Brings forward the tab named `label` (a mail folder's name, a module's, Notifications). */

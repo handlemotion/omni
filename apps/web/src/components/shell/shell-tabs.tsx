@@ -17,6 +17,8 @@ import { useSidebar } from "@/components/ui/sidebar";
 import { PresenceStack } from "@/components/talk/presence-stack";
 import { useShellTabs } from "@/hooks/use-shell-tabs.tsx";
 import { moduleOf, type ModuleId } from "./module-switcher";
+import { NewTabMenu } from "./new-tab";
+import { NotificationsButton } from "./notifications";
 
 type Glyph = ComponentType<{ className?: string }>;
 
@@ -51,14 +53,14 @@ const LANES: Record<string, string> = {
   waiting_on_them: "Awaiting reply",
 };
 
-/** A shell page that is not a module's: the New tab, Notifications and Settings. */
-export type ShellPlace = "new" | "notifications" | "settings";
+/** A shell page that is not a module's: Notifications and Settings. */
+export type ShellPlace = "notifications" | "settings";
 
 /** The shell page a path shows, or undefined for a module's page. Paths are `/<workspace>/…`. */
 export function shellPlaceOf(pathname: string) {
   const first = pathname.split("/")[2];
   const place: ShellPlace | undefined =
-    first === "new" || first === "notifications" || first === "settings" ? first : undefined;
+    first === "notifications" || first === "settings" ? first : undefined;
   return place;
 }
 
@@ -66,7 +68,6 @@ export function shellPlaceOf(pathname: string) {
 export function tabTitle(href: string) {
   const url = new URL(href, "http://tab");
   const place = shellPlaceOf(url.pathname);
-  if (place === "new") return { label: "New tab", Mark: IconPlus as Glyph };
   if (place === "notifications") return { label: "Notifications", Mark: IconInboxFilled as Glyph };
   if (place === "settings") return { label: "Settings", Mark: IconSettingsFilled as Glyph };
   const module = moduleOf(url.pathname);
@@ -94,12 +95,13 @@ const CLOSE = "absolute inset-y-0 end-px my-auto";
 
 /**
  * The workspace's tabs, as a browser draws them, over the page's card on the window's material
- * (not on a phone, where the sidebar's foot switches modules), then + for a New tab. Each tab is
+ * (not on a phone, where the sidebar's foot switches modules), then +, a menu of the modules and
+ * Notifications that opens the one chosen in a new tab. Each tab is
  * a place: the page it shows, named for that page (a mail folder by its name, a module by its
  * own), with its mark and a close button at its far end (its ink as far from the tab's end as the mark's from its start, 12px; shown on the tab in front and on hover;
  * hidden, it leaves the label the room; shown, the label stops 4px short of it). A tab is 176px
  * and shrinks to 128px; past that the tabs scroll sideways, the one in front kept in view, with +
- * after them, and the teammates (Talk) at the row's far end. The strip is 1px taller than the row, so each tab's foot still reaches into the card,
+ * after them, and the teammates (Talk) then Notifications at the row's far end. The strip is 1px taller than the row, so each tab's foot still reaches into the card,
  * and 10px longer at its end (given back before +), so the last tab's flare isn't clipped.
  *
  * The top row shares one line through every mark, 24px down, where the macOS traffic lights sit:
@@ -132,7 +134,7 @@ export function ShellTabs() {
   return (
     <nav
       aria-label="Tabs"
-      className="relative z-10 flex h-title-row min-w-0 shrink-0 items-end gap-1 pe-2 **:[--btn-overlay:var(--color-shell-hover)]!"
+      className="relative z-10 flex h-title-row min-w-0 shrink-0 items-end gap-1 pe-2 **:[--btn-overlay:var(--color-shell-hover)]! **:aria-expanded:[--btn-bg:var(--color-shell-hover)]!"
     >
       <div
         ref={strip}
@@ -182,12 +184,18 @@ export function ShellTabs() {
         })}
       </div>
       <div className="-mb-px flex h-10 shrink-0 items-start border border-transparent pt-0">
-        <Button intent="plain" size="sq-md" aria-label="New tab" onPress={add}>
-          <IconPlus />
-        </Button>
+        <NewTabMenu
+          onOpen={add}
+          trigger={
+            <Button intent="plain" size="sq-md" aria-label="New tab">
+              <IconPlus />
+            </Button>
+          }
+        />
       </div>
-      <div className="ms-auto flex h-full shrink-0 items-center pt-0.5">
+      <div className="ms-auto flex h-full shrink-0 items-center gap-2 pt-0.5">
         <PresenceStack />
+        <NotificationsButton />
       </div>
     </nav>
   );

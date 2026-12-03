@@ -1,14 +1,13 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
 import { Sidebar, SidebarContent } from "@/components/ui/sidebar";
-import { NotificationsButton } from "./notifications";
 import { WorkspaceSwitcher } from "./module-switcher";
 import { UpdateRow } from "./update-row";
 
 /**
  * The sidebar, always open, on the window's material (`bg-shell`; see-through in the macOS app):
- * the module's own nav, then the workspace switcher at its foot (its menu holds settings) with
- * notifications opposite. The title row above it (`TitleBar`) holds search and back and forward;
+ * the module's own nav, then the workspace switcher at its foot (its menu holds settings).
+ * Notifications sit at the tab row's far end (`ShellTabs`). The title row above it (`TitleBar`) holds search and back and forward;
  * the modules are tabs over the page's card (`ModuleTabs`). Its nav starts at the card's top.
  */
 export function RailSidebar({ title, children }: { title?: string; children: ReactNode }) {
@@ -40,9 +39,6 @@ function FootRow({ switcher }: { switcher: boolean }) {
   return (
     <div className="flex items-center gap-2">
       {switcher && <WorkspaceSwitcher chevron placement="top start" />}
-      <span className="ms-auto flex items-center gap-1">
-        <NotificationsButton />
-      </span>
     </div>
   );
 }

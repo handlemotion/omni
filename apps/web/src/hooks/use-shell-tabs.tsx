@@ -4,8 +4,8 @@ import {
   addTab,
   closeTab,
   follow,
+  homeHref,
   loadTabs,
-  newTabHref,
   saveTabs,
   type ShellTab,
   type ShellTabs,
@@ -16,7 +16,7 @@ interface TabsApi {
   tabs: ShellTab[];
   selected: string;
   select: (id: string, navigate?: boolean) => void;
-  add: () => void;
+  add: (href: string) => void;
   close: (id: string) => void;
 }
 
@@ -24,8 +24,8 @@ const TabsContext = createContext<TabsApi | null>(null);
 
 /**
  * The workspace's tabs, kept per browser. `select` brings a tab forward and opens its page (a
- * press on the tab's own link navigates by itself: `navigate` false); `add` opens a New tab
- * after the others. The URL is the tab in front: every page the shell
+ * press on the tab's own link navigates by itself: `navigate` false); `add` opens a page in a
+ * new tab after the others. The URL is the tab in front: every page the shell
  * opens (a link, Back, a redirect) becomes that tab's page once the router settles there, and
  * bringing a tab forward opens its page. Mount once around the shell.
  */
@@ -63,8 +63,8 @@ export function ShellTabsProvider({ children }: { children: ReactNode }) {
         if (navigate) open(next);
         else setState(next);
       },
-      add: () => open(addTab(state, newTabHref(workspace))),
-      close: (id) => open(closeTab(state, id, newTabHref(workspace))),
+      add: (href) => open(addTab(state, href)),
+      close: (id) => open(closeTab(state, id, homeHref(workspace))),
     };
   }, [state, router, workspace]);
 

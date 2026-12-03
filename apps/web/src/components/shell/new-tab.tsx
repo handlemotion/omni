@@ -1,8 +1,5 @@
-import { useNavigate } from "@tanstack/react-router";
-import { useState, type ComponentType } from "react";
-import { EmptyState } from "@/components/empty/empty-state";
-import { SearchField, SearchInput } from "@/components/ui/search-field";
-import { GridList, GridListItem } from "@/components/ui/grid-list";
+import { type ComponentType, type ReactNode } from "react";
+import { Menu, MenuItem, MenuLabel, MenuTrigger } from "@/components/ui/menu";
 import { useWorkspaceSlug } from "@/hooks/use-workspaces.ts";
 import { workspaceHref } from "@/lib/workspaces.ts";
 import { useModules } from "./module-switcher";
@@ -11,7 +8,7 @@ import { tabTitle } from "./shell-tabs";
 interface Place {
   id: string;
   label: string;
-  Mark: ComponentType<{ className?: string }>;
+  Mark: ComponentType<{ className?: string; "data-slot"?: string }>;
   href: string;
 }
 
@@ -38,53 +35,28 @@ function usePlaces() {
 }
 
 /**
- * A New tab: what it can open, the modules and Notifications, under a search box that filters
- * them by name (Return opens the first). Choosing one opens it in this tab. The index sits a
- * little above the middle of the card.
+ * The + at the end of the tabs: a menu of what a tab can open, the modules and Notifications,
+ * each with its filled glyph. Choosing one opens it in a new tab, in front.
  */
-export function NewTab() {
+export function NewTabMenu({
+  trigger,
+  onOpen,
+}: {
+  trigger: ReactNode;
+  onOpen: (href: string) => void;
+}) {
   const places = usePlaces();
-  const navigate = useNavigate();
-  const [query, setQuery] = useState("");
-  const q = query.trim().toLowerCase();
-  const shown = places.filter((p) => !q || p.label.toLowerCase().includes(q));
-  const open = (place: Place | undefined) => place && void navigate({ href: place.href });
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto flex min-h-full w-full max-w-[420px] flex-col px-5 pt-14 pb-22">
-        <div className="my-auto flex flex-col gap-6">
-          <SearchField aria-label="Search modules" value={query} onChange={setQuery} autoFocus>
-            <SearchInput
-              placeholder="Search"
-              onKeyDown={(event) => {
-                if (event.key === "Enter") open(shown[0]);
-              }}
-            />
-          </SearchField>
-          {shown.length === 0 ? (
-            <EmptyState figure="loupe" title="No matches" />
-          ) : (
-            <GridList
-              aria-label="Open"
-              selectionMode="none"
-              className="bg-transparent"
-              onAction={(key) => open(shown.find((p) => p.id === key))}
-            >
-              {shown.map((p) => (
-                <GridListItem
-                  key={p.id}
-                  id={p.id}
-                  textValue={p.label}
-                  className="h-8 cursor-pointer gap-2.5 rounded-lg px-2 hover:bg-hover"
-                >
-                  <p.Mark className="size-icon shrink-0 text-muted-foreground group-hover:text-foreground group-focus-visible:text-foreground" />
-                  <span className="truncate">{p.label}</span>
-                </GridListItem>
-              ))}
-            </GridList>
-          )}
-        </div>
-      </div>
-    </div>
+    <MenuTrigger>
+      {trigger}
+      <Menu placement="bottom start">
+        {places.map((p) => (
+          <MenuItem key={p.id} id={p.id} textValue={p.label} onAction={() => onOpen(p.href)}>
+            <p.Mark data-slot="icon" />
+            <MenuLabel>{p.label}</MenuLabel>
+          </MenuItem>
+        ))}
+      </Menu>
+    </MenuTrigger>
   );
 }

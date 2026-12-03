@@ -75,7 +75,7 @@ async function openInbox(slug: string) {
 
 const SHOTS = process.env.SHELL_SHOTS;
 
-test("the title bar steps back and forward and opens search; + opens a module in a New tab; the bell opens Notifications as a page", async () => {
+test("the title bar steps back and forward and opens search; + opens a module in a new tab; the inbox at the tab row's end opens Notifications as a page", async () => {
   const page = await openInbox("title-bar");
   const previous = page.getByRole("button", { name: "Previous page" });
   const next = page.getByRole("button", { name: "Next page" });
@@ -83,9 +83,11 @@ test("the title bar steps back and forward and opens search; + opens a module in
   await openInNewTab(page, "Drive");
   await page.waitForURL((url) => place(url).startsWith("/files"));
   await showsTab(page, "Drive");
+  expect(
+    await page.getByRole("navigation", { name: "Tabs" }).getByRole("link").allTextContents(),
+  ).toEqual(["Inbox", "Drive"]);
   await previous.click();
-  await page.waitForURL((url) => place(url) === "/new");
-  await showsTab(page, "New tab");
+  await page.waitForURL((url) => place(url).startsWith("/mail/inbox"));
   await next.click();
   await page.waitForURL((url) => place(url).startsWith("/files"));
   await expect.poll(() => next.isDisabled()).toBe(true);
@@ -97,7 +99,10 @@ test("the title bar steps back and forward and opens search; + opens a module in
 
   await selectTab(page, "Inbox");
   await page.waitForURL((url) => place(url).startsWith("/mail/inbox"));
-  await page.getByRole("button", { name: "Notifications" }).click();
+  await page
+    .getByRole("navigation", { name: "Tabs" })
+    .getByRole("button", { name: "Notifications" })
+    .click();
   await page.waitForURL((url) => place(url) === "/notifications");
   await page.getByRole("heading", { name: "Notifications", level: 1 }).waitFor();
   await showsTab(page, "Notifications");

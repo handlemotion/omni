@@ -274,10 +274,11 @@ test("the retired Clients module has no launcher or routes", async () => {
     .getByRole("navigation", { name: "Tabs" })
     .getByRole("button", { name: "New tab", exact: true })
     .click();
-  const offers = page.getByRole("grid", { name: "Open" });
-  await offers.getByRole("row", { name: "Pages", exact: true }).waitFor();
-  expect(await offers.getByRole("row", { name: "Clients", exact: true }).count()).toBe(0);
-  const oldRoute = page.url().replace(/\/new$/, "/crm/companies");
+  const offers = page.getByRole("menu", { name: "New tab" });
+  await offers.getByRole("menuitem", { name: "Pages", exact: true }).waitFor();
+  expect(await offers.getByRole("menuitem", { name: "Clients", exact: true }).count()).toBe(0);
+  await page.keyboard.press("Escape");
+  const oldRoute = page.url().replace(/\/mail\/inbox.*$/, "/crm/companies");
   await page.goto(oldRoute);
   await page.waitForURL((url) => place(url) === "/mail/inbox");
   await shows(page, "mail");

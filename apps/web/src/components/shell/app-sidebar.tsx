@@ -21,7 +21,6 @@ import { ModulePager } from "./module-pager";
 import { RailSidebar } from "./module-rail";
 import { ModuleSwitcher, WorkspaceSwitcher } from "./module-switcher";
 import { CountBadge } from "./count-badge";
-import { shellPlaceOf } from "./shell-tabs";
 import { NotificationsButton } from "./notifications";
 import { UpdateRow } from "./update-row";
 import {
@@ -117,7 +116,6 @@ const mailboxOf = (search: object) => (search as { mailbox?: string }).mailbox;
 export function AppSidebar() {
   const mailbox = useSearch({ strict: false, select: mailboxOf });
   const { isMobile } = useSidebar();
-  const newTab = useLocation({ select: (location) => shellPlaceOf(location.pathname) === "new" });
   const pages = {
     mail: <MailNav mailbox={mailbox} />,
     files: <StorageNav mailbox={mailbox} />,
@@ -128,9 +126,7 @@ export function AppSidebar() {
   if (!isMobile) {
     return (
       <RailSidebar>
-        <div className={newTab ? "invisible contents" : "contents"}>
-          <ModulePager pages={pages} />
-        </div>
+        <ModulePager pages={pages} />
       </RailSidebar>
     );
   }
