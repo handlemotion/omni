@@ -8,7 +8,7 @@ import { SidebarItem, SidebarLabel, SidebarSection } from "@/components/ui/sideb
 import { useFavorites } from "@/hooks/use-storage-favorites.ts";
 import { useWorkspacePaths } from "@/hooks/use-workspaces.ts";
 import { driveOf, storagePath, type StorageNode } from "@/lib/storage.ts";
-import { useStorageHref } from "./file-list.tsx";
+import { useStorageHref } from "@/hooks/use-storage-href.ts";
 import { LineGlyph } from "./file-glyph.tsx";
 import { useFavoriteItem } from "./favorite-item.ts";
 

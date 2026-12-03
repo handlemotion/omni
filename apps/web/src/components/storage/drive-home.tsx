@@ -17,7 +17,7 @@ import { storageFileUrl } from "@/lib/urls.ts";
 import { useFavoriteItem } from "./favorite-item.ts";
 import { useNodeHref } from "./favorites.tsx";
 import { FileCard, FileCardBones } from "./file-card.tsx";
-import { useStorageHref } from "./file-list.tsx";
+import { useStorageHref } from "@/hooks/use-storage-href.ts";
 import { NodeMenu } from "./node-menu.tsx";
 import { StorageFrame } from "./storage-frame.tsx";
 import { UploadsPanel } from "./uploads-panel.tsx";
