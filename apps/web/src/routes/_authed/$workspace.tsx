@@ -91,10 +91,10 @@ export const Route = createFileRoute("/_authed/$workspace")({
   loader: ({ context }) => {
     const client = context.queryClient;
     void client.prefetchQuery(billingQuery());
+    void client.prefetchQuery(countsQuery());
     const shell = Promise.all([
       client.ensureQueryData(mailboxesQuery()),
       client.ensureQueryData(allMailboxesQuery()),
-      client.ensureQueryData(countsQuery()),
       client.ensureQueryData(workspacesQuery()),
     ]);
     if (context.switched) {

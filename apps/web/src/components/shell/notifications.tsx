@@ -35,7 +35,7 @@ import { useMarkNotificationsRead, useNotifications } from "@/hooks/use-notifica
 import { useOpenSettings } from "@/hooks/use-settings.ts";
 import { useFilePlace } from "@/hooks/use-storage.ts";
 import { driveOf } from "@/lib/storage.ts";
-import { useOptionalStorageHref } from "@/components/storage/file-list";
+import { useOptionalStorageHref } from "@/hooks/use-storage-href.ts";
 import { pictureUrl } from "@/lib/urls.ts";
 import { Heading } from "@/components/ui/heading";
 import { CountBadge } from "./count-badge";

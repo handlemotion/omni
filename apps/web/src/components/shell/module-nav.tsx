@@ -1,5 +1,5 @@
 import { useLocation } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import { shellPlaceOf } from "@/lib/modules.ts";
 import { ModuleStrip } from "./module-strip";
 import { useModules, useNavModule, type ModuleId } from "./module-switcher";
@@ -33,7 +33,7 @@ export function ModuleNav({ pages }: { pages: Record<ModuleId, ReactNode> }) {
             hidden={module.id !== current}
             className="-mx-2 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 *:shrink-0"
           >
-            {pages[module.id]}
+            <Suspense>{pages[module.id]}</Suspense>
           </div>
         ))}
     </>

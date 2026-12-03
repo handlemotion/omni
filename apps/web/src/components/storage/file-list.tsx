@@ -1,5 +1,5 @@
 import { fileType } from "@omni/client";
-import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   IconClock3,
@@ -28,21 +28,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { ShareDialog } from "./share-dialog.tsx";
 import { TeamspaceSettingsDialog } from "./teamspace-dialogs.tsx";
-import {
-  driveOf,
-  pagePath,
-  storagePath,
-  type DriveRoot,
-  type StorageNode,
-  type StorageSpace,
-} from "@/lib/storage.ts";
+import { driveOf, type DriveRoot, type StorageNode } from "@/lib/storage.ts";
 import { storageFileUrl } from "@/lib/urls.ts";
 import { FolderCrumbs } from "./folder-crumbs.tsx";
 import { FolderView, type FolderDialog } from "./folder-view.tsx";
 import { storageErrorToast } from "./storage-errors.ts";
 import { useFavoriteItem } from "./favorite-item.ts";
 import { SPACE_LABEL } from "./storage-nav.tsx";
-import { workspaceHref } from "@/lib/workspaces.ts";
+import { useStorageHref } from "@/hooks/use-storage-href.ts";
 import { downloadFile, downloadZip } from "@/lib/download.ts";
 import { isOmniDoc } from "@omni/docs/file";
 import type { DocExport } from "./editor/export-doc.ts";
@@ -53,31 +46,6 @@ const EMPTY = {
   folder: { title: "This folder is empty", description: "Drop files here or upload them." },
   teamspace: { title: "No files yet" },
 } as const;
-
-/** A link inside Storage, keeping the mailbox the switcher shows for the way back to mail. */
-export function useStorageHref(pages = false) {
-  const href = useOptionalStorageHref(pages);
-  if (!href) throw new Error("useStorageHref outside a workspace route");
-  return href;
-}
-
-/** Where a space or folder opens in this workspace; null on a page outside one (a shared link). */
-export function useOptionalStorageHref(pages = false) {
-  const { mailbox } = useSearch({ strict: false }) as { mailbox?: string };
-  const { workspace } = useParams({ strict: false }) as { workspace?: string };
-  const path = pages ? pagePath : storagePath;
-  return useMemo(
-    () =>
-      workspace
-        ? (drive: StorageSpace | DriveRoot, folderId?: string) =>
-            workspaceHref(
-              workspace,
-              `${path(typeof drive === "string" ? { space: drive } : drive, folderId)}${mailbox ? `?mailbox=${encodeURIComponent(mailbox)}` : ""}`,
-            )
-        : null,
-    [mailbox, path, workspace],
-  );
-}
 
 export function FileList({
   drive,

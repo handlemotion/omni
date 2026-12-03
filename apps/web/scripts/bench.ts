@@ -15,6 +15,7 @@ await buildWorker();
 
 const RUNS = Number(process.env.BENCH_RUNS ?? 5);
 const LATENCY = Number(process.env.BENCH_LATENCY ?? 0);
+const WORKSPACE = "/org-1/mail";
 const EMAIL = "member-org1-1@seed.test";
 const admin = process.env.DATABASE_URL;
 if (!admin) throw new Error("DATABASE_URL is not set (the admin connection of `pnpm stack:up`)");
@@ -46,11 +47,12 @@ await close();
 const h2 = process.env.BENCH_H2 ? await startHttp2Proxy(new URL(workerOrigin)) : undefined;
 const origin = h2?.origin ?? workerOrigin;
 
-const browser = await chromium.launch();
+const browser = await chromium.launch().catch(() => chromium.launch({ channel: "chrome" }));
 
 async function newContext() {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
+    deviceScaleFactor: 2,
     ignoreHTTPSErrors: !!h2,
   });
   await context.addInitScript(IN_PAGE);
@@ -80,7 +82,7 @@ async function throttled(context: BrowserContext) {
 }
 
 const rows = (page: Page) =>
-  page.locator("[role='grid'] [role='row']:not([aria-busy='true'] [role='row'])");
+  page.locator("[role='grid'] [role='row'][data-key]:not([aria-busy='true'] [role='row'])");
 const firstRowShown = (page: Page) => rows(page).first().waitFor({ state: "visible" });
 const articleShown = (page: Page) =>
   page.locator("article:not([aria-busy='true'] article)").first().waitFor();
@@ -105,7 +107,7 @@ const IN_PAGE = () => {
         (g) =>
           (!label || g.getAttribute("aria-label") === label) &&
           real(g) &&
-          !!g.querySelector("[role='row']"),
+          !!g.querySelector("[role='row'][data-key]"),
       ),
     heading: (label: string) => () =>
       [...document.querySelectorAll("h1, h2, [role='heading']")].some((h) =>
@@ -120,7 +122,7 @@ const IN_PAGE = () => {
 };
 
 type Wait = [test: "rows" | "heading" | "conversation" | "article", arg?: string];
-async function timed(page: Page, waits: Wait[], act: () => Promise<void>) {
+async function timed(page: Page, conditions: Wait[], act: () => Promise<void>) {
   await page.evaluate((waits) => {
     const w = window as unknown as {
       benchTests: Record<string, (arg?: string) => () => boolean>;
@@ -132,19 +134,27 @@ async function timed(page: Page, waits: Wait[], act: () => Promise<void>) {
     w.benchPending = Promise.all(
       waits.map(([test, arg]) => w.benchVisible(w.benchTests[test]!(arg))),
     );
-  }, waits);
+  }, conditions);
   await act();
-  return page.evaluate(async () => {
+  return page.evaluate(async (waits) => {
     const w = window as unknown as { benchPending: Promise<number[]>; benchPressedAt: number };
-    const at = await w.benchPending;
+    const at = await Promise.race([
+      w.benchPending,
+      new Promise<never>((_, reject) => {
+        setTimeout(
+          () => reject(new Error(`Timed out waiting for ${JSON.stringify(waits)}`)),
+          15_000,
+        );
+      }),
+    ]);
     return at.map((t) => t - w.benchPressedAt);
-  });
+  }, conditions);
 }
 
 let protocolChecked = false;
 async function startup(context: BrowserContext) {
   const page = await throttled(context);
-  await page.goto(`${origin}/inbox`);
+  await page.goto(`${origin}${WORKSPACE}/inbox`, { waitUntil: "domcontentloaded" });
   await firstRowShown(page);
   if (h2 && !protocolChecked) {
     protocolChecked = true;
@@ -166,6 +176,18 @@ async function startup(context: BrowserContext) {
       .filter((e) => /\.(js|css)$/.test(new URL(e.name).pathname))
       .reduce((sum, e) => sum + (e as PerformanceResourceTiming).decodedBodySize, 0),
   );
+  const startupRequests = await page.evaluate(() =>
+    performance.getEntriesByType("resource").flatMap((entry) => {
+      const request = new URL(entry.name);
+      if (
+        !["/api/counts", "/api/threads"].includes(request.pathname) ||
+        request.searchParams.has("cursor")
+      )
+        return [];
+      return [[request.pathname + request.search, entry.responseEnd] as const];
+    }),
+  );
+  for (const [path, end] of startupRequests) record(`startup ${path} complete ms`, end);
   await page.close();
   return { ms, bytes };
 }
@@ -183,27 +205,31 @@ for (let run = 0; run < RUNS; run++) {
   record("startup cached ms", (await startup(context)).ms);
 
   const page = await throttled(context);
-  await page.goto(`${origin}/inbox`);
+  await page.goto(`${origin}${WORKSPACE}/inbox`, { waitUntil: "domcontentloaded" });
   await firstRowShown(page);
   await page.waitForLoadState("networkidle");
 
+  const sidebar = page.locator("[data-module-nav=mail]");
   for (const [label, path] of [
     ["Later", "/later"],
     ["All mail", "/all"],
-    ["Needs reply", "/inbox?lane=needs_reply"],
     ["Inbox", "/inbox"],
   ] as const) {
+    const link = sidebar.locator(`a[href="${WORKSPACE}${path}"]`);
+    if (path === "/all" && !(await link.isVisible())) {
+      await sidebar.getByRole("button", { name: "More", exact: true }).click();
+    }
     const [screen, shown] = await timed(
       page,
       [
         ["heading", label],
         ["rows", label],
       ],
-      () => page.getByRole("link", { name: label, exact: true }).first().click(),
+      () => link.click(),
     );
     record(`switch → ${label} screen ms`, screen!);
     record(`switch → ${label} ms`, shown!);
-    await page.waitForURL((u) => u.pathname + u.search === path);
+    await page.waitForURL((u) => u.pathname + u.search === WORKSPACE + path);
   }
   await page.waitForLoadState("networkidle");
 
@@ -219,9 +245,9 @@ for (let run = 0; run < RUNS; run++) {
 
   const grid = page.getByRole("grid");
   const fetched = { threads: 0, at500: 0, at1000: 0 };
-  const onResponse = (res: { url(): string }) => {
+  const onResponse = (res: { url(): string; ok(): boolean }) => {
     const u = new URL(res.url());
-    if (u.pathname === "/api/threads" && u.searchParams.has("cursor")) {
+    if (res.ok() && u.pathname === "/api/threads" && u.searchParams.has("cursor")) {
       fetched.threads += Number(u.searchParams.get("limit"));
       if (fetched.threads >= 500 && !fetched.at500) fetched.at500 = performance.now();
       if (fetched.threads >= 1000 && !fetched.at1000) fetched.at1000 = performance.now();
@@ -229,10 +255,11 @@ for (let run = 0; run < RUNS; run++) {
   };
   page.on("response", onResponse);
   const started = performance.now();
-  while (fetched.threads < 1000) {
+  while (fetched.threads < 1000 && performance.now() - started < 30_000) {
     await grid.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
     await page.waitForTimeout(16);
   }
+  if (fetched.threads < 1000) throw new Error("Timed out loading 1,000 older inbox threads");
   record("older: first 500 threads ms", fetched.at500 - started);
   record("older: next 500 threads ms", fetched.at1000 - fetched.at500);
   await page.waitForLoadState("networkidle");
@@ -258,7 +285,7 @@ for (let run = 0; run < RUNS; run++) {
   });
   record("idle: frames in 3 s", idle);
   const until = performance.now() + 3000;
-  while (performance.now() < until) await page.mouse.wheel(0, 400);
+  while (performance.now() < until) await page.mouse.wheel(0, 120);
   const frames = await page.evaluate(
     () => (window as unknown as { benchFrames: number[] }).benchFrames,
   );
@@ -289,13 +316,18 @@ for (let run = 0; run < RUNS; run++) {
       "api done view (first page) ms",
       await page.evaluate(async () => {
         const sent = performance.now();
-        const res = await fetch("/api/threads?scope=all&view=done&limit=50");
+        const res = await fetch("/api/threads?view=done&limit=50");
         await res.json();
         return performance.now() - sent;
       }),
     );
   }
+  if (run === RUNS - 1 && process.env.BENCH_SCREENSHOT) {
+    await grid.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
+    await grid.screenshot({ path: process.env.BENCH_SCREENSHOT });
+  }
   await context.close();
+  console.warn(`Completed benchmark run ${run + 1}/${RUNS}`);
 }
 
 for (const [name, values] of results) {

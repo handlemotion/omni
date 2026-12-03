@@ -1,5 +1,10 @@
-import { domainOf, isWebmailDomain } from "@omni/mail-core/addresses";
-import { logoEdge, type LogoEdge } from "@omni/mail-core/sender-logo";
+import {
+  domainLogoSource,
+  logoEdge,
+  logoSource,
+  type LogoEdge,
+  type LogoSource,
+} from "@omni/mail-core/sender-logo";
 import { queryOptions } from "@tanstack/react-query";
 import { api } from "./api.ts";
 import { keys } from "./query-keys.ts";
@@ -14,19 +19,22 @@ export interface SenderLogo {
 
 const SAMPLE = 32;
 
-export function senderLogoQuery(who: SenderLogoFor) {
-  const key = "address" in who ? who.address.trim().toLowerCase() : `@${who.domain.toLowerCase()}`;
+export function senderLogoQuery(who: SenderLogoFor | null) {
+  const source = who && ("address" in who ? logoSource(who.address) : domainLogoSource(who.domain));
+  const key = source?.kind === "domain" ? `@${source.domain}` : (source?.address ?? "");
   return queryOptions({
     queryKey: keys.senderLogo(key),
-    queryFn: () => loadSenderLogo(who),
+    queryFn: () => (source ? loadSenderLogo(source) : null),
+    enabled: !!source,
     staleTime: Infinity,
     gcTime: Infinity,
     retry: false,
   });
 }
 
-const loadSenderLogo: (who: SenderLogoFor) => Promise<SenderLogo | null> = async (who) => {
-  const src = api["sender-logo"].$url({ query: who }).toString();
+const loadSenderLogo: (source: LogoSource) => Promise<SenderLogo | null> = async (source) => {
+  const query = source.kind === "domain" ? { domain: source.domain } : { address: source.address };
+  const src = api["sender-logo"].$url({ query }).toString();
   const image = new Image();
   image.src = src;
   try {
@@ -34,8 +42,7 @@ const loadSenderLogo: (who: SenderLogoFor) => Promise<SenderLogo | null> = async
   } catch {
     return null;
   }
-  const domain = "address" in who ? domainOf(who.address) : null;
-  if (domain && isWebmailDomain(domain)) return { src, edge: { kind: "photo" } };
+  if (source.kind === "gravatar") return { src, edge: { kind: "photo" } };
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = SAMPLE;
   const context = canvas.getContext("2d", { willReadFrequently: true });

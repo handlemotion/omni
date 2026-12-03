@@ -5,10 +5,10 @@ import { useCallback } from "react";
 import { IconArrowUpRight } from "@/components/icons/central";
 import { contextMenuProps } from "@/components/ui/context-menu";
 import { SidebarItem, SidebarLabel, SidebarSection } from "@/components/ui/sidebar";
+import { useStorageHref } from "@/hooks/use-storage-href.ts";
 import { useFavorites } from "@/hooks/use-storage-favorites.ts";
 import { useWorkspacePaths } from "@/hooks/use-workspaces.ts";
 import { driveOf, storagePath, type StorageNode } from "@/lib/storage.ts";
-import { useStorageHref } from "./file-list.tsx";
 import { SidebarGlyph } from "./file-glyph.tsx";
 import { useFavoriteItem } from "./favorite-item.ts";
 

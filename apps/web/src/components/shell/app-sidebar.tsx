@@ -1,5 +1,5 @@
 import { useLocation, useSearch } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { lazy, type ReactNode } from "react";
 import {
   IconClockFilled,
   IconDraftFilled,
@@ -9,10 +9,6 @@ import {
   IconTrashFilled,
   IconTriangleAlertFilled,
 } from "@/components/icons/central";
-import { CalendarNav } from "@/components/calendar/calendar-nav";
-import { MeetingsNav } from "@/components/meetings/meetings-nav";
-import { PagesNav } from "@/components/pages/pages-nav";
-import { StorageNav } from "@/components/storage/storage-nav";
 import { HelpdeskItems } from "./helpdesk-nav";
 import { MailboxSwitcher } from "./mailbox-switcher";
 import { MailNavMenu } from "./mail-nav-menu";
@@ -38,6 +34,19 @@ import { useCounts } from "@/hooks/use-mail.ts";
 import { useMember } from "@/hooks/use-session.ts";
 import { useWorkspaceSlug, useWorkspaces } from "@/hooks/use-workspaces.ts";
 import { workspaceHref } from "@/lib/workspaces.ts";
+
+const CalendarNav = lazy(() =>
+  import("@/components/calendar/calendar-nav").then((m) => ({ default: m.CalendarNav })),
+);
+const MeetingsNav = lazy(() =>
+  import("@/components/meetings/meetings-nav").then((m) => ({ default: m.MeetingsNav })),
+);
+const PagesNav = lazy(() =>
+  import("@/components/pages/pages-nav").then((m) => ({ default: m.PagesNav })),
+);
+const StorageNav = lazy(() =>
+  import("@/components/storage/storage-nav").then((m) => ({ default: m.StorageNav })),
+);
 
 interface NavItem {
   label: string;
