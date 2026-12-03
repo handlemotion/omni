@@ -152,27 +152,40 @@ export function inboxViewQueries({
   return {
     async listThreads(options: ListThreadsOptions = {}) {
       const { mailboxId, view = "inbox", limit = 50 } = options;
-      const page = db
-        .select()
+      const candidates = db
+        .select({ id: threads.id, lastMessageAt: threads.lastMessageAt })
         .from(threads)
         .where(and(...threadListConditions(options, view)))
         .orderBy(desc(threads.lastMessageAt), desc(threads.id))
         .limit(limit)
-        .as("threads");
-      const rows = await db
-        .select(rowFields)
+        .as("candidates");
+      const page = db
+        .select({
+          id: candidates.id,
+          lastMessageAt: candidates.lastMessageAt,
+          memberId: mailboxAccess.memberId,
+        })
         .from(mailboxAccess)
         .innerJoin(members, eq(members.id, mailboxAccess.memberId))
-        .crossJoinLateral(page)
-        .leftJoin(threadState, myState)
+        .crossJoinLateral(candidates)
         .where(
           and(
             isGrantee(mailboxAccess.memberId),
             mailboxId ? eq(mailboxAccess.mailboxId, mailboxId) : undefined,
           ),
         )
-        .orderBy(desc(threads.lastMessageAt), desc(threads.id))
-        .limit(limit);
+        .orderBy(desc(candidates.lastMessageAt), desc(candidates.id))
+        .limit(limit)
+        .as("page");
+      const rows = await db
+        .select(rowFields)
+        .from(page)
+        .innerJoin(threads, eq(threads.id, page.id))
+        .leftJoin(
+          threadState,
+          and(eq(threadState.threadId, page.id), eq(threadState.memberId, page.memberId)),
+        )
+        .orderBy(desc(page.lastMessageAt), desc(page.id));
       return rows.map((row) => ({ ...withLatest(row), unread: !row.read }));
     },
 

@@ -24,7 +24,7 @@ import { AgentFace, AgentStatus } from "./agent-presence.tsx";
 import { AgentInk, useAgentInk } from "./agent-ink.ts";
 import { CollaboratorFaces, faceAnchor } from "./collaborator-faces.tsx";
 import { commentOnSelection, useCommentMarks, useCommentsExtension } from "./comment-marks.ts";
-import { useOptionalStorageHref } from "../file-list.tsx";
+import { useOptionalStorageHref } from "@/hooks/use-storage-href.ts";
 import { storageErrorToast } from "../storage-errors.ts";
 import { docExtensions, Dropdown, pageLoss, readableMarkdown } from "@omni/docs";
 import { showOpenEditor } from "../../pages/open-page.ts";

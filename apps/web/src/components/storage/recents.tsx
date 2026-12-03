@@ -12,7 +12,7 @@ import { driveOf, type StorageNode } from "@/lib/storage.ts";
 import { storageRecentQuery } from "@/lib/storage-find.ts";
 import { isDoc } from "./editor/document-editor.tsx";
 import { FileSections, FileSectionsBones } from "./file-sections.tsx";
-import { useStorageHref } from "./file-list.tsx";
+import { useStorageHref } from "@/hooks/use-storage-href.ts";
 import { NodeMenu } from "./node-menu.tsx";
 import { StorageFrame } from "./storage-frame.tsx";
 import { isOmniDoc } from "@omni/docs/file";

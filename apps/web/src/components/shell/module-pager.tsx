@@ -1,5 +1,5 @@
 import { useLocation } from "@tanstack/react-router";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useModules, useNavModule, useWarmModule, type ModuleId } from "./module-switcher";
 import { shellPlaceOf } from "./shell-tabs";
 
@@ -52,7 +52,7 @@ export function ModulePager({ pages }: { pages: Record<ModuleId, ReactNode> }) {
             aria-hidden={at !== index || undefined}
             className="flex w-full flex-none flex-col gap-3 overflow-y-auto px-2 *:shrink-0"
           >
-            {shown.has(module.id) && pages[module.id]}
+            <Suspense>{shown.has(module.id) && pages[module.id]}</Suspense>
           </div>
         ))}
       </div>

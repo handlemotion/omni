@@ -35,7 +35,7 @@ import {
   CommandShortcut,
 } from "@/components/ui/command";
 import { EmptyState } from "@/components/empty/empty-state";
-import { useStorageHref } from "@/components/storage/file-list.tsx";
+import { useStorageHref } from "@/hooks/use-storage-href.ts";
 import { useCommandSearch, useWarmCommandSearch } from "@/hooks/use-command-search.ts";
 import { useThreads } from "@/hooks/use-mail.ts";
 import { runShortcut, useAvailableShortcuts, useShortcut } from "@/hooks/use-shortcuts.ts";
