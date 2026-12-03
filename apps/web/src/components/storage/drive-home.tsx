@@ -15,9 +15,8 @@ import { driveOf, type StorageNode } from "@/lib/storage.ts";
 import { storageRecentQuery } from "@/lib/storage-find.ts";
 import { storageFileUrl } from "@/lib/urls.ts";
 import { useFavoriteItem } from "./favorite-item.ts";
-import { useNodeHref } from "./favorites.tsx";
 import { FileCard, FileCardBones } from "./file-card.tsx";
-import { useStorageHref } from "@/hooks/use-storage-href.ts";
+import { useStorageLinks } from "@/hooks/use-storage-links.ts";
 import { NodeMenu } from "./node-menu.tsx";
 import { StorageFrame } from "./storage-frame.tsx";
 import { UploadsPanel } from "./uploads-panel.tsx";
@@ -69,17 +68,16 @@ export function DriveHome() {
 
 function useHomeMenu() {
   const navigate = useNavigate();
-  const nodeHref = useNodeHref();
-  const href = useStorageHref();
+  const links = useStorageLinks();
   const favorite = useFavoriteItem();
   return useCallback(
     (node: StorageNode) => {
-      const folder = href(driveOf(node), node.parentId ?? undefined);
+      const folder = links.folder(driveOf(node), node.parentId ?? undefined);
       return [
         {
           icon: IconArrowUpRight,
           label: "Open",
-          onAction: () => void navigate({ href: nodeHref(node) }),
+          onAction: () => void navigate({ href: links.node(node) }),
         },
         ...(node.kind === "file"
           ? [
@@ -102,7 +100,7 @@ function useHomeMenu() {
         favorite(node),
       ] satisfies SettingsRowMenuItem[];
     },
-    [favorite, href, navigate, nodeHref],
+    [favorite, links, navigate],
   );
 }
 
@@ -117,7 +115,7 @@ function HomeMenu(props: { nodes: StorageNode[]; children: React.ReactNode }) {
 
 function Shelf(props: { label: string; nodes: StorageNode[] }) {
   const menu = useHomeMenu();
-  const href = useNodeHref();
+  const links = useStorageLinks();
   if (!props.nodes.length) return null;
   return (
     <section aria-label={props.label} className="flex flex-col gap-2">
@@ -126,7 +124,7 @@ function Shelf(props: { label: string; nodes: StorageNode[] }) {
         {(node) => (
           <FileCard
             node={node}
-            href={href(node)}
+            href={links.node(node)}
             url={storageFileUrl(node.id)}
             fileUrl={(each) => storageFileUrl(each.id)}
             menu={menu(node)}

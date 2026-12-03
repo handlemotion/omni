@@ -1,9 +1,9 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { filesSearch } from "../../../../lib/search-params.ts";
+import { pageSearch } from "../../../../lib/search-params.ts";
 
 /** A space has no page of its own: its link opens the Pages home on its pages. */
 export const Route = createFileRoute("/_authed/$workspace/pages/t/$teamspaceId/")({
-  validateSearch: filesSearch,
+  validateSearch: pageSearch,
   beforeLoad: ({ params, search }) => {
     throw redirect({
       to: "/$workspace/pages",

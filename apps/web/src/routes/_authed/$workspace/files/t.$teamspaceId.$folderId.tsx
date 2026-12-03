@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { FileList } from "../../../../components/storage/file-list.tsx";
+import { DriveFolder } from "../../../../components/storage/drive-folder.tsx";
 import { filesSearch } from "../../../../lib/search-params.ts";
 import { loadLibraryFolder } from "../../../../lib/storage-routes.ts";
 
@@ -18,5 +18,5 @@ export const Route = createFileRoute("/_authed/$workspace/files/t/$teamspaceId/$
 
 function Folder() {
   const { teamspaceId, folderId } = Route.useParams();
-  return <FileList key={folderId} drive={{ teamspaceId }} folderId={folderId} />;
+  return <DriveFolder key={folderId} drive={{ teamspaceId }} folderId={folderId} />;
 }

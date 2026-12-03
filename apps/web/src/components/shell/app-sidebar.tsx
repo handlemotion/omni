@@ -32,7 +32,7 @@ import {
 import { useCounts } from "@/hooks/use-mail.ts";
 import { useMember } from "@/hooks/use-session.ts";
 import { useWorkspaceSlug, useWorkspaces } from "@/hooks/use-workspaces.ts";
-import { workspaceHref } from "@/lib/workspaces.ts";
+import { withMailbox, workspaceHref } from "@/lib/workspaces.ts";
 
 const CalendarNav = lazy(() =>
   import("@/components/calendar/calendar-nav").then((m) => ({ default: m.CalendarNav })),
@@ -182,11 +182,6 @@ function useShownMailbox() {
   const boxes =
     useWorkspaces().data?.workspaces.find((w) => w.id === member.orgId)?.mailboxes ?? [];
   return boxes.find((box) => box.id === mailbox);
-}
-
-function withMailbox(href: string, mailbox: string | undefined) {
-  if (!mailbox) return href;
-  return `${href}${href.includes("?") ? "&" : "?"}mailbox=${encodeURIComponent(mailbox)}`;
 }
 
 function Group(props: { label: string; items: NavItem[]; mailbox: string | undefined }) {

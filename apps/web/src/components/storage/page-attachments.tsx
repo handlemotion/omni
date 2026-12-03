@@ -11,7 +11,7 @@ import type { FolderSource } from "./folder-view.tsx";
 import type { OpenFile } from "@/hooks/use-open-storage-file.ts";
 import { ShellPane } from "@/components/shell/shell-panel";
 
-const InsertPanel = lazy(() => import("../pages/insert-panel.tsx"));
+const InsertPanel = lazy(() => import("./editor/insert-panel.tsx"));
 
 const INSERT_KEY = "omni:page-insert";
 

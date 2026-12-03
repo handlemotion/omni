@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { PropertyRow } from "@/components/tasks/task-fields.tsx";
 import { IconMicrophone, IconNote } from "@/components/icons/central";
-import { useOptionalStorageHref } from "@/hooks/use-storage-href.ts";
+import { useOptionalStorageLinks } from "@/hooks/use-storage-links.ts";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Link } from "@/components/ui/link";
 import { appToast } from "@/components/ui/toast";
@@ -15,22 +15,19 @@ import {
 import { useWorkspacePaths } from "@/hooks/use-workspaces.ts";
 import type { CalendarEvent } from "@/lib/calendar.ts";
 import { meetingPath } from "@/lib/meetings.ts";
-import { driveOf } from "@/lib/storage.ts";
 import { storageNodeQuery } from "@/lib/storage-comments.ts";
 
 /** Opens a Drive file where it lives now, in its folder's list with its panel open. */
 export function useOpenFile() {
   const client = useQueryClient();
-  const storageHref = useOptionalStorageHref();
+  const links = useOptionalStorageLinks();
   const router = useRouter();
   return useMutation({
     meta: { handlesError: true },
     mutationFn: async (nodeId: string) => {
       const { node } = await client.fetchQuery(storageNodeQuery(nodeId));
-      if (!storageHref) return;
-      const folder = storageHref(driveOf(node), node.parentId ?? undefined);
-      const file = `file=${encodeURIComponent(node.id)}`;
-      await router.navigate({ href: `${folder}${folder.includes("?") ? "&" : "?"}${file}` });
+      if (!links) return;
+      await router.navigate({ href: links.inFolder(node, "file", node.id) });
     },
     onError: () => appToast.error("The notes could not be opened"),
   });

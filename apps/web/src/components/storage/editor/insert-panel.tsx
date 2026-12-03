@@ -3,8 +3,8 @@ import { IconGrip, IconX } from "@/components/icons/central";
 import { PANEL_ISLAND, useInShellPanel } from "@/components/shell/shell-panel";
 import { Button } from "@/components/ui/button";
 import { GridList, GridListItem } from "@/components/ui/grid-list";
-import { BLOCK_DRAG_TYPE, BLOCKS, insertBlock } from "../storage/editor/blocks.ts";
-import { useOpenEditor } from "./open-page.ts";
+import { BLOCK_DRAG_TYPE, BLOCKS, insertBlock } from "./blocks.ts";
+import { useOpenEditor } from "./open-editor.ts";
 
 /**
  * The open page's right panel: the blocks a page can hold. Pressing one adds it after the block

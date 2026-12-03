@@ -1,7 +1,8 @@
 import { isOmniDoc } from "@omni/docs/file";
 import type { QueryClient } from "@tanstack/react-query";
 import { redirect } from "@tanstack/react-router";
-import { driveOf, storageListQuery, storagePath, type StorageFolderView } from "./storage.ts";
+import { pagePath } from "./pages.ts";
+import { driveOf, drivePath, storageListQuery, type StorageFolderView } from "./storage.ts";
 import { workspaceHref } from "./workspaces.ts";
 
 /** The two modules that show storage folders. */
@@ -10,6 +11,8 @@ export type Library = "files" | "pages";
 /** The module that shows a folder: Pages for a page and everything filed under one, else Drive. */
 export const libraryOf = (folder: StorageFolderView) =>
   ((folder.inPages ?? isOmniDoc(folder.node.mimeType)) ? "pages" : "files") satisfies Library;
+
+const PATHS = { files: drivePath, pages: pagePath } satisfies Record<Library, unknown>;
 
 /**
  * A folder route's loader: reads the folder, and sends one the other module shows to that
@@ -37,7 +40,7 @@ export async function loadLibraryFolder(
       (entry): entry is [string, string] => typeof entry[1] === "string",
     ),
   );
-  const path = storagePath(driveOf(folder.node), at.folderId, libraryOf(folder));
+  const path = PATHS[libraryOf(folder)](driveOf(folder.node), at.folderId);
   throw redirect({
     href: workspaceHref(at.workspace, query.size ? `${path}?${query}` : path),
     replace: true,

@@ -34,8 +34,7 @@ import { FolderCrumbs } from "./folder-crumbs.tsx";
 import { FolderView, type FolderDialog } from "./folder-view.tsx";
 import { storageErrorToast } from "./storage-errors.ts";
 import { useFavoriteItem } from "./favorite-item.ts";
-import { SPACE_LABEL } from "./storage-nav.tsx";
-import { useStorageHref } from "@/hooks/use-storage-href.ts";
+import { useStorageLinks } from "@/hooks/use-storage-links.ts";
 import { downloadFile, downloadZip } from "@/lib/download.ts";
 import { isOmniDoc } from "@omni/docs/file";
 import type { DocExport } from "./editor/export-doc.ts";
@@ -47,43 +46,57 @@ const EMPTY = {
   teamspace: { title: "No files yet" },
 } as const;
 
-export function FileList({
-  drive,
-  folderId,
-  pages = false,
-  drafts = false,
-}: {
-  drive: DriveRoot;
-  folderId?: string;
-  pages?: boolean;
-  drafts?: boolean;
-}) {
-  const { place, list, native } = useLibraryFolder({ drive, folderId, pages, drafts });
+/** A screen's folder: its drive, and the folder in it (none for the drive's top). */
+export type Folder = { drive: DriveRoot; folderId?: string | undefined };
+
+/**
+ * A folder's screen as a module shows it: its trail, its items (`type` narrows them: `drive`
+ * without pages, `page` pages only), and, when the folder is a page, the page above its
+ * attachments. A folder opens where `folderHref` says; a private draft's trail starts at
+ * `draftsHref`; a page always opens in Pages. `allowNewPage` offers New Page; deleting the space
+ * on screen goes to `home`.
+ */
+export function FolderScreen(
+  props: Folder & {
+    type?: "page" | "drive";
+    folderHref: (drive: DriveRoot, id?: string) => string;
+    draftsHref: (draftsId: string) => string;
+    allowNewPage?: boolean;
+    home: string;
+  },
+) {
+  const { drive, folderId, folderHref: href } = props;
+  const place = folderId ? { parentId: folderId } : drive;
+  const list = useStorageList(place, props.type ? { type: props.type } : {});
+  const node = list.folder?.node;
+  const native = node && isOmniDoc(node.mimeType) ? node : undefined;
   const navigate = useNavigate();
-  const href = useStorageHref(pages);
-  const pageHref = useStorageHref(true);
+  const links = useStorageLinks();
   const canTrash = useCanTrash();
   const menu = useRowMenu(canTrash);
   const path = list.folder?.path ?? [];
-  const folderHref = useMemo(() => (node: StorageNode) => href(driveOf(node), node.id), [href]);
+  const folderHref = useMemo(() => (each: StorageNode) => href(driveOf(each), each.id), [href]);
   const label = useDriveLabel(drive);
-  const hidden = "space" in drive && drive.space === "personal";
-  const draftFolder = path[0];
+  const draft = "space" in drive && drive.space === "personal" ? path[0] : undefined;
   const openPage = useCallback(
-    (node: StorageNode, replace = false) =>
-      void navigate({ href: pageHref(driveOf(node), node.id), replace }),
-    [pageHref, navigate],
+    (page: StorageNode, replace = false) =>
+      void navigate({ href: links.page(driveOf(page), page.id), replace }),
+    [links, navigate],
   );
   return (
     <FolderView
       page={native}
-      allowNewPage={pages}
+      allowNewPage={props.allowNewPage ?? false}
       openPage={openPage}
       title={(leaf) => (
         <FolderCrumbs
           compact={!!native}
-          top={folderTop(href, drive, label, hidden ? draftFolder : undefined, pages)}
-          path={hidden ? path.slice(1) : path}
+          top={
+            draft
+              ? { name: draft.name, href: props.draftsHref(draft.id) }
+              : { name: label, href: href(drive) }
+          }
+          path={draft ? path.slice(1) : path}
           href={(id) => href(drive, id)}
           leaf={leaf}
         />
@@ -92,7 +105,8 @@ export function FileList({
         <FileListActions
           drive={drive}
           folder={folderId ? path.at(-1) : undefined}
-          showShare={!(hidden && path.length <= 1)}
+          showShare={!(draft && path.length <= 1)}
+          home={props.home}
         />
       }
       source={{
@@ -112,21 +126,6 @@ export function FileList({
   );
 }
 
-function useLibraryFolder(props: {
-  drive: DriveRoot;
-  folderId: string | undefined;
-  pages: boolean;
-  drafts: boolean;
-}) {
-  const { drive, folderId, pages, drafts } = props;
-  const place = folderId ? { parentId: folderId } : drive;
-  const type = drafts ? "page" : pages ? undefined : "drive";
-  const list = useStorageList(place, type ? { type } : {});
-  const node = list.folder?.node;
-  const native = node && isOmniDoc(node.mimeType) ? node : undefined;
-  return { place, list, native };
-}
-
 function canWriteFolder(folder: ReturnType<typeof useStorageList>["folder"]) {
   return (
     !folder || (!folder.node.lockedAt && (folder.role === "member" || folder.role === "editor"))
@@ -143,25 +142,19 @@ function folderEmpty(
   return "space" in drive ? EMPTY[drive.space] : EMPTY.teamspace;
 }
 
-function folderTop(
-  href: ReturnType<typeof useStorageHref>,
-  drive: DriveRoot,
-  label: string,
-  draftFolder: { id: string; name: string } | undefined,
-  pages: boolean,
-) {
-  if (!draftFolder) return { name: label, href: href(drive) };
-  const path = href(drive, draftFolder.id);
-  return { name: draftFolder.name, href: pages ? pageHrefForDrafts(path) : path };
-}
-
 function FileListActions(props: {
   drive: DriveRoot;
   folder: { id: string; name: string } | undefined;
   showShare: boolean;
+  home: string;
 }) {
-  return props.showShare ? <ShareButton drive={props.drive} folder={props.folder ?? null} /> : null;
+  return props.showShare ? (
+    <ShareButton drive={props.drive} folder={props.folder ?? null} home={props.home} />
+  ) : null;
 }
+
+/** The names of the drives that are not spaces. */
+export const SPACE_LABEL = { personal: "Personal", shared: "Team" } as const;
 
 /** A drive's name: My files or Shared, or the teamspace's. */
 export function useDriveLabel(drive: DriveRoot) {
@@ -169,7 +162,11 @@ export function useDriveLabel(drive: DriveRoot) {
   return "space" in drive ? SPACE_LABEL[drive.space] : (teamspace ?? "");
 }
 
-function ShareButton(props: { drive: DriveRoot; folder: { id: string; name: string } | null }) {
+function ShareButton(props: {
+  drive: DriveRoot;
+  folder: { id: string; name: string } | null;
+  home: string;
+}) {
   const { teamspaces } = useTeamspaces();
   const teamspace =
     "teamspaceId" in props.drive
@@ -184,13 +181,15 @@ function ShareButton(props: { drive: DriveRoot; folder: { id: string; name: stri
       </Button>
       {open && props.folder && <ShareDialog node={props.folder} onClose={() => setOpen(false)} />}
       {open && !props.folder && teamspace && (
-        <TeamspaceSettingsDialog teamspace={teamspace} onClose={() => setOpen(false)} />
+        <TeamspaceSettingsDialog
+          teamspace={teamspace}
+          home={props.home}
+          onClose={() => setOpen(false)}
+        />
       )}
     </>
   );
 }
-
-const pageHrefForDrafts = (href: string) => href.replace(/\/pages\/my\/[^?]+/, "/pages/drafts");
 
 const fileUrl = (node: StorageNode) => storageFileUrl(node.id);
 const download = (node: StorageNode) => downloadFile(fileUrl(node));

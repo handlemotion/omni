@@ -20,21 +20,20 @@ import { Tooltip, TooltipTrigger } from "@/components/ui/tooltip";
 import { useOptimisticSearch } from "@/hooks/use-optimistic-search.ts";
 import { useStorageList, useTeamspaceName } from "@/hooks/use-storage.ts";
 import { useWorkspacePaths } from "@/hooks/use-workspaces.ts";
-import { driveOf, pagePath, type StorageNode } from "@/lib/storage.ts";
+import { pagesHomePath } from "@/lib/pages.ts";
+import { driveOf, type StorageNode } from "@/lib/storage.ts";
+import { withMailbox } from "@/lib/workspaces.ts";
+import { useStorageLinks } from "@/hooks/use-storage-links.ts";
 import { FileGlyph } from "../storage/file-glyph.tsx";
+import { useOpenEditor } from "../storage/editor/open-editor.ts";
 import {
   scrollToBlock,
   toggleTask,
   useDocMarks,
-  useOpenEditor,
   useReadingHeading,
   type DocHeading,
   type DocTask,
 } from "./open-page.ts";
-
-/** Where the home opens on one space's pages, or on all of them. */
-export const homePath = (teamspaceId?: string) =>
-  teamspaceId ? `/pages?space=${encodeURIComponent(teamspaceId)}` : "/pages";
 
 const TABS = [
   { id: "contents", label: "Contents", icon: IconOutline },
@@ -90,7 +89,7 @@ export function PageSidebar(props: {
       {list.isPending ? (
         <SidebarTreeBones depth={0} />
       ) : tab === "contents" ? (
-        <Contents editor={editor} nodes={list.nodes} mailbox={props.mailbox} />
+        <Contents editor={editor} nodes={list.nodes} />
       ) : tab === "tasks" ? (
         <Tasks editor={editor} />
       ) : (
@@ -104,15 +103,11 @@ function BackTile(props: { node: StorageNode | undefined; mailbox: string | unde
   const { href } = useWorkspacePaths();
   const teamspaceId = props.node?.teamspaceId ?? undefined;
   const space = useTeamspaceName(teamspaceId);
-  const path = homePath(teamspaceId);
-  const mail = props.mailbox
-    ? `${path.includes("?") ? "&" : "?"}mailbox=${encodeURIComponent(props.mailbox)}`
-    : "";
   const label = space ?? "All Pages";
   return (
     <TooltipTrigger delay={400}>
       <Link
-        href={href(path + mail)}
+        href={href(withMailbox(pagesHomePath(teamspaceId), props.mailbox))}
         aria-label={`Back to ${label}`}
         className={`w-9 ${STRIP_TILE}`}
       >
@@ -125,11 +120,7 @@ function BackTile(props: { node: StorageNode | undefined; mailbox: string | unde
 
 const INDENT = { 1: 8, 2: 20, 3: 32 } as const;
 
-function Contents(props: {
-  editor: Editor | null;
-  nodes: StorageNode[];
-  mailbox: string | undefined;
-}) {
+function Contents(props: { editor: Editor | null; nodes: StorageNode[] }) {
   const { editor } = props;
   const { headings } = useDocMarks(editor);
   const reading = useReadingHeading(editor, headings);
@@ -147,7 +138,7 @@ function Contents(props: {
           />
         ))}
       </SidebarSection>
-      {pages.length > 0 && <Subpages pages={pages} mailbox={props.mailbox} />}
+      {pages.length > 0 && <Subpages pages={pages} />}
     </>
   );
 }
@@ -167,13 +158,12 @@ function HeadingRow(props: { heading: DocHeading; isReading: boolean; onPress: (
   );
 }
 
-function Subpages(props: { pages: StorageNode[]; mailbox: string | undefined }) {
-  const { href } = useWorkspacePaths();
-  const mail = props.mailbox ? `?mailbox=${encodeURIComponent(props.mailbox)}` : "";
+function Subpages(props: { pages: StorageNode[] }) {
+  const links = useStorageLinks();
   return (
     <SidebarSection label="Pages">
       {props.pages.map((node) => (
-        <SidebarItem key={node.id} href={href(pagePath(driveOf(node), node.id) + mail)}>
+        <SidebarItem key={node.id} href={links.page(driveOf(node), node.id)}>
           <IconFileTextFilled className="size-icon" />
           <SidebarLabel>{node.name}</SidebarLabel>
         </SidebarItem>
@@ -221,7 +211,7 @@ function TaskRow(props: { task: DocTask; editor: Editor | null }) {
 
 function Attachments(props: { nodes: StorageNode[] }) {
   const navigate = useNavigate();
-  const { href } = useWorkspacePaths();
+  const links = useStorageLinks();
   const shown = useSearch({
     strict: false,
     select: (search) => (search as { file?: string }).file,
@@ -229,7 +219,7 @@ function Attachments(props: { nodes: StorageNode[] }) {
   const files = props.nodes.filter((node) => !isOmniDoc(node.mimeType));
   const open = (node: StorageNode) =>
     node.kind === "folder"
-      ? void navigate({ href: href(pagePath(driveOf(node), node.id)) })
+      ? void navigate({ href: links.page(driveOf(node), node.id) })
       : void navigate({
           to: ".",
           search: ((prev: Record<string, unknown>) => ({ ...prev, file: node.id })) as never,

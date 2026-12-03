@@ -38,26 +38,30 @@ export const driveOf: (node: Pick<StorageNode, "space" | "teamspaceId">) => Driv
     ? { teamspaceId: node.teamspaceId }
     : { space: node.space === "personal" ? "personal" : "shared" };
 
-/** Existing storage URLs also address native Wok pages by ID. */
-export const storagePath = (
-  drive: DriveRoot,
-  nodeId?: string,
-  module: "files" | "pages" = "files",
-) => {
-  const root =
+/**
+ * A node's place under a module's `root` (`/files`, `/pages`): its drive (`t/<space>`, `my`,
+ * `shared`), then the node.
+ */
+export const libraryPath = (root: string, drive: DriveRoot, nodeId?: string) => {
+  const at =
     "teamspaceId" in drive
-      ? `/${module}/t/${encodeURIComponent(drive.teamspaceId)}`
+      ? `${root}/t/${encodeURIComponent(drive.teamspaceId)}`
       : drive.space === "personal"
-        ? `/${module}/my`
-        : `/${module}/shared`;
-  return nodeId ? `${root}/${encodeURIComponent(nodeId)}` : root;
+        ? `${root}/my`
+        : `${root}/shared`;
+  return nodeId ? `${at}/${encodeURIComponent(nodeId)}` : at;
 };
+
+/** Where a Drive folder opens; with no id, its drive's top. */
+export const drivePath = (drive: DriveRoot, nodeId?: string) =>
+  libraryPath("/files", drive, nodeId);
 
 /** A drive's key: two drives are one when their keys match. */
 export const driveKey = (drive: DriveRoot) =>
   "teamspaceId" in drive ? `teamspace:${drive.teamspaceId}` : drive.space;
 
-const pageSize = (cursor: string | null) => (cursor ? "200" : "100");
+/** How many rows a listing asks for: fewer first, so the first screen comes sooner. */
+export const pageSize = (cursor: string | null) => (cursor ? "200" : "100");
 
 /** A space's sidebar glyph, as `PATCH /teamspaces/:id` takes it. */
 export type StorageSpaceIcon = NonNullable<
@@ -65,27 +69,8 @@ export type StorageSpaceIcon = NonNullable<
 >;
 
 /** A folder's contents, folders first, then by name. The first page carries the folder itself. */
-export const pagePath = (drive: DriveRoot, id?: string) => storagePath(drive, id, "pages");
-
 export const storageListQuery = (place: StoragePlace, type?: "page" | "drive") =>
   storageContentsQuery(place, keys.storageList(place, type), type);
-
-export const storagePagesQuery = (teamspaceId: string) =>
-  infiniteQueryOptions({
-    queryKey: keys.storagePages({ teamspaceId }),
-    queryFn: ({ pageParam, signal }) =>
-      call(
-        api.pages.spaces[":id"].$get(
-          {
-            param: { id: teamspaceId },
-            query: { ...(pageParam ? { cursor: pageParam } : {}), limit: pageSize(pageParam) },
-          },
-          { init: { signal } },
-        ),
-      ),
-    initialPageParam: null as string | null,
-    getNextPageParam: (page) => page.nextCursor,
-  });
 
 const storageContentsQuery = (
   place: StoragePlace,

@@ -1,5 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { NoTeamspaces } from "../../../../components/storage/storage-nav.tsx";
+import { DriveNoSpaces } from "../../../../components/storage/storage-nav.tsx";
 import { filesSearch } from "../../../../lib/search-params.ts";
 import { storageTeamspacesQuery } from "../../../../lib/storage-teamspaces.ts";
 
@@ -20,5 +20,5 @@ export const Route = createFileRoute("/_authed/$workspace/files/")({
       });
     }
   },
-  component: NoTeamspaces,
+  component: DriveNoSpaces,
 });
