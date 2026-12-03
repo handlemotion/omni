@@ -57,7 +57,7 @@ import { workspaceInvitations } from "./routes/workspace-invitations.ts";
 import { invitations } from "./routes/invitations.ts";
 import { onboarding } from "./routes/onboarding.ts";
 import { account as accountPicture, pictures, workspaceLogo } from "./routes/pictures.ts";
-import { pages } from "./storage/pages.ts";
+import { pages } from "./pages/routes.ts";
 import { storage } from "./storage/routes.ts";
 import { storageShared } from "./storage/shared.ts";
 import { storageSigning } from "./storage/signing.ts";

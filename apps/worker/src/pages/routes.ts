@@ -3,9 +3,10 @@ import { Hono } from "hono";
 import type { AppEnv } from "../context.ts";
 import { decodeCursor, encodeCursor } from "../cursor.ts";
 import { zValidator } from "../validator.ts";
-import { wireNode } from "./core.ts";
-import { listCursor, memberStorage, refused } from "./http.ts";
+import { wireNode } from "../storage/core.ts";
+import { listCursor, memberStorage, refused } from "../storage/http.ts";
 
+/** Pages' reads: `GET /spaces/:id`, a space's top pages wherever in its folders they are filed. */
 export const pages = new Hono<AppEnv>().get(
   "/spaces/:id",
   zValidator("query", storagePageQuerySchema),

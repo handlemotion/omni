@@ -1,3 +1,4 @@
+import { isStoragePage } from "@omni/contracts";
 import { forUser, type ContextNode, type StorageContext, type StorageNode } from "@omni/db";
 import { z } from "zod";
 import type { ToolContext } from "./server.ts";
@@ -37,13 +38,21 @@ export function nodeUrl(webAppURL: string, found: ContextNode) {
   return memberNodeUrl(webAppURL, workspace.slug, node);
 }
 
-/** Where a node a member reaches in their own workspace opens: its folder, with a file open. */
+/**
+ * Where a node a member reaches in their own workspace opens: a page in Pages, a folder in Drive,
+ * a file in its Drive folder with it open.
+ */
 export function memberNodeUrl(webAppURL: string, slug: string, node: StorageNode) {
-  const drive = `/${encodeURIComponent(slug)}/files/${
-    node.space === "teamspace" && node.teamspaceId
-      ? `t/${encodeURIComponent(node.teamspaceId)}`
-      : DRIVE_PATH[node.space === "personal" ? "personal" : "shared"]
-  }`;
+  const at = (module: "files" | "pages") =>
+    `/${encodeURIComponent(slug)}/${module}/${
+      node.space === "teamspace" && node.teamspaceId
+        ? `t/${encodeURIComponent(node.teamspaceId)}`
+        : DRIVE_PATH[node.space === "personal" ? "personal" : "shared"]
+    }`;
+  if (isStoragePage(node.mimeType)) {
+    return new URL(`${at("pages")}/${encodeURIComponent(node.id)}`, webAppURL).toString();
+  }
+  const drive = at("files");
   if (node.kind === "folder") {
     return new URL(`${drive}/${encodeURIComponent(node.id)}`, webAppURL).toString();
   }
