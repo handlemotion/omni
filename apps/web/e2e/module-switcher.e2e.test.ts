@@ -279,7 +279,8 @@ test("the retired Clients module has no launcher or routes", async () => {
   expect(await offers.getByRole("row", { name: "Clients", exact: true }).count()).toBe(0);
   const oldRoute = page.url().replace(/\/new$/, "/crm/companies");
   await page.goto(oldRoute);
-  await page.getByText("Not found", { exact: true }).waitFor();
+  await page.waitForURL((url) => place(url) === "/mail/inbox");
+  await shows(page, "mail");
   const status = await page.evaluate(async () => (await fetch("/api/crm/companies")).status);
   expect(status).toBe(404);
 });
