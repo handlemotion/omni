@@ -7,10 +7,12 @@ import {
   homeHref,
   isPinnedHref,
   loadTabs,
+  placeIn,
   saveTabs,
   type ShellTab,
   type ShellTabs,
 } from "@/lib/shell-tabs.ts";
+import type { ModuleId } from "@/lib/modules.ts";
 import { useWorkspaceSlug } from "./use-workspaces.ts";
 
 interface TabsApi {
@@ -18,7 +20,9 @@ interface TabsApi {
   selected: string;
   select: (id: string, navigate?: boolean) => void;
   add: (href: string) => void;
+  duplicate: () => void;
   close: (id: string) => void;
+  placeIn: (module: ModuleId) => string | undefined;
 }
 
 const TabsContext = createContext<TabsApi | null>(null);
@@ -26,7 +30,8 @@ const TabsContext = createContext<TabsApi | null>(null);
 /**
  * The workspace's tabs, kept per browser. `select` brings a tab forward and opens its page (a
  * press on the tab's own link navigates by itself: `navigate` false); `add` opens a page in a
- * new tab after the others. Under the pinned tab (Notifications) every tab is behind it, so
+ * new tab after the others, and `duplicate` the page of the tab in front, for the module strip to
+ * move; `placeIn` is the page the tab in front last showed in a module, if it has been there. Under the pinned tab (Notifications) every tab is behind it, so
  * closing one leaves Notifications in front. The URL is the tab in front: every page the shell
  * opens (a link, Back, a redirect) becomes that tab's page once the router settles there, and
  * bringing a tab forward opens its page. Mount once around the shell.
@@ -67,6 +72,11 @@ export function ShellTabsProvider({ children }: { children: ReactNode }) {
         else setState(next);
       },
       add: (to) => open(addTab(state, to)),
+      duplicate: () => {
+        const front = state.tabs.find((tab) => tab.id === state.selected);
+        if (front) open(addTab(state, front.href, front.places));
+      },
+      placeIn: (module) => placeIn(state, module),
       close: (id) => {
         const next = closeTab(state, id, homeHref(workspace));
         if (isPinnedHref(router.state.location.href)) setState(next);
