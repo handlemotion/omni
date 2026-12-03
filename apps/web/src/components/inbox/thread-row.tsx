@@ -51,15 +51,17 @@ export function ThreadRow({
       />
       <span className={`w-[min(--spacing(36),25%)] shrink-0 truncate ${tone}`}>{sender}</span>
       <span className="ms-3 flex w-[min(--spacing(64),30%)] shrink-0 items-center gap-2 @max-4xl:min-w-0 @max-4xl:flex-1">
-        <span className={`min-w-0 truncate ${tone}`}>{thread.subject || "(no subject)"}</span>
-        {thread.unread && (
-          <span aria-label="Unread" className="size-1.5 shrink-0 rounded-full bg-primary" />
-        )}
-        {(thread.count ?? 0) > 1 && (
-          <span className="ms-auto shrink-0 text-xs text-subtle-foreground tabular-nums">
-            {thread.count}
-          </span>
-        )}
+        <span className={`min-w-0 flex-1 truncate ${tone}`}>
+          {thread.subject || "(no subject)"}
+        </span>
+        <span className="flex w-1.5 shrink-0 justify-center">
+          {thread.unread && (
+            <span aria-label="Unread" className="size-1.5 rounded-full bg-primary" />
+          )}
+        </span>
+        <span className="w-4 shrink-0 text-end text-xs text-subtle-foreground tabular-nums">
+          {(thread.count ?? 0) > 1 && thread.count}
+        </span>
       </span>
       <span className="ms-3 min-w-0 flex-1 truncate text-subtle-foreground @max-4xl:hidden">
         {thread.snippet}
@@ -86,7 +88,7 @@ export function DateHeader(props: { label: string; count: number; first: boolean
   return (
     <GridListHeader
       data-fluid-hover-skip
-      className={`mx-2.5 flex items-end gap-1.5 ps-2.5 pe-3 pb-3 text-sm text-muted-foreground ${props.first ? "h-9" : "h-12"}`}
+      className={`mx-2.5 flex items-end gap-1.5 px-3 pb-3 text-sm text-muted-foreground ${props.first ? "h-9" : "h-12"}`}
     >
       {label}
       <span className="text-subtle-foreground tabular-nums">{count}</span>
