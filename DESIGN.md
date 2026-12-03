@@ -82,16 +82,18 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   (`components/icons/modules.tsx`, the `mark-*` tokens), at `size-icon`, in colour whatever the
   state. Draw a new module's mark to `ICONS.md`. They are for modules only; every other icon is
   Central.
-- **Filled glyphs in the sidebar.** Sidebar rows (each module's places, lists and trees, except
-  the Drive tree below), a tab of a page no module owns (Settings, Notifications) and the + menu's
-  rows use Central's filled glyphs (`central-icons-filled`, exported as `Icon<Name>Filled`), at
-  `size-icon`, in the row's text colour. Everywhere else icons are outlined.
+- **Filled glyphs in the sidebar.** Sidebar rows (each module's places, lists and trees, Drive's
+  folders and Favorites included), a tab of a page no module owns (Settings, Notifications), the
+  - menu's rows and the rows of the menu the sidebar's New opens use Central's filled glyphs (`central-icons-filled`, exported as `Icon<Name>Filled`), at
+    `size-icon`, in the row's text colour. Everywhere else icons are outlined.
 - **File types a brand owns show its mark.** PDF, Word, Excel and PowerPoint files show their
   brand's icon from svgl (`@ridemountainpig/svgl-react`), in its own colours, wherever a file's
   type is drawn: `FileGlyph` and `FileTile` for files, `AttachmentGlyph` for attachment chips
   (`components/storage/file-glyph.tsx`). Every other type stays a Central glyph. Add a brand mark
-  there, never at the call site. The one exception is the sidebar's Drive tree: line glyphs only
-  (`LineGlyph`), a blank page for documents, no brand marks.
+  there, never at the call site. The one exception is the sidebar: its file and folder rows take
+  the type's filled glyph (`SidebarGlyph`), no brand marks.
+- **Keys.** A shortcut is printed with `Keys` (`components/ui/keys.tsx`, from dorks): one `Kbd`
+  chip per key, ⌘ ⇧ ⌥ as glyphs. Never a bare letter or a hand-styled key.
 - **Menus.** Every menu item leads with an icon (14px, muted, the label after it); a menu
   without icons is not allowed. A person, workspace or mailbox leads with its avatar instead.
   `SettingsRowMenu` requires an `icon` per item, so a missing one fails the type check.

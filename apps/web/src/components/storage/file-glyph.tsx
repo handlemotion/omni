@@ -17,6 +17,15 @@ import {
   IconImage,
   IconTable,
   IconVideo,
+  IconAudioFilled,
+  IconCodeFilled,
+  IconFileFilled,
+  IconFileTextFilled,
+  IconFileZipFilled,
+  IconFolderFilled,
+  IconImageFilled,
+  IconTableFilled,
+  IconVideoFilled,
 } from "@/components/icons/central";
 import { Badge } from "@/components/ui/badge";
 
@@ -48,19 +57,26 @@ export function FileGlyph(props: { kind: FileKind | "folder"; className?: string
   return <Glyph className={props.className} />;
 }
 
-const LINE: Record<FileKind | "folder", Glyph> = {
-  ...GLYPH,
-  pdf: IconFile,
-  document: IconFile,
-  doc: IconFile,
-  text: IconFile,
-  presentation: IconFile,
-  spreadsheet: IconTable,
+const FILLED: Record<FileKind | "folder", Glyph> = {
+  folder: IconFolderFilled,
+  image: IconImageFilled,
+  video: IconVideoFilled,
+  audio: IconAudioFilled,
+  doc: IconFileTextFilled,
+  text: IconFileTextFilled,
+  pdf: IconFileFilled,
+  document: IconFileFilled,
+  presentation: IconFileFilled,
+  spreadsheet: IconTableFilled,
+  csv: IconTableFilled,
+  code: IconCodeFilled,
+  archive: IconFileZipFilled,
+  other: IconFileFilled,
 };
 
-/** A file's type as a plain line glyph, never a brand's mark: the sidebar's tree. */
-export function LineGlyph(props: { kind: FileKind | "folder"; className?: string }) {
-  const Glyph = LINE[props.kind];
+/** A file's type as a filled glyph, never a brand's mark: every sidebar row's icon is filled. */
+export function SidebarGlyph(props: { kind: FileKind | "folder"; className?: string }) {
+  const Glyph = FILLED[props.kind];
   return <Glyph className={props.className} />;
 }
 
