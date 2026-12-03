@@ -69,8 +69,6 @@ export interface ListRow {
 
 interface ListProps {
   title: string;
-  /** Beside the title: views of the same list, such as the Inbox's lanes. */
-  titleEnd?: ReactNode;
   /** Where a row opens. */
   href: (threadId: string) => string;
   /** The open thread, beside the list. */
@@ -240,7 +238,6 @@ export function List(
           <header className="@container/list-head flex h-bar shrink-0 items-center gap-2 ps-5.5 pe-2">
             <PageNav />
             <Heading className="shrink-0 text-md whitespace-nowrap">{props.title}</Heading>
-            {props.titleEnd}
             <span className="min-w-0 flex-1 truncate text-xs text-subtle-foreground">
               {props.caption}
             </span>

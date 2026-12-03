@@ -28,7 +28,8 @@ workspace and teamspace membership governs both modules.
   their descendants. Pages search includes native pages, including subpages.
 
 A page opens in the existing editor, with its draggable attachment cards below the page text.
-While it is open the sidebar belongs to the page: a link back to its space, then three tabs.
+While it is open the sidebar belongs to the page: one row drawn as the module strip, a tile back
+to its space (named in its tooltip), then three tabs.
 Contents lists its headings (the one being read marked, each scrolled to when picked) and its
 subpages; Tasks lists its to-dos, which tick there as in the text; Attachments lists its files
 and folders (`?view=tasks`, `?view=attachments`). The right panel, Insert, lists the blocks the

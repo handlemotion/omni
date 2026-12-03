@@ -419,10 +419,9 @@ machines and reported in the PR, pass or fail per line:
 
 - **No page tabs.** Tried across workspaces in the title bar, then removed: the module rail and
   the browser's own tabs cover moving between pages.
-- **Mail's sidebar folded to four rows.** With the module strip above it, Mail kept Inbox, Later,
-  Drafts and Sent; All mail, Trash and Spam went under More (open while one of them is shown), and
-  Needs reply and Awaiting reply, views of the Inbox rather than places of their own, became lanes
-  beside the Inbox's title.
+- **Mail's sidebar keeps its lanes and folders.** Folding it to Inbox, Later, Drafts and Sent,
+  with All mail, Trash and Spam under More and Needs reply and Awaiting reply as tabs beside the
+  Inbox's title, was tried and reverted: the lanes and folders stay rows in the sidebar.
 - **Modules in a strip atop the sidebar, not in +.** Picking a module from +'s select made every
   tab a module in practice, and the sidebar slid sideways between modules' navs in a fixed order the
   tabs no longer kept. The modules moved to a strip of links atop the sidebar that move the tab in
