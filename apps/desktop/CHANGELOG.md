@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.1](https://github.com/handlemotion/omni/compare/desktop-v0.12.0...desktop-v0.12.1) (2026-12-03)
+
+
+### Fixes
+
+* **desktop:** move the Rust tauri crate to 2.13 to match @tauri-apps/api ([#168](https://github.com/handlemotion/omni/issues/168)) ([d5c662b](https://github.com/handlemotion/omni/commit/d5c662b9186a4e36722daad9482c1ee1a2fe8134))
+
 ## [0.12.0](https://github.com/handlemotion/omni/compare/desktop-v0.11.0...desktop-v0.12.0) (2026-12-03)
 
 
