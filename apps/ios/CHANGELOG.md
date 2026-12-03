@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/handlemotion/omni/compare/ios-v0.10.0...ios-v0.11.0) (2026-12-03)
+
+
+### Features
+
+* **web:** split Pages from Drive ([#151](https://github.com/handlemotion/omni/issues/151)) ([f7fa65a](https://github.com/handlemotion/omni/commit/f7fa65a2cfe6cf53d9866b7478826991bf3cdc90))
+
 ## [0.10.0](https://github.com/handlemotion/omni/compare/ios-v0.9.0...ios-v0.10.0) (2026-11-24)
 
 
