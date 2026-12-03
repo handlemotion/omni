@@ -1,6 +1,8 @@
 import { useLocation, useSearch } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import {
+  IconBubbleDotsFilled,
+  IconBubbleFilled,
   IconClockFilled,
   IconDraftFilled,
   IconInboxFilled,
@@ -28,9 +30,6 @@ import {
   SidebarFooter,
   SidebarItem,
   SidebarLabel,
-  SidebarDisclosure,
-  SidebarDisclosurePanel,
-  SidebarDisclosureTrigger,
   SidebarSection,
   useSidebar,
 } from "@/components/ui/sidebar";
@@ -43,8 +42,9 @@ interface NavItem {
   label: string;
   icon: ReactNode;
   href?: string;
-  current?: { path: string; exact?: boolean };
+  current?: { path: string; lane?: string; exact?: boolean };
   unread?: boolean;
+  lane?: "needs_reply" | "waiting_on_them";
 }
 
 const mail: NavItem[] = [
@@ -62,6 +62,29 @@ const mail: NavItem[] = [
     current: { path: "/mail/later" },
   },
   {
+    label: "Needs reply",
+    icon: <IconBubbleFilled className="size-icon" />,
+    href: "/mail/inbox?lane=needs_reply",
+    current: { path: "/mail/inbox", lane: "needs_reply" },
+    lane: "needs_reply",
+  },
+  {
+    label: "Awaiting reply",
+    icon: <IconBubbleDotsFilled className="size-icon" />,
+    href: "/mail/inbox?lane=waiting_on_them",
+    current: { path: "/mail/inbox", lane: "waiting_on_them" },
+    lane: "waiting_on_them",
+  },
+];
+
+const folders: NavItem[] = [
+  {
+    label: "All mail",
+    icon: <IconMailFilled className="size-icon" />,
+    href: "/mail/all",
+    current: { path: "/mail/all" },
+  },
+  {
     label: "Drafts",
     icon: <IconDraftFilled className="size-icon" />,
     href: "/mail/drafts",
@@ -72,15 +95,6 @@ const mail: NavItem[] = [
     icon: <IconSendFilled className="size-icon" />,
     href: "/mail/sent",
     current: { path: "/mail/sent" },
-  },
-];
-
-const more: NavItem[] = [
-  {
-    label: "All mail",
-    icon: <IconMailFilled className="size-icon" />,
-    href: "/mail/all",
-    current: { path: "/mail/all" },
   },
   {
     label: "Trash",
@@ -96,7 +110,7 @@ const more: NavItem[] = [
   },
 ];
 
-type View = { view?: string };
+type Lane = { lane?: string; view?: string };
 
 const mailboxOf = (search: object) => (search as { mailbox?: string }).mailbox;
 
@@ -132,20 +146,13 @@ export function AppSidebar() {
 }
 
 function MailNav({ mailbox }: { mailbox: string | undefined }) {
-  const pathname = useLocation({ select: (location) => location.pathname });
-  const inMore = more.some((item) => item.current && pathname.includes(item.current.path));
   return (
     <MailNavMenu>
       <SidebarSection>
         <MailboxSwitcher />
         <MailItems mailbox={mailbox} />
       </SidebarSection>
-      <SidebarDisclosure defaultExpanded={inMore}>
-        <SidebarDisclosureTrigger>More</SidebarDisclosureTrigger>
-        <SidebarDisclosurePanel>
-          <Items items={more} mailbox={mailbox} />
-        </SidebarDisclosurePanel>
-      </SidebarDisclosure>
+      <Group label="Folders" items={folders} mailbox={mailbox} />
     </MailNavMenu>
   );
 }
@@ -173,14 +180,27 @@ function withMailbox(href: string, mailbox: string | undefined) {
   return `${href}${href.includes("?") ? "&" : "?"}mailbox=${encodeURIComponent(mailbox)}`;
 }
 
+function Group(props: { label: string; items: NavItem[]; mailbox: string | undefined }) {
+  return (
+    <SidebarSection label={props.label}>
+      <Items items={props.items} mailbox={props.mailbox} />
+    </SidebarSection>
+  );
+}
+
 function Items({ items, mailbox }: { items: NavItem[]; mailbox: string | undefined }) {
   const workspace = useWorkspaceSlug();
   const pathname = useLocation({ select: (location) => location.pathname });
-  const view = useSearch({ strict: false, select: (search) => (search as View).view });
+  const lane = useSearch({ strict: false, select: (search) => (search as Lane).lane });
+  const view = useSearch({ strict: false, select: (search) => (search as Lane).view });
   const isCurrent = ({ current }: NavItem) => {
     if (!current) return false;
     const path = workspaceHref(workspace, current.path);
-    return !view && (current.exact ? pathname === path : pathname.startsWith(path));
+    return (
+      !view &&
+      (current.exact ? pathname === path : pathname.startsWith(path)) &&
+      lane === current.lane
+    );
   };
 
   return items.map((item) => (
@@ -195,6 +215,7 @@ function Items({ items, mailbox }: { items: NavItem[]; mailbox: string | undefin
           {item.icon}
           <SidebarLabel>{item.label}</SidebarLabel>
           {item.unread && !isCollapsed && <UnreadCount mailbox={mailbox} />}
+          {item.lane && !isCollapsed && <LaneCount lane={item.lane} mailbox={mailbox} />}
         </>
       )}
     </SidebarItem>
@@ -208,4 +229,19 @@ function UnreadCount({ mailbox }: { mailbox: string | undefined }) {
     .reduce((sum, c) => sum + c.unread, 0);
   if (!unread) return null;
   return <CountBadge count={unread} className="ms-auto -me-px" />;
+}
+
+function LaneCount({
+  lane,
+  mailbox,
+}: {
+  lane: NonNullable<NavItem["lane"]>;
+  mailbox: string | undefined;
+}) {
+  const counts = useCounts().data?.counts ?? [];
+  const total = counts
+    .filter((c) => !mailbox || c.mailboxId === mailbox)
+    .reduce((sum, c) => sum + c.lanes[lane], 0);
+  if (!total) return null;
+  return <span className="ms-auto -me-px text-xs text-muted-foreground tabular-nums">{total}</span>;
 }

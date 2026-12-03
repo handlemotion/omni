@@ -4,7 +4,6 @@ import { threadsQuery } from "../../../../lib/mail-queries.ts";
 import { inboxSearch } from "../../../../lib/search-params.ts";
 import { ConversationList } from "../../../../components/inbox/conversation-list.tsx";
 import { GoogleReconnectNotice } from "../../../../components/inbox/google-reconnect-notice.tsx";
-import { LaneToggle } from "../../../../components/inbox/lane-toggle.tsx";
 import { NoInboxes } from "../../../../components/inbox/no-inboxes.tsx";
 import { ThreadList } from "../../../../components/inbox/thread-list.tsx";
 import { useMailboxes } from "../../../../hooks/use-mail.ts";
@@ -18,6 +17,11 @@ export const Route = createFileRoute("/_authed/$workspace/mail/inbox")({
       : context.queryClient.prefetchInfiniteQuery(threadsQuery({ view: "inbox", mailbox, lane }))),
   component: Inbox,
 });
+
+const LANE_TITLES: Partial<Record<string, string>> = {
+  needs_reply: "Needs reply",
+  waiting_on_them: "Awaiting reply",
+};
 
 function Inbox() {
   const search = Route.useSearch();
@@ -43,8 +47,7 @@ function Inbox() {
   }
   return (
     <ThreadList
-      title="Inbox"
-      titleEnd={<LaneToggle mailbox={search.mailbox} />}
+      title={(search.lane && LANE_TITLES[search.lane]) || "Inbox"}
       filter={{ view: "inbox", mailbox: search.mailbox, lane: search.lane }}
       href={href}
       afterHeader={<GoogleReconnectNotice />}
