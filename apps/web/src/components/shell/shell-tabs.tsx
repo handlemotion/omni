@@ -1,38 +1,16 @@
 import { cn } from "cn";
 import { useEffect, useRef, type ComponentType } from "react";
 import { IconPlus, IconSettingsFilled, IconX } from "@/components/icons/central";
-import {
-  IconCalendarFlat,
-  IconDocumentFlat,
-  IconEnvelopeFlat,
-  IconFolderFlat,
-  IconMicrophoneFlat,
-} from "@/components/icons/modules";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/components/ui/link";
 import { useSidebar } from "@/components/ui/sidebar";
 import { PresenceStack } from "@/components/talk/presence-stack";
 import { useShellTabs } from "@/hooks/use-shell-tabs.tsx";
 import { desktop } from "@/lib/desktop.ts";
-import { moduleOf, shellPlaceOf, type ModuleId } from "@/lib/modules.ts";
+import { moduleById, moduleOf, shellPlaceOf } from "@/lib/modules.ts";
+import { MODULE_MARKS } from "./module-marks.ts";
 
 type Glyph = ComponentType<{ className?: string }>;
-
-const MARKS: Record<ModuleId, Glyph> = {
-  mail: IconEnvelopeFlat,
-  files: IconFolderFlat,
-  pages: IconDocumentFlat,
-  calendar: IconCalendarFlat,
-  meetings: IconMicrophoneFlat,
-};
-
-const MODULE_LABELS: Record<ModuleId, string> = {
-  mail: "Mail",
-  files: "Drive",
-  pages: "Pages",
-  calendar: "Calendar",
-  meetings: "Meetings",
-};
 
 const MAIL_PLACES: Record<string, string> = {
   inbox: "Inbox",
@@ -49,8 +27,6 @@ const LANES: Record<string, string> = {
   waiting_on_them: "Awaiting reply",
 };
 
-export { shellPlaceOf, type ShellPlace } from "@/lib/modules.ts";
-
 /** What a tab at `href` shows: its page's name and mark. A mail folder is named for itself. */
 export function tabTitle(href: string) {
   const url = new URL(href, "http://tab");
@@ -59,8 +35,9 @@ export function tabTitle(href: string) {
   const module = moduleOf(url.pathname);
   const folder = url.pathname.split("/")[3] ?? "";
   const lane = LANES[url.searchParams.get("lane") ?? ""];
-  const label = module === "mail" ? (lane ?? MAIL_PLACES[folder] ?? "Mail") : MODULE_LABELS[module];
-  const Mark: ComponentType<{ className?: string }> = MARKS[module];
+  const { label: name } = moduleById(module);
+  const label = module === "mail" ? (lane ?? MAIL_PLACES[folder] ?? name) : name;
+  const Mark: Glyph = MODULE_MARKS[module];
   return { label, Mark };
 }
 

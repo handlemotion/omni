@@ -2,7 +2,8 @@ import { cn } from "cn";
 import { Link } from "@/components/ui/link";
 import { Tooltip, TooltipTrigger } from "@/components/ui/tooltip";
 import { useCounts } from "@/hooks/use-mail.ts";
-import { useModuleHref, useModules, type ModuleId } from "./module-switcher";
+import { useModuleHref, useModules } from "./module-switcher";
+import type { ModuleId } from "@/lib/modules.ts";
 
 /** The strip's track and tiles, shared with the Pages sidebar's row of views. */
 export const STRIP_TRACK = "rounded-lg bg-shell-hover p-0.5";

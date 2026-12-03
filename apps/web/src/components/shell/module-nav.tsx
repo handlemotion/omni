@@ -1,6 +1,7 @@
 import { Suspense, useState, type ReactNode } from "react";
 import { ModuleStrip } from "./module-strip";
-import { useCurrentModule, useModules, type ModuleId } from "./module-switcher";
+import { useCurrentModule, useModules } from "./module-switcher";
+import type { ModuleId } from "@/lib/modules.ts";
 
 /**
  * The sidebar's nav: the module strip, then the shown module's own nav, which follows the URL.
