@@ -11,7 +11,8 @@ import { UpdateRow } from "./update-row";
  * browser it sits in the title row instead). Notifications sit at the tab row's far end
  * (`ShellTabs`). The title row above it (`TitleBar`) holds search, and in the desktop app back
  * and forward;
- * the modules are tabs over the page's card (`ModuleTabs`). Its nav starts at the card's top.
+ * the modules are tabs over the page's card (`ModuleTabs`). Its first row centers on the card's
+ * header, level with the page's title.
  */
 export function RailSidebar({ title, children }: { title?: string; children: ReactNode }) {
   return (
@@ -36,7 +37,8 @@ export function RailSidebar({ title, children }: { title?: string; children: Rea
 export const SHELL_VARS =
   "[--sidebar-accent:var(--background)] **:[--btn-overlay:var(--color-shell-hover)]! **:aria-expanded:[--btn-bg:var(--color-shell-hover)]!";
 
-const PANEL = "mt-title-row gap-3 px-2 *:shrink-0";
+const PANEL =
+  "mt-[calc(var(--spacing-title-row)+1px+(var(--spacing-bar)-2rem)/2)] gap-3 px-2 *:shrink-0";
 
 function FootRow({ switcher }: { switcher: boolean }) {
   return (
