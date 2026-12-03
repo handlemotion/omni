@@ -1,16 +1,16 @@
 import { useLocation, useSearch } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import {
-  IconBubble,
-  IconBubbleAnnotation,
-  IconClock,
-  IconEmail,
-  IconInbox,
-  IconPaperPlane,
-  IconTrash,
-  IconWarning,
-  IconWrite,
-} from "@/components/icons/sidebar";
+  IconBubbleDotsFilled,
+  IconBubbleFilled,
+  IconClockFilled,
+  IconDraftFilled,
+  IconInboxFilled,
+  IconMailFilled,
+  IconSendFilled,
+  IconTrashFilled,
+  IconTriangleAlertFilled,
+} from "@/components/icons/central";
 import { CalendarNav } from "@/components/calendar/calendar-nav";
 import { MeetingsNav } from "@/components/meetings/meetings-nav";
 import { CrmNav } from "@/components/crm/crm-nav";
@@ -51,22 +51,27 @@ interface NavItem {
 const mail: NavItem[] = [
   {
     label: "Inbox",
-    icon: <IconInbox />,
+    icon: <IconInboxFilled className="size-icon" />,
     href: "/mail/inbox",
     current: { path: "/mail/inbox" },
     unread: true,
   },
-  { label: "Later", icon: <IconClock />, href: "/mail/later", current: { path: "/mail/later" } },
+  {
+    label: "Later",
+    icon: <IconClockFilled className="size-icon" />,
+    href: "/mail/later",
+    current: { path: "/mail/later" },
+  },
   {
     label: "Needs reply",
-    icon: <IconBubble />,
+    icon: <IconBubbleFilled className="size-icon" />,
     href: "/mail/inbox?lane=needs_reply",
     current: { path: "/mail/inbox", lane: "needs_reply" },
     lane: "needs_reply",
   },
   {
     label: "Awaiting reply",
-    icon: <IconBubbleAnnotation />,
+    icon: <IconBubbleDotsFilled className="size-icon" />,
     href: "/mail/inbox?lane=waiting_on_them",
     current: { path: "/mail/inbox", lane: "waiting_on_them" },
     lane: "waiting_on_them",
@@ -74,11 +79,36 @@ const mail: NavItem[] = [
 ];
 
 const folders: NavItem[] = [
-  { label: "All mail", icon: <IconEmail />, href: "/mail/all", current: { path: "/mail/all" } },
-  { label: "Drafts", icon: <IconWrite />, href: "/mail/drafts", current: { path: "/mail/drafts" } },
-  { label: "Sent", icon: <IconPaperPlane />, href: "/mail/sent", current: { path: "/mail/sent" } },
-  { label: "Trash", icon: <IconTrash />, href: "/mail/trash", current: { path: "/mail/trash" } },
-  { label: "Spam", icon: <IconWarning />, href: "/mail/spam", current: { path: "/mail/spam" } },
+  {
+    label: "All mail",
+    icon: <IconMailFilled className="size-icon" />,
+    href: "/mail/all",
+    current: { path: "/mail/all" },
+  },
+  {
+    label: "Drafts",
+    icon: <IconDraftFilled className="size-icon" />,
+    href: "/mail/drafts",
+    current: { path: "/mail/drafts" },
+  },
+  {
+    label: "Sent",
+    icon: <IconSendFilled className="size-icon" />,
+    href: "/mail/sent",
+    current: { path: "/mail/sent" },
+  },
+  {
+    label: "Trash",
+    icon: <IconTrashFilled className="size-icon" />,
+    href: "/mail/trash",
+    current: { path: "/mail/trash" },
+  },
+  {
+    label: "Spam",
+    icon: <IconTriangleAlertFilled className="size-icon" />,
+    href: "/mail/spam",
+    current: { path: "/mail/spam" },
+  },
 ];
 
 type Lane = { lane?: string; view?: string };

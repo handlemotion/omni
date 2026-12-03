@@ -1,15 +1,17 @@
 import { cn } from "cn";
 import { useEffect, useRef, type ComponentType } from "react";
 import {
-  IconCalendarMark,
-  IconCrmMark,
-  IconDriveMark,
-  IconMailMark,
-  IconMeetingsMark,
-  IconPagesMark,
-} from "@/components/icons/module-marks";
-import { IconPlus, IconSettings, IconX } from "@/components/icons/central";
-import { IconInbox } from "@/components/icons/sidebar";
+  IconCalendarFilled,
+  IconFileTextFilled,
+  IconFolderFilled,
+  IconHandshakeFilled,
+  IconInboxFilled,
+  IconMailFilled,
+  IconMicrophoneFilled,
+  IconPlus,
+  IconSettingsFilled,
+  IconX,
+} from "@/components/icons/central";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/components/ui/link";
 import { useSidebar } from "@/components/ui/sidebar";
@@ -19,12 +21,12 @@ import { moduleOf, type ModuleId } from "./module-switcher";
 type Glyph = ComponentType<{ className?: string }>;
 
 const MARKS: Record<ModuleId, Glyph> = {
-  mail: IconMailMark,
-  files: IconDriveMark,
-  pages: IconPagesMark,
-  crm: IconCrmMark,
-  calendar: IconCalendarMark,
-  meetings: IconMeetingsMark,
+  mail: IconMailFilled,
+  files: IconFolderFilled,
+  pages: IconFileTextFilled,
+  crm: IconHandshakeFilled,
+  calendar: IconCalendarFilled,
+  meetings: IconMicrophoneFilled,
 };
 
 const MODULE_LABELS: Record<ModuleId, string> = {
@@ -67,8 +69,8 @@ export function tabTitle(href: string) {
   const url = new URL(href, "http://tab");
   const place = shellPlaceOf(url.pathname);
   if (place === "new") return { label: "New tab", Mark: IconPlus as Glyph };
-  if (place === "notifications") return { label: "Notifications", Mark: IconInbox as Glyph };
-  if (place === "settings") return { label: "Settings", Mark: IconSettings as Glyph };
+  if (place === "notifications") return { label: "Notifications", Mark: IconInboxFilled as Glyph };
+  if (place === "settings") return { label: "Settings", Mark: IconSettingsFilled as Glyph };
   const module = moduleOf(url.pathname);
   const folder = url.pathname.split("/")[3] ?? "";
   const lane = LANES[url.searchParams.get("lane") ?? ""];
@@ -160,7 +162,7 @@ export function ShellTabs() {
                       : "group-focus-within/tab:pe-8.5 group-hover/tab:pe-8.5",
                   )}
                 >
-                  <Mark className="size-4.5 shrink-0" />
+                  <Mark className="size-icon shrink-0" />
                   <span className="truncate">{label}</span>
                 </Link>
                 <Button

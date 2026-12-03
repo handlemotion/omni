@@ -282,7 +282,7 @@ primitives, and add no text.
     arrows (disabled at either end of the window's history). The whole row is a drag region
     except its controls.
   - The **tabs** beside it, over the page's white card, as a browser draws them: each tab a place
-    in the workspace (named for its page, with its module's mark), the one in front the card's
+    in the workspace (named for its page, with its module's filled glyph), the one in front the card's
     white, joined to the card by flared feet, and + for a New tab listing the modules and
     Notifications. A tab follows its page as you move in it; the tabs are kept per workspace in
     the browser.

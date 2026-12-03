@@ -1,11 +1,11 @@
 import { type CrmCompany, type CrmDeal, PROJECT_KINDS } from "@omni/client";
 import { useMemo, type ReactNode } from "react";
 import {
-  IconBuildings,
-  IconChecklist,
-  IconHandshake,
-  IconProjects,
-  IconUsers,
+  IconBuildingsFilled,
+  IconChecklistFilled,
+  IconHandshakeFilled,
+  IconProjectsFilled,
+  IconUsersFilled,
 } from "@/components/icons/central";
 import { useNavigate } from "@tanstack/react-router";
 import { IconArrowUpRight } from "@/components/icons/central";
@@ -27,10 +27,10 @@ export const CRM_LISTS = {
 } as const;
 
 const ROWS: { list: keyof typeof CRM_LISTS; icon: ReactNode; creates: Creating }[] = [
-  { list: "companies", icon: <IconBuildings className="size-icon" />, creates: "company" },
-  { list: "people", icon: <IconUsers className="size-icon" />, creates: "person" },
-  { list: "projects", icon: <IconProjects className="size-icon" />, creates: "deal" },
-  { list: "tasks", icon: <IconChecklist className="size-icon" />, creates: "task" },
+  { list: "companies", icon: <IconBuildingsFilled className="size-icon" />, creates: "company" },
+  { list: "people", icon: <IconUsersFilled className="size-icon" />, creates: "person" },
+  { list: "projects", icon: <IconProjectsFilled className="size-icon" />, creates: "deal" },
+  { list: "tasks", icon: <IconChecklistFilled className="size-icon" />, creates: "task" },
 ];
 
 const PROJECTS = { kind: PROJECT_KINDS };
@@ -142,9 +142,9 @@ function ProjectRow(props: { deal: CrmDeal; client: CrmCompany | undefined; sear
             />
           </span>
         ) : props.deal.stageKind === "won" ? (
-          <IconProjects className="size-icon" />
+          <IconProjectsFilled className="size-icon" />
         ) : (
-          <IconHandshake className="size-icon" />
+          <IconHandshakeFilled className="size-icon" />
         )
       }
       label={props.deal.name}
