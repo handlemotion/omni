@@ -1,17 +1,14 @@
 import { cn } from "cn";
 import { useLocation } from "@tanstack/react-router";
 import { useEffect, useRef, type ComponentType } from "react";
+import { IconInboxFilled, IconPlus, IconSettingsFilled, IconX } from "@/components/icons/central";
 import {
-  IconCalendarFilled,
-  IconFileTextFilled,
-  IconFolderFilled,
-  IconInboxFilled,
-  IconMailFilled,
-  IconMicrophoneFilled,
-  IconPlus,
-  IconSettingsFilled,
-  IconX,
-} from "@/components/icons/central";
+  IconCalendarFlat,
+  IconDocumentFlat,
+  IconEnvelopeFlat,
+  IconFolderFlat,
+  IconMicrophoneFlat,
+} from "@/components/icons/modules";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/components/ui/link";
 import { useSidebar } from "@/components/ui/sidebar";
@@ -27,11 +24,11 @@ import { moduleOf, shellPlaceOf, type ModuleId } from "@/lib/modules.ts";
 type Glyph = ComponentType<{ className?: string }>;
 
 const MARKS: Record<ModuleId, Glyph> = {
-  mail: IconMailFilled,
-  files: IconFolderFilled,
-  pages: IconFileTextFilled,
-  calendar: IconCalendarFilled,
-  meetings: IconMicrophoneFilled,
+  mail: IconEnvelopeFlat,
+  files: IconFolderFlat,
+  pages: IconDocumentFlat,
+  calendar: IconCalendarFlat,
+  meetings: IconMicrophoneFlat,
 };
 
 const MODULE_LABELS: Record<ModuleId, string> = {

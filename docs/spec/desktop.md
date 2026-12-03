@@ -284,15 +284,15 @@ primitives, and add no text.
     the row has no arrows: the workspace switcher sits where the lights would (but in Settings,
     whose nav has its own), and search at the row's end.
   - The **tabs** beside it, over the page's white card, as a browser draws them: each tab a place
-    in the workspace (named for its page, with its module's filled glyph), the one in front the card's
+    in the workspace (named for its page, with its module's mark), the one in front the card's
     white, joined to the card by flared feet, and + for a new tab on the page of the tab in front
     (no blank tab), which the module strip then moves. A tab follows its page as you move in it, and
     remembers the page it last showed in each module; the tabs are kept per workspace in the browser.
     The title row, the tabs and a right panel's title and actions share one line (the traffic
     lights' centre, 24px down); the card and a right panel's island start under it, at 46px.
   - The **sidebar**, always open (there is no toggle and no collapsed rail). Its first row is the
-    **module strip**, centred on the card's header: a tile per module on one track (its filled
-    glyph alone, its name in a tooltip, the one shown a white island; Mail's carries a dot while the
+    **module strip**, centred on the card's header: a tile per module on one track (its mark
+    alone, a flat two-tone icon in the module's own colours, its name in a tooltip, the one shown a white island; Mail's carries a dot while the
     Inbox has unread mail and another module is shown). A tile opens its module in the tab in front,
     on the page that tab last showed there, else the module's home; the nav under the strip swaps to
     that module's at once, with no slide, and a module's nav stays mounted once shown, so coming back
