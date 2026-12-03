@@ -117,7 +117,7 @@ const mailboxOf = (search: object) => (search as { mailbox?: string }).mailbox;
 export function AppSidebar() {
   const mailbox = useSearch({ strict: false, select: mailboxOf });
   const { isMobile } = useSidebar();
-  const shellPage = useLocation({ select: (location) => !!shellPlaceOf(location.pathname) });
+  const newTab = useLocation({ select: (location) => shellPlaceOf(location.pathname) === "new" });
   const pages = {
     mail: <MailNav mailbox={mailbox} />,
     files: <StorageNav mailbox={mailbox} />,
@@ -128,7 +128,7 @@ export function AppSidebar() {
   if (!isMobile) {
     return (
       <RailSidebar>
-        <div className={shellPage ? "invisible contents" : "contents"}>
+        <div className={newTab ? "invisible contents" : "contents"}>
           <ModulePager pages={pages} />
         </div>
       </RailSidebar>

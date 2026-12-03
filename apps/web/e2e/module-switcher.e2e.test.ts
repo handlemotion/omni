@@ -141,6 +141,19 @@ test("the module switcher opens each module and the pages glide along", async ()
   await expect.poll(() => pageAt(page)).toBe(2);
 });
 
+test("Notifications keep the sidebar on the module you were in", async () => {
+  const page = await openInbox("notifications-nav");
+  await rail(page, "Calendar").click();
+  await page.waitForURL((url) => place(url) === "/calendar");
+  await expect.poll(() => pageAt(page)).toBe(3);
+
+  await page.getByRole("button", { name: "Notifications" }).click();
+  await page.waitForURL((url) => place(url) === "/notifications");
+  await showsTab(page, "Notifications");
+  expect(await pageAt(page)).toBe(3);
+  await page.locator('[data-module-page="calendar"]').waitFor({ state: "visible" });
+});
+
 test("a sideways swipe leaves the module where it is; only opening another moves between modules", async () => {
   const page = await openInbox("swipe");
   const width = await pager(page).evaluate((el) => el.clientWidth);
