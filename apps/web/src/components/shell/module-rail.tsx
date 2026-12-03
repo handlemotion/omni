@@ -1,14 +1,16 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
 import { Sidebar, SidebarContent } from "@/components/ui/sidebar";
+import { desktop } from "@/lib/desktop.ts";
 import { NotificationsButton } from "./notifications";
 import { WorkspaceSwitcher } from "./module-switcher";
 import { UpdateRow } from "./update-row";
 
 /**
  * The sidebar, always open, on the window's material (`bg-shell`; see-through in the macOS app):
- * the module's own nav, then the workspace switcher at its foot (its menu holds settings) with
- * notifications opposite. The title row above it (`TitleBar`) holds search and back and forward;
+ * the module's own nav, then at its foot the workspace switcher (its menu holds settings; in a
+ * browser it sits in the title row instead) with notifications opposite. The title row above it
+ * (`TitleBar`) holds search, and in the desktop app back and forward;
  * the modules are tabs over the page's card (`ModuleTabs`). Its nav starts at the card's top.
  */
 export function RailSidebar({ title, children }: { title?: string; children: ReactNode }) {
@@ -31,7 +33,7 @@ export function RailSidebar({ title, children }: { title?: string; children: Rea
   );
 }
 
-const SHELL_VARS =
+export const SHELL_VARS =
   "[--sidebar-accent:var(--background)] **:[--btn-overlay:var(--color-shell-hover)]! **:aria-expanded:[--btn-bg:var(--color-shell-hover)]!";
 
 const PANEL = "mt-title-row gap-3 px-2 *:shrink-0";
@@ -39,7 +41,7 @@ const PANEL = "mt-title-row gap-3 px-2 *:shrink-0";
 function FootRow({ switcher }: { switcher: boolean }) {
   return (
     <div className="flex items-center gap-2">
-      {switcher && <WorkspaceSwitcher chevron placement="top start" />}
+      {switcher && desktop.isDesktop && <WorkspaceSwitcher chevron placement="top start" />}
       <span className="ms-auto flex items-center gap-1">
         <NotificationsButton />
       </span>

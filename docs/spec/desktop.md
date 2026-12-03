@@ -280,7 +280,9 @@ primitives, and add no text.
     menu, as `/` and `⌘K` do; there is no search field in the page headers, except a search icon
     in the mail list header on a phone, where the title row is hidden), then back and forward
     arrows (disabled at either end of the window's history). The whole row is a drag region
-    except its controls.
+    except its controls. In a browser, which has its own back and forward and no traffic lights,
+    the row has no arrows: the workspace switcher sits where the lights would (but in Settings,
+    whose nav has its own), and search at the row's end.
   - The **tabs** beside it, over the page's white card, as a browser draws them: each tab a place
     in the workspace (named for its page, with its module's filled glyph), the one in front the card's
     white, joined to the card by flared feet, and + for a New tab listing the modules and
@@ -290,7 +292,7 @@ primitives, and add no text.
     lights' centre, 24px down); the card and a right panel's island start under it, at 46px.
   - The **sidebar**, always open (there is no toggle and no collapsed rail): the module's nav,
     starting level with the card's top, and at its foot the workspace switcher (its menu holds account, workspace and connection
-    settings, so there is no separate settings button) with notifications opposite. It is 260px
+    settings, so there is no separate settings button; in a browser it is in the title row) with notifications opposite. It is 260px
     wide by default and can be resized by its edge's grip, as every other column; a click on the
     grip puts it back.
   - The **teammates** (Talk) sit at the far end of the tab row, on the title row's line.
