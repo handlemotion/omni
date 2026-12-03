@@ -27,7 +27,7 @@ const TONE: Record<CodeTone, string> = {
   keyword: "text-chart-3",
   string: "text-warning",
   comment: "text-muted-foreground",
-  plain: "text-background",
+  plain: "text-tooltip-foreground",
 };
 
 const HASH_COMMENTS = new Set([

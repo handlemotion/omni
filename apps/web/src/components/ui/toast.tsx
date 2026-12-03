@@ -67,7 +67,7 @@ export function Toaster({
       {...(setup && { icons: { error: <XCircleIcon className="size-4" /> } })}
       duration={NOTICE_DURATION_MS}
       position="bottom-center"
-      theme="light"
+      theme="system"
       style={{ "--width": "min(356px, calc(100vw - 2rem))", ...style } as CSSProperties}
       toastOptions={{
         ...toastOptions,

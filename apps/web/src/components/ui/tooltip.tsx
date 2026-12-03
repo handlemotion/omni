@@ -28,7 +28,10 @@ const tooltipStyles = tv({
   ],
   variants: {
     inverse: {
-      true: ["bg-tooltip text-background", "**:[.text-muted-foreground]:text-background/60"],
+      true: [
+        "bg-tooltip text-tooltip-foreground",
+        "**:[.text-muted-foreground]:text-tooltip-foreground/60",
+      ],
       false: "border border-border bg-overlay text-overlay-foreground",
     },
   },

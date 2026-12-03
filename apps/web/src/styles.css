@@ -4,10 +4,13 @@
 
 @plugin "tailwindcss-react-aria-components";
 
-@custom-variant dark (&:is(.dark *));
+/* Dark follows the system's appearance (the macOS app's window too), so it needs no script and
+   never flashes light first. Tokens below get their dark values in the same media query. */
+@custom-variant dark (@media (prefers-color-scheme: dark));
 
 /* Design tokens. Raw values live here and nowhere else; DESIGN.md says how to use them. */
 :root {
+  color-scheme: light;
   /* From the Figma file. */
   --background: #ffffff;
   --surface: #fdfdfd;
@@ -17,8 +20,13 @@
   /* Lighter than the Figma's #e8e8e8, so pane edges divide without contrasting hard. */
   --border: #efefef;
   --accent: #f3f3f3;
+  /* Under content drawn for a light page, white in both themes: an email's own HTML. */
+  --paper: #ffffff;
   /* Behind a see-through sender logo: logos are drawn for a light page. */
-  --logo-tile: #ffffff;
+  --logo-tile: var(--paper);
+  /* Behind a video, and the play mark over it: dark in both themes, as a player is. */
+  --media: #171717;
+  --media-foreground: #ffffff;
   /* The fluid hover highlight: a faint wash of the foreground, so it reads on any surface and
      stays lighter than the current row's accent fill. */
   --hover: color-mix(in oklab, var(--foreground) 3%, transparent);
@@ -64,6 +72,7 @@
   --overlay: var(--background);
   --overlay-foreground: var(--foreground);
   --tooltip: #2b2b2b; /* Coal: softer than the near-black foreground. */
+  --tooltip-foreground: var(--background);
   --navbar: var(--surface);
   --navbar-foreground: var(--foreground);
   /* The sidebar is white like the page; its hairline border sets it apart. */
@@ -103,20 +112,28 @@
   /* A folder card's pocket (`folder-art.tsx`), in a quiet grey: a back panel with a tab, a
      lighter, slightly clear front flap over the items standing in it, each lit from above, with a
      darker edge. */
-  --folder-back-top: color-mix(in oklab, var(--foreground) 6%, white);
-  --folder-back-bottom: color-mix(in oklab, var(--foreground) 11%, white);
+  --folder-back-top: color-mix(in oklab, var(--foreground) 6%, var(--background));
+  --folder-back-bottom: color-mix(in oklab, var(--foreground) 11%, var(--background));
   --folder-front: linear-gradient(
     to bottom,
-    color-mix(in oklab, color-mix(in oklab, var(--foreground) 2%, white) 86%, transparent),
-    color-mix(in oklab, color-mix(in oklab, var(--foreground) 5%, white) 94%, transparent)
+    color-mix(
+      in oklab,
+      color-mix(in oklab, var(--foreground) 2%, var(--background)) 86%,
+      transparent
+    ),
+    color-mix(
+      in oklab,
+      color-mix(in oklab, var(--foreground) 5%, var(--background)) 94%,
+      transparent
+    )
   );
-  --folder-edge: color-mix(in oklab, var(--foreground) 11%, white);
+  --folder-edge: color-mix(in oklab, var(--foreground) 11%, var(--background));
   --folder-shine: color-mix(in oklab, white 75%, transparent);
   --chart-1: var(--primary);
-  --chart-2: color-mix(in oklab, var(--primary) 80%, white);
-  --chart-3: color-mix(in oklab, var(--primary) 60%, white);
-  --chart-4: color-mix(in oklab, var(--primary) 40%, white);
-  --chart-5: color-mix(in oklab, var(--primary) 20%, white);
+  --chart-2: color-mix(in oklab, var(--primary) 80%, var(--background));
+  --chart-3: color-mix(in oklab, var(--primary) 60%, var(--background));
+  --chart-4: color-mix(in oklab, var(--primary) 40%, var(--background));
+  --chart-5: color-mix(in oklab, var(--primary) 20%, var(--background));
   --calendar-1: #ef4444;
   --calendar-2: #6366f1;
   --calendar-3: #16a34a;
@@ -160,6 +177,48 @@
   --warning-subtle-foreground: oklch(0.555 0.163 48.998);
   --info-subtle: oklch(0.685 0.169 237.323 / 0.15);
   --info-subtle-foreground: oklch(0.5 0.134 242.749);
+}
+
+/* The dark theme: only the raw values that differ; every token built from another follows it.
+   Raised things get lighter, not shadowed: the material darkest, the page's card a step up,
+   menus and popovers a step above that. Text and accents are tuned for these grounds (body text
+   and `primary` clear 4.5:1 on the card, as in light). */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --background: #1a1a1a;
+    --surface: #1c1c1c;
+    --foreground: #ededed;
+    --muted-foreground: #8f8f8f;
+    --subtle-foreground: #666666;
+    --border: #2a2a2a;
+    --accent: #2a2a2a;
+    --hover: color-mix(in oklab, var(--foreground) 5%, transparent);
+    --primary: #4b93f5;
+    --scrim: oklch(0 0 0 / 45%);
+    --shadow-ink: 0 0 0;
+    --well: #232323;
+    --well-hover: #2b2b2b;
+    --hairline-line: #3a3a3a;
+    --shadow-button: inset 0 1px 0 rgb(255 255 255 / 0.06);
+    --shadow-overlay:
+      0 1px 2px -1px rgb(var(--shadow-ink) / 0.3), 0 6px 10px -6px rgb(var(--shadow-ink) / 0.45);
+    --secondary: #2a2a2a;
+    --muted: #3a3a3a;
+    --overlay: #232323;
+    --tooltip: #3a3a3a;
+    --tooltip-foreground: #f2f2f2;
+    --shell: #111111;
+    --shell-hover: color-mix(in oklab, var(--foreground) 7%, transparent);
+    --folder-shine: color-mix(in oklab, white 10%, transparent);
+    --danger-subtle: oklch(0.637 0.237 25.331 / 0.2);
+    --danger-subtle-foreground: oklch(0.74 0.16 22);
+    --success-subtle: oklch(0.696 0.17 162.48 / 0.18);
+    --success-subtle-foreground: oklch(0.78 0.13 163);
+    --warning-subtle-foreground: oklch(0.85 0.15 84);
+    --info-subtle: oklch(0.685 0.169 237.323 / 0.2);
+    --info-subtle-foreground: oklch(0.78 0.12 240);
+  }
 }
 
 @theme inline {
@@ -225,6 +284,9 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-accent: var(--accent);
   --color-logo-tile: var(--logo-tile);
+  --color-paper: var(--paper);
+  --color-media: var(--media);
+  --color-media-foreground: var(--media-foreground);
   --color-hover: var(--hover);
   --color-accent-foreground: var(--accent-foreground);
   --color-card: var(--card);
@@ -232,6 +294,7 @@
   --color-overlay: var(--overlay);
   --color-overlay-foreground: var(--overlay-foreground);
   --color-tooltip: var(--tooltip);
+  --color-tooltip-foreground: var(--tooltip-foreground);
   --color-navbar: var(--navbar);
   --color-navbar-foreground: var(--navbar-foreground);
   --color-sidebar: var(--sidebar);
@@ -346,6 +409,15 @@
       min-width: 44px;
       z-index: 9999;
     }
+  }
+}
+
+/* A tinted tile (an initials avatar) that takes on the row under it, hovered or selected: it
+   multiplies on a light page and screens on a dark one, so it never turns the tile black. */
+@utility mix-blend-tint {
+  mix-blend-mode: multiply;
+  @media (prefers-color-scheme: dark) {
+    mix-blend-mode: screen;
   }
 }
 

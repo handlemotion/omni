@@ -38,7 +38,7 @@ export function EmptyState(props: {
   return (
     <Empty className={cn("gap-6 p-8 pb-24", props.className)}>
       <EmptyHeader className="gap-1">
-        <EmptyMedia className="mb-5 w-52 [&_svg]:pointer-events-auto">
+        <EmptyMedia className="mb-5 w-52 [--hairline-plate:var(--color-background)] [&_svg]:pointer-events-auto">
           <Figure aria-hidden className="w-full" />
         </EmptyMedia>
         <EmptyTitle>{props.title}</EmptyTitle>
