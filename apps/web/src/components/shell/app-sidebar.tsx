@@ -204,7 +204,7 @@ function UnreadCount({ mailbox }: { mailbox: string | undefined }) {
     .filter((c) => !mailbox || c.mailboxId === mailbox)
     .reduce((sum, c) => sum + c.unread, 0);
   if (!unread) return null;
-  return <CountBadge count={unread} className="ms-auto -me-1" />;
+  return <CountBadge count={unread} className="ms-auto me-0.75" />;
 }
 
 function LaneCount({
@@ -219,5 +219,7 @@ function LaneCount({
     .filter((c) => !mailbox || c.mailboxId === mailbox)
     .reduce((sum, c) => sum + c.lanes[lane], 0);
   if (!total) return null;
-  return <span className="ms-auto text-xs text-muted-foreground tabular-nums">{total}</span>;
+  return (
+    <span className="ms-auto me-0.75 text-xs text-muted-foreground tabular-nums">{total}</span>
+  );
 }
