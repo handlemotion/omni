@@ -293,7 +293,7 @@ primitives, and add no text.
     settings, so there is no separate settings button) with notifications opposite. It is 260px
     wide by default and can be resized by its edge's grip, as every other column; a click on the
     grip puts it back.
-  - The **teammates** (Talk) sit at the end of each page's top bar, before its actions.
+  - The **teammates** (Talk) sit at the far end of the tab row, on the title row's line.
   - Notifications are a page: the inbox button at the sidebar's foot opens it in the tab in
     front.
 - On a phone the sidebar is the sheet it was, with the workspace switcher in its top row and the

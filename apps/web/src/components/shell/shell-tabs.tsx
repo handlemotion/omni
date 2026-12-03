@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Link } from "@/components/ui/link";
 import { useSidebar } from "@/components/ui/sidebar";
+import { PresenceStack } from "@/components/talk/presence-stack";
 import { useShellTabs } from "@/hooks/use-shell-tabs.tsx";
 import { moduleOf, type ModuleId } from "./module-switcher";
 
@@ -85,23 +86,23 @@ const FLARE_END =
   "after:pointer-events-none after:absolute after:bottom-0 after:left-full after:size-[9px] after:[background:radial-gradient(circle_at_100%_0,transparent_7.5px,var(--card-edge)_8px,var(--card-edge)_8.5px,transparent_9px),radial-gradient(circle_at_100%_0,transparent_8px,var(--background)_8.5px)]";
 
 const TAB =
-  "group/tab relative flex h-10 w-44 min-w-32 shrink items-start rounded-t-xl border border-b-0 ps-0.5 pe-1.5";
+  "group/tab relative flex h-10 w-44 min-w-32 shrink items-start rounded-t-xl border border-b-0 px-0.5";
 const CURRENT = "border-card-edge bg-background text-foreground";
 const IDLE = "border-transparent text-muted-foreground hover:text-foreground";
 const FACE = "relative flex h-8 min-w-0 flex-1 items-center rounded-lg";
 const LINK =
   "flex h-full min-w-0 flex-1 items-center gap-2 rounded-lg ps-2 pe-2 text-sm -outline-offset-2 focus-visible:outline-2";
-const CLEAR_CLOSE = "pe-8.5";
-const CLOSE = "absolute inset-y-0 end-1 my-auto";
+const CLEAR_CLOSE = "pe-7.75";
+const CLOSE = "absolute inset-y-0 end-px my-auto";
 
 /**
  * The workspace's tabs, as a browser draws them, over the page's card on the window's material
  * (not on a phone, where the sidebar's foot switches modules), then + for a New tab. Each tab is
  * a place: the page it shows, named for that page (a mail folder by its name, a module by its
- * own), with its mark and a close button at its far end (shown on the tab in front and on hover;
+ * own), with its mark and a close button at its far end (its ink as far from the tab's end as the mark's from its start, 12px; shown on the tab in front and on hover;
  * hidden, it leaves the label the room; shown, the label stops 4px short of it). A tab is 176px
  * and shrinks to 128px; past that the tabs scroll sideways, the one in front kept in view, with +
- * after them. The strip is 1px taller than the row, so each tab's foot still reaches into the card,
+ * after them, and the teammates (Talk) at the row's far end. The strip is 1px taller than the row, so each tab's foot still reaches into the card,
  * and 10px longer at its end (given back before +), so the last tab's flare isn't clipped.
  *
  * The top row shares one line through every mark, 24px down, where the macOS traffic lights sit:
@@ -110,7 +111,8 @@ const CLOSE = "absolute inset-y-0 end-1 my-auto";
  * does under its own 44px header. A tab is 40px, its top 7px down and its foot 1px into the card,
  * with a hairline on top (transparent but on the tab in front); its 32px face sits right under
  * that hairline, centred on the line, so the label keeps 12px above it and the card's white below.
- * The hover is the face as a pill, clear of the card.
+ * The hover is the face as a pill, clear of the card; close and + take `shell-hover` under the
+ * pointer, as the shell's other bare buttons do.
  *
  * The tab in front is the card's white, joined to it as a browser draws tabs: top corners rounded
  * as the card's (8px), its sides the card's hairline, covering the card's edge under it, and at
@@ -133,7 +135,7 @@ export function ShellTabs() {
   return (
     <nav
       aria-label="Tabs"
-      className="relative z-10 flex h-title-row min-w-0 shrink-0 items-end gap-1 pe-2"
+      className="relative z-10 flex h-title-row min-w-0 shrink-0 items-end gap-1 pe-2 **:[--btn-overlay:var(--color-shell-hover)]!"
     >
       <div
         ref={strip}
@@ -159,7 +161,7 @@ export function ShellTabs() {
                     LINK,
                     isCurrent
                       ? CLEAR_CLOSE
-                      : "group-focus-within/tab:pe-8.5 group-hover/tab:pe-8.5",
+                      : "group-focus-within/tab:pe-7.75 group-hover/tab:pe-7.75",
                   )}
                 >
                   <Mark className="size-icon shrink-0" />
@@ -186,6 +188,9 @@ export function ShellTabs() {
         <Button intent="plain" size="sq-md" aria-label="New tab" onPress={add}>
           <IconPlus />
         </Button>
+      </div>
+      <div className="ms-auto flex h-full shrink-0 items-center pt-0.5">
+        <PresenceStack />
       </div>
     </nav>
   );
