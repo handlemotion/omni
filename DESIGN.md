@@ -84,8 +84,8 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   Central.
 - **Filled glyphs in the sidebar.** Sidebar rows (each module's places, lists and trees, Drive's
   folders and Favorites included), a tab of a page no module owns (Settings, Notifications), the
-  + menu's rows and the rows of the menu the sidebar's New opens use Central's filled glyphs (`central-icons-filled`, exported as `Icon<Name>Filled`), at
-  `size-icon`, in the row's text colour. Everywhere else icons are outlined.
+  - menu's rows and the rows of the menu the sidebar's New opens use Central's filled glyphs (`central-icons-filled`, exported as `Icon<Name>Filled`), at
+    `size-icon`, in the row's text colour. Everywhere else icons are outlined.
 - **File types a brand owns show its mark.** PDF, Word, Excel and PowerPoint files show their
   brand's icon from svgl (`@ridemountainpig/svgl-react`), in its own colours, wherever a file's
   type is drawn: `FileGlyph` and `FileTile` for files, `AttachmentGlyph` for attachment chips
