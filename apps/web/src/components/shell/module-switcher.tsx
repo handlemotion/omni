@@ -13,13 +13,6 @@ import {
   IconUserAdd,
   IconUserRound,
 } from "@/components/icons/central";
-import {
-  IconCalendarFlat,
-  IconDocumentFlat,
-  IconEnvelopeFlat,
-  IconFolderFlat,
-  IconMicrophoneFlat,
-} from "@/components/icons/modules";
 import { Avatar } from "@/components/ui/avatar";
 import { Loader } from "@/components/ui/loader";
 import { Menu, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
@@ -34,64 +27,21 @@ import { useOpenSettings } from "@/hooks/use-settings.ts";
 import { ariaKeyShortcuts } from "@/lib/shortcuts.ts";
 import { useShellTabs } from "@/hooks/use-shell-tabs.tsx";
 import { useOpenWorkspace, useWorkspaceSlug, useWorkspaces } from "@/hooks/use-workspaces.ts";
-import { moduleOf, type ModuleId } from "@/lib/modules.ts";
-import { workspaceHref } from "@/lib/workspaces.ts";
+import { MODULES, moduleById, moduleOf, type Module, type ModuleId } from "@/lib/modules.ts";
+import { withMailbox, workspaceHref } from "@/lib/workspaces.ts";
+import { MODULE_MARKS } from "./module-marks.ts";
 
-interface Module {
-  id: ModuleId;
-  label: string;
-  icon: ComponentType<{ className?: string }>;
-  home:
-    | "/$workspace/mail/inbox"
-    | "/$workspace/files"
-    | "/$workspace/pages"
-    | "/$workspace/calendar"
-    | "/$workspace/meetings";
-}
+/** A module as the shell shows it: its name, glyph and where it opens. */
+export type ShellModule = Module & { icon: ComponentType<{ className?: string }> };
 
-const MAIL: Module = {
-  id: "mail",
-  label: "Mail",
-  icon: IconEnvelopeFlat,
-  home: "/$workspace/mail/inbox",
-};
-const DRIVE: Module = {
-  id: "files",
-  label: "Drive",
-  icon: IconFolderFlat,
-  home: "/$workspace/files",
-};
-const PAGES: Module = {
-  id: "pages",
-  label: "Pages",
-  icon: IconDocumentFlat,
-  home: "/$workspace/pages",
-};
-const CALENDAR: Module = {
-  id: "calendar",
-  label: "Calendar",
-  icon: IconCalendarFlat,
-  home: "/$workspace/calendar",
-};
-const MEETINGS: Module = {
-  id: "meetings",
-  label: "Meetings",
-  icon: IconMicrophoneFlat,
-  home: "/$workspace/meetings",
-};
-const BY_ID = {
-  mail: MAIL,
-  files: DRIVE,
-  pages: PAGES,
-  calendar: CALENDAR,
-  meetings: MEETINGS,
-} as const;
+const SHELL_MODULES: ShellModule[] = MODULES.map((module) => ({
+  ...module,
+  icon: MODULE_MARKS[module.id],
+}));
 
-export { moduleOf, type ModuleId };
-
-/** Where a module's paths start in a workspace: Back from settings lands here after a switch. */
+/** Where the module of `pathname` opens in `workspace`: Back from settings lands here after a switch. */
 export function moduleHome(pathname: string, workspace: string) {
-  return BY_ID[moduleOf(pathname)].home.replace("$workspace", encodeURIComponent(workspace));
+  return workspaceHref(workspace, moduleById(moduleOf(pathname)).home);
 }
 
 export function useCurrentModule() {
@@ -146,10 +96,8 @@ export function useModuleHref() {
   const workspace = useWorkspaceSlug();
   const { placeIn } = useShellTabs();
   const { mailbox } = useSearch({ strict: false }) as { mailbox?: string };
-  const query = mailbox ? `?mailbox=${encodeURIComponent(mailbox)}` : "";
   return (id: ModuleId) =>
-    placeIn(id) ??
-    `${workspaceHref(workspace, BY_ID[id].home.slice("/$workspace".length))}${query}`;
+    placeIn(id) ?? workspaceHref(workspace, withMailbox(moduleById(id).home, mailbox));
 }
 
 /** Opens a module where `useModuleHref` says, in the tab in front. */
@@ -162,7 +110,7 @@ export function useOpenModule() {
 export function useModules() {
   const hasMeetings = useMeetingsEnabled();
   return useMemo(
-    () => [MAIL, DRIVE, PAGES, CALENDAR, ...(hasMeetings ? [MEETINGS] : [])],
+    () => SHELL_MODULES.filter((module) => module.id !== "meetings" || hasMeetings),
     [hasMeetings],
   );
 }

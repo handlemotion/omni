@@ -1,4 +1,5 @@
 import { desktop } from "./desktop.ts";
+import { moduleOf, shellPlaceOf, type ModuleId, type ShellPlace } from "./modules.ts";
 
 /**
  * A key as `KeyboardEvent.key` reports it (`j`, `Enter`, `ArrowDown`, `?`), or `Mod+k`: ⌘ on a
@@ -11,10 +12,10 @@ const inDesktop = (...keys: KeySequence[]) =>
 const onWindows = desktop.platform === "windows";
 
 /**
- * Where a shortcut works: inside one module (`mail`, `files`, `crm`) or on the settings pages. A
- * shortcut with no place works everywhere (go-to, ⌘K, `?`). See `useShortcut`.
+ * Where a shortcut works: inside one module (`mail`, `files`, `pages`, …) or on the settings
+ * pages. A shortcut with no place works everywhere (go-to, ⌘K, `?`). See `useShortcut`.
  */
-type ShortcutPlace = "mail" | "files" | "pages" | "calendar" | "meetings" | "settings";
+type ShortcutPlace = ModuleId | ShellPlace;
 
 export interface ShortcutDefinition {
   label: string;
@@ -115,21 +116,9 @@ export const SHORTCUTS = {
 
 export type ShortcutId = keyof typeof SHORTCUTS;
 
-/**
- * The place a path is in. Paths are `/<workspace>/<place>/…`; every shell path that is
- * not Drive's, the CRM's or settings' is Mail's, as the module switcher reads it (`moduleOf`).
- */
+/** The place a path is in: settings, else the module it belongs to (`moduleOf`). */
 export function placeOf(pathname: string) {
-  const place = pathname.split("/")[2];
-  return (
-    place === "files" ||
-    place === "pages" ||
-    place === "calendar" ||
-    place === "meetings" ||
-    place === "settings"
-      ? place
-      : "mail"
-  ) satisfies ShortcutPlace;
+  return (shellPlaceOf(pathname) ?? moduleOf(pathname)) satisfies ShortcutPlace;
 }
 
 /** The place shortcut `id` is bound to, or undefined when it works everywhere. */

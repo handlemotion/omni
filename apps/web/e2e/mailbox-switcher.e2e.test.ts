@@ -310,6 +310,13 @@ test("switching workspace keeps the module; switching module keeps the workspace
   expect(place(page.url())).toBe("/calendar");
   expect(url.searchParams.get("date")).toBe("2026-11-24");
   expect(url.searchParams.get("view")).toBe("day");
+
+  await openModule(page, "Pages");
+  await page.waitForURL((url) => place(url) === "/pages");
+  await page.getByRole("button", { name: /^Switch workspace, currently / }).click();
+  await page.getByRole("menuitem", { name: other }).click();
+  await page.getByRole("button", { name: `Switch workspace, currently ${other}` }).waitFor();
+  expect(place(page.url())).toBe("/pages");
 });
 
 test("g then f, then Back, returns to the same mailbox", async () => {
