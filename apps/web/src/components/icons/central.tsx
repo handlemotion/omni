@@ -140,6 +140,9 @@ export { IconPeopleCircle as IconUserCogFilled } from "central-icons-filled/Icon
 export { IconMagnifyingGlass as IconSearchFilled } from "central-icons-filled/IconMagnifyingGlass";
 export { IconFileEdit as IconFileEditFilled } from "central-icons-filled/IconFileEdit";
 export { IconFileText as IconFileTextFilled } from "central-icons-filled/IconFileText";
+export { IconHome as IconHomeFilled } from "central-icons-filled/IconHome";
+export { IconFolderShared as IconFolderSharedFilled } from "central-icons-filled/IconFolderShared";
+export { IconStorage as IconStorageFilled } from "central-icons-filled/IconStorage";
 export { IconUserDuo as IconUsersFilled } from "central-icons-filled/IconUserDuo";
 export { IconBuildings as IconBuildingsFilled } from "central-icons-filled/IconBuildings";
 export { IconProjects as IconProjectsFilled } from "central-icons-filled/IconProjects";

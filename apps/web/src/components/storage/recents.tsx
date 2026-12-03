@@ -15,6 +15,7 @@ import { FileSections, FileSectionsBones } from "./file-sections.tsx";
 import { useStorageHref } from "./file-list.tsx";
 import { NodeMenu } from "./node-menu.tsx";
 import { StorageFrame } from "./storage-frame.tsx";
+import { useFavoriteItem } from "./favorite-item.ts";
 import { isOmniDoc } from "@omni/docs/file";
 import { downloadFile } from "@/lib/download.ts";
 import { sharedFileUrl, sharedViewUrl, storageFileUrl } from "@/lib/urls.ts";
@@ -107,6 +108,7 @@ export function Recents() {
 
 function RecentItems(props: { items: Item[] }) {
   const navigate = useNavigate();
+  const favorite = useFavoriteItem();
   const { items } = props;
   const byId = useMemo(() => new Map(items.map((item) => [item.node.id, item])), [items]);
   const nodes = useMemo(() => items.map((item) => item.node), [items]);
@@ -146,9 +148,10 @@ function RecentItems(props: { items: Item[] }) {
               },
             ]
           : []),
+        ...(folderHref ? [favorite(node)] : []),
       ] satisfies SettingsRowMenuItem[];
     },
-    [item, navigate],
+    [item, navigate, favorite],
   );
   const open = useMemo(
     () => ({

@@ -145,6 +145,9 @@ export const keys = {
   storageSearch: (q: string, filter?: { drive?: string; type?: string; library?: string }) =>
     [...storage(), "search", q, ...(filter ? [filter] : [])] as const,
   storageUsage: () => [...storage(), "usage"] as const,
+  /** Under `storageUsage`, so what refreshes usage refreshes the breakdown too. */
+  storageBreakdown: () => [...storage(), "usage", "breakdown"] as const,
+  storageFavorites: () => [...storage(), "favorites"] as const,
   /** The workspace's teamspaces the member reaches. */
   storageTeamspaces: () => [...storage(), "teamspaces"] as const,
   /** Who is in one teamspace. */
