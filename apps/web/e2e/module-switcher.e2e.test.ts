@@ -15,7 +15,7 @@ import {
   type TestDb,
 } from "../../worker/e2e/support.ts";
 import { openSpace } from "./spaces.ts";
-import { openInNewTab, showsTab } from "./tabs.ts";
+import { openInNewTab, openNotifications, showsNotifications, showsTab } from "./tabs.ts";
 import { uploadFiles } from "./uploads.ts";
 
 const place = (url: URL | string) => `/${new URL(url).pathname.split("/").slice(2).join("/")}`;
@@ -147,9 +147,9 @@ test("Notifications keep the sidebar on the module you were in", async () => {
   await page.waitForURL((url) => place(url) === "/calendar");
   await expect.poll(() => pageAt(page)).toBe(3);
 
-  await page.getByRole("button", { name: "Notifications" }).click();
+  await openNotifications(page);
   await page.waitForURL((url) => place(url) === "/notifications");
-  await showsTab(page, "Notifications");
+  await showsNotifications(page);
   expect(await pageAt(page)).toBe(3);
   await page.locator('[data-module-page="calendar"]').waitFor({ state: "visible" });
 });
@@ -274,10 +274,11 @@ test("the retired Clients module has no launcher or routes", async () => {
     .getByRole("navigation", { name: "Tabs" })
     .getByRole("button", { name: "New tab", exact: true })
     .click();
-  const offers = page.getByRole("grid", { name: "Open" });
-  await offers.getByRole("row", { name: "Pages", exact: true }).waitFor();
-  expect(await offers.getByRole("row", { name: "Clients", exact: true }).count()).toBe(0);
-  const oldRoute = page.url().replace(/\/new$/, "/crm/companies");
+  const offers = page.getByRole("menu", { name: "New tab" });
+  await offers.getByRole("menuitem", { name: "Pages", exact: true }).waitFor();
+  expect(await offers.getByRole("menuitem", { name: "Clients", exact: true }).count()).toBe(0);
+  await page.keyboard.press("Escape");
+  const oldRoute = page.url().replace(/\/mail\/inbox.*$/, "/crm/companies");
   await page.goto(oldRoute);
   await page.waitForURL((url) => place(url) === "/mail/inbox");
   await shows(page, "mail");

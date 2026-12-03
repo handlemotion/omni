@@ -22,7 +22,6 @@ import { Route as SignRequestIdRouteImport } from "./routes/sign.$requestId";
 import { Route as AuthedWorkspaceSplatRouteImport } from "./routes/_authed/$workspace/$";
 import { Route as AuthedWorkspaceCalendarRouteImport } from "./routes/_authed/$workspace/calendar";
 import { Route as AuthedWorkspaceMeetingsRouteImport } from "./routes/_authed/$workspace/meetings";
-import { Route as AuthedWorkspaceNewRouteImport } from "./routes/_authed/$workspace/new";
 import { Route as AuthedWorkspaceNotificationsRouteImport } from "./routes/_authed/$workspace/notifications";
 import { Route as AuthedInviteInvitationIdRouteImport } from "./routes/_authed/invite.$invitationId";
 import { Route as AuthedOauthConsentRouteImport } from "./routes/_authed/oauth/consent";
@@ -133,11 +132,6 @@ const AuthedWorkspaceCalendarRoute = AuthedWorkspaceCalendarRouteImport.update({
 const AuthedWorkspaceMeetingsRoute = AuthedWorkspaceMeetingsRouteImport.update({
   id: "/meetings",
   path: "/meetings",
-  getParentRoute: () => AuthedWorkspaceRoute,
-} as any);
-const AuthedWorkspaceNewRoute = AuthedWorkspaceNewRouteImport.update({
-  id: "/new",
-  path: "/new",
   getParentRoute: () => AuthedWorkspaceRoute,
 } as any);
 const AuthedWorkspaceNotificationsRoute =
@@ -431,7 +425,6 @@ export interface FileRoutesByFullPath {
   "/$workspace/$": typeof AuthedWorkspaceSplatRoute;
   "/$workspace/calendar": typeof AuthedWorkspaceCalendarRoute;
   "/$workspace/meetings": typeof AuthedWorkspaceMeetingsRouteWithChildren;
-  "/$workspace/new": typeof AuthedWorkspaceNewRoute;
   "/$workspace/notifications": typeof AuthedWorkspaceNotificationsRoute;
   "/invite/$invitationId": typeof AuthedInviteInvitationIdRoute;
   "/oauth/consent": typeof AuthedOauthConsentRoute;
@@ -492,7 +485,6 @@ export interface FileRoutesByTo {
   "/sign/$requestId": typeof SignRequestIdRoute;
   "/$workspace/$": typeof AuthedWorkspaceSplatRoute;
   "/$workspace/calendar": typeof AuthedWorkspaceCalendarRoute;
-  "/$workspace/new": typeof AuthedWorkspaceNewRoute;
   "/$workspace/notifications": typeof AuthedWorkspaceNotificationsRoute;
   "/invite/$invitationId": typeof AuthedInviteInvitationIdRoute;
   "/oauth/consent": typeof AuthedOauthConsentRoute;
@@ -556,7 +548,6 @@ export interface FileRoutesById {
   "/_authed/$workspace/$": typeof AuthedWorkspaceSplatRoute;
   "/_authed/$workspace/calendar": typeof AuthedWorkspaceCalendarRoute;
   "/_authed/$workspace/meetings": typeof AuthedWorkspaceMeetingsRouteWithChildren;
-  "/_authed/$workspace/new": typeof AuthedWorkspaceNewRoute;
   "/_authed/$workspace/notifications": typeof AuthedWorkspaceNotificationsRoute;
   "/_authed/invite/$invitationId": typeof AuthedInviteInvitationIdRoute;
   "/_authed/oauth/consent": typeof AuthedOauthConsentRoute;
@@ -620,7 +611,6 @@ export interface FileRouteTypes {
     | "/$workspace/$"
     | "/$workspace/calendar"
     | "/$workspace/meetings"
-    | "/$workspace/new"
     | "/$workspace/notifications"
     | "/invite/$invitationId"
     | "/oauth/consent"
@@ -681,7 +671,6 @@ export interface FileRouteTypes {
     | "/sign/$requestId"
     | "/$workspace/$"
     | "/$workspace/calendar"
-    | "/$workspace/new"
     | "/$workspace/notifications"
     | "/invite/$invitationId"
     | "/oauth/consent"
@@ -744,7 +733,6 @@ export interface FileRouteTypes {
     | "/_authed/$workspace/$"
     | "/_authed/$workspace/calendar"
     | "/_authed/$workspace/meetings"
-    | "/_authed/$workspace/new"
     | "/_authed/$workspace/notifications"
     | "/_authed/invite/$invitationId"
     | "/_authed/oauth/consent"
@@ -894,13 +882,6 @@ declare module "@tanstack/react-router" {
       path: "/meetings";
       fullPath: "/$workspace/meetings";
       preLoaderRoute: typeof AuthedWorkspaceMeetingsRouteImport;
-      parentRoute: typeof AuthedWorkspaceRoute;
-    };
-    "/_authed/$workspace/new": {
-      id: "/_authed/$workspace/new";
-      path: "/new";
-      fullPath: "/$workspace/new";
-      preLoaderRoute: typeof AuthedWorkspaceNewRouteImport;
       parentRoute: typeof AuthedWorkspaceRoute;
     };
     "/_authed/$workspace/notifications": {
@@ -1403,7 +1384,6 @@ interface AuthedWorkspaceRouteChildren {
   AuthedWorkspaceSplatRoute: typeof AuthedWorkspaceSplatRoute;
   AuthedWorkspaceCalendarRoute: typeof AuthedWorkspaceCalendarRoute;
   AuthedWorkspaceMeetingsRoute: typeof AuthedWorkspaceMeetingsRouteWithChildren;
-  AuthedWorkspaceNewRoute: typeof AuthedWorkspaceNewRoute;
   AuthedWorkspaceNotificationsRoute: typeof AuthedWorkspaceNotificationsRoute;
   AuthedWorkspaceFilesDraftsRoute: typeof AuthedWorkspaceFilesDraftsRoute;
   AuthedWorkspaceFilesRecentsRoute: typeof AuthedWorkspaceFilesRecentsRoute;
@@ -1441,7 +1421,6 @@ const AuthedWorkspaceRouteChildren: AuthedWorkspaceRouteChildren = {
   AuthedWorkspaceSplatRoute: AuthedWorkspaceSplatRoute,
   AuthedWorkspaceCalendarRoute: AuthedWorkspaceCalendarRoute,
   AuthedWorkspaceMeetingsRoute: AuthedWorkspaceMeetingsRouteWithChildren,
-  AuthedWorkspaceNewRoute: AuthedWorkspaceNewRoute,
   AuthedWorkspaceNotificationsRoute: AuthedWorkspaceNotificationsRoute,
   AuthedWorkspaceFilesDraftsRoute: AuthedWorkspaceFilesDraftsRoute,
   AuthedWorkspaceFilesRecentsRoute: AuthedWorkspaceFilesRecentsRoute,

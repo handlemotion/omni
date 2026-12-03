@@ -14,7 +14,15 @@ import {
   SYSTEM_MAIL_FROM,
   type TestDb,
 } from "../../worker/e2e/support.ts";
-import { openInNewTab, selectTab, showsTab } from "./tabs.ts";
+import {
+  anyTabInFront,
+  openInNewTab,
+  openNotifications,
+  selectTab,
+  showsNotifications,
+  showsTab,
+  tabNames,
+} from "./tabs.ts";
 
 const place = (url: URL | string) => `/${new URL(url).pathname.split("/").slice(2).join("/")}`;
 
@@ -75,7 +83,7 @@ async function openInbox(slug: string) {
 
 const SHOTS = process.env.SHELL_SHOTS;
 
-test("in a browser the title bar holds the workspace switcher and search, with no back and forward of its own; + opens a module in a New tab; the bell opens Notifications as a page", async () => {
+test("in a browser the title bar holds the workspace switcher and search, with no back and forward of its own; + opens a module in a new tab; Notifications is a pinned tab that leaves the others as they were", async () => {
   const page = await openInbox("title-bar");
   expect(await page.getByRole("button", { name: /^(Previous|Next) page$/ }).count()).toBe(0);
   const switcher = page.getByRole("button", { name: /^Switch workspace, currently Acme/ });
@@ -85,12 +93,21 @@ test("in a browser the title bar holds the workspace switcher and search, with n
   expect(at.y + at.height / 2).toBe(24);
   expect(at.x).toBeLessThan(16);
   await showsTab(page, "Inbox");
+  await page
+    .getByRole("navigation", { name: "Tabs" })
+    .getByRole("button", { name: "New tab" })
+    .click();
+  const offers = page.getByRole("menu", { name: "New tab" }).getByRole("menuitem");
+  expect(await offers.allTextContents()).toEqual(["Close", "Mail", "Drive", "Pages", "Calendar"]);
+  await offers.filter({ hasText: "Close" }).click();
+  await offers.first().waitFor({ state: "detached" });
+  expect(await tabNames(page)).toEqual(["Inbox"]);
   await openInNewTab(page, "Drive");
   await page.waitForURL((url) => place(url).startsWith("/files"));
   await showsTab(page, "Drive");
+  expect(await tabNames(page)).toEqual(["Inbox", "Drive"]);
   await page.goBack();
-  await page.waitForURL((url) => place(url) === "/new");
-  await showsTab(page, "New tab");
+  await page.waitForURL((url) => place(url).startsWith("/mail/inbox"));
   await page.goForward();
   await page.waitForURL((url) => place(url).startsWith("/files"));
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/bar.png` });
@@ -106,13 +123,18 @@ test("in a browser the title bar holds the workspace switcher and search, with n
 
   await selectTab(page, "Inbox");
   await page.waitForURL((url) => place(url).startsWith("/mail/inbox"));
-  await page.getByRole("button", { name: "Notifications" }).click();
+  await openNotifications(page);
   await page.waitForURL((url) => place(url) === "/notifications");
   await page.getByRole("heading", { name: "Notifications", level: 1 }).waitFor();
-  await showsTab(page, "Notifications");
-  const shown = page.getByRole("navigation", { name: "Tabs" }).getByRole("link");
-  expect(await shown.allTextContents()).toEqual(["Notifications", "Drive"]);
+  await showsNotifications(page);
+  expect(await tabNames(page)).toEqual(["Inbox", "Drive"]);
+  expect(await anyTabInFront(page)).toBe(false);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/notifications.png` });
+
+  await selectTab(page, "Drive");
+  await page.waitForURL((url) => place(url).startsWith("/files"));
+  await showsTab(page, "Drive");
+  expect(await tabNames(page)).toEqual(["Inbox", "Drive"]);
 });
 
 test("the sidebar has no close toggle and resizes by the grip on its edge, which the page does not cover", async () => {
