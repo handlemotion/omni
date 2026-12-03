@@ -13,18 +13,20 @@ import {
   IconChevronsUpDown,
   IconCircleCheckFilled,
   IconConnections,
-  IconFileTextFilled,
-  IconFolderFilled,
-  IconCalendarFilled,
-  IconMicrophoneFilled,
   IconLogOut,
-  IconMailFilled,
   IconPlus,
   IconSettings,
   IconUpgrade,
   IconUserAdd,
   IconUserRound,
 } from "@/components/icons/central";
+import {
+  IconCalendarFlat,
+  IconDocumentFlat,
+  IconEnvelopeFlat,
+  IconFolderFlat,
+  IconMicrophoneFlat,
+} from "@/components/icons/modules";
 import { Avatar } from "@/components/ui/avatar";
 import { Loader } from "@/components/ui/loader";
 import { Menu, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
@@ -57,31 +59,31 @@ interface Module {
 const MAIL: Module = {
   id: "mail",
   label: "Mail",
-  icon: IconMailFilled,
+  icon: IconEnvelopeFlat,
   home: "/$workspace/mail/inbox",
 };
 const DRIVE: Module = {
   id: "files",
   label: "Drive",
-  icon: IconFolderFilled,
+  icon: IconFolderFlat,
   home: "/$workspace/files",
 };
 const PAGES: Module = {
   id: "pages",
   label: "Pages",
-  icon: IconFileTextFilled,
+  icon: IconDocumentFlat,
   home: "/$workspace/pages",
 };
 const CALENDAR: Module = {
   id: "calendar",
   label: "Calendar",
-  icon: IconCalendarFilled,
+  icon: IconCalendarFlat,
   home: "/$workspace/calendar",
 };
 const MEETINGS: Module = {
   id: "meetings",
   label: "Meetings",
-  icon: IconMicrophoneFilled,
+  icon: IconMicrophoneFlat,
   home: "/$workspace/meetings",
 };
 const BY_ID = {

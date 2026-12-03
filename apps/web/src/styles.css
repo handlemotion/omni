@@ -104,6 +104,18 @@
   --calendar-line: color-mix(in oklab, var(--border) 55%, transparent);
   --calendar-weekend: color-mix(in oklab, var(--foreground) 1.5%, transparent);
   --module-foreground: #ffffff;
+  /* The modules' flat two-tone marks (`components/icons/modules.tsx`, `ICONS.md`): a light body
+     and a deep detail in each module's hue. Bright enough to hold on the dark material too. */
+  --mark-mail: #1f6fe5;
+  --mark-mail-tint: #8fd0ff;
+  --mark-drive: #e0820f;
+  --mark-drive-tint: #ffd25a;
+  --mark-pages: #1f9e44;
+  --mark-pages-tint: #95e283;
+  --mark-calendar: #e04a2f;
+  --mark-calendar-tint: #ffb9a6;
+  --mark-meetings: #ee2ba6;
+  --mark-meetings-tint: #ffb6e9;
   --primary-subtle-foreground: var(--primary);
   /* A folder card's pocket (`folder-art.tsx`), in a quiet grey: a back panel with a tab, a
      lighter, slightly clear front flap over the items standing in it, each lit from above, with a
@@ -301,6 +313,16 @@
   --color-calendar-line: var(--calendar-line);
   --color-calendar-weekend: var(--calendar-weekend);
   --color-module-foreground: var(--module-foreground);
+  --color-mark-mail: var(--mark-mail);
+  --color-mark-mail-tint: var(--mark-mail-tint);
+  --color-mark-drive: var(--mark-drive);
+  --color-mark-drive-tint: var(--mark-drive-tint);
+  --color-mark-pages: var(--mark-pages);
+  --color-mark-pages-tint: var(--mark-pages-tint);
+  --color-mark-calendar: var(--mark-calendar);
+  --color-mark-calendar-tint: var(--mark-calendar-tint);
+  --color-mark-meetings: var(--mark-meetings);
+  --color-mark-meetings-tint: var(--mark-meetings-tint);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
