@@ -25,6 +25,13 @@ export const popupSurface = cn(
 /** A popover opened from code (a menu item, a shortcut) instead of a trigger: pass it a controller. */
 export { PopoverRoot, createPopoverController };
 
+/**
+ * A trigger set apart from its `Popover` inside one `PopoverRoot`, for a trigger that sits where
+ * the popover can't (in a heading, whose name would take the popover's text). `render` is the
+ * element, which must forward its props and ref.
+ */
+export { PopoverTriggerPrimitive as PopoverTriggerPart };
+
 export interface PopoverTriggerProps {
   isOpen?: boolean;
   defaultOpen?: boolean;

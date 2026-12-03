@@ -38,9 +38,10 @@ function inShown(date: CalendarDate, from: Date, view: CalendarView) {
 
 /**
  * A month of its own: it opens on the shown day's month and then steps only by its own arrows and
- * wheel, never following the big view. A day picks it, and the shown week or day stays tinted.
+ * wheel, never following the big view. A day picks it (then `onPick`), and the shown week or day
+ * stays tinted.
  */
-export function MiniMonth() {
+export function MiniMonth({ onPick }: { onPick?: () => void }) {
   const search = useSearch({ strict: false }) as { date?: string; view?: CalendarView };
   const view = search.view ?? DEFAULT_VIEW;
   const anchor = parseDayKey(search.date);
@@ -59,15 +60,16 @@ export function MiniMonth() {
         value={ofDate(anchor)}
         focusedValue={focused}
         onFocusChange={setFocused}
-        onChange={(value) =>
+        onChange={(value) => {
           void navigate({
             to: "/$workspace/calendar",
             params: { workspace },
             search: (prev) => ({ ...prev, date: dayKey(toDate(value)), view }),
             replace: true,
-          })
-        }
-        className="-mt-1.5 px-2"
+          });
+          onPick?.();
+        }}
+        className="px-2"
       >
         <header className="-mx-2.5 grid h-11 grid-cols-7 items-center">
           <Heading className="col-span-5 ps-2.5 text-md" />

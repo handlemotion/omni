@@ -416,6 +416,10 @@ machines and reported in the PR, pass or fail per line:
 
 - **No page tabs.** Tried across workspaces in the title bar, then removed: the module rail and
   the browser's own tabs cover moving between pages.
+- **Calendar's month in the title, not the sidebar.** Under the module strip, the sidebar's
+  six-week month pushed the to-dos down by half the screen. It moved into a popover from the
+  title's last crumb, so the sidebar holds the to-dos alone; a right column beside the grid was
+  the other option, and would have taken width from the week.
 - **Mail's sidebar folded to four rows.** With the module strip above it, Mail kept Inbox, Later,
   Drafts and Sent; All mail, Trash and Spam went under More (open while one of them is shown), and
   Needs reply and Awaiting reply, views of the Inbox rather than places of their own, became lanes
