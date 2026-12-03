@@ -17,7 +17,7 @@ import {
   SYSTEM_MAIL_FROM,
   type TestDb,
 } from "../../worker/e2e/support.ts";
-import { openInNewTab } from "./tabs.ts";
+import { openModule } from "./tabs.ts";
 
 const place = (url: URL | string) => `/${new URL(url).pathname.split("/").slice(2).join("/")}`;
 
@@ -279,7 +279,7 @@ test("switching workspace keeps the module; switching module keeps the workspace
     );
   const before = await active();
 
-  await openInNewTab(page, "Drive");
+  await openModule(page, "Drive");
   await page.waitForURL((url) => place(url) === "/files");
   expect(await active()).toBe(before);
   expect(await page.getByRole("link", { name: "Later", exact: true }).count()).toBe(0);
@@ -299,7 +299,7 @@ test("switching workspace keeps the module; switching module keeps the workspace
   expect(place(page.url())).toBe("/files/recents");
   await expect.poll(active).toBe(other === "Beta" ? beta.orgId : acme.orgId);
 
-  await openInNewTab(page, "Calendar");
+  await openModule(page, "Calendar");
   await page.waitForURL((url) => place(url) === "/calendar");
   await page.goto(page.url().replace(/\/calendar.*$/, "/calendar?date=2026-11-24&view=day"));
   const back = other === "Beta" ? "Acme" : "Beta";

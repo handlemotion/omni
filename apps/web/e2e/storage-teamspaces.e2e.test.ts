@@ -16,7 +16,7 @@ import {
   type TestDb,
 } from "../../worker/e2e/support.ts";
 import { uploadFiles } from "./uploads.ts";
-import { openInNewTab } from "./tabs.ts";
+import { openModule } from "./tabs.ts";
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
 let db: TestDb;
@@ -234,7 +234,7 @@ test("a page opens from its space and keeps uploads and folders under Attachment
     await page.setViewportSize({ width: 1280, height: 800 });
   }
 
-  await openInNewTab(page, "Drive");
+  await openModule(page, "Drive");
   await page.getByRole("row", { name: /Archive/ }).waitFor();
   expect(await page.getByRole("row", { name: /Launch Plan|Release checklist/ }).count()).toBe(0);
   await uploadFiles(page, {

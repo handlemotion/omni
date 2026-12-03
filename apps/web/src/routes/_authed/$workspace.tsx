@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import {
   createFileRoute,
   notFound,
@@ -20,6 +21,7 @@ import { TalkWindow } from "../../components/talk/talk-window.tsx";
 import { useTalkNotifications } from "../../components/talk/use-talk-notifications.ts";
 import { CommandMenu } from "../../components/search/command-menu.tsx";
 import { KeyboardShortcuts } from "../../components/shell/keyboard-shortcuts.tsx";
+import { NotificationsPanel } from "../../components/shell/notifications.tsx";
 import { OfflineNotice } from "../../components/shell/offline-notice.tsx";
 import { RecorderProvider } from "../../components/meetings/recorder.tsx";
 import {
@@ -39,6 +41,7 @@ import { usePreloadScreens } from "../../hooks/use-preload-screens.ts";
 import { useRealtimeConnection } from "../../hooks/use-realtime.ts";
 import { useThreadInItsWorkspace, useWarmWorkspaces } from "../../hooks/use-workspaces.ts";
 import { billingQuery } from "../../lib/billing.ts";
+import { desktop } from "../../lib/desktop.ts";
 import { currentWorkspaceId } from "../../lib/current-workspace.ts";
 import { requireMember, requireUser } from "../../lib/guards.ts";
 import { allMailboxesQuery, countsQuery, mailboxesQuery } from "../../lib/mail-queries.ts";
@@ -127,6 +130,7 @@ function Shell() {
             <ListSweepProvider>
               <DriveDragProvider>
                 {settings ? <SettingsNav /> : <AppSidebar />}
+                <NotificationsPanel />
                 <CommandMenu />
                 <SidebarResizeGrip />
                 <div className="group/card flex min-w-0 flex-1 flex-col md:pe-1.5">
@@ -153,8 +157,10 @@ function Shell() {
   );
 }
 
-const CARD =
-  "min-h-0 min-w-0 md:mb-1.5 md:overflow-hidden md:rounded-xl md:border md:border-card-edge md:group-has-data-flush/card:rounded-tl-none md:group-has-data-flush-end/card:rounded-tr-none";
+const CARD = cn(
+  "min-h-0 min-w-0 md:mb-1.5 md:overflow-hidden md:rounded-xl md:border md:border-card-edge md:group-has-data-flush/card:rounded-tl-none",
+  !desktop.isDesktop && "md:mt-1.5",
+);
 
 function useSettingsLocation() {
   const router = useRouter();

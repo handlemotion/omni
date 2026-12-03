@@ -45,20 +45,25 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   material, the current nav row and fields are white islands, and hovers use `shell-hover`,
   never a solid grey. A page's right panel goes in `ShellPanel`
   (`components/shell/shell-panel.tsx`), which moves it out of the card.
-- **Tabs over the card.** The shell has real tabs, as a browser does (`ShellTabs`,
-  `components/shell/shell-tabs.tsx`): each tab is a place in the workspace, named and marked for
-  the page it shows (a mail folder by its name, a module by its own), with + opening a new tab
-  on the page in front, and Notifications a pinned tab at the row's far end: a glyph alone, drawn
-  as the tab in front when its page shows. The sidebar's first row is the module strip
+- **Tabs over the card, in the desktop app.** The desktop app has real tabs, as a browser does
+  (`ShellTabs`, `components/shell/shell-tabs.tsx`): each tab is a place in the workspace, named
+  and marked for the page it shows (a mail folder by its name, a module by its own), its close
+  button shown only on hover, then a smaller + opening a new tab on the page in front, and the
+  teammates at the row's far end. In a browser, which has tabs of its own, there is no tab row:
+  the card runs from the window's top, inset as at its foot, and the teammates sit in each page's
+  header before its actions (`PagePresence`). Notifications are a drawer from the window's right
+  edge, opened by the inbox button at the sidebar's foot. The sidebar's first row is the module strip
   (`ModuleStrip`, `components/shell/module-strip.tsx`): a filled glyph per module on one track,
   the shown one a white island, as the Pages sidebar draws its views; under it, the shown
   module's nav. The tab in front is the card's white with its hairline, top corners rounded as
   the card's, and flares at its foot curving into the card's edge; the first tab sits flush with
   the card, whose corner goes square under it.
-- **One top row.** Everything above the card shares one line, 24px down (where the macOS traffic
-  lights sit): the sidebar's title row, the tabs, a right panel's title and actions. The tabs and
-  a right panel's header are a 44px bar 2px from the top (`title-row`, 46px), so the card and a
-  right panel's island both start at its foot.
+- **One top row.** In the desktop app everything above the card shares one line, 24px down (where
+  the macOS traffic lights sit): the sidebar's title row, the tabs, a right panel's title and
+  actions. The tabs and a right panel's header are a 44px bar 2px from the top (`title-row`,
+  46px), so the card and a right panel's island both start at its foot. In a browser the card
+  starts 6px down and the sidebar's title row centres on the card's header, level with the
+  page's title.
 - **Buttons in a page.** A page's own bars (a module's header, a panel's header) use bordered
   buttons (`outline`) or `primary`, icon-only ones included. A bare icon (`plain`, `ghost`) is
   for the outer shell and the rails only.
@@ -83,7 +88,7 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   state. Draw a new module's mark to `ICONS.md`. They are for modules only; every other icon is
   Central.
 - **Filled glyphs in the sidebar.** Sidebar rows (each module's places, lists and trees, Drive's
-  folders and Favorites included), a tab of a page no module owns (Settings, Notifications), the
+  folders and Favorites included), a tab of a page no module owns (Settings), the
   - menu's rows and the rows of the menu the sidebar's New opens use Central's filled glyphs (`central-icons-filled`, exported as `Icon<Name>Filled`), at
     `size-icon`, in the row's text colour. Everywhere else icons are outlined.
 - **File types a brand owns show its mark.** PDF, Word, Excel and PowerPoint files show their

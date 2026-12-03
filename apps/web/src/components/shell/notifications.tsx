@@ -6,8 +6,8 @@ import {
   notificationTitle,
   type Notification,
 } from "@omni/client";
-import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
-import { useState, type Key, type ReactNode } from "react";
+import { useRouter } from "@tanstack/react-router";
+import { useEffect, useRef, useState, type Key, type ReactNode } from "react";
 import { Collection } from "react-aria-components/Collection";
 import { GridListLoadMoreItem } from "react-aria-components/GridList";
 import { Skeleton, SkeletonBox } from "skullet/react";
@@ -21,6 +21,7 @@ import {
   IconMail,
   IconMailOpen,
   IconSliders,
+  IconX,
 } from "@/components/icons/central";
 import { Avatar } from "@/components/ui/avatar";
 import { Button, PageBarActions } from "@/components/ui/button";
@@ -32,38 +33,42 @@ import { Tab, TabList, TabPanel, Tabs } from "@/components/ui/tabs";
 import { Tooltip, TooltipTrigger } from "@/components/ui/tooltip";
 import { useFluidHoverList } from "@/hooks/use-fluid-hover-list";
 import { useMarkNotificationsRead, useNotifications } from "@/hooks/use-notifications.ts";
+import { useWhenIdle } from "@/hooks/use-when-idle.ts";
+import {
+  closeNotificationsPanel,
+  toggleNotificationsPanel,
+  useNotificationsPanel,
+} from "@/hooks/use-notifications-panel.ts";
 import { useOpenSettings } from "@/hooks/use-settings.ts";
 import { useFilePlace } from "@/hooks/use-storage.ts";
 import { driveOf } from "@/lib/storage.ts";
 import { useOptionalStorageHref } from "@/hooks/use-storage-href.ts";
-import { pictureUrl } from "@/lib/urls.ts";
 import { Heading } from "@/components/ui/heading";
+import { pictureUrl } from "@/lib/urls.ts";
 import { CountBadge } from "./count-badge";
-import { PageNav } from "./page-nav";
-import { shellPlaceOf } from "./shell-tabs";
 import { useWorkspaceSlug } from "@/hooks/use-workspaces.ts";
 import { rowTime } from "@/lib/dates.ts";
 
 /**
- * Notifications, drawn as an inbox: opens their page in the tab in front, and wears your unread
- * count.
+ * Notifications, drawn as an inbox at the sidebar's foot (in the workspace row on a phone): opens
+ * and closes their drawer, and wears your unread count.
  */
 export function NotificationsButton() {
   const { unread } = useNotifications();
+  const open = useNotificationsPanel();
   const { isMobile, setIsOpenOnMobile } = useSidebar();
-  const navigate = useNavigate();
-  const workspace = useWorkspaceSlug();
-  const here = useLocation({ select: (location) => shellPlaceOf(location.pathname) });
   return (
     <TooltipTrigger delay={400}>
       <Button
         intent="ghost"
         size="sq-sm"
         aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
-        aria-current={here === "notifications" ? "page" : undefined}
+        aria-expanded={open}
+        aria-controls="notifications-panel"
+        data-notifications-toggle
         onPress={() => {
           if (isMobile) setIsOpenOnMobile(false);
-          void navigate({ to: "/$workspace/notifications", params: { workspace } });
+          toggleNotificationsPanel();
         }}
         className="relative"
       >
@@ -77,60 +82,115 @@ export function NotificationsButton() {
 
 type View = "all" | "unread";
 
-/** Notifications as a page: its header (Mark all read, settings), then All or Unread. */
-export function NotificationsPage() {
+/**
+ * The drawer, sliding in at the window's right edge over the page; Escape or a press outside it
+ * closes it. Mount once in the shell.
+ */
+export function NotificationsPanel() {
+  const open = useNotificationsPanel();
+  const { isMobile } = useSidebar();
   const { unread } = useNotifications();
   const markRead = useMarkNotificationsRead();
   const openSettings = useOpenSettings();
   const [view, setView] = useState<View>("all");
+  const panel = useRef<HTMLElement>(null);
+  const listed = useWhenIdle(open);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) closeNotificationsPanel();
+    };
+    const onPointer = (event: PointerEvent) => {
+      const target = event.target as Element | null;
+      if (!target || panel.current?.contains(target)) return;
+      if (target.closest("[data-notifications-toggle]")) return;
+      closeNotificationsPanel();
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (open) panel.current?.focus({ preventScroll: true });
+  }, [open]);
+
   return (
-    <section aria-label="Notifications" className="flex h-svh min-h-0 flex-col md:h-full">
-      <header className="flex h-bar shrink-0 items-center gap-2 ps-4 pe-2">
-        <PageNav />
-        <Heading level={1} className="min-w-0 flex-1 truncate text-md">
-          Notifications
-        </Heading>
-        <div className="flex items-center gap-1.5">
-          <PageBarActions>
-            <HeaderAction
-              label="Mark all read"
-              isDisabled={unread === 0}
-              onPress={() => markRead.mutate({})}
-            >
-              <IconMailOpen />
-            </HeaderAction>
-            <HeaderAction
-              label="Notification settings"
-              onPress={() => openSettings("notifications")}
-            >
-              <IconSliders />
-            </HeaderAction>
-          </PageBarActions>
-        </div>
-      </header>
-      <Tabs
-        selectedKey={view}
-        onSelectionChange={(key: Key) => setView(key as View)}
-        className="min-h-0 w-full flex-1 gap-0"
+    <div
+      className={`pointer-events-none fixed z-30 flex justify-end overflow-hidden ${
+        isMobile ? "inset-0" : "start-0 top-1.5 end-1.5 bottom-1.5"
+      }`}
+    >
+      <aside
+        ref={panel}
+        id="notifications-panel"
+        aria-label="Notifications"
+        tabIndex={-1}
+        inert={!open}
+        className={`pointer-events-auto flex h-full w-108 max-w-full flex-col border-s ${isMobile ? "" : "rounded-xl border"} bg-background shadow-overlay outline-hidden transition-[translate,opacity,visibility] duration-200 ease-out motion-reduce:transition-[opacity,visibility] ${
+          open
+            ? "visible translate-x-0 opacity-100"
+            : "invisible translate-x-full opacity-0 motion-reduce:translate-x-0"
+        }`}
       >
-        <TabList
-          aria-label="Show"
-          className="-mt-0.5 shrink-0 px-5 [--tab-list-pb:--spacing(2)] [--tab-list-tab-y:--spacing(0.5)]"
+        <header className="flex h-bar shrink-0 items-center gap-2 px-4">
+          <Heading level={2} className="min-w-0 flex-1 truncate text-md">
+            Notifications
+          </Heading>
+          <div className="flex items-center gap-1.5">
+            <PageBarActions>
+              <HeaderAction
+                label="Mark all read"
+                isDisabled={unread === 0}
+                onPress={() => markRead.mutate({})}
+              >
+                <IconMailOpen />
+              </HeaderAction>
+              <HeaderAction
+                label="Notification settings"
+                onPress={() => {
+                  closeNotificationsPanel();
+                  openSettings("notifications");
+                }}
+              >
+                <IconSliders />
+              </HeaderAction>
+              {isMobile && (
+                <HeaderAction label="Close" onPress={closeNotificationsPanel}>
+                  <IconX />
+                </HeaderAction>
+              )}
+            </PageBarActions>
+          </div>
+        </header>
+        <Tabs
+          selectedKey={view}
+          onSelectionChange={(key: Key) => setView(key as View)}
+          className="min-h-0 w-full flex-1 gap-0"
         >
-          <Tab id="all">All</Tab>
-          <Tab id="unread" className="gap-1.5">
-            Unread
-            <CountBadge count={unread} />
-          </Tab>
-        </TabList>
-        <TabPanel id="all" className="flex min-h-0 flex-col">
-          <NotificationList unread={false} />
-        </TabPanel>
-        <TabPanel id="unread" className="flex min-h-0 flex-col">
-          <NotificationList unread />
-        </TabPanel>
-      </Tabs>
-    </section>
+          <TabList
+            aria-label="Show"
+            className="-mt-0.5 shrink-0 px-5 [--tab-list-pb:--spacing(2)] [--tab-list-tab-y:--spacing(0.5)]"
+          >
+            <Tab id="all">All</Tab>
+            <Tab id="unread" className="gap-1.5">
+              Unread
+              <CountBadge count={unread} />
+            </Tab>
+          </TabList>
+          <TabPanel id="all" className="flex min-h-0 flex-col">
+            {listed && <NotificationList unread={false} />}
+          </TabPanel>
+          <TabPanel id="unread" className="flex min-h-0 flex-col">
+            {listed && <NotificationList unread />}
+          </TabPanel>
+        </Tabs>
+      </aside>
+    </div>
   );
 }
 
@@ -172,6 +232,7 @@ function NotificationList({ unread }: { unread: boolean }) {
 
   const openOne = (n: Notification) => {
     if (!n.readAt) markRead.mutate({ ids: [n.id] });
+    closeNotificationsPanel();
     const comment = commentTarget(n);
     if (comment) {
       void filePlace(comment.nodeId).then((now) => {

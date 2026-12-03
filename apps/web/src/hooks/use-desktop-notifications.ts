@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { useDesktopNotificationState } from "../lib/desktop-notifications.ts";
 import { watchWorkspaces, type WatchTarget } from "../lib/workspace-watch.ts";
+import { openNotificationsPanel } from "./use-notifications-panel.ts";
 import { useWorkspaces } from "./use-workspaces.ts";
 
 export {
@@ -32,10 +33,8 @@ export function useDesktopNotifications() {
         void navigate({ to: "/$workspace/mail/inbox/$threadId", params: { workspace, threadId } });
         return;
       }
-      void navigate({
-        to: panel ? "/$workspace/notifications" : "/$workspace/mail/inbox",
-        params: { workspace },
-      });
+      void navigate({ to: "/$workspace/mail/inbox", params: { workspace } });
+      if (panel) openNotificationsPanel();
     };
     return watchWorkspaces(client, ids.split(","), { nameOf: (id) => find(id)?.name, open });
   }, [on, ids, client, navigate]);

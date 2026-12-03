@@ -1,6 +1,25 @@
-import type { Page } from "playwright-core";
+import type { BrowserContext, Page } from "playwright-core";
 
 const tabs = (page: Page) => page.getByRole("navigation", { name: "Tabs" });
+
+/**
+ * Makes the context's pages load as the desktop app's window, which alone has the shell's tabs: the
+ * page sees a Tauri shell, whose calls all fail (`desktop.ts` logs and carries on).
+ */
+export async function asDesktopApp(context: BrowserContext) {
+  await context.addInitScript(() => {
+    Object.assign(window, {
+      __TAURI_INTERNALS__: {
+        invoke: () => Promise.reject(new Error("no desktop shell in this test")),
+        transformCallback: () => 0,
+        metadata: {
+          currentWindow: { label: "main" },
+          currentWebview: { windowLabel: "main", label: "main" },
+        },
+      },
+    });
+  });
+}
 
 /** Opens a new tab on the page in front, as + does. */
 export async function newTab(page: Page) {
@@ -9,7 +28,7 @@ export async function newTab(page: Page) {
   await tabs(page).locator("[data-tab]").nth(count).waitFor();
 }
 
-/** Opens a module from the sidebar's strip, in the tab in front. */
+/** Opens a module from the sidebar's strip (in the desktop app, in the tab in front). */
 export async function openModule(page: Page, name: string) {
   await page
     .getByRole("navigation", { name: "Modules" })
@@ -33,21 +52,16 @@ export async function showsTab(page: Page, label: string) {
   await tabs(page).locator('[data-tab] a[aria-current="page"]', { hasText: label }).waitFor();
 }
 
-/** Brings Notifications, the pinned tab at the row's far end, forward. */
+/** Opens the Notifications drawer with the inbox button at the sidebar's foot. */
 export async function openNotifications(page: Page) {
-  await tabs(page)
-    .getByRole("link", { name: /^Notifications/ })
-    .click();
+  await page.getByRole("button", { name: /^Notifications/ }).click();
+  await showsNotifications(page);
 }
 
-/** Waits until the pinned Notifications tab is in front. */
+/** Waits until the Notifications drawer is open. */
 export async function showsNotifications(page: Page) {
-  await tabs(page).locator('a[aria-current="page"][aria-label^="Notifications"]').waitFor();
+  await page.locator("#notifications-panel:not([inert])").waitFor();
 }
 
-/** The names of the tabs, in order, without the pinned one. */
+/** The names of the tabs, in order. */
 export const tabNames = (page: Page) => tabs(page).locator("[data-tab] a").allTextContents();
-
-/** Whether any tab but the pinned one is in front. */
-export const anyTabInFront = async (page: Page) =>
-  (await tabs(page).locator('[data-tab] a[aria-current="page"]').count()) > 0;
