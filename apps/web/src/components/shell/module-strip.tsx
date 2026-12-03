@@ -4,9 +4,12 @@ import { Tooltip, TooltipTrigger } from "@/components/ui/tooltip";
 import { useCounts } from "@/hooks/use-mail.ts";
 import { useModuleHref, useModules, type ModuleId } from "./module-switcher";
 
-const TILE =
+/** The strip's track and tiles, shared with the Pages sidebar's row of views. */
+export const STRIP_TRACK = "rounded-lg bg-shell-hover p-0.5";
+export const STRIP_TILE =
   "relative flex h-7 items-center justify-center rounded-md text-muted-foreground outline-hidden hover:bg-hover hover:text-foreground focus-visible:inset-ring focus-visible:inset-ring-sidebar-ring";
-const CURRENT = "bg-background text-foreground inset-ring inset-ring-border hover:bg-background";
+export const STRIP_CURRENT =
+  "bg-background text-foreground inset-ring inset-ring-border hover:bg-background";
 
 /**
  * The modules, atop the sidebar: a tile per module on one track, as the Pages sidebar draws its
@@ -25,7 +28,7 @@ export function ModuleStrip({ current }: { current: ModuleId }) {
   return (
     <nav
       aria-label="Modules"
-      className="grid auto-cols-fr grid-flow-col gap-0.5 rounded-lg bg-shell-hover p-0.5"
+      className={cn("grid auto-cols-fr grid-flow-col gap-0.5", STRIP_TRACK)}
     >
       {modules.map((module) => {
         const isCurrent = module.id === current;
@@ -35,7 +38,7 @@ export function ModuleStrip({ current }: { current: ModuleId }) {
               href={hrefOf(module.id)}
               aria-label={module.label}
               aria-current={isCurrent ? "page" : undefined}
-              className={cn(TILE, isCurrent && CURRENT)}
+              className={cn(STRIP_TILE, isCurrent && STRIP_CURRENT)}
             >
               <module.icon className="size-icon" />
               {module.id === "mail" && unread && !isCurrent && (

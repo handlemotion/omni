@@ -10,7 +10,9 @@ import {
   IconOutline,
   IconPaperclip,
 } from "@/components/icons/central";
+import { STRIP_TILE, STRIP_TRACK } from "@/components/shell/module-strip";
 import { SidebarTreeBones } from "@/components/shell/sidebar-tree-row";
+import { Link } from "@/components/ui/link";
 import { Checkbox, CheckboxField } from "@/components/ui/checkbox";
 import { SidebarItem, SidebarLabel, SidebarSection } from "@/components/ui/sidebar";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -44,8 +46,9 @@ const tabOf = (view: string | undefined) =>
   view === "tasks" || view === "attachments" ? view : "contents";
 
 /**
- * The sidebar while a page is open: the way back to its space, then the page's contents (its
- * headings and subpages), its to-dos, or its attachments, one tab at a time. `fallback` is the
+ * The sidebar while a page is open: one row drawn as the module strip, the way back to its space
+ * (its name in a tooltip) then a tile per view, and under it the page's contents (its headings and
+ * subpages), its to-dos, or its attachments, one view at a time. `fallback` is the
  * home's sidebar, for a folder that turns out not to be a page.
  */
 export function PageSidebar(props: {
@@ -61,29 +64,29 @@ export function PageSidebar(props: {
   if (node && !isOmniDoc(node.mimeType)) return props.fallback;
   return (
     <>
-      <SidebarSection>
-        <BackRow node={node} mailbox={props.mailbox} />
-      </SidebarSection>
-      <ToggleGroup
-        aria-label="Page sidebar"
-        size="sq-sm"
-        disallowEmptySelection
-        selectedKeys={[tab]}
-        onSelectionChange={(keys) => {
-          const [next] = [...keys];
-          if (next) setView(next === "contents" ? null : String(next), true);
-        }}
-        className="grid grid-cols-3 rounded-lg bg-shell-hover [--toggle-selected-bg:var(--sidebar-accent)]! *:w-full!"
-      >
-        {TABS.map((each) => (
-          <TooltipTrigger key={each.id} delay={400}>
-            <ToggleGroupItem id={each.id} aria-label={each.label}>
-              <each.icon />
-            </ToggleGroupItem>
-            <Tooltip>{each.label}</Tooltip>
-          </TooltipTrigger>
-        ))}
-      </ToggleGroup>
+      <div className={`flex gap-0.5 ${STRIP_TRACK}`}>
+        <BackTile node={node} mailbox={props.mailbox} />
+        <ToggleGroup
+          aria-label="Page sidebar"
+          size="sq-xs"
+          disallowEmptySelection
+          selectedKeys={[tab]}
+          onSelectionChange={(keys) => {
+            const [next] = [...keys];
+            if (next) setView(next === "contents" ? null : String(next), true);
+          }}
+          className="grid flex-1 grid-cols-3 p-0! [--toggle-selected-bg:var(--color-background)] *:h-7! *:w-full! *:rounded-md! *:data-selected:inset-ring-border!"
+        >
+          {TABS.map((each) => (
+            <TooltipTrigger key={each.id} delay={400}>
+              <ToggleGroupItem id={each.id} aria-label={each.label}>
+                <each.icon />
+              </ToggleGroupItem>
+              <Tooltip>{each.label}</Tooltip>
+            </TooltipTrigger>
+          ))}
+        </ToggleGroup>
+      </div>
       {list.isPending ? (
         <SidebarTreeBones depth={0} />
       ) : tab === "contents" ? (
@@ -97,7 +100,7 @@ export function PageSidebar(props: {
   );
 }
 
-function BackRow(props: { node: StorageNode | undefined; mailbox: string | undefined }) {
+function BackTile(props: { node: StorageNode | undefined; mailbox: string | undefined }) {
   const { href } = useWorkspacePaths();
   const teamspaceId = props.node?.teamspaceId ?? undefined;
   const space = useTeamspaceName(teamspaceId);
@@ -107,10 +110,16 @@ function BackRow(props: { node: StorageNode | undefined; mailbox: string | undef
     : "";
   const label = space ?? "All Pages";
   return (
-    <SidebarItem href={href(path + mail)} tooltip={label}>
-      <IconChevronLeft className="size-icon" />
-      <SidebarLabel>{label}</SidebarLabel>
-    </SidebarItem>
+    <TooltipTrigger delay={400}>
+      <Link
+        href={href(path + mail)}
+        aria-label={`Back to ${label}`}
+        className={`w-9 ${STRIP_TILE}`}
+      >
+        <IconChevronLeft className="size-icon" />
+      </Link>
+      <Tooltip>{label}</Tooltip>
+    </TooltipTrigger>
   );
 }
 
