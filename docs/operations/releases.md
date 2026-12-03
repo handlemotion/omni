@@ -13,6 +13,9 @@ Desktop and iOS releases are cut by release-please and built on GitHub.
    update feeds in about 25 minutes) and `iOS release` (in TestFlight once Apple finishes processing).
 
 To retry or rebuild a tag: Actions, `Desktop release` or `iOS release`, Run workflow, with the tag.
+For an iOS native change that should not wait for a release PR, run `iOS release` with the tag left
+empty: it builds the tip of `main` and uploads it to TestFlight (the build number is one above the
+last upload; the version is the one in `apps/ios/package.json`).
 To pick a version yourself, put `Release-As: 1.0.0` in the body of a commit to main.
 
 For iOS JS/TS/UI changes that do not touch native code, `iOS update` (`.github/workflows/ios-update.yml`)
@@ -62,7 +65,7 @@ by itself and release tags start workflows.
 
 ## Cost
 
-Both release jobs run on macOS, billed at about ten Linux minutes each (docs/operations/ci-runners.md):
+Both release jobs run on macOS, free on this public repository (docs/operations/ci-runners.md):
 about 25 minutes for the desktop app and 20 for iOS. The desktop release also runs about 20
-minutes on Windows, billed at about two Linux ones. Nothing else in `Release` uses macOS; the
+minutes on Windows, also free. Nothing else in `Release` uses macOS; the
 release pull request job takes seconds on Linux.
