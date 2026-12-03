@@ -427,7 +427,7 @@ export function WorkspaceSwitcher({
           <span className="min-w-0 truncate">{label(active)}</span>
           {chevron && <IconChevronDown className="size-3.5 shrink-0 text-muted-foreground" />}
           {workspacesOnly && (
-            <IconChevronsUpDown className="ms-auto -me-0.75 size-3.5 shrink-0 text-subtle-foreground group-hover/sidebar-item:text-foreground group-aria-expanded/sidebar-item:text-foreground" />
+            <IconChevronsUpDown className="ms-auto -me-[1.5px] size-3.5 shrink-0 text-subtle-foreground group-hover/sidebar-item:text-foreground group-aria-expanded/sidebar-item:text-foreground" />
           )}
         </SidebarItemTrigger>
         {menu}

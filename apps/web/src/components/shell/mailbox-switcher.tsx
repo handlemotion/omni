@@ -185,7 +185,7 @@ export function MailboxSwitcher() {
             )}
           </span>
           <span className="min-w-0 truncate">{triggerName}</span>
-          <IconChevronsUpDown className="ms-auto -me-0.75 size-3.5 shrink-0 text-subtle-foreground group-hover/sidebar-item:text-foreground group-aria-expanded/sidebar-item:text-foreground" />
+          <IconChevronsUpDown className="ms-auto -me-[1.5px] size-3.5 shrink-0 text-subtle-foreground group-hover/sidebar-item:text-foreground group-aria-expanded/sidebar-item:text-foreground" />
         </SidebarItemTrigger>
 
         <Menu
