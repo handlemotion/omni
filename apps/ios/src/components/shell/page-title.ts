@@ -1,4 +1,3 @@
-import { CRM_PAGES } from "@/lib/crm.ts";
 import { DRIVE_PAGES, useTeamspaces } from "@/lib/drive.ts";
 import { MAIL_PAGES } from "@/lib/mail.ts";
 import { useMenuPlace } from "./menu-nav.ts";
@@ -10,7 +9,6 @@ export function usePageTitle() {
   const modules = useModules();
   const teamspaces = useTeamspaces().data;
   if (place.mailPage) return MAIL_PAGES[place.mailPage].label;
-  if (place.crmPage) return CRM_PAGES[place.crmPage].label;
   if (place.drivePage) return DRIVE_PAGES[place.drivePage].label;
   const space = place.driveSpace && teamspaces?.find((one) => one.id === place.driveSpace);
   if (space) return space.name;

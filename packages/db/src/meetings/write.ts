@@ -161,11 +161,10 @@ export interface MeetingChange {
   title?: string | null;
   access?: "restricted" | "workspace";
   linkAccess?: "off" | "signed_in" | "anyone";
-  record?: { kind: string; id: string } | null;
 }
 
 /**
- * Title, general access, the link and the CRM record. Editors and the owner. A link open to
+ * Title, general access, the link. Editors and the owner. A link open to
  * anyone is refused while the workspace's Drive policy closes public links.
  */
 export function changeMeeting(
@@ -186,10 +185,6 @@ export function changeMeeting(
       if (change.linkAccess !== "off" && !meeting.linkToken) {
         set.linkToken = randomBytes(18).toString("base64url");
       }
-    }
-    if (change.record !== undefined) {
-      set.recordKind = change.record?.kind ?? "none";
-      set.recordId = change.record?.id ?? "";
     }
     if (!Object.keys(set).length) return { status: "ok" } as const;
     await ex.update(meetingsMeetings).set(set).where(eq(meetingsMeetings.id, meetingId));

@@ -2,12 +2,12 @@ import { parseCalendar } from "@omni/mail-core/calendar";
 import { schema } from "@omni/db";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { startCrmStack, type CrmStack, type Person } from "./crm-support.ts";
+import { startCalendarStack, type CalendarStack, type Person } from "./calendar-support.ts";
 import { createMailbox, grant } from "./support.ts";
 
-let stack: CrmStack;
+let stack: CalendarStack;
 beforeAll(async () => {
-  stack = await startCrmStack({ vars: { RATE_LIMIT_BOOKING_NEW: "off" } });
+  stack = await startCalendarStack({ vars: { RATE_LIMIT_BOOKING_NEW: "off" } });
 }, 60_000);
 afterAll(() => stack?.stop());
 

@@ -20,9 +20,7 @@ import { classify, reportFailure } from "./failure.ts";
 import { applyFilePresence, clearFilePresence } from "./file-presence.ts";
 import { actionQuery } from "./mail-queries.ts";
 import { calendarChangedElsewhere } from "./calendar.ts";
-import { calendarTaskKeys } from "./calendar-tasks.ts";
 import { meetingsChangedElsewhere } from "./meetings.ts";
-import { crmChangedElsewhere } from "./crm-cache.ts";
 import { conversationFilterOf, filterOf, keys } from "./query-keys.ts";
 import { storageDrivesChanged, type StorageDriveChange } from "./storage-cache.ts";
 import { listingsFilling } from "./storage-uploads.ts";
@@ -38,7 +36,7 @@ const MAX_HOLD_MS = 3_000;
 let sockets = new Map<string, Realtime>();
 const openListeners = new Set<(orgId: string) => void>();
 type MergedEvent = Extract<RealtimeEvent, { type: "merged" }>;
-type ModuleChange = Extract<RealtimeEvent, { type: "crm.changed" | "calendar.changed" }>;
+type ModuleChange = Extract<RealtimeEvent, { type: "calendar.changed" }>;
 const mergeListeners = new Set<(event: MergedEvent) => void>();
 type DocEvent = Extract<
   RealtimeEvent,
@@ -87,18 +85,6 @@ function talkChanged(client: QueryClient, event: Extract<TalkEvent, { type: "tal
   void client.invalidateQueries({ queryKey: keys.talkMessages(event.threadId) });
 }
 
-type CrmEvent = Extract<RealtimeEvent, { type: "crm.changed" }>;
-
-function crmChanged(client: QueryClient, kind: CrmEvent["kind"]) {
-  if (kind === "contract") void client.invalidateQueries({ queryKey: keys.storage() });
-  if (kind === "deal") {
-    void client.invalidateQueries({ queryKey: keys.storageTeamspaces() }, { cancelRefetch: false });
-  }
-  if (kind === "task") void client.invalidateQueries({ queryKey: calendarTaskKeys.all() });
-  crmChangedElsewhere(client);
-}
-
-/** The sockets one signed-in shell keeps: the active org's, and the others it follows. */
 export interface RealtimeConnections {
   /** Keeps a socket open for exactly these orgs besides the active one, opening or closing. */
   follow(orgIds: readonly string[]): void;
@@ -177,12 +163,11 @@ export function startRealtime(client: QueryClient, activeOrgId: string) {
   const onModuleChange = (orgId: string, event: ModuleChange) => {
     if (orgId !== activeOrgId) return;
     if (event.type === "calendar.changed") return calendarChangedElsewhere(client);
-    return crmChanged(client, event.kind);
   };
 
   const handledBeside = (orgId: string, event: RealtimeEvent) => {
     if (isStorageEvent(event)) onStorage(orgId, event);
-    else if (event.type === "crm.changed" || event.type === "calendar.changed") {
+    else if (event.type === "calendar.changed") {
       onModuleChange(orgId, event);
     } else if (event.type === "meetings.changed") {
       if (orgId === activeOrgId) meetingsChangedElsewhere(client);
@@ -249,7 +234,6 @@ export function startRealtime(client: QueryClient, activeOrgId: string) {
     reportAnswer();
     if (missed) {
       void client.invalidateQueries({ queryKey: keys.mail() }, { cancelRefetch: false });
-      void client.invalidateQueries({ queryKey: keys.crm() }, { cancelRefetch: false });
       if (orgId === activeOrgId) {
         void client.invalidateQueries({ queryKey: keys.storage() }, { cancelRefetch: false });
       }

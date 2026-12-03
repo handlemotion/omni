@@ -14,17 +14,7 @@ const COMMON: ErrorTextTable = {
   rate_limited: "Too many at once. Try again in a minute",
 };
 
-export const CRM_ERROR_TEXT: ErrorTextTable = {
-  ...COMMON,
-  address_taken: "That address belongs to someone else",
-  domain_taken: "That domain belongs to another company",
-  webmail_domain: "A webmail domain can't belong to a company",
-  stage_in_use: "A stage holding deals can't be removed",
-  stage_kind_required: "Each kind needs at least one stage",
-  invalid_currency: "That isn't a currency code",
-  contract_signed: "A signed contract can't change that way",
-  sharing_policy: "Drive's sharing settings don't allow that",
-};
+export const TASK_ERROR_TEXT = COMMON;
 
 export const STORAGE_ERROR_TEXT: ErrorTextTable = {
   ...COMMON,

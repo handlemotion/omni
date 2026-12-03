@@ -1,11 +1,8 @@
-import { IconLink, IconPencil, IconTrash, IconVideo, IconX } from "@/components/icons/central";
+import { IconPencil, IconTrash, IconVideo, IconX } from "@/components/icons/central";
 import { EventRecording } from "@/components/meetings/event-recording";
 import { Button } from "@/components/ui/button";
-import { Link } from "@/components/ui/link";
 import { appToast } from "@/components/ui/toast";
-import { useAttendeesInCrm, useCalendarWrites } from "@/hooks/use-calendar.ts";
-import { useHasCrm } from "@/hooks/use-crm.ts";
-import { useWorkspacePaths } from "@/hooks/use-workspaces.ts";
+import { useCalendarWrites } from "@/hooks/use-calendar.ts";
 import type { CalendarAnswer, CalendarEvent } from "@/lib/calendar.ts";
 import { ownEvent } from "./week-grid.tsx";
 import { TIME } from "@/lib/dates.ts";
@@ -175,27 +172,14 @@ function EventAside(props: {
 }
 
 function People({ event }: { event: CalendarEvent }) {
-  const hasCrm = useHasCrm();
-  const addresses = event.attendees.map((a) => a.address);
-  const found = useAttendeesInCrm(addresses, hasCrm).data;
-  const { href } = useWorkspacePaths();
-  const personOf = (address: string) =>
-    found?.people.find((p) => p.addresses.some((a) => a.address.toLowerCase() === address));
   if (event.attendees.length === 0) return null;
   return (
     <div className="flex flex-col gap-2">
       <ul className="flex flex-col gap-1.5 text-sm">
         {event.attendees.map((attendee) => {
-          const person = personOf(attendee.address);
           return (
             <li key={attendee.address} className="flex items-baseline gap-2">
-              <span className="min-w-0 flex-1 truncate">
-                {person ? (
-                  <Link href={href(`/crm/people/${person.id}`)}>{person.name}</Link>
-                ) : (
-                  (attendee.name ?? attendee.address)
-                )}
-              </span>
+              <span className="min-w-0 flex-1 truncate">{attendee.name ?? attendee.address}</span>
               <span className="text-xs text-muted-foreground">
                 {RESPONSE_LABEL[attendee.response]}
               </span>
@@ -203,21 +187,6 @@ function People({ event }: { event: CalendarEvent }) {
           );
         })}
       </ul>
-      {found && (found.companies.length > 0 || found.deals.length > 0) && (
-        <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
-          {found.companies.map((company) => (
-            <Link key={company.id} href={href(`/crm/companies/${company.id}`)}>
-              <IconLink className="size-icon" />
-              {company.name}
-            </Link>
-          ))}
-          {found.deals.map((deal) => (
-            <Link key={deal.id} href={href(`/crm/deals/${deal.id}`)}>
-              {deal.name}
-            </Link>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

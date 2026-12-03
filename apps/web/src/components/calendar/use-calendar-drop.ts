@@ -1,6 +1,6 @@
 import { dueAtOf } from "@omni/client";
 import { useRef } from "react";
-import { crmErrorToast } from "@/components/crm/crm-errors.ts";
+import { taskErrorToast } from "@/components/tasks/task-errors.ts";
 import { useUpdateCalendarTask } from "@/hooks/use-calendar-tasks.ts";
 import type { CalendarEvent } from "@/lib/calendar.ts";
 import { atMinutes, dropStart, type Dragged, type Drop } from "@/lib/calendar-drag.ts";
@@ -40,8 +40,8 @@ export function useCalendarDrop(move: (event: CalendarEvent, minutes: number) =>
     const { id } = task;
     const queue = saving.current;
     const last = (queue.get(id)?.last ?? Promise.resolve())
-      .then(() => update.mutateAsync({ id, dueAt, linked: !!task.record }))
-      .catch((error: unknown) => crmErrorToast(error, "The to-do was not moved"));
+      .then(() => update.mutateAsync({ id, dueAt }))
+      .catch((error: unknown) => taskErrorToast(error, "The to-do was not moved"));
     queue.set(id, { last, to: dueAt });
     void last.finally(() => queue.get(id)?.last === last && queue.delete(id));
   };

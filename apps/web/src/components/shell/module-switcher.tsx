@@ -22,7 +22,6 @@ import {
   IconFolderFilled,
   IconCalendarFilled,
   IconMicrophoneFilled,
-  IconHandshakeFilled,
   IconLogOut,
   IconMailFilled,
   IconPlus,
@@ -39,7 +38,6 @@ import { SidebarItemTrigger } from "@/components/ui/sidebar";
 import { appToast } from "@/components/ui/toast";
 import { isManager } from "@/components/settings/workspace-pages";
 import { useBilling } from "@/hooks/use-billing.ts";
-import { useHasCrm } from "@/hooks/use-crm.ts";
 import { useMeetingsEnabled } from "@/hooks/use-meetings.ts";
 import { useOnboarding } from "@/hooks/use-onboarding";
 import { useMember, useSignOut } from "@/hooks/use-session.ts";
@@ -47,7 +45,7 @@ import { useOpenSettings } from "@/hooks/use-settings.ts";
 import { ariaKeyShortcuts } from "@/lib/shortcuts.ts";
 import { useOpenWorkspace, useWorkspaceSlug, useWorkspaces } from "@/hooks/use-workspaces.ts";
 
-export type ModuleId = "mail" | "files" | "pages" | "crm" | "calendar" | "meetings";
+export type ModuleId = "mail" | "files" | "pages" | "calendar" | "meetings";
 
 interface Module {
   id: ModuleId;
@@ -57,7 +55,6 @@ interface Module {
     | "/$workspace/mail/inbox"
     | "/$workspace/files"
     | "/$workspace/pages"
-    | "/$workspace/crm/companies"
     | "/$workspace/calendar"
     | "/$workspace/meetings";
   fill: string;
@@ -84,13 +81,6 @@ const PAGES: Module = {
   home: "/$workspace/pages",
   fill: "bg-module-calendar",
 };
-const CRM: Module = {
-  id: "crm",
-  label: "Clients",
-  icon: IconHandshakeFilled,
-  home: "/$workspace/crm/companies",
-  fill: "bg-module-crm",
-};
 const CALENDAR: Module = {
   id: "calendar",
   label: "Calendar",
@@ -109,7 +99,6 @@ const BY_ID = {
   mail: MAIL,
   files: DRIVE,
   pages: PAGES,
-  crm: CRM,
   calendar: CALENDAR,
   meetings: MEETINGS,
 } as const;
@@ -123,7 +112,6 @@ export const moduleOf: (pathname: string) => ModuleId = (pathname) => {
   const place = `/${pathname.split("/").slice(2).join("/")}`;
   if (under(place, "/pages")) return "pages";
   if (under(place, "/files")) return "files";
-  if (under(place, "/crm")) return "crm";
   if (under(place, "/calendar")) return "calendar";
   if (under(place, "/meetings")) return "meetings";
   return "mail";
@@ -272,25 +260,13 @@ export function useOpenModule() {
     });
 }
 
-/**
- * The modules in their sidebar order: Meetings only where a transcription engine is set up. The
- * CRM is on its way out: it is listed only while one of its pages is open (links from mail,
- * meetings and the command menu still lead there), so the pager, the title and the phone switcher
- * can show it, and the rail never gives it a tile (`RAIL_HIDDEN`).
- */
 export function useModules() {
-  const hasCrm = useHasCrm();
-  const onCrm = useCurrentModule() === "crm";
   const hasMeetings = useMeetingsEnabled();
-  const crm = hasCrm && onCrm;
   return useMemo(
-    () => [MAIL, DRIVE, PAGES, ...(crm ? [CRM] : []), CALENDAR, ...(hasMeetings ? [MEETINGS] : [])],
-    [crm, hasMeetings],
+    () => [MAIL, DRIVE, PAGES, CALENDAR, ...(hasMeetings ? [MEETINGS] : [])],
+    [hasMeetings],
   );
 }
-
-/** Modules with no tile in the rail. */
-export const RAIL_HIDDEN: ReadonlySet<ModuleId> = new Set(["crm"]);
 
 /**
  * The sidebar's foot, as on iOS: the module on screen in a pill, between a chevron each way to its

@@ -286,19 +286,6 @@ test("a folder shared out of a private space shows in the recipient's Recents", 
   await page.waitForURL(/\/s\/[^/?]+/);
 });
 
-test("a deal made elsewhere shows its space in the open Drive sidebar", async () => {
-  const org = await createOrg(db, "deal-spaces");
-  await createMailbox(db, org.id, `hello-${Date.now()}@deal-spaces.test`);
-  const ana = await createMember(db, org.id, `ana-${Date.now()}@deal-spaces.test`);
-  const { page, api } = await signedIn(ana.id, org.id, org.slug);
-
-  await page.getByText("No spaces yet", { exact: true }).waitFor({ timeout: 30_000 });
-  await api("POST", "/api/crm/deals", { name: "Website rebuild" });
-  await expect
-    .poll(() => page.getByRole("link", { name: "Website rebuild" }).count(), { timeout: 15_000 })
-    .toBeGreaterThan(0);
-});
-
 test("the Pages sidebar reads a space's pages only once the space nears the screen", async () => {
   const org = await createOrg(db, "many-spaces");
   await createMailbox(db, org.id, `hello-${Date.now()}@many-spaces.test`);
@@ -306,12 +293,12 @@ test("the Pages sidebar reads a space's pages only once the space nears the scre
   const { page, api } = await signedIn(ana.id, org.id, org.slug);
   const spaces = 80;
   for (let i = 0; i < spaces; i++) {
-    await api("POST", "/api/crm/deals", { name: `Deal ${String(i).padStart(2, "0")}` });
+    await api("POST", "/api/storage/teamspaces", { name: `Space ${String(i).padStart(2, "0")}` });
   }
   const listed = (await api("GET", "/api/storage/teamspaces")) as {
     teamspaces: { id: string; name: string }[];
   };
-  const lastName = `Deal ${spaces - 1}`;
+  const lastName = `Space ${spaces - 1}`;
   const lastId = listed.teamspaces.find((space) => space.name === lastName)?.id;
   const lastAsked = Promise.withResolvers<void>();
   const asked = new Set<string>();

@@ -48,7 +48,7 @@ test("a private task is its owner's alone: no teammate, owner or admin sees or c
   expect(ok(await mine.task(task.id)).task.title).toBe("Call the dentist");
 });
 
-test("a Personal space keeps its person's tasks, with no CRM to put them on", async () => {
+test("a Personal space keeps its person's tasks", async () => {
   const person = await createPerson(db, `solo-${crypto.randomUUID()}@example.test`);
   const orgId = await ensurePersonalSpace(db, person.id);
   const [member] = await db.select().from(members).where(eq(members.organizationId, orgId));
@@ -57,82 +57,6 @@ test("a Personal space keeps its person's tasks, with no CRM to put them on", as
   const done = ok(await cal.updateTask(made.id, { done: true })).task;
   expect(done.completedAt).not.toBeNull();
   expect(titles(ok(await cal.tasks({ status: "done" })))).toEqual(["Renew passport"]);
-});
-
-test("a CRM task lives in the calendar; taken off its record it is its assignee's alone", async () => {
-  const { ana, ben } = await workspace("tasks-dual");
-  const crm = forMember(db, ana.id).crm;
-  const person = ok(await crm.addPerson({ name: "Bea", address: "bea@dual.test" })).person;
-
-  const linked = ok(
-    await crm.createTask({
-      title: "Send quote",
-      record: { personId: person.id },
-      assigneeMemberId: ben.id,
-    }),
-  ).task;
-  const copy = (await calendarRow(linked.id))!;
-  expect(copy).toMatchObject({
-    title: "Send quote",
-    ownerMemberId: ana.id,
-    assigneeMemberId: ben.id,
-    recordKind: "person",
-    recordId: person.id,
-  });
-  expect(titles(ok(await forMember(db, ben.id).calendar.tasks()))).toEqual(["Send quote"]);
-
-  expect((await crm.createTask({ title: "Book flights", assigneeMemberId: ben.id })).status).toBe(
-    "private_task",
-  );
-  const own = ok(await crm.createTask({ title: "Book flights" })).task;
-  expect(await calendarRow(own.id)).toMatchObject({ ownerMemberId: ana.id, recordKind: null });
-  expect(ok(await crm.listTasks()).tasks.map((t) => t.title)).toEqual(["Send quote"]);
-
-  ok(await crm.updateTask(linked.id, { record: null, done: true }));
-  expect(await calendarRow(linked.id)).toMatchObject({
-    ownerMemberId: ben.id,
-    assigneeMemberId: ben.id,
-    recordKind: null,
-  });
-  expect((await crm.task(linked.id)).status).toBe("not_found");
-  expect(titles(ok(await forMember(db, ana.id).calendar.tasks()))).toEqual(["Book flights"]);
-});
-
-test("deleting a record deletes the calendar's tasks on it", async () => {
-  const { owner } = await workspace("tasks-record-gone");
-  const crm = forMember(db, owner.id).crm;
-  const person = ok(await crm.addPerson({ name: "Cy", address: "cy@gone.test" })).person;
-  const task = ok(
-    await crm.createTask({ title: "Follow up", record: { personId: person.id } }),
-  ).task;
-  ok(await crm.deletePerson(person.id));
-  expect(await calendarRow(task.id)).toBeUndefined();
-});
-
-test("a removed member's private tasks go with them; their linked ones stay, unassigned", async () => {
-  const { org, ana, ben } = await workspace("tasks-leave");
-  const crm = forMember(db, ana.id).crm;
-  const person = ok(await crm.addPerson({ name: "Di", address: "di@leave.test" })).person;
-  const linked = ok(
-    await crm.createTask({
-      title: "Renewal",
-      record: { personId: person.id },
-      assigneeMemberId: ana.id,
-    }),
-  ).task;
-  const own = ok(await forMember(db, ana.id).calendar.createTask({ title: "Gym" })).task;
-
-  await releaseCalendarTasks(db, { orgId: org.id, memberId: ana.id });
-  await releaseCalendarTasks(db, { orgId: org.id, memberId: ana.id });
-  await db.delete(members).where(eq(members.id, ana.id));
-
-  expect(await calendarRow(own.id)).toBeUndefined();
-  expect(await calendarRow(linked.id)).toMatchObject({
-    ownerMemberId: null,
-    assigneeMemberId: null,
-    recordKind: "person",
-  });
-  expect(titles(ok(await forMember(db, ben.id).calendar.tasks()))).toEqual([]);
 });
 
 test("a workspace's only owner keeps their tasks when a leave Better Auth will refuse runs the hooks", async () => {
@@ -144,81 +68,34 @@ test("a workspace's only owner keeps their tasks when a leave Better Auth will r
 
 test("a change waiting on another to the same task builds on it, not on what it read before", async () => {
   const { ana, ben } = await workspace("tasks-race");
-  const crm = forMember(db, ana.id).crm;
-  const deal = ok(await crm.createDeal({ name: "Launch" })).deal;
-  const task = ok(await crm.createTask({ title: "Ship", record: { dealId: deal.id } })).task;
+  const calendar = forMember(db, ana.id).calendar;
+  const task = ok(await calendar.createTask({ title: "Ship" })).task;
 
-  let release!: () => void;
-  const held = new Promise<void>((resolve) => (release = resolve));
+  const locked = Promise.withResolvers<void>();
+  const held = Promise.withResolvers<void>();
   const first = db.transaction(async (tx) => {
     await tx.select().from(calendarTasks).where(eq(calendarTasks.id, task.id)).for("update");
-    await held;
+    locked.resolve();
+    await held.promise;
     await tx
       .update(calendarTasks)
       .set({ completedAt: new Date(), completedByMemberId: ben.id })
       .where(eq(calendarTasks.id, task.id));
   });
+  await locked.promise;
   let finished = false;
-  const second = crm.updateTask(task.id, { title: "Ship it" }).finally(() => (finished = true));
-  await untilLockWaiters(db, 1, () => finished);
-  release();
-  await first;
+  const second = calendar
+    .updateTask(task.id, { title: "Ship it" })
+    .finally(() => (finished = true));
+  try {
+    await untilLockWaiters(db, 1, () => finished);
+  } finally {
+    held.resolve();
+    await first;
+  }
   ok(await second);
   expect(await calendarRow(task.id)).toMatchObject({
     title: "Ship it",
     completedByMemberId: ben.id,
   });
-});
-
-test("a done task whose completer left credits nobody else when a teammate edits it", async () => {
-  const { org, ana, ben } = await workspace("tasks-completer-left");
-  const deal = ok(await forMember(db, ana.id).crm.createDeal({ name: "Audit" })).deal;
-  const task = ok(
-    await forMember(db, ana.id).crm.createTask({ title: "Sign off", record: { dealId: deal.id } }),
-  ).task;
-  const done = ok(await forMember(db, ana.id).crm.updateTask(task.id, { done: true })).task;
-  expect(done.completedByMemberId).toBe(ana.id);
-
-  await releaseCalendarTasks(db, { orgId: org.id, memberId: ana.id });
-  await db.delete(members).where(eq(members.id, ana.id));
-  const crm = forMember(db, ben.id).crm;
-  for (const patch of [{ title: "Signed off" }, { done: true }]) {
-    const edited = ok(await crm.updateTask(task.id, patch)).task;
-    expect(edited.completedAt).toEqual(done.completedAt);
-    expect(edited.completedByMemberId).toBeNull();
-  }
-  expect(await calendarRow(task.id)).toMatchObject({
-    title: "Signed off",
-    completedAt: done.completedAt,
-    completedByMemberId: null,
-  });
-});
-
-test("a freelancer puts their own private task on their project, and on no other", async () => {
-  const { org, owner } = await workspace("tasks-freelancer-link");
-  const fran = await createPerson(db, `fran-${crypto.randomUUID()}@freelance.test`);
-  const [member] = await db
-    .insert(members)
-    .values({
-      id: crypto.randomUUID(),
-      organizationId: org.id,
-      userId: fran.id,
-      role: "freelancer",
-      createdAt: new Date(),
-    })
-    .returning();
-  const crm = forMember(db, owner.id).crm;
-  const website = ok(await crm.createDeal({ name: "Website" })).deal;
-  const app = ok(await crm.createDeal({ name: "App" })).deal;
-  ok(await crm.grantProjectAccess(website.id, { email: fran.email, scope: "freelancer" }));
-
-  const own = ok(
-    await forMember(db, member!.id).calendar.createTask({ title: "Draft wireframes" }),
-  ).task;
-  const theirs = forMember(db, member!.id).crm;
-  expect((await theirs.updateTask(own.id, { record: { dealId: app.id } })).status).toBe(
-    "not_found",
-  );
-  const linked = ok(await theirs.updateTask(own.id, { record: { dealId: website.id } })).task;
-  expect(linked.dealId).toBe(website.id);
 });

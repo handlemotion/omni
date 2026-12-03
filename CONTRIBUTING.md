@@ -1,6 +1,6 @@
 # Contributing to Wok
 
-Thanks for helping. Wok is one AI-first inbox, plus Drive and a CRM, over any IMAP/SMTP mail
+Thanks for helping. Wok is one AI-first inbox, plus Drive, over any IMAP/SMTP mail
 host. This file is the short version; [`AGENTS.md`](AGENTS.md) holds the full rules (written for
 coding agents, and they apply to people too), and [`docs/spec/`](docs/spec/) is the product spec.
 
@@ -35,7 +35,7 @@ see [`docs/self-hosting.md`](docs/self-hosting.md).
 
 - Titles are [Conventional Commits](https://www.conventionalcommits.org/):
   `type(scope): summary`, with scope one of `ios`, `desktop`, `web`, `worker`, `mail`, `drive`,
-  `crm`, `db`. Releases are versioned from them, so don't edit versions or `CHANGELOG.md`.
+  `db`. Releases are versioned from them, so don't edit versions or `CHANGELOG.md`.
 - Show that it works: the command you ran and its output, before and after screenshots for UI,
   the failing test for a bug fix.
 - For UI changes in `apps/web` or `apps/ios`, open an issue first: the design follows a Figma file

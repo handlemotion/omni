@@ -98,8 +98,6 @@ export const changeMeetingBodySchema = z.object({
   title: z.string().max(300).nullable().optional(),
   access: z.enum(MEETINGS_ACCESSES).optional(),
   linkAccess: z.enum(MEETINGS_LINK_ACCESSES).optional(),
-  /** `null` takes it off every record; it is put on one through the CRM's routes. */
-  record: z.null().optional(),
 });
 
 export const grantMeetingBodySchema = z.object({ role: z.enum(["viewer", "editor"]) });

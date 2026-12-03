@@ -6,14 +6,10 @@ import {
   IconBell,
   IconBubble,
   IconBubbleDots,
-  IconBuildings,
   IconCalendar,
-  IconChecklist,
   IconCircleCheck,
   IconClock,
   IconClock3,
-  IconHandshake,
-  IconProjects,
   IconInbox,
   IconMail,
   IconMicrophone,
@@ -24,13 +20,11 @@ import {
   IconWarning,
 } from "@/components/icons.ts";
 import { spaceIconOf } from "@/components/drive/space-icon.ts";
-import { Avatar } from "@/components/ui/avatar.tsx";
-import { CRM_PAGES, useActiveProjects, type CrmPage } from "@/lib/crm.ts";
 import { DRIVE_PAGES, useFolder, useTeamspaces } from "@/lib/drive.ts";
 import { useCountedPages } from "@/lib/mail-counts.ts";
 import { MAIL_PAGES, type MailPage } from "@/lib/mail.ts";
 import { useUnreadNotifications } from "@/lib/notifications.ts";
-import { hasCrm, useWorkspace } from "@/lib/workspace.ts";
+import { hasWorkspace, useWorkspace } from "@/lib/workspace.ts";
 import { useMenu } from "./menu-context.tsx";
 import { useMenuPlace } from "./menu-nav.ts";
 import { MailboxChooser } from "./mailbox-chooser.tsx";
@@ -53,14 +47,6 @@ const FOLDERS: { id: MailPage; icon: Glyph }[] = [
   { id: "spam", icon: IconWarning },
   { id: "trash", icon: IconTrash },
 ];
-
-const CRM_ICONS: Record<CrmPage, Glyph> = {
-  companies: IconBuildings,
-  people: IconUsers,
-  deals: IconHandshake,
-  projects: IconProjects,
-  tasks: IconChecklist,
-};
 
 /**
  * Mail's rows: the mailbox chooser, then its views with their counts and Notifications, then
@@ -115,7 +101,7 @@ export function MailMenu() {
 export function DriveMenu() {
   const { close } = useMenu();
   const place = useMenuPlace();
-  const company = hasCrm(useWorkspace().active);
+  const company = hasWorkspace(useWorkspace().active);
   const teamspaces = (useTeamspaces().data ?? []).filter((one) => one.role !== null);
   const personalCount = useFolder({ space: "personal" }).data?.length ?? 0;
   const sharedCount = useFolder({ space: "shared" }).data?.length ?? 0;
@@ -197,63 +183,6 @@ export function DriveMenu() {
   );
 }
 
-/** The CRM's lists, then its active projects and leads with their client's logo, as on the web. */
-export function CrmMenu() {
-  const { close } = useMenu();
-  const place = useMenuPlace();
-  const projects = useActiveProjects();
-  return (
-    <>
-      {(Object.keys(CRM_PAGES) as CrmPage[]).map((id) => (
-        <MenuRow
-          key={id}
-          nav
-          tint="moduleCrm"
-          icon={CRM_ICONS[id]}
-          label={CRM_PAGES[id].label}
-          isCurrent={place.crmPage === id}
-          onPress={() => {
-            place.openPage("crm", id);
-            close();
-          }}
-        />
-      ))}
-      {projects.length > 0 ? (
-        <>
-          <MenuDivider />
-          <MenuSection label="Projects">
-            {projects.map(({ deal, client }) => (
-              <MenuRow
-                key={deal.id}
-                nav
-                muted
-                icon={deal.stageKind === "won" ? IconProjects : IconHandshake}
-                lead={
-                  client ? (
-                    <Avatar
-                      name={client.name}
-                      shape="square"
-                      size={20}
-                      logo={client.domain ? { domain: client.domain } : null}
-                    />
-                  ) : undefined
-                }
-                label={deal.name}
-                onPress={() => {
-                  place.openPage("crm", "projects");
-                  close();
-                  router.push({ pathname: "/crm/deal/[id]", params: { id: deal.id } });
-                }}
-              />
-            ))}
-          </MenuSection>
-        </>
-      ) : null}
-    </>
-  );
-}
-
-/** Calendar's panel row until views and calendars land on iOS. */
 export function CalendarMenu() {
   return <PlaceholderRow module="calendar" icon={IconCalendar} label="Calendar" />;
 }

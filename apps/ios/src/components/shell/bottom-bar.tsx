@@ -6,7 +6,6 @@ import { useMenuPlace, type Module } from "./menu-nav.ts";
 export const SEARCH_PLACEHOLDER: Partial<Record<Module, string>> = {
   mail: "Search mail",
   drive: "Search files",
-  crm: "Search records",
 };
 
 /**

@@ -20,7 +20,7 @@ import { colors, space } from "@/theme/tokens.ts";
 import { useMenu } from "./menu-context.tsx";
 import type { Module } from "./menu-nav.ts";
 import { MENU_INSET } from "./menu-row.tsx";
-import { CalendarMenu, CrmMenu, DriveMenu, MailMenu, MeetingsMenu } from "./menu-rows.tsx";
+import { CalendarMenu, DriveMenu, MailMenu, MeetingsMenu } from "./menu-rows.tsx";
 import { RootPlace, useMenuPlace } from "./menu-nav.ts";
 import { useModules } from "./modules.ts";
 import { RAIL_BLOCK } from "./nav-bar.tsx";
@@ -35,7 +35,6 @@ export const SECTION_EASE = Easing.out(Easing.cubic);
 const ROWS = {
   mail: MailMenu,
   drive: DriveMenu,
-  crm: CrmMenu,
   calendar: CalendarMenu,
   meetings: MeetingsMenu,
 } as const;

@@ -19,10 +19,8 @@ import {
   type AppEnv,
 } from "./context.ts";
 import type { Config } from "./env.ts";
-import { portal } from "./crm/portal.ts";
 import { bookingPublic } from "./calendar/booking.ts";
 import { calendar } from "./calendar/routes.ts";
-import { crm } from "./crm/routes.ts";
 import { talk } from "./talk/routes.ts";
 import { meetings } from "./meetings/routes.ts";
 import { meetingsShared } from "./meetings/shared.ts";
@@ -52,7 +50,6 @@ import { library } from "./routes/library.ts";
 import { mail } from "./routes/mail.ts";
 import { saveToDrive } from "./mail/save-to-drive.ts";
 import { forwarding } from "./routes/forwarding.ts";
-import { mailCrmSharing } from "./mail/crm-sharing.ts";
 import { workspaceAdmin } from "./routes/workspace-admin.ts";
 import { aiSettings } from "./routes/ai-settings.ts";
 import { workspaceInboxes } from "./routes/workspace-inboxes.ts";
@@ -150,7 +147,6 @@ const api = new Hono<AppEnv>()
   .route("/", mail)
   .route("/", saveToDrive)
   .route("/", forwarding)
-  .route("/mail", mailCrmSharing)
   .route("/", compose)
   .route("/", uploads)
   .route("/", drafts)
@@ -172,7 +168,6 @@ const api = new Hono<AppEnv>()
   .route("/", billingCards)
   .route("/storage", storage)
   .route("/pages", pages)
-  .route("/crm", crm)
   .route("/calendar", calendar)
   .route("/talk", talk)
   .route("/meetings", meetings);
@@ -237,7 +232,6 @@ export const app = new Hono<AppEnv>()
   .route("/api/pictures", pictures)
   .route("/api/storage/shared", storageShared)
   .route("/api/storage/signing", storageSigning)
-  .route("/api/portal", portal)
   .route("/api/meetings/shared", meetingsShared)
   .route("/api/booking", bookingPublic)
   .route("/api/storage/sync", storageSync)

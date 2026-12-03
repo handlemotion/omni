@@ -38,7 +38,7 @@ const renameInput = z.object({
     .toLowerCase()
     .email()
     .optional()
-    .describe("Their email address, when known: it links them to a teammate or a CRM person."),
+    .describe("Their email address, when known."),
   workspace: z.string().min(1).optional(),
 });
 

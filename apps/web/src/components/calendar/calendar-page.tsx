@@ -300,7 +300,7 @@ export function CalendarPage(props: { date?: string; view?: CalendarView; task?:
       </div>
       {props.task && !opened && (
         <div data-calendar-keys="off" className="flex w-[25rem] shrink-0">
-          <TaskPanel id={props.task} onClose={openTask.close} from="calendar" />
+          <TaskPanel id={props.task} onClose={openTask.close} />
         </div>
       )}
       {opened && (

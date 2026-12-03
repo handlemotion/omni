@@ -68,5 +68,5 @@ export function useWorkspace() {
   return { workspaces, active, ready: !!active && settled, all: data?.workspaces ?? [] };
 }
 
-/** Every workspace has a CRM and a Shared drive, once it is known. */
-export const hasCrm = (workspace: Pick<Workspace, "kind"> | undefined) => !!workspace;
+/** A known workspace has a Shared drive. */
+export const hasWorkspace = (workspace: Pick<Workspace, "kind"> | undefined) => !!workspace;

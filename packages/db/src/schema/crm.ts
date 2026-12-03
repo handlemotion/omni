@@ -1,5 +1,4 @@
 import { sql } from "drizzle-orm";
-import { CRM_CONTRACT_STATUSES, CRM_STAGE_KINDS } from "@omni/contracts";
 import {
   type AnyPgColumn,
   bigint,
@@ -21,6 +20,9 @@ import {
 import { uuidv7 } from "uuidv7";
 import { members, organizations } from "./auth.ts";
 import { storageNodes, storageSignatureRequests, storageTeamspaces } from "./storage.ts";
+
+const CRM_CONTRACT_STATUSES = ["draft", "sent", "signed", "ended"] as const;
+const CRM_STAGE_KINDS = ["open", "won", "done", "lost"] as const;
 
 const id = () =>
   text("id")

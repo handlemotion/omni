@@ -19,7 +19,7 @@ leave a second file behind.
 
 | A sheet is                                            | A sheet is not                                         |
 | ----------------------------------------------------- | ------------------------------------------------------ |
-| A Drive file, shared and found like any other         | A CRM list: no records, owners, stages or doors of its own |
+| A Drive file, shared and found like any other         | A database |
 | A grid with typed columns, formulas and saved views   | Excel: no charts, pivots, macros, styling per cell     |
 | Edited live by members and their agents               | A database: tens of thousands of rows, not millions    |
 | Exported to `.xlsx` and `.csv` on request             | A converter that keeps an `.xlsx` in sync              |
@@ -198,11 +198,7 @@ work; "Sort range" is the action that reorders.
   on; checkbox is; select is any of. Sort is by up to three columns.
 - A row added in a view goes after the last row it shows.
 
-**The CRM.** Views overlap the CRM's lists, and that is where it stops. A CRM record has rules a
-cell cannot hold (owners, stages, who may delete, a signed contract outliving its deal), and a
-sheet is a file anyone with edit access may change. Neither is built on the other. When the CRM
-adds saved views (`crm.md`, "Still out"), its filter and sort take this vocabulary; "Export to
-sheet" from a CRM list is later work, and it writes a copy, not a live link.
+
 
 ## Import and export
 
@@ -323,7 +319,6 @@ would bypass validation and formulas. Next, as for docs: Export from the desktop
 - Comments on cells, and live co-editing for people outside the workspace (as for docs).
 - Array formulas, references to other files, named ranges, scripts.
 - Keeping an `.xlsx` in sync: conversion is one way, on request.
-- CRM-backed sheets, or sheets as CRM storage.
 
 ## Plan
 

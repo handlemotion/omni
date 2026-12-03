@@ -1,10 +1,5 @@
 import { sql } from "drizzle-orm";
 import {
-  CRM_DELIVERABLE_STATUSES,
-  CRM_MILESTONE_STATUSES,
-  CRM_PROJECT_SCOPES,
-} from "@omni/contracts";
-import {
   boolean,
   date,
   foreignKey,
@@ -19,6 +14,11 @@ import { members } from "../auth.ts";
 import { createdAt, id, orgId, timestamptz, updatedAt } from "../columns.ts";
 import { crmDeals } from "../crm.ts";
 import { storageNodes } from "../storage.ts";
+
+const CRM_PROJECT_SCOPES = ["freelancer", "client"] as const;
+
+const CRM_DELIVERABLE_STATUSES = ["draft", "in_review", "approved", "changes_requested"] as const;
+const CRM_MILESTONE_STATUSES = ["planned", "in_progress", "done"] as const;
 
 const memberRef = (name: string) =>
   text(name).references(() => members.id, { onDelete: "set null" });
