@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import type { ComponentType } from "react";
+import { useEffect, useRef, type ComponentType } from "react";
 import {
   IconCalendarMark,
   IconCrmMark,
@@ -83,18 +83,24 @@ const FLARE_END =
   "after:pointer-events-none after:absolute after:bottom-0 after:left-full after:size-[9px] after:[background:radial-gradient(circle_at_100%_0,transparent_7.5px,var(--card-edge)_8px,var(--card-edge)_8.5px,transparent_9px),radial-gradient(circle_at_100%_0,transparent_8px,var(--background)_8.5px)]";
 
 const TAB =
-  "group/tab relative -mb-px flex h-10 w-44 min-w-24 shrink items-start rounded-t-xl border border-b-0 ps-0.5 pe-1.5";
+  "group/tab relative flex h-10 w-44 min-w-32 shrink items-start rounded-t-xl border border-b-0 ps-0.5 pe-1.5";
 const CURRENT = "border-card-edge bg-background text-foreground";
 const IDLE = "border-transparent text-muted-foreground hover:text-foreground";
-const FACE = "flex h-8 min-w-0 flex-1 items-center rounded-lg";
+const FACE = "relative flex h-8 min-w-0 flex-1 items-center rounded-lg";
 const LINK =
-  "flex h-full min-w-0 flex-1 items-center gap-2 rounded-lg ps-2 pe-1 text-sm -outline-offset-2 focus-visible:outline-2";
+  "flex h-full min-w-0 flex-1 items-center gap-2 rounded-lg ps-2 pe-2 text-sm -outline-offset-2 focus-visible:outline-2";
+const CLEAR_CLOSE = "pe-8.5";
+const CLOSE = "absolute inset-y-0 end-1 my-auto";
 
 /**
  * The workspace's tabs, as a browser draws them, over the page's card on the window's material
  * (not on a phone, where the sidebar's foot switches modules), then + for a New tab. Each tab is
  * a place: the page it shows, named for that page (a mail folder by its name, a module by its
- * own), with its mark and a close button (shown on the tab in front and on hover).
+ * own), with its mark and a close button at its far end (shown on the tab in front and on hover;
+ * hidden, it leaves the label the room; shown, the label stops 4px short of it). A tab is 176px
+ * and shrinks to 128px; past that the tabs scroll sideways, the one in front kept in view, with +
+ * after them. The strip is 1px taller than the row, so each tab's foot still reaches into the card,
+ * and 10px longer at its end (given back before +), so the last tab's flare isn't clipped.
  *
  * The top row shares one line through every mark, 24px down, where the macOS traffic lights sit:
  * the sidebar's title row, these tabs, a right panel's header. The row is 46px (`h-title-row`):
@@ -115,49 +121,65 @@ const LINK =
 export function ShellTabs() {
   const { isMobile } = useSidebar();
   const { tabs, selected, select, add, close } = useShellTabs();
+  const strip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    strip.current
+      ?.querySelector(`[data-tab="${CSS.escape(selected)}"]`)
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [selected, tabs.length]);
   if (isMobile) return null;
   return (
     <nav
       aria-label="Tabs"
       className="relative z-10 flex h-title-row min-w-0 shrink-0 items-end gap-1 pe-2"
     >
-      {tabs.map((tab, at) => {
-        const isCurrent = tab.id === selected;
-        const flush = at === 0;
-        const { label, Mark } = tabTitle(tab.href);
-        return (
-          <div
-            key={tab.id}
-            data-tab={tab.id}
-            data-flush={isCurrent && flush ? "" : undefined}
-            className={cn(TAB, isCurrent ? [CURRENT, !flush && FLARE_START, FLARE_END] : IDLE)}
-          >
-            <span className={cn(FACE, !isCurrent && "group-hover/tab:bg-shell-hover")}>
-              <Link
-                href={tab.href}
-                aria-current={isCurrent ? "page" : undefined}
-                onPress={() => select(tab.id, false)}
-                className={LINK}
-              >
-                <Mark className="size-4.5 shrink-0" />
-                <span className="truncate">{label}</span>
-              </Link>
-              <Button
-                intent="plain"
-                size="sq-xs"
-                aria-label={`Close ${label}`}
-                onPress={() => close(tab.id)}
-                className={cn(
-                  "me-1 shrink-0",
-                  !isCurrent && "opacity-0 group-hover/tab:opacity-100 focus-visible:opacity-100",
-                )}
-              >
-                <IconX />
-              </Button>
-            </span>
-          </div>
-        );
-      })}
+      <div
+        ref={strip}
+        className="-me-2.5 flex h-[calc(100%+1px)] min-w-0 items-end gap-1 self-start overflow-x-auto overflow-y-hidden pe-2.5"
+      >
+        {tabs.map((tab, at) => {
+          const isCurrent = tab.id === selected;
+          const flush = at === 0;
+          const { label, Mark } = tabTitle(tab.href);
+          return (
+            <div
+              key={tab.id}
+              data-tab={tab.id}
+              data-flush={isCurrent && flush ? "" : undefined}
+              className={cn(TAB, isCurrent ? [CURRENT, !flush && FLARE_START, FLARE_END] : IDLE)}
+            >
+              <span className={cn(FACE, !isCurrent && "group-hover/tab:bg-shell-hover")}>
+                <Link
+                  href={tab.href}
+                  aria-current={isCurrent ? "page" : undefined}
+                  onPress={() => select(tab.id, false)}
+                  className={cn(
+                    LINK,
+                    isCurrent
+                      ? CLEAR_CLOSE
+                      : "group-focus-within/tab:pe-8.5 group-hover/tab:pe-8.5",
+                  )}
+                >
+                  <Mark className="size-4.5 shrink-0" />
+                  <span className="truncate">{label}</span>
+                </Link>
+                <Button
+                  intent="plain"
+                  size="sq-xs"
+                  aria-label={`Close ${label}`}
+                  onPress={() => close(tab.id)}
+                  className={cn(
+                    CLOSE,
+                    !isCurrent && "opacity-0 group-hover/tab:opacity-100 focus-visible:opacity-100",
+                  )}
+                >
+                  <IconX />
+                </Button>
+              </span>
+            </div>
+          );
+        })}
+      </div>
       <div className="-mb-px flex h-10 shrink-0 items-start border border-transparent pt-0">
         <Button intent="plain" size="sq-md" aria-label="New tab" onPress={add}>
           <IconPlus />
