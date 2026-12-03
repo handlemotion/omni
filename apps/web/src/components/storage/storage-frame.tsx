@@ -1,7 +1,6 @@
 import { PageBarActions } from "@/components/ui/button";
 import type { ReactNode } from "react";
 import { PageNav } from "@/components/shell/page-nav";
-import { PresenceStack } from "@/components/talk/presence-stack";
 
 export function StorageFrame(props: {
   /** The header's leading part: a heading, or breadcrumbs. */
@@ -15,7 +14,7 @@ export function StorageFrame(props: {
   bordered?: boolean;
   children: ReactNode;
 }) {
-  const header = (toggle: ReactNode, inset: string, presence?: ReactNode) => (
+  const header = (toggle: ReactNode, inset: string) => (
     <header
       className={`flex h-bar shrink-0 items-center gap-2 px-4 ${inset} ${props.bordered ? "border-b" : ""}`}
     >
@@ -24,7 +23,6 @@ export function StorageFrame(props: {
       <span className="min-w-0 flex-1 truncate text-xs text-subtle-foreground">
         {props.caption}
       </span>
-      {presence}
       {props.actions && (
         <div className="flex shrink-0 items-center gap-1.5">
           <PageBarActions>{props.actions}</PageBarActions>
@@ -42,8 +40,6 @@ export function StorageFrame(props: {
   );
 }
 
-function ShellHeader(props: {
-  header: (toggle: ReactNode, inset: string, presence: ReactNode) => ReactNode;
-}) {
-  return props.header(<PageNav />, "", <PresenceStack />);
+function ShellHeader(props: { header: (toggle: ReactNode, inset: string) => ReactNode }) {
+  return props.header(<PageNav />, "");
 }

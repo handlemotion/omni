@@ -24,7 +24,6 @@ import { Heading } from "@/components/ui/heading";
 import { PageNav } from "@/components/shell/page-nav";
 import { useFluidHoverList } from "@/hooks/use-fluid-hover-list";
 import { ResizeGrip, useStoredWidth } from "@/components/ui/resize-grip";
-import { PresenceStack } from "@/components/talk/presence-stack";
 import { ShellPane } from "@/components/shell/shell-panel";
 import { useOpenCompose } from "@/hooks/use-compose-pane.ts";
 import { useFullScreen } from "@/hooks/use-full-screen.ts";
@@ -247,7 +246,6 @@ export function List(
               </span>
             )}
             <div className="flex min-w-0 items-center gap-1.5 *:shrink-0">
-              <PresenceStack />
               <PageBarActions>
                 <span className="flex md:hidden">
                   <SearchButton />

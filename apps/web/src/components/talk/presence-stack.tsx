@@ -133,7 +133,7 @@ function usePrefetchUnread(people: TalkPerson[] | undefined) {
 }
 
 /**
- * The workspace's teammates in a page's top bar, online or not (offline ones dimmed): up to three
+ * The workspace's teammates at the end of the tab row, online or not (offline ones dimmed): up to three
  * faces, then `+n` for everyone. Nothing on a phone, when there is nobody else, or the workspace
  * has no Talk.
  */
