@@ -129,7 +129,7 @@ function Shell() {
               <NotificationsPanel />
               <CommandMenu />
               <SidebarResizeGrip />
-              <div className="group/card flex min-w-0 flex-1 flex-col">
+              <div className="group/card flex min-w-0 flex-1 flex-col md:pe-1.5">
                 <ModuleTabs />
                 <SidebarInset className={CARD}>
                   <ModuleBoundary>
@@ -153,7 +153,7 @@ function Shell() {
 }
 
 const CARD =
-  "min-h-0 min-w-0 md:me-1.5 md:mb-1.5 md:overflow-hidden md:rounded-xl md:border md:border-card-edge md:group-has-data-flush/card:rounded-tl-none";
+  "min-h-0 min-w-0 md:mb-1.5 md:overflow-hidden md:rounded-xl md:border md:border-card-edge md:group-has-data-flush/card:rounded-tl-none";
 
 function useSettingsLocation() {
   const router = useRouter();

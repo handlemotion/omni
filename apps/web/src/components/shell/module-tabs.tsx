@@ -80,7 +80,7 @@ const FLARE_END =
   "after:pointer-events-none after:absolute after:bottom-0 after:left-full after:size-[9px] after:[background:radial-gradient(circle_at_100%_0,transparent_7.5px,var(--card-edge)_8px,var(--card-edge)_8.5px,transparent_9px),radial-gradient(circle_at_100%_0,transparent_8px,var(--background)_8.5px)]";
 
 const TAB =
-  "group/tab relative -mb-px flex h-title-row shrink-0 items-center rounded-t-xl border border-b-0 px-1.5 pb-px text-sm -outline-offset-2 focus-visible:outline-2";
+  "group/tab relative -mb-px flex h-10 shrink-0 items-start rounded-t-xl border border-b-0 ps-0.5 pe-1.5 text-sm -outline-offset-2 focus-visible:outline-2";
 const CURRENT = "border-card-edge bg-background text-foreground";
 const IDLE = "border-transparent text-muted-foreground hover:text-foreground";
 const FACE = "flex h-8 items-center gap-2 rounded-lg px-2";
@@ -93,9 +93,11 @@ const FACE = "flex h-8 items-center gap-2 rounded-lg px-2";
  * The top row shares one line through every mark, 24px down, where the macOS traffic lights sit:
  * the sidebar's title row, these tabs, a right panel's header. The row is 46px (`h-title-row`):
  * a 44px bar 2px under the window's top, so the card starts at its foot, as a right panel's island
- * does under its own 44px header. Every tab's box is the row's height, reaching 1px into the card,
- * with a hairline on top (transparent but on the current one), so each label sits on the line.
- * The hover is a pill on that line, clear of the card.
+ * does under its own 44px header. A tab is 40px, its top 7px down and its foot 1px into the card,
+ * with a hairline on top (transparent but on the current one); its 32px face sits right under that
+ * hairline, centred on the line, so the label keeps 12px above it and the card's white below.
+ * Its mark sits 12px in from the tab's left edge, the label 16px from its right. The hover is the
+ * face as a pill, clear of the card.
  *
  * The current tab is the card's white, joined to it as a browser draws tabs: top corners rounded as
  * the card's (8px), its sides the card's hairline, covering the card's edge under it, and at its
