@@ -53,9 +53,7 @@ pub fn create<R: Runtime>(app: &App<R>) -> tauri::Result<()> {
     if cfg!(target_os = "macos") {
         // A template image (the mark in black on clear): macOS draws it in the menu bar's own
         // colour, light or dark, as it does its own icons.
-        tray = tray
-            .icon(tauri::include_image!("icons/tray.png"))
-            .icon_as_template(true);
+        tray = tray.icon_templated(tauri::include_image!("icons/tray.png"));
     } else if let Some(icon) = app.default_window_icon() {
         tray = tray.icon(icon.clone());
     }
