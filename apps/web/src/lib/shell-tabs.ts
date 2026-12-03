@@ -79,16 +79,27 @@ export function saveTabs(workspace: string, state: ShellTabs) {
   }
 }
 
-/** The tab in front now shows `href`, and remembers it as its module's page. */
-export function follow(state: ShellTabs, href: string) {
+/**
+ * The tab in front now shows `href`, and remembers it as its module's page. `asked` is where the navigation set out for: when it was the page
+ * the tab remembers in another module and was sent on out of that module, the tab forgets it, so
+ * the module strip opens that module's home instead of being sent away again.
+ */
+export function follow(state: ShellTabs, href: string, asked = href) {
   const front = state.tabs.find((tab) => tab.id === state.selected);
-  if (!front || front.href === href) return state;
+  if (!front) return state;
+  const places = forget(remember(front.places, href), asked, href);
+  if (front.href === href && places === front.places) return state;
   return {
     ...state,
-    tabs: state.tabs.map((tab) =>
-      tab.id === state.selected ? { ...tab, href, places: remember(tab.places, href) } : tab,
-    ),
+    tabs: state.tabs.map((tab) => (tab.id === state.selected ? { ...tab, href, places } : tab)),
   } satisfies ShellTabs;
+}
+
+function forget(places: ShellTab["places"], asked: string, href: string) {
+  const left = moduleOfHref(asked);
+  if (!left || left === moduleOfHref(href) || places?.[left] !== asked) return places;
+  const { [left]: _gone, ...rest } = places;
+  return rest;
 }
 
 /**

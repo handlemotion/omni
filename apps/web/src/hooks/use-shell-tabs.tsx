@@ -44,13 +44,22 @@ export function ShellTabsProvider({ children }: { children: ReactNode }) {
     setLoadedFor(workspace);
     setState(loadTabs(workspace, href));
   }
-  useEffect(
-    () =>
-      router.subscribe("onResolved", () =>
-        setState((now) => follow(now, router.state.location.href)),
-      ),
-    [router],
-  );
+  useEffect(() => {
+    let asked: string | undefined;
+    const offAsked = router.subscribe("onBeforeNavigate", (event) => {
+      asked ??= event.toLocation.href;
+    });
+    const offResolved = router.subscribe("onResolved", () => {
+      const href = router.state.location.href;
+      const from = asked ?? href;
+      asked = undefined;
+      setState((now) => follow(now, href, from));
+    });
+    return () => {
+      offAsked();
+      offResolved();
+    };
+  }, [router]);
   useEffect(() => saveTabs(workspace, state), [workspace, state]);
 
   const api = useMemo<TabsApi>(() => {

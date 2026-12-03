@@ -1,6 +1,6 @@
 import { fileType } from "@omni/client";
-import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { useCallback, useMemo, useState } from "react";
 import {
   IconClock3,
   IconComment,
@@ -58,7 +58,7 @@ export function FileList({
   pages?: boolean;
   drafts?: boolean;
 }) {
-  const { place, list, native, redirect } = useLibraryFolder({ drive, folderId, pages, drafts });
+  const { place, list, native } = useLibraryFolder({ drive, folderId, pages, drafts });
   const navigate = useNavigate();
   const href = useStorageHref(pages);
   const pageHref = useStorageHref(true);
@@ -74,7 +74,6 @@ export function FileList({
       void navigate({ href: pageHref(driveOf(node), node.id), replace }),
     [pageHref, navigate],
   );
-  if (redirect) return null;
   return (
     <FolderView
       page={native}
@@ -125,9 +124,7 @@ function useLibraryFolder(props: {
   const list = useStorageList(place, type ? { type } : {});
   const node = list.folder?.node;
   const native = node && isOmniDoc(node.mimeType) ? node : undefined;
-  const actual = drafts || !list.folder ? undefined : (list.folder.inPages ?? Boolean(native));
-  const redirect = useLibraryRedirect({ drive, folderId, pages, actual });
-  return { place, list, native, redirect };
+  return { place, list, native };
 }
 
 function canWriteFolder(folder: ReturnType<typeof useStorageList>["folder"]) {
@@ -144,29 +141,6 @@ function folderEmpty(
   if (native) return { title: "No Attachments Yet" };
   if (folderId) return EMPTY.folder;
   return "space" in drive ? EMPTY[drive.space] : EMPTY.teamspace;
-}
-
-function useLibraryRedirect(props: {
-  drive: DriveRoot;
-  folderId: string | undefined;
-  pages: boolean;
-  actual: boolean | undefined;
-}) {
-  const { drive, folderId, pages, actual } = props;
-  const href = useStorageHref(!pages);
-  const search = useSearch({ strict: false });
-  const navigate = useNavigate();
-  const redirect = actual !== undefined && pages !== actual;
-  useEffect(() => {
-    if (!redirect) return;
-    const url = new URL(href(drive, folderId), window.location.origin);
-    for (const [key, value] of Object.entries(search)) {
-      if (typeof value === "string" && (key !== "view" || value !== "files"))
-        url.searchParams.set(key, value);
-    }
-    void navigate({ href: url.pathname + url.search, replace: true });
-  }, [redirect, href, drive, folderId, search, navigate]);
-  return redirect;
 }
 
 function folderTop(
