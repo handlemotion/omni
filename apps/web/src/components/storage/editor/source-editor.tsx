@@ -8,6 +8,7 @@ import {
   lineNumbers,
 } from "@codemirror/view";
 import { useEffect, useRef } from "react";
+import { prefersDark, useDarkScheme } from "@/lib/color-scheme.ts";
 import type { EditorProps } from "./document-editor.tsx";
 
 const theme = EditorView.theme({
@@ -30,6 +31,7 @@ const theme = EditorView.theme({
 });
 
 const label = new Compartment();
+const scheme = new Compartment();
 const writable = new Compartment();
 
 const editableAs = (editable: boolean) => [
@@ -65,6 +67,7 @@ export default function SourceEditor(props: EditorProps) {
             if (update.docChanged) latest.current();
           }),
           theme,
+          scheme.of(EditorView.darkTheme.of(prefersDark())),
         ],
       }),
     });
@@ -80,6 +83,10 @@ export default function SourceEditor(props: EditorProps) {
   useEffect(() => {
     view.current?.dispatch({ effects: writable.reconfigure(editableAs(editable)) });
   }, [editable]);
+  const dark = useDarkScheme();
+  useEffect(() => {
+    view.current?.dispatch({ effects: scheme.reconfigure(EditorView.darkTheme.of(dark)) });
+  }, [dark]);
   useEffect(() => {
     view.current?.dispatch({
       effects: label.reconfigure(EditorView.contentAttributes.of({ "aria-label": name })),

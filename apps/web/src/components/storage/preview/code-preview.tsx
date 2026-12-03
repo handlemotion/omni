@@ -3,13 +3,14 @@ import { memo, useEffect, useMemo, useState } from "react";
 import type { GrammarState, HighlighterCore, LanguageInput, ThemedToken } from "shiki/core";
 import { SkeletonBox } from "skullet/react";
 import { useFileText } from "@/hooks/use-storage-preview.ts";
+import { useDarkScheme } from "@/lib/color-scheme.ts";
 import type { PreviewSource } from "@/lib/storage-preview.ts";
 import { NoPreview, StageLoading } from "./shared.tsx";
 
 const HIGHLIGHT_LINES = 4000;
 const BLOCK = 200;
 const LINE_PX = 20;
-const THEME = "github-light";
+const THEMES = { light: "github-light", dark: "github-dark" } as const;
 const FIRST_BLOCKS = 2;
 const BLOCKS_PER_STEP = 4;
 
@@ -174,9 +175,10 @@ async function getHighlighter() {
     import("shiki/core"),
     import("shiki/engine/javascript"),
     import("shiki/themes/github-light.mjs"),
-  ]).then(([core, engine, theme]) =>
+    import("shiki/themes/github-dark.mjs"),
+  ]).then(([core, engine, light, dark]) =>
     core.createHighlighterCore({
-      themes: [theme.default],
+      themes: [light.default, dark.default],
       langs: [],
       engine: engine.createJavaScriptRegexEngine(),
     }),
@@ -205,6 +207,7 @@ function useDrawnBlocks(total: number) {
 }
 
 function useTokens(lines: string[], language: string | undefined) {
+  const theme = useDarkScheme() ? THEMES.dark : THEMES.light;
   const [tokens, setTokens] = useState<ThemedToken[][][]>([]);
   useEffect(() => {
     setTokens([]);
@@ -223,7 +226,7 @@ function useTokens(lines: string[], language: string | undefined) {
         if (!live) return;
         const block = shiki.codeToTokensBase(lines.slice(start, start + BLOCK).join("\n"), {
           lang: language,
-          theme: THEME,
+          theme,
           ...(grammarState ? { grammarState } : {}),
         });
         grammarState = shiki.getLastGrammarState(block);
@@ -235,6 +238,6 @@ function useTokens(lines: string[], language: string | undefined) {
     return () => {
       live = false;
     };
-  }, [lines, language]);
+  }, [lines, language, theme]);
   return tokens;
 }

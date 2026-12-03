@@ -30,7 +30,7 @@ function loadRemoteImages(frame: HTMLIFrameElement | null) {
  * so its images can send the session cookie (see `messageHtmlUrl`), which also lets this page
  * read the document's height and swap in its remote images, through the image proxy, as it opens.
  * The frame grows to fit its content, so the conversation scrolls as one page instead
- * of a box inside a box.
+ * of a box inside a box. It stays on white `paper` in the dark theme: senders draw for a light page.
  */
 export function FullMessage(props: {
   threadId: string;
@@ -86,8 +86,8 @@ export function FullMessage(props: {
       title="Full message"
       src={messageHtmlUrl(threadId, messageId)}
       sandbox={MESSAGE_FRAME_SANDBOX}
-      style={{ height: height ?? 160 }}
-      className={`block w-full bg-background ${props.flat ? "rounded-xl" : ""}`}
+      style={{ height: height ?? 160, colorScheme: "light" }}
+      className={`block w-full bg-paper ${props.flat ? "rounded-xl" : ""}`}
     />
   );
 }

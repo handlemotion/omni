@@ -12,7 +12,7 @@ export function MemberAvatar(props: { name: string; image?: string | null; size?
       src={props.image ?? null}
       initials={props.name.slice(0, 1).toUpperCase()}
       alt=""
-      className="bg-secondary text-muted-foreground outline-0 mix-blend-multiply"
+      className="bg-secondary text-muted-foreground outline-0 mix-blend-tint"
       style={props.size ? ({ "--avatar-size": `${props.size}px` } as CSSProperties) : undefined}
     />
   );

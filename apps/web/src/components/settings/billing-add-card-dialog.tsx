@@ -4,6 +4,7 @@ import type { Appearance, Stripe } from "@stripe/stripe-js";
 import { type FormEvent, useEffect, useState } from "react";
 import { Skeleton } from "skullet/react";
 import { Button } from "@/components/ui/button";
+import { prefersDark } from "@/lib/color-scheme.ts";
 import {
   Dialog,
   DialogBody,
@@ -33,7 +34,7 @@ const appearance: () => Appearance = () => {
   const token = (name: string) =>
     getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   return {
-    theme: "stripe",
+    theme: prefersDark() ? "night" : "stripe",
     variables: {
       colorPrimary: token("--ring"),
       colorBackground: token("--background"),

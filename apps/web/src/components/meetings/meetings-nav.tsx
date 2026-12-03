@@ -83,7 +83,7 @@ function GroupRow({ group }: { group: MeetingGroup }) {
               name={title}
               isSquare
               who={{ domain: title }}
-              className="bg-secondary text-muted-foreground outline-0 mix-blend-multiply"
+              className="bg-secondary text-muted-foreground outline-0 mix-blend-tint"
               style={{ "--avatar-size": "16px" } as React.CSSProperties}
             />
           ) : kind === "series" ? (

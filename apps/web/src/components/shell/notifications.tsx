@@ -297,7 +297,7 @@ function NotificationRow({ notification: n }: { notification: Notification }) {
 }
 
 const AVATAR =
-  "shrink-0 bg-accent text-foreground outline-0 mix-blend-multiply [--avatar-radius:var(--radius-lg)] [--avatar-size:--spacing(7)]";
+  "shrink-0 bg-accent text-foreground outline-0 mix-blend-tint [--avatar-radius:var(--radius-lg)] [--avatar-size:--spacing(7)]";
 
 function Lead({ notification: n }: { notification: Notification }) {
   const name = actorName(n);
@@ -314,7 +314,7 @@ function Lead({ notification: n }: { notification: Notification }) {
   const Glyph =
     n.kind === "sla_breached" ? IconCircleAlert : n.kind === "sla_at_risk" ? IconClock3 : IconMail;
   return (
-    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent text-muted-foreground mix-blend-multiply">
+    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent text-muted-foreground mix-blend-tint">
       <Glyph aria-hidden className="size-icon" />
     </span>
   );

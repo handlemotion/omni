@@ -60,7 +60,7 @@ export function Radio({ className, children, ...props }: RadioButtonProps) {
                 "in-disabled:bg-muted",
                 "group-focus-visible:inset-ring-ring",
                 isSelected && [
-                  "inset-ring-(--radio-ring,var(--color-ring)) bg-(--radio-bg,var(--color-primary)) text-(--radio-foreground,var(--color-primary-foreground)) before:bg-background hover:before:bg-muted/90",
+                  "inset-ring-(--radio-ring,var(--color-ring)) bg-(--radio-bg,var(--color-primary)) text-(--radio-foreground,var(--color-primary-foreground)) before:bg-primary-foreground hover:before:bg-muted/90",
                   "group-invalid:inset-ring-danger-subtle-foreground/70 group-invalid:bg-danger group-invalid:text-danger-foreground",
                 ],
                 isInvalid &&

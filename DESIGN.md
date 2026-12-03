@@ -5,15 +5,15 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
 
 ## Sources of truth
 
-| What               | Where                                                                                                                             |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| The designs        | Figma, file [Wok](https://www.figma.com/design/TdBkazABvzieUn4TYp5wQk/Wok). Implement from it; when code and Figma disagree, ask. |
-| Tokens             | `apps/web/src/styles.css`. Raw values in `:root`, exposed to Tailwind as semantic classes in `@theme inline`.                     |
-| Primitives         | `apps/web/src/components/ui/`: Intent UI components (React Aria + Tailwind), adapted to our tokens. Added with the shadcn CLI.    |
-| Icons              | `apps/web/src/components/icons/`: the app's own marks (sign-in arrow, dashed log out), nothing else.                              |
-| Icon set           | Central Icons (round outlined, radius 3, stroke 1.5), minimal glyphs: `@/components/icons/central`, `Icon<Name>`.                 |
-| Feature components | `apps/web/src/components/<feature>/` (for example `auth/`): compositions of primitives. Routes render these and stay thin.        |
-| Registry config    | `apps/web/components.json`. Add a primitive with `npx shadcn@latest add @intentui/<name>` from `apps/web`.                        |
+| What               | Where                                                                                                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The designs        | Figma, file [Wok](https://www.figma.com/design/TdBkazABvzieUn4TYp5wQk/Wok). Implement from it; when code and Figma disagree, ask.                                   |
+| Tokens             | `apps/web/src/styles.css`. Raw values in `:root` (dark ones in its `prefers-color-scheme: dark` block), exposed to Tailwind as semantic classes in `@theme inline`. |
+| Primitives         | `apps/web/src/components/ui/`: Intent UI components (React Aria + Tailwind), adapted to our tokens. Added with the shadcn CLI.                                      |
+| Icons              | `apps/web/src/components/icons/`: the app's own marks (sign-in arrow, dashed log out), nothing else.                                                                |
+| Icon set           | Central Icons (round outlined, radius 3, stroke 1.5), minimal glyphs: `@/components/icons/central`, `Icon<Name>`.                                                   |
+| Feature components | `apps/web/src/components/<feature>/` (for example `auth/`): compositions of primitives. Routes render these and stay thin.                                          |
+| Registry config    | `apps/web/components.json`. Add a primitive with `npx shadcn@latest add @intentui/<name>` from `apps/web`.                                                          |
 
 ## Rules
 
@@ -29,8 +29,16 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   Never hex values, arbitrary colors, or Tailwind palette colors (`gray-200`) in components.
 - **Add a token only when a design uses it.** A new value goes into `styles.css` first, named for
   its role, not its look. Keep the file short.
+- **Two themes, one set of tokens.** The app follows the system's appearance. Every raw value in
+  `:root` that would read wrong on a dark ground gets its dark value in the dark block; a token
+  built from others (`color-mix` of `foreground`, `background`) follows by itself, so mix with
+  `background`, never `white`. In dark, raised things get lighter (material, then the card, then
+  overlays), not shadowed. Text on an inverted fill takes that fill's own foreground
+  (`tooltip-foreground`, `primary-foreground`, `media-foreground`), never `text-background`.
+  What senders or files draw for a light page (an email's HTML, a logo) sits on `paper`, white
+  in both themes. Check a change in both themes.
 - **Background vs. surface.** `background` is the app canvas. `surface` is anything raised on it:
-  cards, sidebars. Menus and popovers are solid white (`overlay` is `background`).
+  cards, sidebars. Menus and popovers are solid `overlay` (white in light, a step above the card in dark).
 - **The shell is a material.** The title row, the sidebar and a page's right panel sit on the
   window's material (`shell`: a light grey in a browser, the system's see-through sidebar
   material in the macOS app); the page is a white card inset from the window's edges. On the

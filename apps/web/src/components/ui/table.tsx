@@ -451,7 +451,7 @@ export function TableRow<T extends object>({
             isDisabled && "opacity-50",
             isSelected &&
               variant === "page" &&
-              "bg-primary-subtle hover:bg-primary-subtle **:data-[slot=avatar]:mix-blend-multiply",
+              "bg-primary-subtle hover:bg-primary-subtle **:data-[slot=avatar]:mix-blend-tint",
             className,
           ),
       )}

@@ -28,7 +28,7 @@ interface Face {
 }
 
 const FACE_CLASS =
-  "bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-accent))] text-foreground outline-0 mix-blend-multiply";
+  "bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-accent))] text-foreground outline-0 mix-blend-tint";
 
 function FaceAvatar(props: { face: Face; size: number }) {
   const style = { "--avatar-size": `${props.size}px` } as CSSProperties;
@@ -80,7 +80,7 @@ function Cluster(props: { faces: Face[]; size: number; ring: string }) {
             {"more" in item ? (
               <Avatar
                 initials={`+${item.more}`}
-                className="bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-accent))] text-foreground outline-0 mix-blend-multiply"
+                className="bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-accent))] text-foreground outline-0 mix-blend-tint"
                 style={{ "--avatar-size": `${spot.d}px` } as CSSProperties}
               />
             ) : (

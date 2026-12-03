@@ -212,7 +212,7 @@ export function WorkspaceMark({ workspace, size }: { workspace: Workspace; size:
       initials={workspace.name.slice(0, 1).toUpperCase()}
       className={
         workspace.logo
-          ? "bg-muted text-foreground outline-0 mix-blend-multiply"
+          ? "bg-muted text-foreground outline-0 mix-blend-tint"
           : "bg-background text-foreground outline-0 ring-1 ring-foreground/8"
       }
       style={{ "--avatar-size": `${size}px` } as CSSProperties}
