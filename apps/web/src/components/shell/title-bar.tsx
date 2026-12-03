@@ -1,27 +1,40 @@
+import { useLocation } from "@tanstack/react-router";
 import { cn } from "cn";
 import { SearchButton } from "@/components/search/search-trigger";
 import { useSidebar } from "@/components/ui/sidebar";
+import { isSettingsPath } from "@/hooks/use-settings.ts";
 import { desktop } from "@/lib/desktop.ts";
+import { SHELL_VARS } from "./module-rail";
+import { WorkspaceSwitcher } from "./module-switcher";
 import { NavArrows } from "./nav-arrows";
 
 /**
- * The sidebar's top row, on the window's material (not on a phone): past the traffic lights,
- * search, then back and forward. The page's card beside it runs to the window's top.
+ * The sidebar's top row, on the window's material (not on a phone). In the desktop app: past the
+ * traffic lights, search, then back and forward. In a browser, which has its own back and
+ * forward and no traffic lights: the workspace switcher where the lights would sit (but in
+ * settings, whose nav has its own), and search at the row's end. The page's card beside it runs
+ * to the window's top.
  */
 export function TitleBar() {
   const { isMobile } = useSidebar();
+  const settings = useLocation({ select: (location) => isSettingsPath(location.pathname) });
   if (isMobile) return null;
   return (
     <div
       className={cn(
         "fixed start-0 top-0 z-35 flex h-12 items-center justify-end gap-0.5 pe-2",
-        "**:[--btn-overlay:var(--color-shell-hover)]!",
+        SHELL_VARS,
         "w-(--sidebar-width)",
         desktop.platform === "mac" ? "ps-[88px]" : "ps-2",
       )}
     >
+      {!desktop.isDesktop && !settings && (
+        <span className="me-auto flex min-w-0">
+          <WorkspaceSwitcher chevron />
+        </span>
+      )}
       <SearchButton />
-      <NavArrows />
+      {desktop.isDesktop && <NavArrows />}
     </div>
   );
 }

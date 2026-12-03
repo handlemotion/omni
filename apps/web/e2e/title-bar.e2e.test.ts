@@ -83,10 +83,15 @@ async function openInbox(slug: string) {
 
 const SHOTS = process.env.SHELL_SHOTS;
 
-test("the title bar steps back and forward and opens search; + opens a module in a new tab; Notifications is a pinned tab that leaves the others as they were", async () => {
+test("in a browser the title bar holds the workspace switcher and search, with no back and forward of its own; + opens a module in a new tab; Notifications is a pinned tab that leaves the others as they were", async () => {
   const page = await openInbox("title-bar");
-  const previous = page.getByRole("button", { name: "Previous page" });
-  const next = page.getByRole("button", { name: "Next page" });
+  expect(await page.getByRole("button", { name: /^(Previous|Next) page$/ }).count()).toBe(0);
+  const switcher = page.getByRole("button", { name: /^Switch workspace, currently Acme/ });
+  expect(await switcher.count()).toBe(1);
+  const at = await switcher.boundingBox();
+  if (!at) throw new Error("no workspace switcher");
+  expect(at.y + at.height / 2).toBe(24);
+  expect(at.x).toBeLessThan(16);
   await showsTab(page, "Inbox");
   await page
     .getByRole("navigation", { name: "Tabs" })
@@ -101,12 +106,16 @@ test("the title bar steps back and forward and opens search; + opens a module in
   await page.waitForURL((url) => place(url).startsWith("/files"));
   await showsTab(page, "Drive");
   expect(await tabNames(page)).toEqual(["Inbox", "Drive"]);
-  await previous.click();
+  await page.goBack();
   await page.waitForURL((url) => place(url).startsWith("/mail/inbox"));
-  await next.click();
+  await page.goForward();
   await page.waitForURL((url) => place(url).startsWith("/files"));
-  await expect.poll(() => next.isDisabled()).toBe(true);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/bar.png` });
+
+  await switcher.click();
+  await page.getByRole("menuitem", { name: "Acme" }).waitFor();
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/switcher.png` });
+  await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await page.getByRole("dialog", { name: "Search and commands" }).waitFor();
@@ -156,7 +165,7 @@ test("the sidebar has no close toggle and resizes by the grip on its edge, which
 test("on a phone, where the title bar is hidden, the mail list header still opens search", async () => {
   const page = await openInbox("title-bar-phone");
   await page.setViewportSize({ width: 390, height: 800 });
-  await page.getByRole("button", { name: "Previous page" }).waitFor({ state: "detached" });
+  await page.getByRole("button", { name: "Resize sidebar" }).waitFor({ state: "detached" });
   const search = page.getByRole("button", { name: "Search", exact: true });
   expect(await search.count()).toBe(1);
   await search.click();

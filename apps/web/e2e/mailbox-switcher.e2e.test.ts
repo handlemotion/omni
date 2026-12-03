@@ -322,7 +322,7 @@ test("g then f, then Back, returns to the same mailbox", async () => {
   await page.keyboard.press("g");
   await page.keyboard.press("f");
   await page.waitForURL((url) => place(url) === "/files");
-  await page.getByRole("button", { name: "Previous page" }).click();
+  await page.goBack();
   await page.waitForURL((url) => place(url) === "/mail/inbox");
   expect(new URL(page.url()).searchParams.get("mailbox")).toBe(boxes.support.id);
   await page.getByRole("button", { name: /^Switch mailbox, currently Support/ }).waitFor();
