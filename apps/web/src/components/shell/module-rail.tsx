@@ -10,9 +10,8 @@ import { UpdateRow } from "./update-row";
  * the module's own nav, then at its foot the workspace switcher (its menu holds settings; in a
  * browser it sits in the title row instead). Notifications sit at the tab row's far end
  * (`ShellTabs`). The title row above it (`TitleBar`) holds search, and in the desktop app back
- * and forward;
- * the modules are tabs over the page's card (`ModuleTabs`). Its first row centers on the card's
- * header, level with the page's title.
+ * and forward; the tabs over the page's card are places (`ShellTabs`). Its first row, the module
+ * strip (`ModuleNav`), centers on the card's header, level with the page's title.
  */
 export function RailSidebar({ title, children }: { title?: string; children: ReactNode }) {
   return (

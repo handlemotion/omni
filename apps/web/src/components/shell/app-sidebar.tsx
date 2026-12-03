@@ -18,9 +18,9 @@ import { StorageNav } from "@/components/storage/storage-nav";
 import { HelpdeskItems } from "./helpdesk-nav";
 import { MailboxSwitcher } from "./mailbox-switcher";
 import { MailNavMenu } from "./mail-nav-menu";
-import { ModulePager } from "./module-pager";
+import { ModuleNav } from "./module-nav";
 import { RailSidebar } from "./module-rail";
-import { ModuleSwitcher, WorkspaceSwitcher } from "./module-switcher";
+import { WorkspaceSwitcher } from "./module-switcher";
 import { CountBadge } from "./count-badge";
 import { NotificationsButton } from "./notifications";
 import { UpdateRow } from "./update-row";
@@ -127,7 +127,7 @@ export function AppSidebar() {
   if (!isMobile) {
     return (
       <RailSidebar>
-        <ModulePager pages={pages} />
+        <ModuleNav pages={pages} />
       </RailSidebar>
     );
   }
@@ -135,12 +135,11 @@ export function AppSidebar() {
     <Sidebar closeButton={false}>
       <SidebarContent className="*:shrink-0">
         <WorkspaceSwitcher end={<NotificationsButton />} />
-        <ModulePager pages={pages} />
+        <ModuleNav pages={pages} />
       </SidebarContent>
 
       <SidebarFooter className="flex-col items-stretch gap-2">
         <UpdateRow />
-        <ModuleSwitcher />
       </SidebarFooter>
     </Sidebar>
   );

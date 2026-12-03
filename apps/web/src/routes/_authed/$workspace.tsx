@@ -138,6 +138,7 @@ function Shell() {
                   </SidebarInset>
                 </div>
                 <ShellPanelSlot />
+                <KeyboardShortcuts />
               </DriveDragProvider>
             </ListSweepProvider>
           </ShellPanelProvider>
@@ -145,7 +146,6 @@ function Shell() {
         <TitleBar />
         <TalkWindow />
         <TalkArrival meId={member.id} />
-        <KeyboardShortcuts />
         <OfflineNotice />
         <ComposeDialog />
       </ResizableSidebarProvider>

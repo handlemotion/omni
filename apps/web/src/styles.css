@@ -99,10 +99,7 @@
      glyph on it. Both hold 3:1 against white and under the glyph: Mail is the brand blue
      (4.5:1), Drive a green a step deeper than `success` (4.0:1), Calendar
      a burnt orange (5.2:1). */
-  --module-mail: var(--primary);
-  --module-drive: #15924f;
   --module-calendar: #ef4444;
-  --module-meetings: #0e7c86;
   /* The calendar grid's hour and day lines, quieter than a pane's edge. */
   --calendar-line: color-mix(in oklab, var(--border) 55%, transparent);
   --calendar-weekend: color-mix(in oklab, var(--foreground) 1.5%, transparent);
@@ -300,10 +297,7 @@
   --color-shell: var(--shell);
   --color-shell-hover: var(--shell-hover);
   --color-card-edge: var(--card-edge);
-  --color-module-mail: var(--module-mail);
-  --color-module-drive: var(--module-drive);
   --color-module-calendar: var(--module-calendar);
-  --color-module-meetings: var(--module-meetings);
   --color-calendar-line: var(--calendar-line);
   --color-calendar-weekend: var(--calendar-weekend);
   --color-module-foreground: var(--module-foreground);

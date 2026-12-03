@@ -16,6 +16,7 @@ import {
 } from "../../worker/e2e/support.ts";
 import {
   anyTabInFront,
+  newTab,
   openInNewTab,
   openNotifications,
   selectTab,
@@ -83,7 +84,7 @@ async function openInbox(slug: string) {
 
 const SHOTS = process.env.SHELL_SHOTS;
 
-test("in a browser the title bar holds the workspace switcher and search, with no back and forward of its own; + opens a module in a new tab; Notifications is a pinned tab that leaves the others as they were", async () => {
+test("in a browser the title bar holds the workspace switcher and search, with no back and forward of its own; + opens a new tab on the page in front; Notifications is a pinned tab that leaves the others as they were", async () => {
   const page = await openInbox("title-bar");
   expect(await page.getByRole("button", { name: /^(Previous|Next) page$/ }).count()).toBe(0);
   const switcher = page.getByRole("button", { name: /^Switch workspace, currently Acme/ });
@@ -93,14 +94,13 @@ test("in a browser the title bar holds the workspace switcher and search, with n
   expect(at.y + at.height / 2).toBe(24);
   expect(at.x).toBeLessThan(16);
   await showsTab(page, "Inbox");
+  await newTab(page);
+  expect(await tabNames(page)).toEqual(["Inbox", "Inbox"]);
   await page
     .getByRole("navigation", { name: "Tabs" })
-    .getByRole("button", { name: "New tab" })
+    .getByRole("button", { name: "Close Inbox" })
+    .last()
     .click();
-  const offers = page.getByRole("menu", { name: "New tab" }).getByRole("menuitem");
-  expect(await offers.allTextContents()).toEqual(["Close", "Mail", "Drive", "Pages", "Calendar"]);
-  await offers.filter({ hasText: "Close" }).click();
-  await offers.first().waitFor({ state: "detached" });
   expect(await tabNames(page)).toEqual(["Inbox"]);
   await openInNewTab(page, "Drive");
   await page.waitForURL((url) => place(url).startsWith("/files"));
