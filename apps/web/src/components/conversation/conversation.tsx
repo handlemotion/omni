@@ -97,6 +97,7 @@ export function Conversation({ threadId }: { threadId: string }) {
   if (!thread) return <ConversationPlaceholder fetchStatus={fetchStatus} error={error} />;
   const subject = threadSubject(thread) ?? "";
   const edge = inPanel || fullScreen ? "" : "border-s";
+  const frame = inPanel ? (single ? PANEL_ISLAND : "rounded-xl") : "";
 
   return (
     <section aria-label="Conversation" className={SECTION}>
@@ -114,7 +115,7 @@ export function Conversation({ threadId }: { threadId: string }) {
         <div
           ref={scroller}
           onScroll={onScroll}
-          className={`${SCROLLER} overflow-y-auto overscroll-none ${edge}`}
+          className={`${SCROLLER} overflow-y-auto overscroll-none ${edge} ${frame}`}
         >
           <Column single={single}>
             <Timeline
@@ -196,7 +197,7 @@ function Column({ single, children }: { single: boolean; children: ReactNode }) 
   const inPanel = useInShellPanel();
   const replying = !single && composer.email && composer.mode === "public";
   const look = single
-    ? `${PAGE} ${inPanel ? `${PANEL_ISLAND} pb-20` : ""}`
+    ? `${PAGE} ${inPanel ? "pb-20" : ""}`
     : `${COLUMN} ${inPanel ? "gap-1.5" : ""}`;
   return (
     <div className={`${look} ${replying || (single && inPanel) ? "" : "pb-20"}`}>{children}</div>
@@ -376,7 +377,7 @@ function Actions({ thread, subject }: { thread: Thread; subject: string }) {
 
   return (
     <div
-      className={`flex h-bar shrink-0 items-center gap-3 px-4 ${inPanel ? "" : "border-b"} ${fullScreen || inPanel ? "" : "border-s"}`}
+      className={`flex h-bar shrink-0 items-center gap-3 ps-4 pe-2 ${inPanel ? "" : "border-b"} ${fullScreen || inPanel ? "" : "border-s"}`}
     >
       {fullScreen && <PageNav />}
       {fullScreen && (

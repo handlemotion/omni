@@ -85,7 +85,7 @@ export function NotificationsPage() {
   const [view, setView] = useState<View>("all");
   return (
     <section aria-label="Notifications" className="flex h-svh min-h-0 flex-col md:h-full">
-      <header className="flex h-bar shrink-0 items-center gap-2 px-4">
+      <header className="flex h-bar shrink-0 items-center gap-2 ps-4 pe-2">
         <PageNav />
         <Heading level={1} className="min-w-0 flex-1 truncate text-md">
           Notifications

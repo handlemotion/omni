@@ -109,7 +109,7 @@ function EventAside(props: {
       aria-label={event.title}
       className="flex h-svh w-80 shrink-0 flex-col border-l bg-background md:border-0 md:bg-transparent md:pt-0.5 **:[--btn-overlay:var(--color-shell-hover)]!"
     >
-      <div className="flex h-bar shrink-0 items-center gap-2 px-4">
+      <div className="flex h-bar shrink-0 items-center gap-2 ps-4 pe-2">
         <h2 className="min-w-0 flex-1 truncate text-md">{event.title || "(No title)"}</h2>
         <Button intent="outline" size="sq-sm" aria-label="Close" onPress={props.onClose}>
           <IconX />

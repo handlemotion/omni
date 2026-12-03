@@ -25,7 +25,7 @@ function PageAttachmentSidebar(props: {
   return (
     <aside aria-label="Page Attachments" className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div
-        className={`flex h-bar shrink-0 items-center justify-between gap-2 px-4 ${inPanel ? "" : "border-b"}`}
+        className={`flex h-bar shrink-0 items-center justify-between gap-2 ps-4 pe-2 ${inPanel ? "" : "border-b"}`}
       >
         <h2 className="text-md">Attachments</h2>
         <Button size="sq-sm" intent="outline" aria-label="Close Attachments" onPress={onClose}>
