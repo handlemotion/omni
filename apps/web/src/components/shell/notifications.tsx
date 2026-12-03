@@ -41,8 +41,7 @@ import {
 } from "@/hooks/use-notifications-panel.ts";
 import { useOpenSettings } from "@/hooks/use-settings.ts";
 import { useFilePlace } from "@/hooks/use-storage.ts";
-import { driveOf } from "@/lib/storage.ts";
-import { useOptionalStorageHref } from "@/hooks/use-storage-href.ts";
+import { useOptionalStorageLinks } from "@/hooks/use-storage-links.ts";
 import { Heading } from "@/components/ui/heading";
 import { pictureUrl } from "@/lib/urls.ts";
 import { CountBadge } from "./count-badge";
@@ -224,7 +223,7 @@ function NotificationList({ unread }: { unread: boolean }) {
   const workspace = useWorkspaceSlug();
   const openSettings = useOpenSettings();
   const filePlace = useFilePlace();
-  const storageHref = useOptionalStorageHref();
+  const links = useOptionalStorageLinks();
   const hover = useFluidHoverList({
     itemSelector: "[role='row']",
     highlightedSelector: "[data-focus-visible]",
@@ -236,11 +235,10 @@ function NotificationList({ unread }: { unread: boolean }) {
     const comment = commentTarget(n);
     if (comment) {
       void filePlace(comment.nodeId).then((now) => {
-        if (!storageHref) return;
+        if (!links) return;
         const { space, teamspaceId, folderId } = now ?? comment;
-        const folder = storageHref(driveOf({ space, teamspaceId }), folderId ?? undefined);
-        const href = `${folder}${folder.includes("?") ? "&" : "?"}comments=${encodeURIComponent(comment.nodeId)}`;
-        return router.navigate({ href });
+        const at = { space, teamspaceId, parentId: folderId ?? null };
+        return router.navigate({ href: links.inFolder(at, "comments", comment.nodeId) });
       });
       return;
     }

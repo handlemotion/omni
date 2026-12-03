@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { FileList } from "../../../../components/storage/file-list.tsx";
-import { filesSearch } from "../../../../lib/search-params.ts";
+import { PageFolder } from "../../../../components/pages/page-folder.tsx";
+import { pageSearch } from "../../../../lib/search-params.ts";
 import { loadLibraryFolder } from "../../../../lib/storage-routes.ts";
 
 export const Route = createFileRoute("/_authed/$workspace/pages/shared/$folderId")({
-  validateSearch: filesSearch,
+  validateSearch: pageSearch,
   loader: ({ context, params, location }) =>
     loadLibraryFolder(context.queryClient, {
       workspace: params.workspace,
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/_authed/$workspace/pages/shared/$folderId
 
 function Folder() {
   const { folderId } = Route.useParams();
-  return <FileList pages key={folderId} drive={SHARED} folderId={folderId} />;
+  return <PageFolder key={folderId} drive={SHARED} folderId={folderId} />;
 }
 
 const SHARED = { space: "shared" } as const;

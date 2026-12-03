@@ -1,11 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { FileList } from "../../../../components/storage/file-list.tsx";
-import { filesSearch } from "../../../../lib/search-params.ts";
+import { PagesDrafts } from "../../../../components/pages/page-folder.tsx";
+import { pageSearch } from "../../../../lib/search-params.ts";
 import { storageDraftsQuery } from "../../../../lib/storage-find.ts";
 import { storageListQuery } from "../../../../lib/storage.ts";
 
 export const Route = createFileRoute("/_authed/$workspace/pages/drafts")({
-  validateSearch: filesSearch,
+  validateSearch: pageSearch,
   loader: async ({ context }) => {
     const { folderId } = await context.queryClient.ensureQueryData(storageDraftsQuery());
     void context.queryClient.prefetchInfiniteQuery(
@@ -18,7 +18,5 @@ export const Route = createFileRoute("/_authed/$workspace/pages/drafts")({
 
 function Drafts() {
   const { folderId } = Route.useLoaderData();
-  return <FileList pages drafts key={folderId} drive={PERSONAL} folderId={folderId} />;
+  return <PagesDrafts key={folderId} folderId={folderId} />;
 }
-
-const PERSONAL = { space: "personal" } as const;

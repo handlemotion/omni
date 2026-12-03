@@ -197,6 +197,15 @@ function sameList(router: Navigator, mailbox: string | undefined) {
   return query.size ? `${list}?${query}` : list;
 }
 
+/**
+ * `place` keeping `mailbox`, the mailbox the switcher shows, for the way back to mail: every
+ * module's links carry it.
+ */
+export const withMailbox = (place: string, mailbox: string | undefined) =>
+  mailbox
+    ? `${place}${place.includes("?") ? "&" : "?"}mailbox=${encodeURIComponent(mailbox)}`
+    : place;
+
 /** `place` (`/mail/inbox?lane=…`, `/files/my`) inside the workspace with this slug. */
 export const workspaceHref = (slug: string, place: string) =>
   `/${encodeURIComponent(slug)}${place}`;

@@ -1,5 +1,4 @@
 import { isOmniDoc } from "@omni/docs/file";
-import { driveOf } from "@/lib/storage.ts";
 import { useQuery } from "@tanstack/react-query";
 import { Collaboration, isChangeOrigin } from "@tiptap/extension-collaboration";
 import { CollaborationCaret } from "@tiptap/extension-collaboration-caret";
@@ -24,10 +23,10 @@ import { AgentFace, AgentStatus } from "./agent-presence.tsx";
 import { AgentInk, useAgentInk } from "./agent-ink.ts";
 import { CollaboratorFaces, faceAnchor } from "./collaborator-faces.tsx";
 import { commentOnSelection, useCommentMarks, useCommentsExtension } from "./comment-marks.ts";
-import { useOptionalStorageHref } from "@/hooks/use-storage-href.ts";
+import { useOptionalStorageLinks } from "@/hooks/use-storage-links.ts";
 import { storageErrorToast } from "../storage-errors.ts";
 import { docExtensions, Dropdown, pageLoss, readableMarkdown } from "@omni/docs";
-import { showOpenEditor } from "../../pages/open-page.ts";
+import { showOpenEditor } from "./open-editor.ts";
 import { BLOCK_DRAG_TYPE, BLOCKS, dropPosition, insertBlock } from "./blocks.ts";
 import { DriveFiles } from "./drive-files.tsx";
 import { DocThreads } from "./doc-threads.tsx";
@@ -156,14 +155,11 @@ function LivePage(props: EditorProps) {
 
 function useDriveOptions(props: EditorProps) {
   const drive = useDocFiles(props.file, props.shareId);
-  const storageHref = useOptionalStorageHref();
+  const links = useOptionalStorageLinks();
   const filePlace = useFilePlace();
   const router = useRouter();
-  const hrefOf = (node: Pick<StorageNode, "id" | "space" | "teamspaceId" | "parentId">) => {
-    if (!storageHref) return "#";
-    const folder = storageHref(driveOf(node), node.parentId ?? undefined);
-    return `${folder}${folder.includes("?") ? "&" : "?"}file=${encodeURIComponent(node.id)}`;
-  };
+  const hrefOf = (node: Pick<StorageNode, "id" | "space" | "teamspaceId" | "parentId">) =>
+    links ? links.inFolder(node, "file", node.id) : "#";
   const latest = useRef({ drive, hrefOf, filePlace, router });
   useEffect(() => {
     latest.current = { drive, hrefOf, filePlace, router };

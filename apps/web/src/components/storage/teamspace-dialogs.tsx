@@ -36,10 +36,8 @@ import {
   useTeamspaces,
   useUpdateTeamspace,
 } from "@/hooks/use-storage.ts";
-import { useWorkspacePaths } from "@/hooks/use-workspaces.ts";
 import type { StorageTeamspace, StorageTeamspaceMember } from "@/lib/storage-teamspaces.ts";
 import { storageErrorToast } from "./storage-errors.ts";
-import { pagePath, storagePath } from "@/lib/storage.ts";
 
 function useWorkspacePeople() {
   const query = useMembers();
@@ -102,11 +100,20 @@ function PrivateSwitch(props: { value: boolean; onChange: (value: boolean) => vo
   );
 }
 
+/**
+ * Where the module on screen shows a space (`open`), and where it goes when the space on screen is
+ * deleted (`home`): Drive opens the space's folders, Pages its pages on the home.
+ */
+export type SpaceLinks = { open: (teamspaceId: string) => string; home: string };
+
 /** Makes a teamspace owned by the member, then opens it. */
-export function NewTeamspaceDialog(props: { selfId: string | undefined; onClose: () => void }) {
+export function NewTeamspaceDialog(props: {
+  selfId: string | undefined;
+  onClose: () => void;
+  links: SpaceLinks;
+}) {
   const create = useCreateTeamspace();
   const navigate = useNavigate();
-  const { href, place } = useWorkspacePaths();
   const [name, setName] = useState("");
   const [closed, setClosed] = useState(false);
   const [people, setPeople] = useState<string[]>([]);
@@ -119,11 +126,7 @@ export function NewTeamspaceDialog(props: { selfId: string | undefined; onClose:
       {
         onSuccess: ({ teamspace }) => {
           props.onClose();
-          void navigate({
-            href: href(
-              (place.startsWith("/pages") ? pagePath : storagePath)({ teamspaceId: teamspace.id }),
-            ),
-          });
+          void navigate({ href: props.links.open(teamspace.id) });
         },
         onError: (error) => storageErrorToast(error, "The space was not made"),
       },
@@ -157,11 +160,10 @@ export function NewTeamspaceDialog(props: { selfId: string | undefined; onClose:
 }
 
 /** The open teamspaces the member is not in, to join. */
-export function BrowseTeamspacesDialog(props: { onClose: () => void }) {
+export function BrowseTeamspacesDialog(props: { onClose: () => void; links: SpaceLinks }) {
   const { teamspaces } = useTeamspaces();
   const join = useJoinTeamspace();
   const navigate = useNavigate();
-  const { href, place } = useWorkspacePaths();
   const open = teamspaces.filter((teamspace) => teamspace.role === null);
   return (
     <Dialog size="md" isOpen onOpenChange={(isOpen) => !isOpen && props.onClose()}>
@@ -181,13 +183,7 @@ export function BrowseTeamspacesDialog(props: { onClose: () => void }) {
                   join.mutate(teamspace.id, {
                     onSuccess: () => {
                       props.onClose();
-                      void navigate({
-                        href: href(
-                          (place.startsWith("/pages") ? pagePath : storagePath)({
-                            teamspaceId: teamspace.id,
-                          }),
-                        ),
-                      });
+                      void navigate({ href: props.links.open(teamspace.id) });
                     },
                     onError: (error) => storageErrorToast(error, "You did not join it"),
                   })
@@ -206,9 +202,13 @@ export function BrowseTeamspacesDialog(props: { onClose: () => void }) {
   );
 }
 
-/** A teamspace's name, whether it is private, and who is in it; whoever manages it changes them. */
+/**
+ * A teamspace's name, whether it is private, and who is in it; whoever manages it changes them,
+ * or deletes it and goes to `home`.
+ */
 export function TeamspaceSettingsDialog(props: {
   teamspace: StorageTeamspace;
+  home: string;
   onClose: () => void;
 }) {
   const { teamspace } = props;
@@ -246,7 +246,9 @@ export function TeamspaceSettingsDialog(props: {
           <Members teamspace={teamspace} />
         </DialogBody>
         <DialogFooter>
-          {teamspace.manage && <DeleteTeamspace teamspace={teamspace} onDone={props.onClose} />}
+          {teamspace.manage && (
+            <DeleteTeamspace teamspace={teamspace} home={props.home} onDone={props.onClose} />
+          )}
           <span className="flex-1" />
           {teamspace.manage ? (
             <Button
@@ -356,10 +358,9 @@ const memberMenu = (
     },
   ] satisfies SettingsRowMenuItem[];
 
-function DeleteTeamspace(props: { teamspace: StorageTeamspace; onDone: () => void }) {
+function DeleteTeamspace(props: { teamspace: StorageTeamspace; home: string; onDone: () => void }) {
   const remove = useDeleteTeamspace();
   const navigate = useNavigate();
-  const { href, place } = useWorkspacePaths();
   return (
     <Button
       intent="danger"
@@ -368,7 +369,7 @@ function DeleteTeamspace(props: { teamspace: StorageTeamspace; onDone: () => voi
         remove.mutate(props.teamspace.id, {
           onSuccess: () => {
             props.onDone();
-            void navigate({ href: href(place.startsWith("/pages") ? "/pages" : "/files") });
+            void navigate({ href: props.home });
           },
           onError: (error) => storageErrorToast(error, "The space was not deleted"),
         })

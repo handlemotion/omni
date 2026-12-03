@@ -16,8 +16,8 @@ import { useStorageUsage, useTeamspaces } from "@/hooks/use-storage.ts";
 import { useStorageBreakdown } from "@/hooks/use-storage-favorites.ts";
 import { useWorkspacePaths } from "@/hooks/use-workspaces.ts";
 import { storageFileUrl } from "@/lib/urls.ts";
-import { useNodeHref } from "./favorites.tsx";
-import { SPACE_LABEL } from "./storage-nav.tsx";
+import { useStorageLinks } from "@/hooks/use-storage-links.ts";
+import { SPACE_LABEL } from "./file-list.tsx";
 import { RowTile } from "./row-tile.tsx";
 import { StorageFrame } from "./storage-frame.tsx";
 
@@ -168,7 +168,7 @@ function BySpace({ breakdown, total }: { breakdown: Breakdown; total: number }) 
 }
 
 function Largest({ nodes }: { nodes: Breakdown["largest"] }) {
-  const href = useNodeHref();
+  const links = useStorageLinks();
   const navigate = useNavigate();
   const { place } = useWorkspacePaths();
   return (
@@ -180,7 +180,7 @@ function Largest({ nodes }: { nodes: Breakdown["largest"] }) {
           className="divide-y divide-border bg-transparent"
           onAction={(id) => {
             const node = nodes.find((each) => each.id === id);
-            if (node && place) void navigate({ href: href(node) });
+            if (node && place) void navigate({ href: links.node(node) });
           }}
         >
           {(node) => (

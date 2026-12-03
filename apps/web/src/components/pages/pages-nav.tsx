@@ -9,20 +9,19 @@ import { SidebarItem, SidebarLabel, SidebarSection } from "@/components/ui/sideb
 import { useMember } from "@/hooks/use-session.ts";
 import { useTeamspaces } from "@/hooks/use-storage.ts";
 import { useWorkspacePaths } from "@/hooks/use-workspaces.ts";
-import { pagePath } from "@/lib/storage.ts";
+import { DRAFTS_PATH, PAGES_HOME, pageIdOf, pagesHomePath } from "@/lib/pages.ts";
 import type { StorageTeamspace } from "@/lib/storage-teamspaces.ts";
-import { DRAFTS_PATH, NewMenu } from "../storage/new-menu.tsx";
-import { SpacesArea, useDriveRowMenu } from "../storage/sidebar-menus.tsx";
+import { withMailbox } from "@/lib/workspaces.ts";
+import { SpacesArea, useSpaceRowMenu } from "../storage/sidebar-menus.tsx";
 import { SpaceIcon } from "../storage/space-icons.tsx";
-import { BrowseTeamspacesDialog, NewTeamspaceDialog } from "../storage/teamspace-dialogs.tsx";
-import { homePath, PageSidebar } from "./page-sidebar.tsx";
-
-function openPageOf(place: string) {
-  const [, module, kind, first, second] = place.split("/");
-  if (module !== "pages") return undefined;
-  const id = kind === "t" ? second : kind === "my" || kind === "shared" ? first : undefined;
-  return id ? decodeURIComponent(id) : undefined;
-}
+import {
+  BrowseTeamspacesDialog,
+  NewTeamspaceDialog,
+  type SpaceLinks,
+} from "../storage/teamspace-dialogs.tsx";
+import { PagesNewMenu, useNewPageEntry } from "./new-page.tsx";
+import { usePagesSpaceLinks } from "./page-folder.tsx";
+import { PageSidebar } from "./page-sidebar.tsx";
 
 /**
  * Pages' sidebar. At home: All Pages, Drafts and the spaces, each of which narrows the home to
@@ -30,7 +29,7 @@ function openPageOf(place: string) {
  */
 export function PagesNav(props: { mailbox: string | undefined }) {
   const { place } = useWorkspacePaths();
-  const pageId = openPageOf(place);
+  const pageId = pageIdOf(place);
   const home = <PagesHomeNav mailbox={props.mailbox} />;
   return pageId ? (
     <PageSidebar key={pageId} pageId={pageId} mailbox={props.mailbox} fallback={home} />
@@ -38,9 +37,6 @@ export function PagesNav(props: { mailbox: string | undefined }) {
     home
   );
 }
-
-const withMailbox = (path: string, mailbox: string | undefined, join = "?") =>
-  mailbox ? `${path}${join}mailbox=${encodeURIComponent(mailbox)}` : path;
 
 function PagesHomeNav(props: { mailbox: string | undefined }) {
   const { mailbox } = props;
@@ -55,15 +51,16 @@ function PagesHomeNav(props: { mailbox: string | undefined }) {
   const joined = teamspaces.filter((teamspace) => teamspace.role !== null);
   const browse = joined.length < teamspaces.length ? () => setDialog("browse") : undefined;
   const close = () => setDialog(null);
-  const home = place === "/pages";
+  const home = place === PAGES_HOME;
+  const links = usePagesSpaceLinks();
   return (
     <SpacesArea onNewSpace={() => setDialog("new")} onBrowse={browse}>
-      {dialog === "new" && <NewTeamspaceDialog selfId={self} onClose={close} />}
-      {dialog === "browse" && <BrowseTeamspacesDialog onClose={close} />}
+      {dialog === "new" && <NewTeamspaceDialog selfId={self} links={links} onClose={close} />}
+      {dialog === "browse" && <BrowseTeamspacesDialog links={links} onClose={close} />}
       <SidebarSection>
-        <NewMenu onNewSpace={() => setDialog("new")} pages />
+        <PagesNewMenu onNewSpace={() => setDialog("new")} />
         <SidebarItem
-          href={href(withMailbox("/pages", mailbox))}
+          href={href(withMailbox(PAGES_HOME, mailbox))}
           isCurrent={home && !joined.some((each) => each.id === space)}
           tooltip="All Pages"
         >
@@ -91,8 +88,9 @@ function PagesHomeNav(props: { mailbox: string | undefined }) {
             <SpaceRow
               key={teamspace.id}
               teamspace={teamspace}
-              href={href(withMailbox(homePath(teamspace.id), mailbox, "&"))}
+              href={href(withMailbox(pagesHomePath(teamspace.id), mailbox))}
               isCurrent={home && space === teamspace.id}
+              links={links}
             />
           ))}
         </SidebarSection>
@@ -101,10 +99,18 @@ function PagesHomeNav(props: { mailbox: string | undefined }) {
   );
 }
 
-function SpaceRow(props: { teamspace: StorageTeamspace; href: string; isCurrent: boolean }) {
+function SpaceRow(props: {
+  teamspace: StorageTeamspace;
+  href: string;
+  isCurrent: boolean;
+  links: SpaceLinks;
+}) {
   const { teamspace } = props;
-  const drive = { teamspaceId: teamspace.id };
-  const menu = useDriveRowMenu(drive, pagePath(drive), undefined, true);
+  const menu = useSpaceRowMenu(teamspace.id, {
+    make: [useNewPageEntry({ teamspaceId: teamspace.id })],
+    here: props.isCurrent,
+    links: props.links,
+  });
   return (
     <div {...menu.props}>
       {menu.dialogs}

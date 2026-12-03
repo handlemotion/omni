@@ -12,7 +12,7 @@ import { driveOf, type StorageNode } from "@/lib/storage.ts";
 import { storageRecentQuery } from "@/lib/storage-find.ts";
 import { isDoc } from "./editor/document-editor.tsx";
 import { FileSections, FileSectionsBones } from "./file-sections.tsx";
-import { useStorageHref } from "@/hooks/use-storage-href.ts";
+import { useStorageLinks } from "@/hooks/use-storage-links.ts";
 import { NodeMenu } from "./node-menu.tsx";
 import { StorageFrame } from "./storage-frame.tsx";
 import { useFavoriteItem } from "./favorite-item.ts";
@@ -38,20 +38,14 @@ function useItems() {
     if (!hasNextPage || isFetchingNextPage || isFetchNextPageError) return;
     if (pages < SHARED_PAGES) void fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage, pages]);
-  const href = useStorageHref();
-  const pageHref = useStorageHref(true);
+  const links = useStorageLinks();
   const items = useMemo(() => {
-    const own: Item[] = (recent.data ?? []).map((node) => {
-      const folder = href(driveOf(node), node.parentId ?? undefined);
-      return {
-        node,
-        folderHref: folder,
-        href: isOmniDoc(node.mimeType)
-          ? pageHref(driveOf(node), node.id)
-          : `${folder}${folder.includes("?") ? "&" : "?"}file=${encodeURIComponent(node.id)}`,
-        url: storageFileUrl(node.id),
-      };
-    });
+    const own: Item[] = (recent.data ?? []).map((node) => ({
+      node,
+      folderHref: links.folder(driveOf(node), node.parentId ?? undefined),
+      href: links.node(node),
+      url: storageFileUrl(node.id),
+    }));
     const theirs: Item[] = shared.items.flatMap(({ node, shareId }) =>
       shareId && !isOmniDoc(node.mimeType)
         ? [
@@ -67,7 +61,7 @@ function useItems() {
     return [...own, ...theirs.filter((item) => !seen.has(item.node.id))].toSorted((a, b) =>
       b.node.updatedAt.localeCompare(a.node.updatedAt),
     );
-  }, [recent.data, shared.items, href, pageHref]);
+  }, [recent.data, shared.items, links]);
   return {
     items,
     isPending: recent.isPending || shared.isPending,

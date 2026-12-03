@@ -1,5 +1,3 @@
-import { isOmniDoc } from "@omni/docs/file";
-import { driveOf } from "@/lib/storage.ts";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { defaultFilter } from "cmdk";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -35,7 +33,7 @@ import {
   CommandShortcut,
 } from "@/components/ui/command";
 import { EmptyState } from "@/components/empty/empty-state";
-import { useStorageHref } from "@/hooks/use-storage-href.ts";
+import { useStorageLinks } from "@/hooks/use-storage-links.ts";
 import { useCommandSearch, useWarmCommandSearch } from "@/hooks/use-command-search.ts";
 import { useThreads } from "@/hooks/use-mail.ts";
 import { runShortcut, useAvailableShortcuts, useShortcut } from "@/hooks/use-shortcuts.ts";
@@ -144,8 +142,7 @@ function MenuPanel({ seed, onClose }: { seed?: SearchSeed | undefined; onClose: 
   const router = useRouter();
   const available = useAvailableShortcuts();
   const settingsPages = [...useAccountPages(), ...useWorkspacePages()];
-  const storageHref = useStorageHref();
-  const pageHref = useStorageHref(true);
+  const links = useStorageLinks();
   const { threads: inbox } = useThreads({ view: "inbox" });
   const [q, setQ] = useState(seed?.q ?? "");
   const [scope, setScope] = useState<Scope>(seed?.scope ?? "all");
@@ -190,17 +187,7 @@ function MenuPanel({ seed, onClose }: { seed?: SearchSeed | undefined; onClose: 
       void router.navigate({ href: `/s/${encodeURIComponent(node.shareId)}` });
       return;
     }
-    if (isOmniDoc(node.mimeType)) {
-      void router.navigate({ href: pageHref(driveOf(node), node.id) });
-      return;
-    }
-    if (node.kind === "folder") {
-      void router.navigate({ href: storageHref(driveOf(node), node.id) });
-      return;
-    }
-    const folder = storageHref(driveOf(node), node.parentId ?? undefined);
-    const file = `file=${encodeURIComponent(node.id)}`;
-    void router.navigate({ href: `${folder}${folder.includes("?") ? "&" : "?"}${file}` });
+    void router.navigate({ href: links.node(node) });
   };
 
   return (

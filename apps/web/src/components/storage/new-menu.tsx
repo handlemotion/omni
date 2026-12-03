@@ -1,10 +1,7 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import {
   IconFolderFilled,
   IconFolderPlusFilled,
-  IconNewDocFilled,
   IconPlusFilled,
   IconUploadFilled,
   IconUsersFilled,
@@ -12,55 +9,15 @@ import {
 import { Menu, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { SidebarItemTrigger, SidebarLabel } from "@/components/ui/sidebar";
 import { Keys } from "@/components/ui/keys";
-import { useNewDoc } from "@/hooks/use-new-doc.ts";
 import { useShortcut } from "@/hooks/use-shortcuts.ts";
 import { useTeamspaces } from "@/hooks/use-storage.ts";
+import { useStorageLinks } from "@/hooks/use-storage-links.ts";
 import { useWorkspacePaths } from "@/hooks/use-workspaces.ts";
 import { ariaKeyShortcuts, keyLabel, SHORTCUTS } from "@/lib/shortcuts.ts";
-import { storageDraftsQuery } from "@/lib/storage-find.ts";
-import { driveOf, pagePath, storagePath, type StorageNode } from "@/lib/storage.ts";
 import { useMakeIn } from "./sidebar-menus.tsx";
-import { storageErrorToast } from "./storage-errors.ts";
 
-export const DRAFTS_PATH = "/pages/drafts";
-
-/**
- * The Pages sidebar makes a page at the top of the current space (the open page's, or the one
- * the home shows) or in private Drafts.
- */
-export function useCreatePage() {
-  const navigate = useNavigate();
-  const { href, place } = useWorkspacePaths();
-  const client = useQueryClient();
-  const { mailbox, space } = useSearch({
-    strict: false,
-    select: (search) => search as { mailbox?: string; space?: string },
-  });
-  const [, module, kind, inPath] = place.split("/");
-  const teamspace = module === "pages" && kind === "t" ? inPath : space;
-  const open = (node: StorageNode) =>
-    void navigate({
-      href: href(
-        pagePath(driveOf(node), node.id) +
-          (mailbox ? `?mailbox=${encodeURIComponent(mailbox)}` : ""),
-      ),
-    });
-  const doc = useNewDoc({ space: "personal" }, undefined, open);
-  const create = async () => {
-    try {
-      const at =
-        module === "pages" && teamspace
-          ? { teamspaceId: decodeURIComponent(teamspace) }
-          : { parentId: (await client.fetchQuery(storageDraftsQuery())).folderId };
-      await doc.mutateAsync(at);
-    } catch (error) {
-      storageErrorToast(error, "The page was not created");
-    }
-  };
-  return { create, pending: doc.isPending };
-}
-
-type Entry = {
+/** One of a New menu's items, run by its letter while the menu is open. */
+export type Entry = {
   id: string;
   icon: typeof IconPlusFilled;
   label: string;
@@ -71,6 +28,7 @@ type Entry = {
 function useDriveTarget() {
   const { place } = useWorkspacePaths();
   const { teamspaces } = useTeamspaces();
+  const links = useStorageLinks();
   const [, module, kind, space, folder] = place.split("/");
   const first = teamspaces.find((each) => each.role !== null)?.id;
   const teamspaceId =
@@ -79,15 +37,14 @@ function useDriveTarget() {
   return teamspaceId
     ? {
         place: folderId ? { parentId: folderId } : { teamspaceId },
-        path: storagePath({ teamspaceId }, folderId),
+        opensAt: links.folder({ teamspaceId }, folderId),
       }
-    : { place: { teamspaceId: "" }, path: "" };
+    : { place: { teamspaceId: "" }, opensAt: "" };
 }
 
 function useDriveEntries(onNewSpace: () => void) {
   const target = useDriveTarget();
-  const make = useMakeIn(target.place, target.path);
-  const action = (label: string) => make.entries.find((entry) => entry.label === label)!.onAction;
+  const { folder, files, dir } = useMakeIn(target.place, target.opensAt);
   const space = {
     id: "space",
     icon: IconUsersFilled,
@@ -95,7 +52,7 @@ function useDriveEntries(onNewSpace: () => void) {
     key: "s",
     run: onNewSpace,
   };
-  if (!target.path) return [[space]] satisfies Entry[][];
+  if (!target.opensAt) return [[space]] satisfies Entry[][];
   return [
     [
       {
@@ -103,7 +60,7 @@ function useDriveEntries(onNewSpace: () => void) {
         icon: IconFolderPlusFilled,
         label: "New folder",
         key: "f",
-        run: action("New folder"),
+        run: folder.onAction,
       },
     ],
     [
@@ -112,33 +69,17 @@ function useDriveEntries(onNewSpace: () => void) {
         icon: IconUploadFilled,
         label: "Upload files",
         key: "u",
-        run: action("Upload files"),
+        run: files.onAction,
       },
       {
         id: "dir",
         icon: IconFolderFilled,
         label: "Upload folder",
         key: "i",
-        run: action("Upload folder"),
+        run: dir.onAction,
       },
     ],
     [space],
-  ] satisfies Entry[][];
-}
-
-function usePagesEntries(onNewSpace: () => void) {
-  const page = useCreatePage();
-  return [
-    [
-      {
-        id: "page",
-        icon: IconNewDocFilled,
-        label: "New Page",
-        key: "p",
-        run: () => void page.create(),
-      },
-    ],
-    [{ id: "space", icon: IconUsersFilled, label: "New Space", key: "s", run: onNewSpace }],
   ] satisfies Entry[][];
 }
 
@@ -159,23 +100,16 @@ function useEntryKeys(open: boolean, entries: Entry[], close: () => void) {
   }, [open, entries, close]);
 }
 
-export function NewMenu(props: { onNewSpace: () => void; pages: boolean }) {
-  return props.pages ? (
-    <PagesNewMenu onNewSpace={props.onNewSpace} />
-  ) : (
-    <DriveNewMenu onNewSpace={props.onNewSpace} />
-  );
-}
-
-function DriveNewMenu(props: { onNewSpace: () => void }) {
+/**
+ * Drive's New menu (`N`): New folder and the uploads into the folder or space on screen, else the
+ * first space, and New Space.
+ */
+export function DriveNewMenu(props: { onNewSpace: () => void }) {
   return <EntriesMenu shortcut="newInDrive" groups={useDriveEntries(props.onNewSpace)} />;
 }
 
-function PagesNewMenu(props: { onNewSpace: () => void }) {
-  return <EntriesMenu shortcut="newInPages" groups={usePagesEntries(props.onNewSpace)} />;
-}
-
-function EntriesMenu(props: { shortcut: "newInDrive" | "newInPages"; groups: Entry[][] }) {
+/** A sidebar's New row and its menu, opened by `shortcut`; each item runs by its letter too. */
+export function EntriesMenu(props: { shortcut: "newInDrive" | "newInPages"; groups: Entry[][] }) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   useShortcut(props.shortcut, () => setOpen(true));

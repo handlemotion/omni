@@ -9,14 +9,15 @@ import { Button } from "@/components/ui/button";
 import { GridList, GridListItem } from "@/components/ui/grid-list";
 import { Heading } from "@/components/ui/heading";
 import { useTeamspaces } from "@/hooks/use-storage.ts";
-import { useWorkspacePaths } from "@/hooks/use-workspaces.ts";
+import { useStorageLinks } from "@/hooks/use-storage-links.ts";
 import { ago } from "@/lib/dates.ts";
-import { driveOf, pagePath, storagePagesQuery, type StorageNode } from "@/lib/storage.ts";
+import { storagePagesQuery } from "@/lib/pages.ts";
+import { driveOf, type StorageNode } from "@/lib/storage.ts";
 import { storageFileUrl } from "@/lib/urls.ts";
 import { FilePage } from "../storage/card-art/page.tsx";
 import { FileCardBones, useSeen } from "../storage/file-card.tsx";
-import { useCreatePage } from "../storage/new-menu.tsx";
-import { usePageRowMenu } from "../storage/sidebar-menus.tsx";
+import { useCreatePage } from "./new-page.tsx";
+import { usePageRowMenu } from "./page-row-menu.tsx";
 import { StorageFrame } from "../storage/storage-frame.tsx";
 
 const CARDS = "grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-x-3 gap-y-4 px-2.5";
@@ -122,13 +123,12 @@ function SpacePages(props: { teamspaceId: string; label: string | undefined }) {
 
 function PageCard(props: { node: StorageNode }) {
   const { node } = props;
-  const { href } = useWorkspacePaths();
-  const path = pagePath(driveOf(node), node.id);
-  const menu = usePageRowMenu(node, path, "");
+  const href = useStorageLinks().page(driveOf(node), node.id);
+  const menu = usePageRowMenu(node);
   return (
     <GridListItem
       id={node.id}
-      href={href(path)}
+      href={href}
       textValue={node.name}
       className="flex-col items-stretch rounded-xl p-1.5 transition-[background-color,scale] duration-150 ease-out hover:bg-hover active:scale-[.99] motion-reduce:transition-none"
     >

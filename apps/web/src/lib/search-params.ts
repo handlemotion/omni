@@ -31,15 +31,20 @@ export const inboxSearch = z.object({
 
 export const listSearch = z.object({ mailbox: optionalId });
 
+/** A Drive folder: the file open beside it (`file`), or the one whose comments are (`comments`). */
 export const filesSearch = z.object({
   mailbox: optionalId,
-  view: optional(z.enum(["files", "attachments", "tasks"])),
   file: optionalId,
   comments: optionalId,
 });
 
+/** A page: as a Drive folder, and the sidebar's view of it (`view`; its contents without one). */
+export const pageSearch = z.extend(filesSearch, {
+  view: optional(z.enum(["attachments", "tasks"])),
+});
+
 /** Pages' home: `space` narrows it to one space's pages. */
-export const pagesSearch = z.extend(filesSearch, { space: optionalId });
+export const pagesHomeSearch = z.object({ mailbox: optionalId, space: optionalId });
 
 export const draftsSearch = z.object({
   mailbox: optionalId,

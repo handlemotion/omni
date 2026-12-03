@@ -4,29 +4,24 @@ import {
   IconClock3Filled,
   IconFolderSharedFilled,
   IconHomeFilled,
-  IconPlus,
   IconSearchFilled,
   IconStorageFilled,
   IconTrashFilled,
   IconUsersFilled,
 } from "@/components/icons/central";
-import { EmptyState } from "@/components/empty/empty-state";
-import { Button } from "@/components/ui/button";
 import { useMember } from "@/hooks/use-session.ts";
 import { openSearch } from "@/components/search/command-menu.tsx";
 import { SidebarItem, SidebarLabel, SidebarSection, useSidebar } from "@/components/ui/sidebar";
 import { useStorageUsage, useTeamspaces } from "@/hooks/use-storage.ts";
-import { storagePath } from "@/lib/storage.ts";
+import { withMailbox } from "@/lib/workspaces.ts";
+import { useDriveSpaceLinks } from "./drive-links.ts";
 import { FavoritesSection } from "./favorites.tsx";
-import { NewMenu, useCreatePage } from "./new-menu.tsx";
-import { StorageFrame } from "./storage-frame.tsx";
+import { DriveNewMenu } from "./new-menu.tsx";
+import { NoTeamspaces } from "./no-spaces.tsx";
 import { BrowseTeamspacesDialog, NewTeamspaceDialog } from "./teamspace-dialogs.tsx";
 import { SpacesArea } from "./sidebar-menus.tsx";
 import { SidebarGroup } from "./sidebar-tree.tsx";
 import { useWorkspacePaths } from "@/hooks/use-workspaces.ts";
-
-export const SPACE_LABEL = { personal: "Personal", shared: "Team" } as const;
-export const drivePath = storagePath;
 
 function BrowseTeamspacesRow(props: { onPress: () => void }) {
   return (
@@ -37,33 +32,9 @@ function BrowseTeamspacesRow(props: { onPress: () => void }) {
   );
 }
 
-/** `/files` with no teamspace: the way to make one. */
-export function NoTeamspaces({ pages = false }: { pages?: boolean }) {
-  const [open, setOpen] = useState(false);
-  const self = useMember().member.id;
-  const page = useCreatePage();
-  return (
-    <StorageFrame
-      title={<h1 className="text-md">{pages ? "Pages" : "Drive"}</h1>}
-      actions={
-        pages && (
-          <Button size="sm" isPending={page.pending} onPress={() => void page.create()}>
-            New Page
-          </Button>
-        )
-      }
-    >
-      <div className="flex flex-1 flex-col">
-        <EmptyState figure="drawer" title="No spaces yet">
-          <Button onPress={() => setOpen(true)}>
-            <IconPlus data-slot="icon" />
-            New space
-          </Button>
-        </EmptyState>
-      </div>
-      {open && <NewTeamspaceDialog selfId={self} onClose={() => setOpen(false)} />}
-    </StorageFrame>
-  );
+/** `/files` with no space. */
+export function DriveNoSpaces() {
+  return <NoTeamspaces title="Drive" links={useDriveSpaceLinks()} />;
 }
 
 type Row = {
@@ -128,12 +99,13 @@ export function StorageNav({ mailbox }: { mailbox: string | undefined }) {
     : undefined;
   const close = () => setDialog(null);
   const keeping = useKeeping();
+  const links = useDriveSpaceLinks();
   return (
     <SpacesArea onNewSpace={newSpace} onBrowse={browse}>
-      {dialog === "new" && <NewTeamspaceDialog selfId={self} onClose={close} />}
-      {dialog === "browse" && <BrowseTeamspacesDialog onClose={close} />}
+      {dialog === "new" && <NewTeamspaceDialog selfId={self} links={links} onClose={close} />}
+      {dialog === "browse" && <BrowseTeamspacesDialog links={links} onClose={close} />}
       <SidebarSection>
-        <NewMenu onNewSpace={newSpace} pages={false} />
+        <DriveNewMenu onNewSpace={newSpace} />
         <Rows rows={PLACES} mailbox={mailbox} />
         {browse && <BrowseTeamspacesRow onPress={browse} />}
       </SidebarSection>
@@ -142,12 +114,7 @@ export function StorageNav({ mailbox }: { mailbox: string | undefined }) {
         {teamspaces
           .filter((teamspace) => teamspace.role !== null)
           .map((teamspace) => (
-            <SidebarGroup
-              key={teamspace.id}
-              teamspaceId={teamspace.id}
-              label={teamspace.name}
-              mailbox={mailbox}
-            />
+            <SidebarGroup key={teamspace.id} teamspaceId={teamspace.id} label={teamspace.name} />
           ))}
       </div>
       <SidebarSection>
@@ -160,7 +127,6 @@ export function StorageNav({ mailbox }: { mailbox: string | undefined }) {
 function Rows(props: { rows: Row[]; mailbox: string | undefined }) {
   const { place: pathname, href } = useWorkspacePaths();
   const { isMobile } = useSidebar();
-  const search = props.mailbox ? `?mailbox=${encodeURIComponent(props.mailbox)}` : "";
   return props.rows
     .filter((row) => !row.mobile || isMobile)
     .map((row) => (
@@ -169,7 +135,7 @@ function Rows(props: { rows: Row[]; mailbox: string | undefined }) {
         {...(row.action
           ? { onPress: row.action }
           : {
-              href: href(row.path + search),
+              href: href(withMailbox(row.path, props.mailbox)),
               isCurrent: pathname === row.path || pathname.startsWith(`${row.path}/`),
             })}
         tooltip={row.label}
