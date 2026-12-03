@@ -14,7 +14,7 @@ const onWindows = desktop.platform === "windows";
  * Where a shortcut works: inside one module (`mail`, `files`, `crm`) or on the settings pages. A
  * shortcut with no place works everywhere (go-to, ⌘K, `?`). See `useShortcut`.
  */
-type ShortcutPlace = "mail" | "files" | "pages" | "crm" | "calendar" | "meetings" | "settings";
+type ShortcutPlace = "mail" | "files" | "pages" | "calendar" | "meetings" | "settings";
 
 export interface ShortcutDefinition {
   label: string;
@@ -122,7 +122,6 @@ export function placeOf(pathname: string) {
   return (
     place === "files" ||
     place === "pages" ||
-    place === "crm" ||
     place === "calendar" ||
     place === "meetings" ||
     place === "settings"

@@ -5,7 +5,7 @@ import { SearchField, SearchInput } from "@/components/ui/search-field";
 import { GridList, GridListItem } from "@/components/ui/grid-list";
 import { useWorkspaceSlug } from "@/hooks/use-workspaces.ts";
 import { workspaceHref } from "@/lib/workspaces.ts";
-import { RAIL_HIDDEN, useModules } from "./module-switcher";
+import { useModules } from "./module-switcher";
 import { tabTitle } from "./shell-tabs";
 
 interface Place {
@@ -25,7 +25,7 @@ const MODULE_PATHS: Record<string, string> = {
 
 function usePlaces() {
   const workspace = useWorkspaceSlug();
-  const modules = useModules().filter((m) => !RAIL_HIDDEN.has(m.id));
+  const modules = useModules();
   const place = (id: string, path: string, label?: string) => {
     const href = workspaceHref(workspace, path);
     const title = tabTitle(href);

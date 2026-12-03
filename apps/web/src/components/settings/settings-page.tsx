@@ -12,7 +12,6 @@ import { SettingsPageHeader } from "./kit/settings-layout";
 import { InboxesPage, SharedMailboxesPage } from "./mailbox-pages";
 import { NotificationsPage } from "./notification-pages";
 import { DriveSyncPage } from "./sync-pages";
-import { PipelinePage } from "./pipeline-page";
 import { TrashBody } from "@/components/storage/trash-list";
 import { GeneralPage, PeoplePage } from "./workspace-pages";
 import { type PageDefinition, useAccountPages, WORKSPACE_PAGES } from "./settings-pages";
@@ -30,7 +29,6 @@ const BODIES: Record<SettingsPageId, () => ReactNode> = {
   inboxes: () => <InboxesPage />,
   shared: () => <SharedMailboxesPage />,
   helpdesk: () => <HelpdeskPage />,
-  pipeline: () => <PipelinePage />,
   ai: () => <AiPage />,
   billing: () => <BillingPage />,
   trash: () => <TrashBody />,

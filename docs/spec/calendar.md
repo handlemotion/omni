@@ -11,7 +11,6 @@ sits: next to the mail, the clients and the files a meeting is about.
 
 - An invitation that arrives by mail is on the calendar by itself, and Yes, No and Maybe answer it
   from the thread.
-- A meeting shows who is in it as CRM people, companies and deals, and the thread it came from.
   A deal shows its past and upcoming meetings.
 - A meeting's notes are a Wok doc in Drive, one per meeting for the whole workspace.
 - Agents read the calendar and propose times.
@@ -34,7 +33,6 @@ Microsoft calendars come later, behind the mailbox's provider. Meeting recording
 - Events made in Wok invite people on any calendar app, by mail.
 - A link and a block of text that share free time, never what fills the rest.
 - Booking links: a public page where a visitor picks a free slot and books a meeting.
-- A meeting's people are CRM records; a deal lists its meetings; notes are a Drive doc.
 - Agents read events and propose times through MCP.
 - Works on any IMAP/SMTP host. Self-hostable with no new required config.
 
@@ -57,7 +55,6 @@ Microsoft calendars come later, behind the mailbox's provider. Meeting recording
 | Several calendars at once | Every calendar of every inbox you can open, overlaid, each toggled and colored; a Gmail inbox has one per Google calendar | CalDAV and Microsoft calendars; writing to Google |
 | Share availability        | Copy free slots as text; a link that shows free and busy; booking links where the visitor picks a slot | Several people per booking, buffers, questions |
 | Join from the event       | The video link pulled from the invitation, one key to join      | Joining from a notification                        |
-| Meeting context           | People as CRM records, the email thread, the notes doc          | The last threads with each person                  |
 | Time zones                | The viewer's own; the event keeps its zone                      | A second zone in the gutter                        |
 | Notes (Amie)              | One Wok doc per meeting in Drive                               | A template per kind of meeting                     |
 | Recording (Amie, Granola) | Its own module, `docs/spec/meetings.md`                         | A live transcript, the iPhone                      |
@@ -231,10 +228,8 @@ completes it. A to-do due at a time of day (anything but the end of a day, which
 alone is stored) sits on the hours as a dashed block of half an hour. To-dos and the person's own
 events drag (the browser's native drag and drop, so it can't collide with Drive's): onto the
 hours, an event keeps its length and a to-do becomes due at that minute; onto a day's all-day row
-or a month day, an event keeps its time of day and a to-do is due that day. The to-do's due time
-is the one record, so moving it here or editing it in the CRM moves it in both. Pressing a to-do
-opens the task panel beside the calendar (`?task=`), never the CRM; a task on a CRM record shows
-that record in the panel, as a link.
+or a month day, an event keeps its time of day and a to-do is due that day. Selecting a to-do
+opens the task panel beside the calendar (`?task=`).
 
 Overlapping events share the column side by side. A declined event is drawn faint and struck through, a
 tentative one hatched, an unanswered invitation outlined.
@@ -262,7 +257,7 @@ focus.
 Dragging in the grid makes an event over the dragged time; dragging an event moves it, and its
 bottom edge changes its end.
 
-**Make an event.** A title, the time, guests (addresses, suggested from CRM people and recent
+**Make an event.** A title, the time, guests (addresses, suggested from recent
 correspondents), a location or video link, a description, and the calendar it goes on, which is
 the inbox it is sent from. With guests, Wok sends each an invitation from that inbox; changing
 the time or the guests sends an update (`SEQUENCE` goes up); deleting it sends a cancellation.
@@ -309,59 +304,13 @@ longer open its calendar, or while its workspace is read-only. Per IP, reads are
 
 ## Tasks
 
-A task is the calendar's, like a message is Talk's: it belongs to a person first, and the CRM is
-one place it can be used. A task the person makes is **private**: only its owner sees it,
-whatever their role. Putting it on a CRM company, person or deal makes it the workspace's: anyone
-who can open that record sees it, and only then can it be **assigned** to a teammate who can open
-the record too. Taking it off its record makes it private to its owner again, and its assignee
-becomes its owner.
+Calendar lists the member's tasks in each workspace, including Personal spaces. Selecting a
+to-do opens its panel beside the calendar. The panel edits the title, description, checklist,
+status, priority and due date, and shows the activity history.
 
-- **Where a person sees tasks.** The calendar shows everyone the tasks they own and the ones
-  assigned to them, CRM or not, in every workspace, a Personal space included, with or without
-  the CRM. The CRM shows the tasks on records the person can open: a record's Tasks tab, and the
-  task list (`/crm/tasks`), which lists linked tasks only. A private task never shows in the CRM.
-- **One panel.** The same task panel opens beside the calendar and beside the CRM's lists, laid
-  out as an issue: the title, the description, then the fields (status, the assignee for a task
-  on a record, due date, priority, the record as a link), the subtasks with how many are done,
-  and its activity. A private task's panel has a "Add to CRM"
-  field that picks a record (only when the workspace has the CRM); a linked one can be moved to
-  another record or taken off it.
-- **Who may change a task.** A private task: its owner. A linked one: anyone who can open its
-  record (as the CRM's tasks are today), plus its owner and its assignee.
-- **Leaving.** A member removed from a workspace takes their private tasks with them (deleted).
-  Their linked tasks stay on their records, unassigned and owned by nobody, as the CRM's are today.
-- **Deleting a record** deletes the tasks on it, as today.
-- **Status and priority.** A task is `backlog`, `todo`, `in_progress`, `done` or `cancelled`
-  (`calendar_tasks.status`), and `urgent`, `high`, `medium`, `low` or none (`priority`). `done`
-  and `cancelled` close it: `completed_at` stays the truth for open or closed, and a status that
-  disagrees with it (a row an older Worker wrote) reads `todo` while open and `done` while
-  closed. `PATCH { status }` moves it and wins over `done`; `done` alone closes to `done` and
-  reopens to `todo`.
-- **Activity.** `calendar_task_activity` keeps who changed a task's status, priority, assignee,
-  due date or record, with the value before and after (a record with its name as it was). Its
-  making is not a row: the task's creator and `created_at` say it. A change made through either
-  door writes it in the same transaction. `GET /tasks/:id/activity` (the latest 200, oldest
-  first) is on the calendar's door for one's own tasks and on the CRM's for tasks on records the
-  member can open. Tasks take no comments.
-
-### The move from `crm_tasks`
-
-Tasks were the CRM's (`crm_tasks`), visible to the whole workspace. They moved to the calendar
-without a stop, expand then contract (AGENTS.md "Database"), and the move is done:
-
-1. **Expand** (T1). `calendar_tasks` was made beside `crm_tasks`, the Worker wrote both, and a
-   job copied `crm_tasks` rows across every minute.
-2. **Switch** (T2, T3). The Worker read `calendar_tasks` and kept writing both for rollback. A
-   private task was never written to `crm_tasks`.
-3. **Contract.** The Worker stopped writing `crm_tasks` and the copy job went (T4); then
-   `crm_tasks` was dropped (T5, migration 0089). `calendar_tasks` is the only task table, and
-   nothing in the CRM keeps tasks of its own.
-
-Moved tasks kept their id, record, assignee, dates and subtasks. One on a record stays the
-workspace's, owned by its creator. One on no record becomes private: owned by its assignee, else
-its creator, else (neither left) the workspace's owner. So an unlinked task someone assigned to a
-teammate becomes that teammate's alone; the person who made it no longer sees it. That is the
-change this section makes, not a side effect.
+New tasks are private to their owner. Tasks from the retired CRM remain available in Calendar
+to their existing owner or assignee. Their old record references stay in the database during
+the compatibility release. Calendar does not offer a way to link or assign tasks.
 
 ## Twined with the other modules
 
@@ -375,28 +324,11 @@ sees nothing they could not open on its own.
 | Mail → Calendar   | An invitation card with Yes, No, Maybe in the thread                | `GET /api/calendar/invites?thread=`; the card's answer goes through the calendar's route                                                            |
 | Calendar → Mail   | An event links the thread it came in                                | The event keeps its message id; the thread is returned only when mail's door opens it for the viewer                                                |
 | Calendar → Mail   | Invitations, updates and answers go out as mail                     | A `send` action in the outbox with a `calendar` part (see "Sending")                                                                                |
-| Calendar → CRM    | An event lists its attendees as CRM people, companies and deals     | The app calls `GET /api/crm/lookup?address=` with the attendees, as the conversation sidebar does                                                   |
-| CRM → Calendar    | A person, company or deal shows its past and upcoming meetings      | Calendar's door gains `meetingsWith`, read through `forUser`, as mail's `threadsWith` is                                                            |
 | Calendar → Drive  | "Notes" opens the meeting's Wok doc, made the first time           | Storage's door makes the doc; the deal's teamspace when the meeting is on one deal, else My files                                                   |
 | Calendar → agents | `calendar_events` and `calendar_find_times`                         | MCP tools through the calendar's door, scope `calendar:read`                                                                                        |
-| CRM → Calendar    | A record's tasks; tasks put on, moved between and taken off records | The CRM checks the member may open the record, then reads and writes the tasks through the calendar's surface (`tasksOn`, `linkTask`, `unlinkTask`) |
 
 - **The calendar uses mail and storage.** It reads mail's attachments, threads and mailboxes,
-  and asks Storage to make a doc. It never reads the CRM: the event panel asks the CRM itself,
-  so the CRM can read the calendar without a loop.
-- **The CRM uses calendar for tasks.** The calendar's door gives a member only their own tasks
-  (owned or assigned). Linked tasks are the CRM's to show: it decides who may open the record,
-  then calls the calendar's surface for the tasks on it. The calendar never reads the CRM, so a
-  task stores its record as a kind and an id, with no foreign key into the CRM's tables; deleting a
-  record deletes its tasks through the same surface.
-- **The CRM uses calendar.** `meetingsWith({ addresses, domains, before | after, limit })` gives
-  the events on calendars the viewer can see whose attendees or organizer match, with each
-  event's calendar and answer. A person's addresses ask for theirs; a company's add its domains;
-  a deal's are its people's. The CRM's timeline gains a `meeting` item, and a deal's page a
-  Meetings section, upcoming first.
-- **A freelancer** sees the meetings of the inboxes they can open, as with mail, on the projects
-  the CRM already lets them open; nothing on a CRM page shows them a meeting from an inbox they
-  cannot open.
+  and asks Storage to make a doc.
 - **Notes.** The panel's Notes makes the doc on the first click and opens it every time after.
   The doc is named `<title> · <day>`, holds the time, the attendees and a heading for notes, and
   is found again by `(org, UID, RECURRENCE-ID)`, so everyone in the workspace invited to the
@@ -466,7 +398,7 @@ recorded (`calendar_parts`) with what it did, so applying one twice changes noth
 
 Our own sends land in Sent with their `text/calendar` part, so the sweep reads them too: events
 made in Wok with guests, and our replies, can be rebuilt from mail. An event with no guests sends
-nothing and lives in Postgres alone, like a CRM record, under the same backups.
+nothing and lives in Postgres alone, under the same backups.
 
 ## Data model
 
@@ -513,7 +445,7 @@ days, errors as `{ error, code }`.
 | `GET /availability` · `PUT /availability` · `POST /availability/reset` | The member's availability link, its settings, and a new token.                                                                                           |
 | `GET /booking-links` · `POST /booking-links` · `PATCH /booking-links/:id` · `DELETE` | The member's booking links. A link's calendar must be one they can open. |
 | `GET /tasks?status=&due=` · `POST /tasks`                              | The member's tasks: owned or assigned, open soonest due first or `done` latest first. Make a private task.                                               |
-| `GET /tasks/:id` · `PATCH /tasks/:id` · `DELETE`                       | A task the member owns or is assigned. Change, complete or reopen (`done`), delete. A linked task's record and assignee change through the CRM's routes. |
+| `GET /tasks/:id` · `PATCH /tasks/:id` · `DELETE`                       | A task the member owns or is assigned. Change, complete or reopen (`done`), delete. |
 | `GET /api/booking/:slug` · `POST /api/booking/:slug` | Public. A booking link's free slots, no titles; book one (`{ start, name, email, note?, timeZone? }`). |
 | `GET /api/availability/:token`                                         | Public. Free and busy for the next 14 days, no titles. 404 when off or reset.                                                                            |
 
@@ -566,13 +498,6 @@ per AGENTS.md "Migrations number in stack order"; K4's migration goes on top of 
 | K2  | The Worker API: events, answering and sending through the outbox                                                                          | K1               |
 | K2b | Free/busy, availability links and the public page, the MCP tools                                                                          | K2               |
 | K3  | The web views: week and day, keys, calendars, the event panel, the invitation card in threads                                             | K2               |
-| K4  | Twined: `meetingsWith`, meetings on CRM records and deals, notes docs in Drive                                                            | K3               |
-| T0  | Tasks: this section, and `crm.md` and `modules.md` to match                                                                               | main             |
-| T1  | `calendar_tasks` (migration 0077), the calendar's task door and surface, the copy job (run by the CRM, which owns `crm_tasks`), the Worker writing both tables                     | T0               |
-| T2  | `/api/calendar/tasks`; the CRM's task routes read through the calendar's surface; reads switch to `calendar_tasks`                        | T1               |
-| T3  | Web: one task panel for calendar and CRM, "Add to CRM", the calendar's to-dos from `/api/calendar/tasks`, the CRM lists only linked tasks | T2               |
-| T4  | Contract: stop writing `crm_tasks`, remove the copy job                                                                                   | T3 in production |
-| T5  | Drop `crm_tasks`                                                                                                                          | T4 in production |
 
 Each layer is done when its e2e tests pass against the local stack and it has been run by hand.
 Each test is named for the bug it catches.
@@ -615,33 +540,16 @@ Each test is named for the bug it catches.
 - Run against the local stack with `pnpm stack:serve`: create, move, resize, delete and answer by
   keys and by mouse; an invitation card in a thread; calendars toggled.
 
-**T1 to T5. Tasks**
+**Tasks**
 
-- A private task is not in another member's calendar, an owner's or admin's included, nor in the
-  CRM's lists, nor in `crm_tasks` reads.
-- A linked task shows to a member who can open its record and not to one who cannot; taking it
-  off its record hides it from them again.
-- Assigning a private task is refused; assigning a linked one to a member who cannot open the
-  record is refused.
-- A removed member's private tasks are gone and their linked tasks stay, unassigned.
-- A task the CRM or the calendar writes is never written to `crm_tasks` (T4); the table is gone
-  (T5), which `migrations.e2e.test.ts`'s table list proves.
-
-**K4. Twined**
-
-- A deal's meetings are the ones on calendars the viewer can see, and a teammate who cannot open
-  the inbox sees none of them.
-- Two members open Notes on the same meeting at the same moment and get one doc.
+- Verify that a task stays private to its owner and that status, priority, due date and checklist edits persist.
 
 ## Changes to other specs
 
 - `modules.md`: Calendar is "Specified: `docs/spec/calendar.md`", its first source is mail
-  rather than CalDAV, and the Calendar → CRM link reads `meetingsWith`.
+  rather than CalDAV.
 - `v1.md`: Calendar leaves its non-goals.
 - `mcp.md`: the `calendar:read` scope and the two tools, with K2b.
-- `crm.md`, Tasks: tasks are the calendar's; the CRM shows and assigns the ones on its records
-  (T0).
-- `modules.md`: the CRM uses the calendar for tasks as well as meetings (T0).
 
 ## Open questions
 
@@ -653,5 +561,4 @@ Each test is named for the bug it catches.
 - [x] Recording: AssemblyAI for speakers from the start (`docs/spec/meetings.md`).
 - [ ] A linked task's assignee who later loses access to its record: unassign it then, or keep it
       in their calendar? v1: it stays in their calendar until someone reassigns it.
-- [ ] Tasks for agents: a `calendar_tasks` MCP tool for the person's own tasks, beside the CRM's
-      `crm_tasks` for linked ones.
+- [ ] A `calendar_tasks` MCP tool for the person's own tasks.

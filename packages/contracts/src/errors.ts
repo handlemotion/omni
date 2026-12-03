@@ -147,25 +147,6 @@ export const ERROR_CODES = {
   signer_changed: spec(409, "conflict"),
   /** A sync cursor older than tombstone retention: enumerate the drive again from the start. */
   cursor_expired: spec(410, "not_found"),
-  /** A Personal space has no CRM. */
-  no_crm: spec(404, "not_found"),
-  /** Another person holds the address; `personId` beside the error names them. */
-  address_taken: spec(409, "conflict"),
-  /** Another company holds the domain; `companyId` beside the error names it. */
-  domain_taken: spec(409, "conflict"),
-  /** gmail.com and the like are never a company's domain. */
-  webmail_domain: spec(400, "validation"),
-  /** A stage left out of the pipeline still holds deals; `stageIds` beside the error. */
-  stage_in_use: spec(409, "conflict"),
-  /** Each stage kind keeps at least one stage; `kinds` beside the error names the missing. */
-  stage_kind_required: spec(409, "conflict"),
-  /** Not an ISO 4217 code, or a value with no currency and no workspace default. */
-  invalid_currency: spec(400, "validation"),
-  /**
-   * A signed contract keeps its status, its document and its row, and the company or deal that
-   * holds one is not deleted for good.
-   */
-  contract_signed: spec(409, "conflict"),
   /** The workspace's sharing policy refuses it: a link open to anyone, or an outside address. */
   sharing_policy: spec(403, "permission"),
   /** The link has a password: `POST /shared/:shareId/unlock` with it first. */

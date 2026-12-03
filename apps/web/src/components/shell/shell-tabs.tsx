@@ -4,7 +4,6 @@ import {
   IconCalendarFilled,
   IconFileTextFilled,
   IconFolderFilled,
-  IconHandshakeFilled,
   IconInboxFilled,
   IconMailFilled,
   IconMicrophoneFilled,
@@ -25,7 +24,6 @@ const MARKS: Record<ModuleId, Glyph> = {
   mail: IconMailFilled,
   files: IconFolderFilled,
   pages: IconFileTextFilled,
-  crm: IconHandshakeFilled,
   calendar: IconCalendarFilled,
   meetings: IconMicrophoneFilled,
 };
@@ -34,7 +32,6 @@ const MODULE_LABELS: Record<ModuleId, string> = {
   mail: "Mail",
   files: "Drive",
   pages: "Pages",
-  crm: "Clients",
   calendar: "Calendar",
   meetings: "Meetings",
 };

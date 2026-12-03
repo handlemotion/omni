@@ -50,9 +50,6 @@ const TODAYS_ROW_META = /^(.+ · )?Today( · .+)?$/;
 interface Seeded {
   threadId: string;
   plainThreadId: string;
-  companyId: string;
-  personId: string;
-  dealId: string;
   folderId: string;
 }
 
@@ -118,55 +115,6 @@ const SCREENS: {
     ],
   },
   { name: "Drive trash, empty", path: () => "/drive?page=trash", shows: "Trash is empty" },
-  {
-    name: "CRM companies",
-    path: () => "/crm",
-    shows: LONG.company,
-    clamped: [
-      [LONG.company, 2],
-      [LONG.unbreakableDomain, 1],
-    ],
-  },
-  {
-    name: "CRM people",
-    path: () => "/crm?page=people",
-    shows: LONG.person,
-    clamped: [
-      [LONG.person, 2],
-      [LONG.personAddress, 1],
-    ],
-  },
-  {
-    name: "CRM deals",
-    path: () => "/crm?page=deals",
-    shows: LONG.deal,
-    clamped: [[LONG.deal, 2]],
-  },
-  {
-    name: "CRM company",
-    path: (s) => `/crm/company/${s.companyId}`,
-    shows: LONG.company,
-    clamped: [
-      [LONG.person, 2],
-      [LONG.deal, 2],
-    ],
-    inFull: [LONG.company, LONG.unbreakableDomain],
-  },
-  {
-    name: "CRM person",
-    path: (s) => `/crm/person/${s.personId}`,
-    shows: LONG.personAddress,
-    clamped: [[LONG.deal, 2]],
-    inFull: [LONG.person, LONG.personAddress],
-  },
-  { name: "CRM projects, empty", path: () => "/crm?page=projects", shows: "No projects yet" },
-  {
-    name: "CRM deal",
-    path: (s) => `/crm/deal/${s.dealId}`,
-    shows: LONG.person,
-    clamped: [[LONG.person, 2]],
-    inFull: [LONG.deal],
-  },
   { name: "Calendar, empty", path: () => "/calendar", shows: "No events" },
 ];
 
@@ -261,26 +209,6 @@ async function seed() {
     return (await response.json()) as any;
   };
 
-  const company = (
-    await call("POST", "/crm/companies", { name: LONG.company, domains: [LONG.unbreakableDomain] })
-  ).company;
-  const person = (
-    await call("POST", "/crm/people", {
-      name: LONG.person,
-      address: LONG.personAddress,
-      companyId: company.id,
-    })
-  ).person;
-  const deal = (
-    await call("POST", "/crm/deals", {
-      name: LONG.deal,
-      companyId: company.id,
-      personIds: [person.id],
-      valueMinor: 999_999_999_999,
-      currency: "USD",
-    })
-  ).deal;
-
   const folder = (await call("POST", "/storage/folders", { name: LONG.folder, space: "personal" }))
     .node;
   const upload = async (place: object) => {
@@ -311,9 +239,6 @@ async function seed() {
     workspaceId: acme.orgId,
     threadId: long.threadId,
     plainThreadId: plain.threadId,
-    companyId: company.id as string,
-    personId: person.id as string,
-    dealId: deal.id as string,
     folderId: folder.id as string,
   };
 }

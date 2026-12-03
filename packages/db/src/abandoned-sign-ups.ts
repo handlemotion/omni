@@ -1,7 +1,8 @@
+import { crmCompanies, crmDeals, crmPeople } from "./schema/index.ts";
+import type { SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { and, asc, eq, exists, gt, gte, inArray, lt, ne, notExists, or, sql } from "drizzle-orm";
 import type { Db } from "./client.ts";
-import { orgHoldsCrmRecords } from "./crm.ts";
 import { orgHasMailbox } from "./mail.ts";
 import { isCompany } from "./personal-space.ts";
 import {
@@ -153,4 +154,10 @@ export async function deleteAbandonedSignUps(
       .where(inArray(users.id, ids))
       .returning({ id: users.id, image: users.image });
   });
+}
+
+function orgHoldsCrmRecords(orgId: SQL | string) {
+  return sql`(exists (select 1 from ${crmPeople} cp where cp.org_id = ${orgId})
+    or exists (select 1 from ${crmCompanies} cc where cc.org_id = ${orgId})
+    or exists (select 1 from ${crmDeals} cd where cd.org_id = ${orgId}))`;
 }

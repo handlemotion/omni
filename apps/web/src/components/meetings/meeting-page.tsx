@@ -1,5 +1,4 @@
 import { ApiError } from "@omni/client";
-import { MeetingRecord } from "./meeting-record.tsx";
 import { useState, type ComponentType, type ReactNode } from "react";
 import { Skeleton, SkeletonBox } from "skullet/react";
 import { EmptyState } from "@/components/empty/empty-state";
@@ -217,7 +216,6 @@ function Properties(props: {
           </Button>
         </DetailRow>
       )}
-      <MeetingRecord meeting={props.meeting} canEdit={props.canEdit} />
     </div>
   );
 }

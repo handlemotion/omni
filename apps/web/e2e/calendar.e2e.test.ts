@@ -12,7 +12,6 @@ import {
   applyCalendarPart,
   applyGoogleChanges,
   calendarArrivals,
-  forMember,
   saveGoogleCalendarList,
   schema,
 } from "@omni/db";
@@ -1502,71 +1501,6 @@ async function freePort() {
   return port;
 }
 
-test("a private to-do never shows in the CRM's task list, and one on a record does", async () => {
-  const { org, member, page, origin } = await invited();
-  const crm = forMember(db, member.id).crm;
-  const deal = await crm.createDeal({ name: "Website redesign" });
-  if (deal.status !== "ok") throw new Error("seed");
-  const linked = await crm.createTask({
-    title: "Send the quote",
-    record: { dealId: deal.deal.id },
-  });
-  if (linked.status !== "ok") throw new Error("seed");
-  await db.insert(schema.calendarTasks).values({
-    orgId: org.id,
-    title: "Call the dentist",
-    ownerMemberId: member.id,
-    assigneeMemberId: member.id,
-  });
-
-  await openWeek(page, origin, org.slug);
-  const todos = page.getByRole("region", { name: "No date" });
-  await todos.getByRole("link", { name: "Call the dentist" }).waitFor();
-  await todos.getByRole("link", { name: "Send the quote" }).waitFor();
-
-  const crmPage = await page.context().newPage();
-  await crmPage.goto(new URL(`/${org.slug}/crm/tasks?assignee=anyone`, origin).toString());
-  const list = crmPage.getByRole("region", { name: "No due date" });
-  await list.getByText("Send the quote").waitFor();
-  expect(await list.getByText("Call the dentist").count()).toBe(0);
-});
-
-test("a private to-do is put on a deal from Add to CRM in its panel, and then shows the deal", async () => {
-  const { org, member, page, origin } = await invited();
-  const deal = await forMember(db, member.id).crm.createDeal({ name: "Rooftop shoot" });
-  if (deal.status !== "ok") throw new Error("seed");
-  const [task] = await db
-    .insert(schema.calendarTasks)
-    .values({
-      orgId: org.id,
-      title: "Scout the roof",
-      ownerMemberId: member.id,
-      assigneeMemberId: member.id,
-    })
-    .returning();
-  await page.goto(
-    new URL(`/${org.slug}/calendar?date=2026-11-24&view=week&task=${task!.id}`, origin).toString(),
-  );
-  const panel = page.getByRole("region", { name: "Task" });
-  await panel.getByText("Add to CRM").waitFor();
-  expect(await panel.getByText("Assignee").count()).toBe(0);
-  await panel.getByRole("button", { name: "Add to record" }).click();
-  await panel.getByRole("combobox").fill("Roof");
-  await page.getByRole("option", { name: "Rooftop shoot" }).click();
-  await expect
-    .poll(async () => {
-      const [row] = await db
-        .select({ kind: schema.calendarTasks.recordKind, id: schema.calendarTasks.recordId })
-        .from(schema.calendarTasks)
-        .where(eq(schema.calendarTasks.id, task!.id));
-      return row;
-    })
-    .toEqual({ kind: "deal", id: deal.deal.id });
-  await panel.getByRole("link", { name: "Rooftop shoot" }).waitFor();
-  await panel.getByText("Assignee").waitFor();
-  expect(new URL(page.url()).pathname).toBe(`/${org.slug}/calendar`);
-});
-
 test("Open on a to-do's right-click menu in the grid opens it beside the calendar", async () => {
   const { org, member, page, origin } = await invited();
   await db.insert(schema.calendarTasks).values({
@@ -1584,7 +1518,7 @@ test("Open on a to-do's right-click menu in the grid opens it beside the calenda
   expect(new URL(page.url()).pathname).toBe(`/${org.slug}/calendar`);
 });
 
-test("a Personal space keeps its to-dos beside the calendar, and can add them to its CRM", async () => {
+test("a Personal space keeps its to-dos beside the calendar", async () => {
   const { org, member, page, origin } = await invited();
   await db.insert(schema.personalSpaces).values({ orgId: org.id, userId: member.userId });
   const [task] = await db
@@ -1605,42 +1539,9 @@ test("a Personal space keeps its to-dos beside the calendar, and can add them to
     .waitFor();
   const panel = page.getByRole("region", { name: "Task" });
   await panel.getByText("Due date", { exact: true }).waitFor();
-  await panel.getByText("Add to CRM").waitFor();
-  expect(await panel.getByText("Add to CRM").count()).toBe(1);
-});
-
-test("a linked to-do checked off in the calendar leaves a teammate's open CRM list without a reload", async () => {
-  const { org, member, page, origin } = await invited();
-  const deal = await forMember(db, member.id).crm.createDeal({ name: "Harbor launch" });
-  if (deal.status !== "ok") throw new Error("seed");
-  const made = await forMember(db, member.id).crm.createTask({
-    title: "Book the barge",
-    record: { dealId: deal.deal.id },
-  });
-  if (made.status !== "ok") throw new Error("seed");
-
-  const email = `teammate-${Date.now()}@studio.example`;
-  await createMember(db, org.id, email);
-  const cookie = await signIn({ url: new URL(origin) }, db, email);
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  await context.addCookies(
-    cookie.split("; ").map((pair) => {
-      const at = pair.indexOf("=");
-      return { name: pair.slice(0, at), value: pair.slice(at + 1), url: origin };
-    }),
+  expect(await panel.getByRole("textbox", { name: "Title" }).inputValue()).toBe(
+    "Renew the passport",
   );
-  const teammate = await context.newPage();
-  await teammate.goto(new URL(`/${org.slug}/crm/tasks?assignee=anyone`, origin).toString());
-  const list = teammate.getByRole("region", { name: "No due date" });
-  await list.getByText("Book the barge").waitFor();
-
-  await openWeek(page, origin, org.slug);
-  await page
-    .getByRole("region", { name: "No date" })
-    .getByRole("checkbox", { name: "Complete Book the barge" })
-    .click({ force: true });
-  await expect.poll(() => list.getByText("Book the barge").count(), { timeout: 10_000 }).toBe(0);
-  await context.close();
 });
 
 test("the month lays a stay over its days as one bar and shows every event that fits", async () => {

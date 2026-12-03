@@ -1,15 +1,8 @@
+import { meetingOfTask } from "./meetings/task.ts";
 import type { Db } from "./client.ts";
 import { askGroupMeetings, askOneMeeting } from "./meetings/ask.ts";
 import { resolveStart, type StartRecording } from "./meetings/bind.ts";
 import { memberActor, userActor, type MeetingsActor } from "./meetings/core.ts";
-import {
-  meetingOfTask,
-  meetingsOn,
-  setRecord,
-  takeOff,
-  type MeetingRecord,
-  type MeetingsOnQuery,
-} from "./meetings/crm.ts";
 import { findMeetings, type MeetingsFilter } from "./meetings/find.ts";
 import { importMeeting, type ImportMeeting } from "./meetings/import.ts";
 import { claimDocLease, claimNotesDoc, docTarget, releaseDocLease } from "./meetings/doc.ts";
@@ -45,7 +38,6 @@ export {
 } from "./meetings/core.ts";
 export { ASK_TRANSCRIPTS as MEETINGS_ASK_TRANSCRIPTS, type AskSource } from "./meetings/ask.ts";
 export { MEETINGS_PAGE_MAX, type MeetingView } from "./meetings/read.ts";
-export type { MeetingRecord, MeetingRecordKind, MeetingsOnQuery } from "./meetings/crm.ts";
 export type { MeetingsFilter } from "./meetings/find.ts";
 export type { ImportMeeting } from "./meetings/import.ts";
 export type { MeetingChange, StartMeeting } from "./meetings/write.ts";
@@ -87,12 +79,7 @@ export function memberMeetings(db: Db, memberId: string) {
     action: async (actionId: string) => getAction(db, await actor(), actionId),
     recordedChunks: async (meetingId: string, read?: { seq?: number; missingBelow?: number }) =>
       chunks.recorderChunks(db, await actor(), meetingId, read),
-    on: async (query: MeetingsOnQuery) => meetingsOn(db, await actor(), query),
-    setRecord: async (meetingId: string, record: MeetingRecord | null) =>
-      setRecord(db, await actor(), meetingId, record),
     taskMeeting: async (taskId: string) => meetingOfTask(db, await actor(), taskId),
-    takeOff: async (meetingId: string, from: MeetingRecord) =>
-      takeOff(db, await actor(), meetingId, from),
     start: async (input: StartRecording) => {
       const resolved = await resolveStart(db, memberId, input);
       if (resolved.status !== "ok") return resolved;

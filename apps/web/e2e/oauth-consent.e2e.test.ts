@@ -68,7 +68,7 @@ test("one press of Confirm sends the agent back with a code that grants every re
   });
   const { client_id } = (await registered.json()) as { client_id: string };
   const verifier = randomBytes(32).toString("base64url");
-  const scope = "mail:read mail:triage mail:draft crm:read crm:write drive:read offline_access";
+  const scope = "mail:read mail:triage mail:draft drive:read offline_access";
   const authorize = new URL("/api/auth/oauth2/authorize", origin);
   authorize.search = new URLSearchParams({
     response_type: "code",

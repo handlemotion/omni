@@ -72,7 +72,7 @@ export function legacyPath(slug: string, pathname: string) {
   const [first = ""] = pathname.split("/").filter(Boolean);
   const prefix = `/${encodeURIComponent(slug)}`;
   if (MAIL.has(first) || MAIL_MORE.has(first)) return `${prefix}/mail${pathname}`;
-  if (["files", "pages", "crm", "calendar", "meetings", "settings"].includes(first))
+  if (["files", "pages", "calendar", "meetings", "settings"].includes(first))
     return `${prefix}${pathname}`;
   return null;
 }
@@ -160,14 +160,12 @@ export function placeInWorkspace(pathname: string) {
 
 const LISTS = ["/mail/inbox", "/mail/later", "/mail/done", "/mail/archive", "/mail/all"];
 const FILE_PLACES = ["/files/recents", "/files/shared-with-me", "/files/trash"];
-const CRM_PLACES = ["/crm/companies", "/crm/people", "/crm/projects", "/crm/deals"];
 
 const under = (place: string, path: string) => place === path || place.startsWith(`${path}/`);
 
 function samePlace(router: Navigator) {
   const place = placeInWorkspace(router.state.location.pathname);
   if (under(place, "/files")) return FILE_PLACES.find((p) => under(place, p)) ?? "/files";
-  if (under(place, "/crm")) return CRM_PLACES.find((p) => under(place, p)) ?? "/crm/companies";
   if (under(place, "/settings")) return place;
   if (under(place, "/calendar")) return calendarPlace(router);
   if (under(place, "/meetings")) return "/meetings";
