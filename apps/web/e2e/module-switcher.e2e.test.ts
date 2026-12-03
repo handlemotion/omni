@@ -15,6 +15,7 @@ import {
   type TestDb,
 } from "../../worker/e2e/support.ts";
 import { openSpace } from "./spaces.ts";
+import { openInNewTab, showsTab } from "./tabs.ts";
 import { uploadFiles } from "./uploads.ts";
 
 const place = (url: URL | string) => `/${new URL(url).pathname.split("/").slice(2).join("/")}`;
@@ -74,20 +75,9 @@ async function openInbox(slug: string, options: { reducedMotion?: "reduce" } = {
   return page;
 }
 
-const LABELS = { mail: "Mail", files: "Drive", pages: "Pages", calendar: "Calendar" } as const;
-const rail = (page: Page, name: string) => ({
-  click: async () => {
-    await page
-      .getByRole("navigation", { name: "Modules" })
-      .getByRole("link", { name, exact: true })
-      .click();
-  },
-});
-const shows = (page: Page, id: keyof typeof LABELS) =>
-  page
-    .getByRole("navigation", { name: "Modules" })
-    .locator(`[aria-current="page"][aria-label="${LABELS[id]}"]`)
-    .waitFor();
+const LABELS = { mail: "Inbox", files: "Drive", pages: "Pages", calendar: "Calendar" } as const;
+const rail = (page: Page, name: string) => ({ click: () => openInNewTab(page, name) });
+const shows = (page: Page, id: keyof typeof LABELS) => showsTab(page, LABELS[id]);
 const pager = (page: Page) => page.locator('[data-slot="module-pager"]');
 
 const pageAt = (page: Page) =>
@@ -131,10 +121,7 @@ async function swipe(page: Page, steps: [dx: number, dy: number][]) {
 test("the module switcher opens each module and the pages glide along", async () => {
   const page = await openInbox("chevrons");
   const frames = slideFrames(page);
-  await page
-    .getByRole("navigation", { name: "Modules" })
-    .getByRole("link", { name: "Drive", exact: true })
-    .click();
+  await rail(page, "Drive").click();
   await page.waitForURL((url) => place(url) === "/files");
   await shows(page, "files");
   await expect.poll(() => pageAt(page)).toBe(1);
@@ -151,20 +138,24 @@ test("the module switcher opens each module and the pages glide along", async ()
   await expect.poll(() => pageAt(page)).toBe(2);
 });
 
-test("the CRM has no rail tile, but a link to it still opens its pages", async () => {
+test("a New tab doesn't offer the CRM, but a link to it still opens its pages", async () => {
   const page = await openInbox("no-crm-tile");
-  const tiles = page.getByRole("navigation", { name: "Modules" });
-  await tiles.getByRole("link", { name: "Pages", exact: true }).waitFor();
-  expect(await tiles.getByRole("link", { name: "Clients", exact: true }).count()).toBe(0);
+  await page
+    .getByRole("navigation", { name: "Tabs" })
+    .getByRole("button", { name: "New tab", exact: true })
+    .click();
+  const offers = page.getByRole("grid", { name: "Open" });
+  await offers.getByRole("row", { name: "Pages", exact: true }).waitFor();
+  expect(await offers.getByRole("row", { name: "Clients", exact: true }).count()).toBe(0);
 
-  await page.goto(page.url().replace(/\/mail\/.*$/, "/crm/companies"));
+  await page.goto(page.url().replace(/\/new$/, "/crm/companies"));
   const crm = page.locator('[data-module-page="crm"]');
   await crm.getByRole("link", { name: "Companies" }).waitFor();
   expect(await crm.evaluate((el) => (el as HTMLElement).inert)).toBe(false);
-  expect(await tiles.getByRole("link", { name: "Clients", exact: true }).count()).toBe(0);
+  await showsTab(page, "Clients");
 });
 
-test("a sideways swipe leaves the module where it is; only the switcher moves between modules", async () => {
+test("a sideways swipe leaves the module where it is; only opening another moves between modules", async () => {
   const page = await openInbox("swipe");
   const width = await pager(page).evaluate((el) => el.clientWidth);
   await swipe(page, [

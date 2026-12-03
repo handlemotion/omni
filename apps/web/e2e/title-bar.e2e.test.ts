@@ -14,6 +14,7 @@ import {
   SYSTEM_MAIL_FROM,
   type TestDb,
 } from "../../worker/e2e/support.ts";
+import { openInNewTab, selectTab, showsTab } from "./tabs.ts";
 
 const place = (url: URL | string) => `/${new URL(url).pathname.split("/").slice(2).join("/")}`;
 
@@ -68,23 +69,23 @@ async function openInbox(slug: string) {
   );
   const page = await context.newPage();
   await page.goto(new URL(`/${slug}/mail/inbox`, origin).toString());
-  await page.getByRole("navigation", { name: "Modules" }).waitFor();
+  await page.getByRole("navigation", { name: "Tabs" }).waitFor();
   return page;
 }
 
 const SHOTS = process.env.SHELL_SHOTS;
 
-test("the title bar steps back and forward, opens search, and shows notifications at its right edge; the module tabs switch modules", async () => {
+test("the title bar steps back and forward and opens search; + opens a module in a New tab; the bell opens Notifications as a page", async () => {
   const page = await openInbox("title-bar");
   const previous = page.getByRole("button", { name: "Previous page" });
   const next = page.getByRole("button", { name: "Next page" });
-  const modules = page.getByRole("navigation", { name: "Modules" });
-  await modules.locator('[aria-current="page"][aria-label="Mail"]').waitFor();
-  await modules.getByRole("link", { name: "Drive", exact: true }).click();
+  await showsTab(page, "Inbox");
+  await openInNewTab(page, "Drive");
   await page.waitForURL((url) => place(url).startsWith("/files"));
-  await modules.locator('[aria-current="page"][aria-label="Drive"]').waitFor();
+  await showsTab(page, "Drive");
   await previous.click();
-  await page.waitForURL((url) => place(url).startsWith("/mail/inbox"));
+  await page.waitForURL((url) => place(url) === "/new");
+  await showsTab(page, "New tab");
   await next.click();
   await page.waitForURL((url) => place(url).startsWith("/files"));
   await expect.poll(() => next.isDisabled()).toBe(true);
@@ -94,12 +95,15 @@ test("the title bar steps back and forward, opens search, and shows notification
   await page.getByRole("dialog", { name: "Search and commands" }).waitFor();
   await page.keyboard.press("Escape");
 
+  await selectTab(page, "Inbox");
+  await page.waitForURL((url) => place(url).startsWith("/mail/inbox"));
   await page.getByRole("button", { name: "Notifications" }).click();
-  const panel = page.getByRole("complementary", { name: "Notifications" });
-  await expect
-    .poll(async () => Math.round((await panel.boundingBox())?.x ?? 0))
-    .toBe(1280 - 432 - 6);
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/panel.png` });
+  await page.waitForURL((url) => place(url) === "/notifications");
+  await page.getByRole("heading", { name: "Notifications", level: 1 }).waitFor();
+  await showsTab(page, "Notifications");
+  const shown = page.getByRole("navigation", { name: "Tabs" }).getByRole("link");
+  expect(await shown.allTextContents()).toEqual(["Notifications", "Drive"]);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/notifications.png` });
 });
 
 test("the sidebar has no close toggle and resizes by the grip on its edge, which the page does not cover", async () => {
@@ -123,7 +127,7 @@ test("the sidebar has no close toggle and resizes by the grip on its edge, which
   await page.mouse.up();
   await expect.poll(width).toBe(start + 60);
   await page.reload();
-  await page.getByRole("navigation", { name: "Modules" }).waitFor();
+  await page.getByRole("navigation", { name: "Tabs" }).waitFor();
   await expect.poll(width).toBe(start + 60);
 });
 

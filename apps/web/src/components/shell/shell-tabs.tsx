@@ -1,0 +1,168 @@
+import { cn } from "cn";
+import type { ComponentType } from "react";
+import {
+  IconCalendarMark,
+  IconCrmMark,
+  IconDriveMark,
+  IconMailMark,
+  IconMeetingsMark,
+  IconPagesMark,
+} from "@/components/icons/module-marks";
+import { IconPlus, IconSettings, IconX } from "@/components/icons/central";
+import { IconInbox } from "@/components/icons/sidebar";
+import { Button } from "@/components/ui/button";
+import { Link } from "@/components/ui/link";
+import { useSidebar } from "@/components/ui/sidebar";
+import { useShellTabs } from "@/hooks/use-shell-tabs.tsx";
+import { moduleOf, type ModuleId } from "./module-switcher";
+
+type Glyph = ComponentType<{ className?: string }>;
+
+const MARKS: Record<ModuleId, Glyph> = {
+  mail: IconMailMark,
+  files: IconDriveMark,
+  pages: IconPagesMark,
+  crm: IconCrmMark,
+  calendar: IconCalendarMark,
+  meetings: IconMeetingsMark,
+};
+
+const MODULE_LABELS: Record<ModuleId, string> = {
+  mail: "Mail",
+  files: "Drive",
+  pages: "Pages",
+  crm: "Clients",
+  calendar: "Calendar",
+  meetings: "Meetings",
+};
+
+const MAIL_PLACES: Record<string, string> = {
+  inbox: "Inbox",
+  later: "Later",
+  all: "All mail",
+  drafts: "Drafts",
+  sent: "Sent",
+  trash: "Trash",
+  spam: "Spam",
+};
+
+const LANES: Record<string, string> = {
+  needs_reply: "Needs reply",
+  waiting_on_them: "Awaiting reply",
+};
+
+/** A shell page that is not a module's: the New tab, Notifications and Settings. */
+export type ShellPlace = "new" | "notifications" | "settings";
+
+/** The shell page a path shows, or undefined for a module's page. Paths are `/<workspace>/…`. */
+export function shellPlaceOf(pathname: string) {
+  const first = pathname.split("/")[2];
+  const place: ShellPlace | undefined =
+    first === "new" || first === "notifications" || first === "settings" ? first : undefined;
+  return place;
+}
+
+/** What a tab at `href` shows: its page's name and mark. A mail folder is named for itself. */
+export function tabTitle(href: string) {
+  const url = new URL(href, "http://tab");
+  const place = shellPlaceOf(url.pathname);
+  if (place === "new") return { label: "New tab", Mark: IconPlus as Glyph };
+  if (place === "notifications") return { label: "Notifications", Mark: IconInbox as Glyph };
+  if (place === "settings") return { label: "Settings", Mark: IconSettings as Glyph };
+  const module = moduleOf(url.pathname);
+  const folder = url.pathname.split("/")[3] ?? "";
+  const lane = LANES[url.searchParams.get("lane") ?? ""];
+  const label = module === "mail" ? (lane ?? MAIL_PLACES[folder] ?? "Mail") : MODULE_LABELS[module];
+  const Mark: ComponentType<{ className?: string }> = MARKS[module];
+  return { label, Mark };
+}
+
+const FLARE_START =
+  "before:pointer-events-none before:absolute before:right-full before:bottom-0 before:size-[9px] before:[background:radial-gradient(circle_at_0_0,transparent_7.5px,var(--card-edge)_8px,var(--card-edge)_8.5px,transparent_9px),radial-gradient(circle_at_0_0,transparent_8px,var(--background)_8.5px)]";
+const FLARE_END =
+  "after:pointer-events-none after:absolute after:bottom-0 after:left-full after:size-[9px] after:[background:radial-gradient(circle_at_100%_0,transparent_7.5px,var(--card-edge)_8px,var(--card-edge)_8.5px,transparent_9px),radial-gradient(circle_at_100%_0,transparent_8px,var(--background)_8.5px)]";
+
+const TAB =
+  "group/tab relative -mb-px flex h-10 w-44 min-w-24 shrink items-start rounded-t-xl border border-b-0 ps-0.5 pe-1.5";
+const CURRENT = "border-card-edge bg-background text-foreground";
+const IDLE = "border-transparent text-muted-foreground hover:text-foreground";
+const FACE = "flex h-8 min-w-0 flex-1 items-center rounded-lg";
+const LINK =
+  "flex h-full min-w-0 flex-1 items-center gap-2 rounded-lg ps-2 pe-1 text-sm -outline-offset-2 focus-visible:outline-2";
+
+/**
+ * The workspace's tabs, as a browser draws them, over the page's card on the window's material
+ * (not on a phone, where the sidebar's foot switches modules), then + for a New tab. Each tab is
+ * a place: the page it shows, named for that page (a mail folder by its name, a module by its
+ * own), with its mark and a close button (shown on the tab in front and on hover).
+ *
+ * The top row shares one line through every mark, 24px down, where the macOS traffic lights sit:
+ * the sidebar's title row, these tabs, a right panel's header. The row is 46px (`h-title-row`):
+ * a 44px bar 2px under the window's top, so the card starts at its foot, as a right panel's island
+ * does under its own 44px header. A tab is 40px, its top 7px down and its foot 1px into the card,
+ * with a hairline on top (transparent but on the tab in front); its 32px face sits right under
+ * that hairline, centred on the line, so the label keeps 12px above it and the card's white below.
+ * The hover is the face as a pill, clear of the card.
+ *
+ * The tab in front is the card's white, joined to it as a browser draws tabs: top corners rounded
+ * as the card's (8px), its sides the card's hairline, covering the card's edge under it, and at
+ * its foot a flare each way into the card's top edge. A flare is a 9px square (the 8px curve and
+ * the hairline), the ring centred on its corner away from the tab, so the ring meets the tab's
+ * side in the flare's last column and the card's edge in its last row: white outside the ring,
+ * the material inside. The first tab is flush with the card's left edge: no flare there, and the
+ * card's corner under it goes square (`data-flush`, read by the card).
+ */
+export function ShellTabs() {
+  const { isMobile } = useSidebar();
+  const { tabs, selected, select, add, close } = useShellTabs();
+  if (isMobile) return null;
+  return (
+    <nav
+      aria-label="Tabs"
+      className="relative z-10 flex h-title-row min-w-0 shrink-0 items-end gap-1 pe-2"
+    >
+      {tabs.map((tab, at) => {
+        const isCurrent = tab.id === selected;
+        const flush = at === 0;
+        const { label, Mark } = tabTitle(tab.href);
+        return (
+          <div
+            key={tab.id}
+            data-tab={tab.id}
+            data-flush={isCurrent && flush ? "" : undefined}
+            className={cn(TAB, isCurrent ? [CURRENT, !flush && FLARE_START, FLARE_END] : IDLE)}
+          >
+            <span className={cn(FACE, !isCurrent && "group-hover/tab:bg-shell-hover")}>
+              <Link
+                href={tab.href}
+                aria-current={isCurrent ? "page" : undefined}
+                onPress={() => select(tab.id, false)}
+                className={LINK}
+              >
+                <Mark className="size-4.5 shrink-0" />
+                <span className="truncate">{label}</span>
+              </Link>
+              <Button
+                intent="plain"
+                size="sq-xs"
+                aria-label={`Close ${label}`}
+                onPress={() => close(tab.id)}
+                className={cn(
+                  "me-1 shrink-0",
+                  !isCurrent && "opacity-0 group-hover/tab:opacity-100 focus-visible:opacity-100",
+                )}
+              >
+                <IconX />
+              </Button>
+            </span>
+          </div>
+        );
+      })}
+      <div className="-mb-px flex h-10 shrink-0 items-start border border-transparent pt-0">
+        <Button intent="plain" size="sq-md" aria-label="New tab" onPress={add}>
+          <IconPlus />
+        </Button>
+      </div>
+    </nav>
+  );
+}

@@ -281,8 +281,11 @@ primitives, and add no text.
     in the mail list header on a phone, where the title row is hidden), then back and forward
     arrows (disabled at either end of the window's history). The whole row is a drag region
     except its controls.
-  - The **module tabs** beside it, over the page's white card, as a browser draws its tabs: each
-    module's mark and name, the current one the card's white, joined to the card by flared feet.
+  - The **tabs** beside it, over the page's white card, as a browser draws them: each tab a place
+    in the workspace (named for its page, with its module's mark), the one in front the card's
+    white, joined to the card by flared feet, and + for a New tab listing the modules and
+    Notifications. A tab follows its page as you move in it; the tabs are kept per workspace in
+    the browser.
     The title row, the tabs and a right panel's title and actions share one line (the traffic
     lights' centre, 24px down); the card and a right panel's island start under it, at 46px.
   - The **sidebar**, always open (there is no toggle and no collapsed rail): the module's nav,
@@ -291,8 +294,8 @@ primitives, and add no text.
     wide by default and can be resized by its edge's grip, as every other column; a click on the
     grip puts it back.
   - The **teammates** (Talk) sit at the end of each page's top bar, before its actions.
-  - Notifications open under the title bar, sliding in from the window's right edge under
-    their button.
+  - Notifications are a page: the inbox button at the sidebar's foot opens it in the tab in
+    front.
 - On a phone the sidebar is the sheet it was, with the workspace switcher in its top row and the
   module switcher at its foot.
 - `⌘[` / `⌘]` (`Alt+←` / `Alt+→` on Windows) go back and forward; `⌘,` opens Settings; `⌘N`
@@ -404,6 +407,9 @@ machines and reported in the PR, pass or fail per line:
 
 - **No page tabs.** Tried across workspaces in the title bar, then removed: the module rail and
   the browser's own tabs cover moving between pages.
+- **Tabs are places, not modules.** One tab per module gave way to real tabs with +: each tab
+  keeps its own page (a mail folder, a Drive folder), a New tab chooses what to open, and
+  Notifications became a page a tab can show instead of a drawer.
 - **Module tabs over the card, not in the sidebar.** Tabs in a row atop the sidebar (the
   current one a white island) gave way to browser tabs over the page's card: the open module
   reads as the card's own tab, and the sidebar keeps only that module's nav.
