@@ -280,10 +280,13 @@ primitives, and add no text.
     menu, as `/` and `⌘K` do; there is no search field in the page headers, except a search icon
     in the mail list header on a phone, where the title row is hidden), then back and forward
     arrows (disabled at either end of the window's history). The whole row is a drag region
-    except its controls. The page's white card runs to the window's top beside it.
-  - The **sidebar**, always open (there is no toggle and no collapsed rail): the modules as a
-    row of tabs at its top (the current one a white island with its name), the module's nav, and
-    at its foot the workspace switcher (its menu holds account, workspace and connection
+    except its controls.
+  - The **module tabs** beside it, over the page's white card, as a browser draws its tabs: each
+    module's mark and name, the current one the card's white, joined to the card by flared feet.
+    The title row, the tabs and a right panel's title and actions share one line (the traffic
+    lights' centre, 24px down); the card and a right panel's island start under it, at 46px.
+  - The **sidebar**, always open (there is no toggle and no collapsed rail): the module's nav,
+    starting level with the card's top, and at its foot the workspace switcher (its menu holds account, workspace and connection
     settings, so there is no separate settings button) with notifications opposite. It is 260px
     wide by default and can be resized by its edge's grip, as every other column; a click on the
     grip puts it back.
@@ -401,6 +404,9 @@ machines and reported in the PR, pass or fail per line:
 
 - **No page tabs.** Tried across workspaces in the title bar, then removed: the module rail and
   the browser's own tabs cover moving between pages.
+- **Module tabs over the card, not in the sidebar.** Tabs in a row atop the sidebar (the
+  current one a white island) gave way to browser tabs over the page's card: the open module
+  reads as the card's own tab, and the sidebar keeps only that module's nav.
 - **The title bar and module rail shell.** A Notion-like shell (a workspace rail and the module
   name atop a white sidebar, no title bar) was tried and dropped for the grey title bar and
   module rail, kept in the newer, lighter colours.

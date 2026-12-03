@@ -102,7 +102,7 @@ function PaneBox({ island = true, ...props }: Omit<PaneProps, "shell">) {
     <div
       style={style}
       onKeyDown={props.onKeyDown}
-      className="relative flex h-svh min-w-0 shrink-0 py-1.5 pe-1.5 **:[--btn-overlay:var(--color-shell-hover)]!"
+      className="relative flex h-svh min-w-0 shrink-0 pt-0.5 pe-1.5 pb-1.5 **:[--btn-overlay:var(--color-shell-hover)]!"
     >
       {props.grip?.("-left-[11px]")}
       {island ? (
