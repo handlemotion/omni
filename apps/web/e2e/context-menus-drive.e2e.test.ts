@@ -131,14 +131,14 @@ test("a right-click on a file opens its own actions, and Move to trash from it t
     .not.toBeNull();
 });
 
-test("a sidebar page's right-click offers its actions; a place with none shows no system menu", async () => {
+test("a page card's right-click offers its actions; a place with none shows no system menu", async () => {
   const person = await account(`ctx-side-${Date.now()}@gmail.test`);
   await person.nativePage("Clients");
   const page = await person.page((await person.space()).replace("/files/", "/pages/"));
-  const link = page.getByRole("link", { name: "Clients" }).first();
-  await link.waitFor({ timeout: 30_000 });
+  const card = page.getByRole("row", { name: /Clients/ });
+  await card.waitFor({ timeout: 30_000 });
 
-  await link.click({ button: "right" });
+  await card.click({ button: "right" });
   const menu = page.getByRole("menu", { name: "Actions for Clients" });
   await menu.waitFor();
   expect(await menu.getByRole("menuitem").allInnerTexts()).toEqual(

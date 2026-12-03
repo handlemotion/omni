@@ -1,13 +1,16 @@
 # Wok Pages and Drive
 
 Wok Pages is the writing module in the web and desktop app. Drive is the file library.
-Each opens on the first space the member can reach. The same workspace and teamspace membership
-governs both modules.
+Drive opens on the first space the member can reach; Pages opens on all of them. The same
+workspace and teamspace membership governs both modules.
 
-- **Pages** opens at `/<workspace>/pages`. A space lists its native pages in the main pane and
-  sidebar, including pages previously filed in Drive folders. Subpages appear under their parent
-  page. New Page creates a native page at the top of the selected space, or in private Drafts
-  when there is no selected space.
+- **Pages** opens at `/<workspace>/pages`, its home: every native page in the member’s spaces
+  as cards, grouped by space, including pages previously filed in Drive folders. Its sidebar
+  lists All Pages, Drafts and the spaces. A space has no page of its own: picking one narrows the
+  home to its pages (`?space=<id>`), and the old `/pages/t/<id>` link opens that view. A
+  space’s section reads its pages only once it nears the screen. Subpages appear in their
+  parent page’s sidebar. New Page creates a native page at the top of the space on screen (the
+  open page’s, or the one the home shows), or in private Drafts when there is none.
 - **Drive** opens at `/<workspace>/files`. A space lists its folders and uploaded files.
   Markdown files stay in Drive, render as formatted Markdown, and can still be edited in place.
   An explicit conversion preserves the file’s ID and version history and makes it a native page.
@@ -15,10 +18,16 @@ governs both modules.
   their descendants. Pages search includes native pages, including subpages.
 
 A page opens in the existing editor, with its draggable attachment cards below the page text.
-The header’s Attachments button opens the same items in a right sidebar. Opening an attachment
-preview keeps the editor on screen. Files, folders and subpages can be filed under a page. An
-existing Wok doc keeps its ID, body, history and shares. Legacy member-facing `/files` links for
-native pages and their attachment folders open the corresponding Pages route.
+While it is open the sidebar belongs to the page: a link back to its space, then three tabs.
+Contents lists its headings (the one being read marked, each scrolled to when picked) and its
+subpages; Tasks lists its to-dos, which tick there as in the text; Attachments lists its files
+and folders (`?view=tasks`, `?view=attachments`). The right panel, Insert, lists the blocks the
+editor’s `/` menu offers: pressing one adds it after the block being written, dragging one drops
+it where it lands. The header’s Insert button shows or hides it, remembered per browser; it is
+absent for someone who may only read. Opening an attachment preview takes the right panel and
+keeps the editor on screen. Files, folders and subpages can be filed under a page. An existing
+Wok doc keeps its ID, body, history and shares. Legacy member-facing `/files` links for native
+pages and their attachment folders open the corresponding Pages route.
 
 ## Storage
 

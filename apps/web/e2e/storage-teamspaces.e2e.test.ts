@@ -140,11 +140,15 @@ test("a page opens from its space and keeps uploads and folders under Attachment
   await create("Weekly Review");
   await api("POST", "/api/storage/folders", { ...root, name: "Archive" });
   await page.goto(new URL(`/${org.slug}/pages/t/${root.teamspaceId}`, page.url()).href);
+  await page.waitForURL(new RegExp(`/pages\\?space=${root.teamspaceId}$`));
   const sidebar = page.locator('[data-slot="sidebar"]');
-  await sidebar.getByRole("link", { name: "Launch Plan" }).click({ timeout: 45_000 });
+  const card = page.getByRole("row", { name: /Launch Plan/ });
+  await card.waitFor({ timeout: 45_000 });
+  await page.getByRole("row", { name: /Weekly Review/ }).waitFor();
+  expect(await page.getByRole("row", { name: /Archive/ }).count()).toBe(0);
+  await card.click();
   await page.waitForURL(new RegExp(`/pages/t/${root.teamspaceId}/${id}$`));
   await page.getByRole("heading", { name: "Launch Plan", exact: true }).waitFor();
-  expect(await sidebar.getByRole("link", { name: "Archive", exact: true }).count()).toBe(0);
   const body = page.locator(".document-page");
   await body.click();
   await page.keyboard.insertText(
@@ -192,7 +196,6 @@ test("a page opens from its space and keeps uploads and folders under Attachment
   await uploads.waitFor({ timeout: 30_000 });
   await api("POST", "/api/storage/folders", { parentId: id, name: "Launch Assets" });
   await inline.getByRole("row", { name: /Launch Assets/ }).waitFor();
-  expect(await page.getByRole("complementary", { name: "Page Attachments" }).count()).toBe(0);
   await body.getByText(/The launch is scheduled/).waitFor();
   if (SHOTS)
     await page.screenshot({
@@ -200,9 +203,9 @@ test("a page opens from its space and keeps uploads and folders under Attachment
       clip: { x: 0, y: 0, width: 1280, height: 565 },
     });
 
-  await page.getByRole("button", { name: "Attachments", exact: true }).click();
-  const aside = page.getByRole("complementary", { name: "Page Attachments" });
-  await aside.getByRole("row", { name: /Launch Assets/ }).waitFor();
+  await sidebar.getByRole("radio", { name: "Attachments" }).click();
+  await sidebar.getByRole("link", { name: "Launch Assets", exact: true }).waitFor();
+  await sidebar.getByRole("link", { name: "Release checklist.txt", exact: true }).waitFor();
   await inline.getByRole("row", { name: /Launch Assets/ }).waitFor();
   await body.getByText(/The launch is scheduled/).waitFor();
   if (SHOTS)
@@ -218,8 +221,9 @@ test("a page opens from its space and keeps uploads and folders under Attachment
     .waitFor();
   await body.getByText(/The launch is scheduled/).waitFor();
   await page.goBack();
-  await aside.getByRole("button", { name: "Close Attachments" }).click();
-  await aside.waitFor({ state: "hidden" });
+  const insert = page.getByRole("complementary", { name: "Insert" });
+  await insert.getByRole("button", { name: "Close Insert" }).click();
+  await insert.waitFor({ state: "hidden" });
   await uploads.waitFor();
   if (SHOTS) {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -286,14 +290,23 @@ test("a folder shared out of a private space shows in the recipient's Recents", 
   await page.waitForURL(/\/s\/[^/?]+/);
 });
 
-test("the Pages sidebar reads a space's pages only once the space nears the screen", async () => {
+test("the Pages home reads a space's pages only once its section nears the screen", async () => {
   const org = await createOrg(db, "many-spaces");
   await createMailbox(db, org.id, `hello-${Date.now()}@many-spaces.test`);
   const ana = await createMember(db, org.id, `ana-${Date.now()}@many-spaces.test`);
   const { page, api } = await signedIn(ana.id, org.id, org.slug);
   const spaces = 80;
   for (let i = 0; i < spaces; i++) {
-    await api("POST", "/api/storage/teamspaces", { name: `Space ${String(i).padStart(2, "0")}` });
+    const { teamspace } = await api("POST", "/api/storage/teamspaces", {
+      name: `Space ${String(i).padStart(2, "0")}`,
+    });
+    const { upload } = await api("POST", "/api/storage/uploads", {
+      teamspaceId: teamspace.id,
+      name: `Notes ${i}`,
+      size: 0,
+      mimeType: "text/vnd.omni.doc",
+    });
+    await api("POST", `/api/storage/uploads/${upload.id}/complete`);
   }
   const listed = (await api("GET", "/api/storage/teamspaces")) as {
     teamspaces: { id: string; name: string }[];
@@ -311,13 +324,14 @@ test("the Pages sidebar reads a space's pages only once the space nears the scre
   await page.goto(new URL(`/${org.slug}/pages`, page.url()).href);
   const last = page.getByRole("link", { name: lastName, exact: true });
   await last.waitFor({ state: "attached", timeout: 30_000 });
+  await page.getByRole("row", { name: /Notes 0/ }).waitFor({ timeout: 30_000 });
   await page.waitForLoadState("networkidle");
   expect(lastId).toBeTruthy();
   expect(asked.size).toBeGreaterThan(0);
   expect(asked.size).toBeLessThan(spaces / 2);
   expect(asked.has(lastId ?? "")).toBe(false);
 
-  await last.scrollIntoViewIfNeeded();
+  await page.getByRole("region", { name: lastName, exact: true }).scrollIntoViewIfNeeded();
   await lastAsked.promise;
 });
 

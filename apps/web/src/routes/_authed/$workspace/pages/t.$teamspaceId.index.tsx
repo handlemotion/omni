@@ -1,16 +1,15 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { PagesHome } from "../../../../components/pages/pages-home.tsx";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { filesSearch } from "../../../../lib/search-params.ts";
-import { storagePagesQuery } from "../../../../lib/storage.ts";
 
+/** A space has no page of its own: its link opens the Pages home on its pages. */
 export const Route = createFileRoute("/_authed/$workspace/pages/t/$teamspaceId/")({
   validateSearch: filesSearch,
-  loader: ({ context, params }) =>
-    void context.queryClient.prefetchInfiniteQuery(storagePagesQuery(params.teamspaceId)),
-  component: Teamspace,
+  beforeLoad: ({ params, search }) => {
+    throw redirect({
+      to: "/$workspace/pages",
+      params: { workspace: params.workspace },
+      search: { mailbox: search.mailbox, space: params.teamspaceId },
+      replace: true,
+    });
+  },
 });
-
-function Teamspace() {
-  const { teamspaceId } = Route.useParams();
-  return <PagesHome key={teamspaceId} teamspaceId={teamspaceId} />;
-}

@@ -11,16 +11,20 @@ import { storageErrorToast } from "./storage-errors.ts";
 
 export const DRAFTS_PATH = "/pages/drafts";
 
-/** The Pages sidebar makes a page at the top of the current space or in private Drafts. */
+/**
+ * The Pages sidebar makes a page at the top of the current space (the open page's, or the one
+ * the home shows) or in private Drafts.
+ */
 export function useCreatePage() {
   const navigate = useNavigate();
   const { href, place } = useWorkspacePaths();
   const client = useQueryClient();
-  const mailbox = useSearch({
+  const { mailbox, space } = useSearch({
     strict: false,
-    select: (search) => (search as { mailbox?: string }).mailbox,
+    select: (search) => search as { mailbox?: string; space?: string },
   });
-  const [, module, kind, teamspace] = place.split("/");
+  const [, module, kind, inPath] = place.split("/");
+  const teamspace = module === "pages" && kind === "t" ? inPath : space;
   const open = (node: StorageNode) =>
     void navigate({
       href: href(
@@ -32,7 +36,7 @@ export function useCreatePage() {
   const create = async () => {
     try {
       const at =
-        module === "pages" && kind === "t" && teamspace
+        module === "pages" && teamspace
           ? { teamspaceId: decodeURIComponent(teamspace) }
           : { parentId: (await client.fetchQuery(storageDraftsQuery())).folderId };
       await doc.mutateAsync(at);

@@ -33,10 +33,13 @@ export const listSearch = z.object({ mailbox: optionalId });
 
 export const filesSearch = z.object({
   mailbox: optionalId,
-  view: optional(z.enum(["files", "attachments"])),
+  view: optional(z.enum(["files", "attachments", "tasks"])),
   file: optionalId,
   comments: optionalId,
 });
+
+/** Pages' home: `space` narrows it to one space's pages. */
+export const pagesSearch = z.extend(filesSearch, { space: optionalId });
 
 export const draftsSearch = z.object({
   mailbox: optionalId,
