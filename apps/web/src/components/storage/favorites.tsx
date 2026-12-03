@@ -9,7 +9,7 @@ import { useFavorites } from "@/hooks/use-storage-favorites.ts";
 import { useWorkspacePaths } from "@/hooks/use-workspaces.ts";
 import { driveOf, storagePath, type StorageNode } from "@/lib/storage.ts";
 import { useStorageHref } from "./file-list.tsx";
-import { LineGlyph } from "./file-glyph.tsx";
+import { SidebarGlyph } from "./file-glyph.tsx";
 import { useFavoriteItem } from "./favorite-item.ts";
 
 /** Where an item opens: a folder its listing, a page its editor, a file its folder, previewing it. */
@@ -61,7 +61,7 @@ function FavoriteRow(props: { node: StorageNode; href: string }) {
       )}
     >
       <SidebarItem href={props.href} isCurrent={here} tooltip={node.name}>
-        <LineGlyph kind={kind} className="size-icon" />
+        <SidebarGlyph kind={kind} className="size-icon" />
         <SidebarLabel>{node.name}</SidebarLabel>
       </SidebarItem>
     </div>
