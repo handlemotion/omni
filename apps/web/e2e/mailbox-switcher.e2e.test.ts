@@ -238,6 +238,7 @@ test("sidebar links keep the mailbox the switcher shows", async () => {
   const page = await openSwitcher(email);
   await page.getByRole("menuitem", { name: /support@keep/ }).click();
   await page.waitForURL((url) => url.searchParams.get("mailbox") === boxes.support.id);
+  await page.getByRole("button", { name: "More", exact: true }).click();
   for (const [name, path] of [
     ["Later", "/mail/later"],
     ["All mail", "/mail/all"],
@@ -247,6 +248,24 @@ test("sidebar links keep the mailbox the switcher shows", async () => {
     await page.waitForURL((url) => place(url) === path);
     expect(new URL(page.url()).searchParams.get("mailbox")).toBe(boxes.support.id);
     await page.getByRole("button", { name: /^Switch mailbox, currently Support/ }).waitFor();
+  }
+});
+
+test("the Inbox's lanes keep the mailbox the switcher shows", async () => {
+  const { email, boxes } = await ana("lanes");
+  const page = await openSwitcher(email);
+  await page.getByRole("menuitem", { name: /support@lanes/ }).click();
+  await page.waitForURL((url) => url.searchParams.get("mailbox") === boxes.support.id);
+  const lanes = page.getByRole("radiogroup", { name: "Lanes" });
+  for (const [name, lane] of [
+    ["Needs reply", "needs_reply"],
+    ["Awaiting reply", "waiting_on_them"],
+    ["All", null],
+  ] as const) {
+    await lanes.getByRole("radio", { name: new RegExp(`^${name}( \\d+)?$`) }).click();
+    await page.waitForURL((url) => url.searchParams.get("lane") === lane);
+    expect(place(page.url())).toBe("/mail/inbox");
+    expect(new URL(page.url()).searchParams.get("mailbox")).toBe(boxes.support.id);
   }
 });
 

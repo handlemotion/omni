@@ -22,8 +22,7 @@ import { useWorkspaceSlug } from "@/hooks/use-workspaces.ts";
 import { isPinnedHref } from "@/lib/shell-tabs.ts";
 import { workspaceHref } from "@/lib/workspaces.ts";
 import { CountBadge } from "./count-badge";
-import { moduleOf, type ModuleId } from "./module-switcher";
-import { NewTabMenu } from "./new-tab";
+import { moduleOf, shellPlaceOf, type ModuleId } from "@/lib/modules.ts";
 
 type Glyph = ComponentType<{ className?: string }>;
 
@@ -58,16 +57,7 @@ const LANES: Record<string, string> = {
   waiting_on_them: "Awaiting reply",
 };
 
-/** A shell page that is not a module's: Notifications and Settings. */
-export type ShellPlace = "notifications" | "settings";
-
-/** The shell page a path shows, or undefined for a module's page. Paths are `/<workspace>/…`. */
-export function shellPlaceOf(pathname: string) {
-  const first = pathname.split("/")[2];
-  const place: ShellPlace | undefined =
-    first === "notifications" || first === "settings" ? first : undefined;
-  return place;
-}
+export { shellPlaceOf, type ShellPlace } from "@/lib/modules.ts";
 
 /** What a tab at `href` shows: its page's name and mark. A mail folder is named for itself. */
 export function tabTitle(href: string) {
@@ -99,8 +89,8 @@ const CLOSE = "absolute inset-y-0 end-px my-auto";
 
 /**
  * The workspace's tabs, as a browser draws them, over the page's card on the window's material
- * (not on a phone, where the sidebar's foot switches modules), then +, a menu of the modules that
- * opens the one chosen in a new tab. Each tab is
+ * (not on a phone, which has the sidebar's sheet), then +, which opens a new tab on the page of the
+ * tab in front, for the module strip to move. Each tab is
  * a place: the page it shows, named for that page (a mail folder by its name, a module by its
  * own), with its mark and a close button at its far end (its ink as far from the tab's end as the mark's from its start, 12px; shown on the tab in front and on hover;
  * hidden, it leaves the label the room; shown, the label stops 4px short of it). A tab is 176px
@@ -131,7 +121,7 @@ const CLOSE = "absolute inset-y-0 end-px my-auto";
  */
 export function ShellTabs() {
   const { isMobile } = useSidebar();
-  const { tabs, selected, select, add, close } = useShellTabs();
+  const { tabs, selected, select, duplicate, close } = useShellTabs();
   const pinned = useLocation({ select: (location) => isPinnedHref(location.href) });
   const strip = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -193,14 +183,9 @@ export function ShellTabs() {
         })}
       </div>
       <div className="-mb-px flex h-10 shrink-0 items-start border border-transparent pt-0">
-        <NewTabMenu
-          onOpen={add}
-          trigger={
-            <Button intent="plain" size="sq-md" aria-label="New tab">
-              <IconPlus />
-            </Button>
-          }
-        />
+        <Button intent="plain" size="sq-md" aria-label="New tab" onPress={duplicate}>
+          <IconPlus />
+        </Button>
       </div>
       <div className="ms-auto flex h-full shrink-0 items-center pe-1 pt-0.5">
         <PresenceStack />

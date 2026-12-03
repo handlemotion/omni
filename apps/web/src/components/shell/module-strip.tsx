@@ -1,0 +1,54 @@
+import { cn } from "cn";
+import { Link } from "@/components/ui/link";
+import { Tooltip, TooltipTrigger } from "@/components/ui/tooltip";
+import { useCounts } from "@/hooks/use-mail.ts";
+import { useModuleHref, useModules, type ModuleId } from "./module-switcher";
+
+const TILE =
+  "relative flex h-7 items-center justify-center rounded-md text-muted-foreground outline-hidden hover:bg-hover hover:text-foreground focus-visible:inset-ring focus-visible:inset-ring-sidebar-ring";
+const CURRENT = "bg-background text-foreground inset-ring inset-ring-border hover:bg-background";
+
+/**
+ * The modules, atop the sidebar: a tile per module on one track, as the Pages sidebar draws its
+ * views, each its module's filled glyph alone with its name in a tooltip, the one shown a white
+ * island. A tile links to the page this tab last showed in its module, else the module's home
+ * (`useModuleHref`), in the tab in front; the nav under it swaps at once. Mail's tile has a dot
+ * while the Inbox has unread mail and another module is shown.
+ *
+ * The strip is one 32px row (28px tiles in a 2px track), so as the sidebar's first row it sits
+ * centred on the card's header, level with the page's title.
+ */
+export function ModuleStrip({ current }: { current: ModuleId }) {
+  const modules = useModules();
+  const hrefOf = useModuleHref();
+  const unread = useCounts().data?.counts.some((count) => count.unread > 0) ?? false;
+  return (
+    <nav
+      aria-label="Modules"
+      className="grid auto-cols-fr grid-flow-col gap-0.5 rounded-lg bg-shell-hover p-0.5"
+    >
+      {modules.map((module) => {
+        const isCurrent = module.id === current;
+        return (
+          <TooltipTrigger key={module.id} delay={400}>
+            <Link
+              href={hrefOf(module.id)}
+              aria-label={module.label}
+              aria-current={isCurrent ? "page" : undefined}
+              className={cn(TILE, isCurrent && CURRENT)}
+            >
+              <module.icon className="size-icon" />
+              {module.id === "mail" && unread && !isCurrent && (
+                <span
+                  aria-hidden
+                  className="absolute end-[calc(50%-11px)] top-1 size-1.5 rounded-full bg-primary"
+                />
+              )}
+            </Link>
+            <Tooltip>{module.label}</Tooltip>
+          </TooltipTrigger>
+        );
+      })}
+    </nav>
+  );
+}

@@ -209,19 +209,23 @@ for (let run = 0; run < RUNS; run++) {
   await firstRowShown(page);
   await page.waitForLoadState("networkidle");
 
+  const sidebar = page.locator("[data-module-nav=mail]");
   for (const [label, path] of [
     ["Later", "/later"],
     ["All mail", "/all"],
-    ["Needs reply", "/inbox?lane=needs_reply"],
     ["Inbox", "/inbox"],
   ] as const) {
+    const link = sidebar.locator(`a[href="${WORKSPACE}${path}"]`);
+    if (path === "/all" && !(await link.isVisible())) {
+      await sidebar.getByRole("button", { name: "More", exact: true }).click();
+    }
     const [screen, shown] = await timed(
       page,
       [
         ["heading", label],
         ["rows", label],
       ],
-      () => page.locator(`[data-slot=sidebar] a[href="${WORKSPACE}${path}"]`).first().click(),
+      () => link.click(),
     );
     record(`switch → ${label} screen ms`, screen!);
     record(`switch → ${label} ms`, shown!);

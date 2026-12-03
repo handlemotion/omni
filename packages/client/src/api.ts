@@ -94,3 +94,5 @@ export type Notification = NotificationPage["notifications"][number];
 /** A Drive listing (`GET /api/storage/nodes`) and one file or folder in it. */
 export type StorageListPage = InferResponseType<Api["storage"]["nodes"]["$get"], 200>;
 export type DriveNode = StorageListPage["nodes"][number];
+/** Where the workspace's bytes sit, as far as the member can see (`GET /storage/usage/breakdown`). */
+export type StorageBreakdown = InferResponseType<Api["storage"]["usage"]["breakdown"]["$get"], 200>;

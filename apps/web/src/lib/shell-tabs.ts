@@ -1,8 +1,12 @@
+import { moduleOfHref, type ModuleId } from "./modules.ts";
+
 /** One tab in the shell: a place in the workspace, the page it last showed. */
 export interface ShellTab {
   id: string;
   /** The tab's page, path and query (`/acme/mail/inbox?mailbox=…`). */
   href: string;
+  /** The page this tab last showed in each module it has been in, where the module strip takes it back. */
+  places?: Partial<Record<ModuleId, string>>;
 }
 
 export interface ShellTabs {
@@ -24,10 +28,21 @@ export const isPinnedHref = (href: string) =>
 /** Where a workspace's last tab goes when it is closed: the Inbox. */
 export const homeHref = (workspace: string) => `/${encodeURIComponent(workspace)}/mail/inbox`;
 
+function remember(places: ShellTab["places"], href: string) {
+  const module = moduleOfHref(href);
+  return module ? { ...places, [module]: href } : places;
+}
+
 function single(href: string) {
   const id = newTabId();
-  return { tabs: [{ id, href }], selected: id } satisfies ShellTabs;
+  return { tabs: [{ id, href, places: remember({}, href) }], selected: id } satisfies ShellTabs;
 }
+
+const isPlaces = (value: unknown): value is ShellTab["places"] =>
+  value === undefined ||
+  (typeof value === "object" &&
+    value !== null &&
+    Object.values(value).every((href) => typeof href === "string" && href.startsWith("/")));
 
 function parse(raw: string | null) {
   const saved = JSON.parse(raw ?? "null") as Partial<ShellTabs> | null;
@@ -37,7 +52,8 @@ function parse(raw: string | null) {
           typeof tab?.id === "string" &&
           typeof tab.href === "string" &&
           tab.href.startsWith("/") &&
-          !isPinnedHref(tab.href),
+          !isPinnedHref(tab.href) &&
+          isPlaces(tab.places),
       )
     : [];
   const first = tabs[0];
@@ -71,20 +87,34 @@ export function saveTabs(workspace: string, state: ShellTabs) {
   }
 }
 
-/** The tab in front now shows `href`; the pinned tab's page leaves every tab as it was. */
+/**
+ * The tab in front now shows `href`, and remembers it as its module's page; the pinned tab's page
+ * leaves every tab as it was.
+ */
 export function follow(state: ShellTabs, href: string) {
   const front = state.tabs.find((tab) => tab.id === state.selected);
   if (!front || front.href === href || isPinnedHref(href)) return state;
   return {
     ...state,
-    tabs: state.tabs.map((tab) => (tab.id === state.selected ? { ...tab, href } : tab)),
+    tabs: state.tabs.map((tab) =>
+      tab.id === state.selected ? { ...tab, href, places: remember(tab.places, href) } : tab,
+    ),
   } satisfies ShellTabs;
 }
 
-/** A tab at `href` after the others, in front. */
-export function addTab(state: ShellTabs, href: string) {
+/**
+ * A new tab after the others, in front, on `href` with `places` (a copy of the tab it was
+ * opened from).
+ */
+export function addTab(state: ShellTabs, href: string, places?: ShellTab["places"]) {
   const id = newTabId();
-  return { tabs: [...state.tabs, { id, href }], selected: id } satisfies ShellTabs;
+  const tab = { id, href, places: remember(places ?? {}, href) };
+  return { tabs: [...state.tabs, tab], selected: id } satisfies ShellTabs;
+}
+
+/** Where the tab in front goes back to in `module`: the page it last showed there, if any. */
+export function placeIn(state: ShellTabs, module: ModuleId) {
+  return state.tabs.find((tab) => tab.id === state.selected)?.places?.[module];
 }
 
 /**

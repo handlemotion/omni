@@ -13,6 +13,7 @@ import { inTrash, type StorageListCursor, type StorageSpace } from "./storage/co
 import { storagePeakOf } from "./storage/billing.ts";
 import { commentOperations } from "./storage/comments.ts";
 import { contextOperations } from "./storage/context.ts";
+import { favoriteOperations } from "./storage/favorites.ts";
 import { findOperations } from "./storage/find.ts";
 import { iconOperations } from "./storage/icons.ts";
 import { lockOperations } from "./storage/lock.ts";
@@ -53,6 +54,12 @@ export {
   type StorageSpace,
 } from "./storage/core.ts";
 export type { ArchiveResult, StorageArchiveEntry } from "./storage/archive.ts";
+export {
+  STORAGE_FAVORITES_LIMIT,
+  STORAGE_LARGEST_LIMIT,
+  type FavoriteResult,
+  type StorageBreakdown,
+} from "./storage/favorites.ts";
 export {
   linkState,
   granteeActor,
@@ -264,6 +271,7 @@ export function memberStorage(db: Db, memberId: string) {
     ...versionOperations(db, door),
     ...commentOperations(db, door),
     ...findOperations(db, door),
+    ...favoriteOperations(db, door, memberId),
     ...iconOperations(db, door),
     ...trashOperations(db, door, memberId),
     ...sharingOperations(db, door),

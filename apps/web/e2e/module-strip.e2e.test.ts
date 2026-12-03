@@ -15,7 +15,14 @@ import {
   type TestDb,
 } from "../../worker/e2e/support.ts";
 import { openSpace } from "./spaces.ts";
-import { openInNewTab, openNotifications, showsNotifications, showsTab } from "./tabs.ts";
+import {
+  newTab,
+  openModule,
+  openNotifications,
+  showsNotifications,
+  showsTab,
+  tabNames,
+} from "./tabs.ts";
 import { uploadFiles } from "./uploads.ts";
 
 const place = (url: URL | string) => `/${new URL(url).pathname.split("/").slice(2).join("/")}`;
@@ -79,146 +86,92 @@ async function openInbox(slug: string, options: { reducedMotion?: "reduce" } = {
 }
 
 const LABELS = { mail: "Inbox", files: "Drive", pages: "Pages", calendar: "Calendar" } as const;
-const rail = (page: Page, name: string) => ({ click: () => openInNewTab(page, name) });
 const shows = (page: Page, id: keyof typeof LABELS) => showsTab(page, LABELS[id]);
-const pager = (page: Page) => page.locator('[data-slot="module-pager"]');
+const strip = (page: Page) => page.getByRole("navigation", { name: "Modules" });
+const navShown = (page: Page) =>
+  page
+    .locator("[data-module-nav]:not([hidden])")
+    .evaluateAll((els) => els.map((el) => el.getAttribute("data-module-nav")));
 
-const pageAt = (page: Page) =>
-  pager(page).evaluate((el) => {
-    const sidebar = el.closest<HTMLElement>('[data-slot="sidebar"]');
-    return Number(sidebar?.style.getPropertyValue("--module-at") || 0);
-  });
-
-const slideFrames = (page: Page) =>
-  page.evaluate(
-    () =>
-      new Promise<number[]>((resolve) => {
-        const track = document.querySelector<HTMLElement>('[data-slot="module-track"]');
-        const seen: number[] = [];
-        const start = performance.now();
-        let arrived = false;
-        const frame = () => {
-          if (track) {
-            const x = new DOMMatrix(getComputedStyle(track).transform).m41;
-            const position = -x / track.clientWidth;
-            seen.push(position);
-            arrived = position >= 0.99;
-          }
-          if (!arrived && performance.now() - start < 5000) requestAnimationFrame(frame);
-          else resolve(seen);
-        };
-        frame();
-      }),
-  );
-
-async function swipe(page: Page, steps: [dx: number, dy: number][]) {
-  const box = await pager(page).boundingBox();
-  if (!box) throw new Error("no sidebar pages");
-  await page.mouse.move(box.x + box.width / 2, box.y + 60);
-  for (const [dx, dy] of steps) {
-    await page.mouse.wheel(dx, dy);
-    await page.waitForTimeout(16);
+test("the strip opens each module in the tab in front and the sidebar swaps to its nav at once", async () => {
+  const page = await openInbox("strip");
+  for (const [name, path, id] of [
+    ["Drive", "/files", "files"],
+    ["Calendar", "/calendar", "calendar"],
+    ["Pages", "/pages", "pages"],
+    ["Mail", "/mail/inbox", "mail"],
+  ] as const) {
+    await openModule(page, name);
+    await page.waitForURL((url) => place(url) === path);
+    await shows(page, id);
+    await strip(page).locator(`a[aria-current="page"][aria-label="${name}"]`).waitFor();
+    expect(await navShown(page)).toEqual([id]);
   }
-}
+  expect(await tabNames(page)).toEqual(["Inbox"]);
+});
 
-test("the module switcher opens each module and the pages glide along", async () => {
-  const page = await openInbox("chevrons");
-  const frames = slideFrames(page);
-  await rail(page, "Drive").click();
-  await page.waitForURL((url) => place(url) === "/files");
+test("a module opens where this tab last was in it, and a new tab keeps those places", async () => {
+  const page = await openInbox("places");
+  await page.getByRole("link", { name: "Sent", exact: true }).click();
+  await page.waitForURL((url) => place(url) === "/mail/sent");
+  await showsTab(page, "Sent");
+  await openModule(page, "Drive");
+  await page.getByRole("link", { name: "Recents", exact: true }).click();
+  await page.waitForURL((url) => place(url) === "/files/recents");
   await shows(page, "files");
-  await expect.poll(() => pageAt(page)).toBe(1);
-  expect((await frames).some((at) => at > 0.1 && at < 0.9)).toBe(true);
 
-  await rail(page, "Calendar").click();
-  await page.waitForURL((url) => place(url) === "/calendar");
-  await shows(page, "calendar");
-  await expect.poll(() => pageAt(page)).toBe(3);
+  await openModule(page, "Mail");
+  await page.waitForURL((url) => place(url) === "/mail/sent");
+  await openModule(page, "Drive");
+  await page.waitForURL((url) => place(url) === "/files/recents");
 
-  await rail(page, "Pages").click();
-  await page.waitForURL((url) => place(url) === "/pages");
-  await shows(page, "pages");
-  await expect.poll(() => pageAt(page)).toBe(2);
+  await newTab(page);
+  expect(await tabNames(page)).toEqual(["Drive", "Drive"]);
+  await openModule(page, "Mail");
+  await page.waitForURL((url) => place(url) === "/mail/sent");
+  await page.getByRole("link", { name: "Later", exact: true }).click();
+  await page.waitForURL((url) => place(url) === "/mail/later");
+  await showsTab(page, "Later");
+  expect(await tabNames(page)).toEqual(["Drive", "Later"]);
+
+  await page.getByRole("navigation", { name: "Tabs" }).getByRole("link", { name: "Drive" }).click();
+  await page.waitForURL((url) => place(url) === "/files/recents");
+  await openModule(page, "Mail");
+  await page.waitForURL((url) => place(url) === "/mail/sent");
 });
 
 test("Notifications keep the sidebar on the module you were in", async () => {
   const page = await openInbox("notifications-nav");
-  await rail(page, "Calendar").click();
+  await openModule(page, "Calendar");
   await page.waitForURL((url) => place(url) === "/calendar");
-  await expect.poll(() => pageAt(page)).toBe(3);
+  expect(await navShown(page)).toEqual(["calendar"]);
 
   await openNotifications(page);
   await page.waitForURL((url) => place(url) === "/notifications");
   await showsNotifications(page);
-  expect(await pageAt(page)).toBe(3);
-  await page.locator('[data-module-page="calendar"]').waitFor({ state: "visible" });
+  expect(await navShown(page)).toEqual(["calendar"]);
+  await strip(page).locator('a[aria-current="page"][aria-label="Calendar"]').waitFor();
 });
 
-test("a sideways swipe leaves the module where it is; only opening another moves between modules", async () => {
-  const page = await openInbox("swipe");
-  const width = await pager(page).evaluate((el) => el.clientWidth);
-  await swipe(page, [
-    [width * 0.4, 0],
-    [width * 0.4, 0],
-  ]);
-  await swipe(page, [[-width * 0.7, 0]]);
-  await swipe(page, [[0, 120]]);
-  await page.waitForTimeout(400);
-  expect(await pageAt(page)).toBe(0);
-  expect(place(page.url())).toBe("/mail/inbox");
-  await shows(page, "mail");
-  const frame = await pager(page).boundingBox();
-  const shown = await page.locator('[data-module-page="mail"]').boundingBox();
-  expect(Math.round(shown?.x ?? -1)).toBe(Math.round(frame?.x ?? 0));
-  expect(await pager(page).evaluate((el) => el.scrollLeft)).toBe(0);
-});
-
-test("each pick in the switcher stays on the module it opened", async () => {
-  const page = await openInbox("restore", { reducedMotion: "reduce" });
-  const wants = {
-    Mail: "/mail/inbox",
-    Calendar: "/calendar",
-    Drive: "/files",
-    Pages: "/pages",
-  } as const;
-  for (const name of ["Calendar", "Mail", "Pages", "Drive", "Mail", "Calendar", "Pages"] as const) {
-    await rail(page, name).click();
-    await page.waitForURL((url) => place(url) === wants[name]);
-    await page.waitForTimeout(400);
-    expect(place(page.url())).toBe(wants[name]);
-  }
-});
-
-test("a scroll the pages did not make snaps back and opens nothing", async () => {
-  const page = await openInbox("stray");
-  await pager(page).evaluate((el) => {
-    el.scrollLeft = 2 * el.clientWidth;
-  });
-  await page.waitForTimeout(400);
-  expect(place(page.url())).toBe("/mail/inbox");
-  expect(await pageAt(page)).toBe(0);
-  await shows(page, "mail");
-});
-
-test("Tab never lands in a module's page that isn't shown", async () => {
+test("Tab never lands in a module's nav that isn't shown", async () => {
   const page = await openInbox("inert");
-  const drive = page.locator('[data-module-page="files"] a').first();
+  const drive = page.locator('[data-module-nav="files"] a').first();
   expect(await drive.count()).toBe(0);
-  await rail(page, "Drive").click();
+  await openModule(page, "Drive");
   await shows(page, "files");
-  await rail(page, "Mail").click();
+  await openModule(page, "Mail");
   await shows(page, "mail");
   await drive.evaluate((link) => (link as HTMLElement).focus());
   expect(await drive.evaluate((link) => document.activeElement === link)).toBe(false);
-  await rail(page, "Drive").click();
+  await openModule(page, "Drive");
   await shows(page, "files");
   await drive.evaluate((link) => (link as HTMLElement).focus());
   expect(await drive.evaluate((link) => document.activeElement === link)).toBe(true);
 });
 
-test("switching module keeps a document's edits, and the pages glide there", async () => {
+test("switching module keeps a document's edits", async () => {
   const page = await openInbox("blocked");
-  await rail(page, "Drive").click();
+  await openModule(page, "Drive");
   await shows(page, "files");
   await openSpace(page);
   const spaceAt = page.url();
@@ -240,10 +193,9 @@ test("switching module keeps a document's edits, and the pages glide there", asy
   const fileId = new URL(page.url()).searchParams.get("file");
   expect(fileId).toBeTruthy();
 
-  await rail(page, "Calendar").click();
+  await openModule(page, "Calendar");
   await page.waitForURL((url) => place(url) === "/calendar");
   await shows(page, "calendar");
-  await expect.poll(() => pageAt(page)).toBe(3);
   await expect
     .poll(
       () =>
@@ -270,14 +222,8 @@ async function freePort() {
 
 test("the retired Clients module has no launcher or routes", async () => {
   const page = await openInbox("retired-clients");
-  await page
-    .getByRole("navigation", { name: "Tabs" })
-    .getByRole("button", { name: "New tab", exact: true })
-    .click();
-  const offers = page.getByRole("menu", { name: "New tab" });
-  await offers.getByRole("menuitem", { name: "Pages", exact: true }).waitFor();
-  expect(await offers.getByRole("menuitem", { name: "Clients", exact: true }).count()).toBe(0);
-  await page.keyboard.press("Escape");
+  await strip(page).getByRole("link", { name: "Pages", exact: true }).waitFor();
+  expect(await strip(page).getByRole("link", { name: "Clients", exact: true }).count()).toBe(0);
   const oldRoute = page.url().replace(/\/mail\/inbox.*$/, "/crm/companies");
   await page.goto(oldRoute);
   await page.waitForURL((url) => place(url) === "/mail/inbox");

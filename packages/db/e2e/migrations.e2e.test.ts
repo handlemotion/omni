@@ -100,6 +100,7 @@ test("migrations apply to an empty database and a second run is a no-op", async 
       "storage_doc_baselines",
       "storage_doc_changes",
       "storage_doc_journals",
+      "storage_favorites",
       "storage_folder_icons",
       "storage_grants",
       "storage_locks",

@@ -285,14 +285,18 @@ primitives, and add no text.
     whose nav has its own), and search at the row's end.
   - The **tabs** beside it, over the page's white card, as a browser draws them: each tab a place
     in the workspace (named for its page, with its module's filled glyph), the one in front the card's
-    white, joined to the card by flared feet, and + for a select of the modules: + grows into the
-    menu in place, its + turning into the × of a greyed Close row, the modules under it, the one
-    chosen opening in a new tab. A tab follows its page as you move in it; the tabs are kept per workspace in
-    the browser.
+    white, joined to the card by flared feet, and + for a new tab on the page of the tab in front
+    (no blank tab), which the module strip then moves. A tab follows its page as you move in it, and
+    remembers the page it last showed in each module; the tabs are kept per workspace in the browser.
     The title row, the tabs and a right panel's title and actions share one line (the traffic
     lights' centre, 24px down); the card and a right panel's island start under it, at 46px.
-  - The **sidebar**, always open (there is no toggle and no collapsed rail): the module's nav,
-    starting level with the card's top, and at its foot the workspace switcher (its menu holds account, workspace and connection
+  - The **sidebar**, always open (there is no toggle and no collapsed rail). Its first row is the
+    **module strip**, centred on the card's header: a tile per module on one track (its filled
+    glyph alone, its name in a tooltip, the one shown a white island; Mail's carries a dot while the
+    Inbox has unread mail and another module is shown). A tile opens its module in the tab in front,
+    on the page that tab last showed there, else the module's home; the nav under the strip swaps to
+    that module's at once, with no slide, and a module's nav stays mounted once shown, so coming back
+    finds it as it was. On Notifications the nav stays on the module you were in. At its foot the workspace switcher (its menu holds account, workspace and connection
     settings, so there is no separate settings button; in a browser it is in the title row). It is 260px
     wide by default and can be resized by its edge's grip, as every other column; a click on the
     grip puts it back.
@@ -302,7 +306,7 @@ primitives, and add no text.
     card, the card's corner square under it). Its page leaves every other tab as it was; a link
     out of it (a thread, a file) opens in the tab that was in front.
 - On a phone the sidebar is the sheet it was, with the workspace switcher in its top row and the
-  module switcher at its foot.
+  module strip under it.
 - `⌘[` / `⌘]` (`Alt+←` / `Alt+→` on Windows) go back and forward; `⌘,` opens Settings; `⌘N`
   compose; `⌘R` reloads. The app menu lists them.
 
@@ -412,10 +416,21 @@ machines and reported in the PR, pass or fail per line:
 
 - **No page tabs.** Tried across workspaces in the title bar, then removed: the module rail and
   the browser's own tabs cover moving between pages.
+- **Mail's sidebar folded to four rows.** With the module strip above it, Mail kept Inbox, Later,
+  Drafts and Sent; All mail, Trash and Spam went under More (open while one of them is shown), and
+  Needs reply and Awaiting reply, views of the Inbox rather than places of their own, became lanes
+  beside the Inbox's title.
+- **Modules in a strip atop the sidebar, not in +.** Picking a module from +'s select made every
+  tab a module in practice, and the sidebar slid sideways between modules' navs in a fixed order the
+  tabs no longer kept. The modules moved to a strip of links atop the sidebar that move the tab in
+  front, the nav under it swapping without a slide, so + only opens a tab and tabs are free to be
+  places. Unlike the earlier tabs atop the sidebar (below), these are links, not tabs, and each
+  returns to where this tab last was in its module. The phone's chevron switcher at the sheet's
+  foot gave way to the same strip.
 - **Tabs are places, not modules.** One tab per module gave way to real tabs with +: each tab
   keeps its own page (a mail folder, a Drive folder), + chooses what to open, and
   Notifications became a page a tab can show instead of a drawer.
-- **+ is a select, not a New tab page.** A New tab that listed the modules as a page gave way to a
+- **+ is a select, not a New tab page** (since replaced: + opens the page in front, above). A New tab that listed the modules as a page gave way to a
   menu that grows out of +: choosing opens the place straight away, with no blank tab in between.
 - **Notifications are a pinned tab, not a page in a tab.** Opening them in the tab in front
   replaced that tab's page; pinned at the row's far end, they sit beside the tabs instead. They

@@ -398,6 +398,31 @@ export const storageFolderIcons = pgTable(
 );
 
 /**
+ * A node a member keeps under Favorites in Drive's sidebar. Each member's own: nobody else sees
+ * it. Deleting the node or the member takes the row with it.
+ */
+export const storageFavorites = pgTable(
+  "storage_favorites",
+  {
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    nodeId: text("node_id").notNull(),
+    orgId: orgId(),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.memberId, t.nodeId] }),
+    foreignKey({
+      name: "storage_favorites_node_org_fk",
+      columns: [t.nodeId, t.orgId],
+      foreignColumns: [storageNodes.id, storageNodes.orgId],
+    }).onDelete("cascade"),
+    index("storage_favorites_node_id_idx").on(t.nodeId),
+  ],
+);
+
+/**
  * A person a node is shared with. The grantee is an address, not a user, so a grant can exist
  * before the person does. A grant on a folder covers everything inside it.
  */

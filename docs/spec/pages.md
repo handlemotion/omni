@@ -11,7 +11,17 @@ workspace and teamspace membership governs both modules.
   space’s section reads its pages only once it nears the screen. Subpages appear in their
   parent page’s sidebar. New Page creates a native page at the top of the space on screen (the
   open page’s, or the one the home shows), or in private Drafts when there is none.
-- **Drive** opens at `/<workspace>/files`. A space lists its folders and uploaded files.
+- **Drive** opens at `/<workspace>/files`, on the first space. A space lists its folders and
+  uploaded files. Its sidebar lists New (`N`: New folder, Upload files, Upload folder into the folder or space on
+  screen, else the first space, and New Space, each run by its letter while the menu is open), Home, Recents, Shared with me, Favorites, then each
+  space as a folding title over its folders (the title is not a link; the folders are), then
+  Trash and Storage (with the bytes the workspace stores). Home (`/files/home`) shows the
+  member's Favorites, then their most recently changed files, as cards. Favorites are each
+  member's own (`storage_favorites`): any file or folder in their spaces, added and removed from
+  an item's menu, listed while it is live (one restored from Trash comes back), gone with the
+  item when it is deleted for good. Storage (`/files/storage`) splits the bytes the member can
+  see by kind of file and by space (live files only), then Trash, older versions and the spaces
+  they are not in, and lists the largest files (`GET /api/storage/usage/breakdown`).
   Markdown files stay in Drive, render as formatted Markdown, and can still be edited in place.
   An explicit conversion preserves the file’s ID and version history and makes it a native page.
 - Workspace search offers Drive and Pages scopes. Drive search and Recents omit native pages and

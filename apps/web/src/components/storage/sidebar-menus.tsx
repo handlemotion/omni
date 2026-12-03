@@ -41,7 +41,8 @@ import { TeamspaceSettingsDialog } from "./teamspace-dialogs.tsx";
 
 type Expand = { value: boolean; toggle: () => void } | undefined;
 
-function useMakeIn(place: StoragePlace, filesPath: string) {
+/** New folder, New Page and the uploads into `place`; a new folder opens at `filesPath`. */
+export function useMakeIn(place: StoragePlace, filesPath: string) {
   const navigate = useNavigate();
   const { href } = useWorkspacePaths();
   const { upload } = useUploads();

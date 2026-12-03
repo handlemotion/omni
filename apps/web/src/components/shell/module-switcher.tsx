@@ -1,20 +1,15 @@
 import { workspaceLabel, type Workspace } from "@omni/client";
 import { useLocation, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
-import { cn } from "cn";
 import {
-  useEffect,
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
   type ComponentType,
   type CSSProperties,
   type ReactNode,
 } from "react";
 import {
   IconChevronDown,
-  IconChevronLeft,
-  IconChevronRight,
   IconChevronsUpDown,
   IconCircleCheckFilled,
   IconConnections,
@@ -32,7 +27,6 @@ import {
 } from "@/components/icons/central";
 import { Avatar } from "@/components/ui/avatar";
 import { Loader } from "@/components/ui/loader";
-import { Button } from "@/components/ui/button";
 import { Menu, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { SidebarItemTrigger } from "@/components/ui/sidebar";
 import { appToast } from "@/components/ui/toast";
@@ -43,9 +37,10 @@ import { useOnboarding } from "@/hooks/use-onboarding";
 import { useMember, useSignOut } from "@/hooks/use-session.ts";
 import { useOpenSettings } from "@/hooks/use-settings.ts";
 import { ariaKeyShortcuts } from "@/lib/shortcuts.ts";
+import { useShellTabs } from "@/hooks/use-shell-tabs.tsx";
 import { useOpenWorkspace, useWorkspaceSlug, useWorkspaces } from "@/hooks/use-workspaces.ts";
-
-export type ModuleId = "mail" | "files" | "pages" | "calendar" | "meetings";
+import { moduleOf, type ModuleId } from "@/lib/modules.ts";
+import { workspaceHref } from "@/lib/workspaces.ts";
 
 interface Module {
   id: ModuleId;
@@ -57,7 +52,6 @@ interface Module {
     | "/$workspace/pages"
     | "/$workspace/calendar"
     | "/$workspace/meetings";
-  fill: string;
 }
 
 const MAIL: Module = {
@@ -65,35 +59,30 @@ const MAIL: Module = {
   label: "Mail",
   icon: IconMailFilled,
   home: "/$workspace/mail/inbox",
-  fill: "bg-module-mail",
 };
 const DRIVE: Module = {
   id: "files",
   label: "Drive",
   icon: IconFolderFilled,
   home: "/$workspace/files",
-  fill: "bg-module-drive",
 };
 const PAGES: Module = {
   id: "pages",
   label: "Pages",
   icon: IconFileTextFilled,
   home: "/$workspace/pages",
-  fill: "bg-module-calendar",
 };
 const CALENDAR: Module = {
   id: "calendar",
   label: "Calendar",
   icon: IconCalendarFilled,
   home: "/$workspace/calendar",
-  fill: "bg-module-calendar",
 };
 const MEETINGS: Module = {
   id: "meetings",
   label: "Meetings",
   icon: IconMicrophoneFilled,
   home: "/$workspace/meetings",
-  fill: "bg-module-meetings",
 };
 const BY_ID = {
   mail: MAIL,
@@ -103,105 +92,26 @@ const BY_ID = {
   meetings: MEETINGS,
 } as const;
 
-const under = (pathname: string, root: string) =>
-  pathname === root || pathname.startsWith(`${root}/`);
-
-/** The module a path belongs to: Drive's and the CRM's own paths, else Mail (every other shell
- *  route is mail's). Paths are `/<workspace>/<module>/…`. */
-export const moduleOf: (pathname: string) => ModuleId = (pathname) => {
-  const place = `/${pathname.split("/").slice(2).join("/")}`;
-  if (under(place, "/pages")) return "pages";
-  if (under(place, "/files")) return "files";
-  if (under(place, "/calendar")) return "calendar";
-  if (under(place, "/meetings")) return "meetings";
-  return "mail";
-};
+export { moduleOf, type ModuleId };
 
 /** Where a module's paths start in a workspace: Back from settings lands here after a switch. */
 export function moduleHome(pathname: string, workspace: string) {
   return BY_ID[moduleOf(pathname)].home.replace("$workspace", encodeURIComponent(workspace));
 }
 
-let pressed: ModuleId | null = null;
-const pressListeners = new Set<() => void>();
-const setPressed = (next: ModuleId | null) => {
-  if (pressed === next) return;
-  pressed = next;
-  for (const listener of pressListeners) listener();
-};
-const subscribePressed = (listener: () => void) => {
-  pressListeners.add(listener);
-  return () => void pressListeners.delete(listener);
-};
-
-/**
- * The module a press is opening, shown as current at once: a module's page loads its data before
- * the URL moves, and the sidebar would otherwise wait for it. Cleared once the URL shows it.
- */
-export function useModulePress() {
-  const shown = useLocation({ select: (location) => moduleOf(location.pathname) });
-  useEffect(() => {
-    if (shown === pressed) setPressed(null);
-  }, [shown]);
-  useEffect(() => {
-    if (!pressed) return;
-    const stale = window.setTimeout(() => setPressed(null), 5000);
-    return () => window.clearTimeout(stale);
-  });
-  return setPressed;
-}
-
 export function useCurrentModule() {
   return useLocation({ select: (location) => moduleOf(location.pathname) });
 }
 
-let warmed: ModuleId | null = null;
-const setWarmed = (next: ModuleId) => {
-  if (warmed === next) return;
-  warmed = next;
-  for (const listener of pressListeners) listener();
-};
-
-/** Marks a module about to be opened (its tab is under the pointer), so its nav mounts ahead. */
-export const warmModule = setWarmed;
-
-/** The module the pointer last rested on, for the sidebar to mount its nav before the press. */
-export function useWarmModule() {
-  return useSyncExternalStore(subscribePressed, () => warmed);
-}
-
-/** The module a press is opening, else the one on screen. */
-export function usePressedModule() {
-  const shown = useCurrentModule();
-  return useSyncExternalStore(subscribePressed, () => pressed) ?? shown;
-}
-
 /**
- * The module whose nav the sidebar shows: as `usePressedModule`, but while `keep` holds (a page
- * of no module's, such as Notifications) it stays on the module you were in.
+ * The module whose nav the sidebar shows: the one on screen, but while `keep` holds (a page of
+ * no module's, such as Notifications) the module you were in.
  */
 export function useNavModule(keep: boolean) {
   const shown = useCurrentModule();
-  const press = useSyncExternalStore(subscribePressed, () => pressed);
   const [kept, setKept] = useState(shown);
   if (!keep && kept !== shown) setKept(shown);
-  return press ?? (keep ? kept : shown);
-}
-
-function ModuleMark({ module, className }: { module: Module; className?: string }) {
-  const Icon = module.icon;
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "grid size-4.5 shrink-0 place-items-center rounded-[5px] text-module-foreground",
-        module.fill,
-        className,
-      )}
-    >
-      <Icon className="size-3 transform-gpu text-module-foreground" />
-    </span>
-  );
+  return keep ? kept : shown;
 }
 
 export function WorkspaceMark({ workspace, size }: { workspace: Workspace; size: number }) {
@@ -244,20 +154,25 @@ function Label({ name, current }: { name: string; current: boolean }) {
 }
 
 /**
- * `open(id)` goes to a module's home, keeping the workspace and the mailbox shown in mail: it
- * rides along both ways, so coming back to Mail shows the same one. The switcher, the sidebar's
- * pages and `g f` all open modules through this; the sidebar's pages glide to follow.
+ * Where a module opens from the module strip, `g f` and the phone's sheet: the page the tab in
+ * front last showed in it, else its home, keeping the mailbox shown in mail (it rides along both
+ * ways, so coming back to Mail shows the same one).
  */
+export function useModuleHref() {
+  const workspace = useWorkspaceSlug();
+  const { placeIn } = useShellTabs();
+  const { mailbox } = useSearch({ strict: false }) as { mailbox?: string };
+  const query = mailbox ? `?mailbox=${encodeURIComponent(mailbox)}` : "";
+  return (id: ModuleId) =>
+    placeIn(id) ??
+    `${workspaceHref(workspace, BY_ID[id].home.slice("/$workspace".length))}${query}`;
+}
+
+/** Opens a module where `useModuleHref` says, in the tab in front. */
 export function useOpenModule() {
   const router = useRouter();
-  const workspace = useWorkspaceSlug();
-  const { mailbox } = useSearch({ strict: false }) as { mailbox?: string };
-  return (id: ModuleId) =>
-    router.navigate({
-      to: BY_ID[id].home,
-      params: { workspace },
-      search: mailbox ? { mailbox } : {},
-    });
+  const hrefOf = useModuleHref();
+  return (id: ModuleId) => router.navigate({ href: hrefOf(id) });
 }
 
 export function useModules() {
@@ -265,78 +180,6 @@ export function useModules() {
   return useMemo(
     () => [MAIL, DRIVE, PAGES, CALENDAR, ...(hasMeetings ? [MEETINGS] : [])],
     [hasMeetings],
-  );
-}
-
-/**
- * The sidebar's foot, as on iOS: the module on screen in a pill, between a chevron each way to its
- * neighbour (disabled where there is none). The pill's contents ride the sidebar's pages
- * (`--module-at`, from `ModulePager`), so both slide together.
- */
-export function ModuleSwitcher() {
-  const current = BY_ID[useCurrentModule()];
-  const open = useOpenModule();
-  const modules = useModules();
-  const index = Math.max(0, modules.indexOf(current));
-  const go = (by: 1 | -1) => {
-    const module = modules[index + by];
-    if (module) void open(module.id);
-  };
-
-  return (
-    <div
-      role="group"
-      aria-label="Modules"
-      data-module={current.id}
-      className="flex h-8 items-center justify-center gap-1"
-    >
-      <Step module={modules[index - 1]} direction="previous" onPress={() => go(-1)} />
-      <div className="relative grid h-8 min-w-0 overflow-hidden rounded-full border border-border">
-        <span className="sr-only">{current.label}</span>
-        {modules.map((module) => (
-          <Face key={module.id} module={module} className="invisible col-start-1 row-start-1" />
-        ))}
-        <div
-          aria-hidden
-          className="absolute inset-0 flex transition-[translate] duration-300 ease-(--ease-out) motion-reduce:transition-none"
-          style={{ translate: `calc(var(--module-at, ${index}) * -100%) 0` }}
-        >
-          {modules.map((module) => (
-            <Face key={module.id} module={module} className="w-full flex-none" />
-          ))}
-        </div>
-      </div>
-      <Step module={modules[index + 1]} direction="next" onPress={() => go(1)} />
-    </div>
-  );
-}
-
-function Face({ module, className }: { module: Module; className?: string }) {
-  return (
-    <span aria-hidden className={cn("flex min-w-0 items-center gap-2 ps-1.5 pe-3", className)}>
-      <ModuleMark module={module} className="size-5 rounded-[6px]" />
-      <span className="truncate text-sm font-medium">{module.label}</span>
-    </span>
-  );
-}
-
-function Step(props: {
-  module: Module | undefined;
-  direction: "previous" | "next";
-  onPress: () => void;
-}) {
-  const Icon = props.direction === "previous" ? IconChevronLeft : IconChevronRight;
-  return (
-    <Button
-      intent="plain"
-      size="sq-xs"
-      isCircle
-      isDisabled={!props.module}
-      aria-label={props.module ? `Go to ${props.module.label}` : `No ${props.direction} module`}
-      onPress={props.onPress}
-    >
-      <Icon />
-    </Button>
   );
 }
 
