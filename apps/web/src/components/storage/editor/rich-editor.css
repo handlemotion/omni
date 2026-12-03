@@ -190,7 +190,21 @@
     color: var(--primary);
   }
 }
+/* The words of a block an agent rewrote shorter (`AgentInk`): the blue runs across them, each
+   word a beat after the one before (`--pulse-delay`), with a faint glow at the crest. */
+.document-page .agent-pulse {
+  animation: agent-pulse 700ms var(--ease-out) var(--pulse-delay, 0ms) both;
+}
+@keyframes agent-pulse {
+  40% {
+    color: var(--primary);
+    text-shadow: 0 0 0.7em color-mix(in oklab, var(--primary) 45%, transparent);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
+  .document-page .agent-pulse {
+    animation: none;
+  }
   @keyframes agent-ink {
     from,
     45% {

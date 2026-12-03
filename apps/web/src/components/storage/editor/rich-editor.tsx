@@ -21,6 +21,7 @@ import { BlockComment } from "./block-comment.tsx";
 import { BlockHandle, FormatBar } from "./block-tools.tsx";
 import { AgentFace, AgentStatus } from "./agent-presence.tsx";
 import { AgentInk, useAgentInk } from "./agent-ink.ts";
+import { useAgentSlide } from "./agent-slide.ts";
 import { CollaboratorFaces, faceAnchor } from "./collaborator-faces.tsx";
 import { commentOnSelection, useCommentMarks, useCommentsExtension } from "./comment-marks.ts";
 import { useOptionalStorageLinks } from "@/hooks/use-storage-links.ts";
@@ -232,7 +233,8 @@ function Page(props: EditorProps & { doc: LiveDoc | null }) {
   }, [editor, onReady]);
   useEffect(() => showOpenEditor(props.nodeId, editor), [props.nodeId, editor]);
   useCommentMarks(editor, comments);
-  useAgentInk(editor, doc);
+  useAgentInk(editor, doc, scroller);
+  useAgentSlide(editor, scroller);
   useEffect(() => {
     editor.setEditable(editable);
   }, [editor, editable]);

@@ -18,10 +18,17 @@ interface Range {
 
 interface InkState {
   pending: Range[];
+  shrunk: Range[];
   inked: DecorationSet;
 }
 
-type InkMeta = { ink: number } | { forget: true } | { dry: number };
+type InkMeta =
+  | { ink: number; shown?: (pos: number) => boolean }
+  | { forget: true }
+  | { dry: number };
+
+const PULSE_STEP_MS = 28;
+const PULSE_WORDS = 40;
 
 const key = new PluginKey<InkState>("agentInk");
 
@@ -92,13 +99,16 @@ function wordsOf(block: Node) {
   return text.length === block.content.size ? (text.match(/\s+|\S+/g) ?? []) : null;
 }
 
-function wordRanges(before: Node, after: Node, at: number) {
+function wordRanges(before: Node, after: Node, at: number, shrunk: Range[]) {
   const ranges: Range[] = [];
   const was = wordsOf(before);
   const now = wordsOf(after);
   if (!was || !now) {
     add(ranges, at, at + after.content.size);
     return ranges;
+  }
+  if (now.join("").length < was.join("").length && !before.eq(after)) {
+    shrunk.push({ from: at, to: at + after.content.size });
   }
   const kept = new Set(sameItems(was, now, (x, y) => x === y).map(([, j]) => j));
   let pos = at;
@@ -116,8 +126,8 @@ function childrenOf(node: Node) {
   return children;
 }
 
-function nodeRanges(before: Node, after: Node, at: number) {
-  if (before.isTextblock && after.isTextblock) return wordRanges(before, after, at);
+function nodeRanges(before: Node, after: Node, at: number, shrunk: Range[]) {
+  if (before.isTextblock && after.isTextblock) return wordRanges(before, after, at, shrunk);
   const ranges: Range[] = [];
   const was = childrenOf(before);
   const now = childrenOf(after);
@@ -127,7 +137,8 @@ function nodeRanges(before: Node, after: Node, at: number) {
   for (const [nextI, nextJ] of [...pairs, [was.length, now.length]] as const) {
     for (; j < nextJ; i++, j++) {
       const child = now[j];
-      if (child) ranges.push(...childRanges(i < nextI ? was[i]?.node : undefined, child, at));
+      if (child)
+        ranges.push(...childRanges(i < nextI ? was[i]?.node : undefined, child, at, shrunk));
     }
     i = nextI + 1;
     j = nextJ + 1;
@@ -135,49 +146,83 @@ function nodeRanges(before: Node, after: Node, at: number) {
   return ranges;
 }
 
-function childRanges(old: Node | undefined, child: { node: Node; offset: number }, at: number) {
+function childRanges(
+  old: Node | undefined,
+  child: { node: Node; offset: number },
+  at: number,
+  shrunk: Range[],
+) {
   const from = at + child.offset;
   if (old && old.type === child.node.type && !child.node.isLeaf) {
-    return nodeRanges(old, child.node, from + 1);
+    return nodeRanges(old, child.node, from + 1, shrunk);
   }
   return [{ from, to: from + child.node.nodeSize }];
 }
 
 /**
  * The text a remote change wrote, in the new doc: the blocks it added whole, and the words it
- * added inside the blocks it changed, so text between two edits keeps its own ink.
+ * added inside the blocks it changed, so text between two edits keeps its own ink. `shrunk`
+ * collects the blocks the change left with less text than they had.
  */
-export function writtenRanges(before: Node, after: Node) {
-  return nodeRanges(before, after, 0);
+export function writtenRanges(before: Node, after: Node, shrunk: Range[] = []) {
+  return nodeRanges(before, after, 0, shrunk);
+}
+
+function pulses(doc: Node, range: Range, id: number) {
+  const text = doc.textBetween(range.from, range.to, undefined, "\ufffc");
+  const marks: Decoration[] = [];
+  let nth = 0;
+  for (const word of text.matchAll(/\S+/g)) {
+    const from = range.from + word.index;
+    const style = `--pulse-delay:${Math.min(nth++, PULSE_WORDS) * PULSE_STEP_MS}ms`;
+    marks.push(
+      Decoration.inline(from, from + word[0].length, { class: "agent-pulse", style }, { id }),
+    );
+  }
+  return marks;
 }
 
 function next(tr: Transaction, was: InkState) {
   const meta = tr.getMeta(key) as InkMeta | undefined;
   let inked = was.inked.map(tr.mapping, tr.doc);
-  let pending = was.pending.flatMap((range) => {
+  const keep = (range: Range) => {
     const from = tr.mapping.map(range.from, 1);
     const to = tr.mapping.map(range.to, -1);
     return to > from ? [{ from, to }] : [];
-  });
-  if (tr.docChanged && isChangeOrigin(tr)) pending = writtenRanges(tr.before, tr.doc);
-  if (meta && "ink" in meta) {
-    const marks = pending.map((range) =>
-      Decoration.inline(range.from, range.to, { class: "agent-ink" }, { id: meta.ink }),
-    );
-    inked = inked.add(tr.doc, marks);
+  };
+  let pending = was.pending.flatMap(keep);
+  let shrunk = was.shrunk.flatMap(keep);
+  if (tr.docChanged && isChangeOrigin(tr)) {
+    shrunk = [];
+    pending = writtenRanges(tr.before, tr.doc, shrunk);
   }
-  if (meta && !("dry" in meta)) pending = [];
+  if (meta && "ink" in meta) {
+    const { ink, shown } = meta;
+    const marks = pending.map((range) =>
+      Decoration.inline(range.from, range.to, { class: "agent-ink" }, { id: ink }),
+    );
+    const onscreen = shrunk.filter((range) => !shown || shown(range.from));
+    inked = inked.add(tr.doc, [
+      ...marks,
+      ...onscreen.flatMap((range) => pulses(tr.doc, range, ink)),
+    ]);
+  }
+  if (meta && !("dry" in meta)) {
+    pending = [];
+    shrunk = [];
+  }
   if (meta && "dry" in meta) {
     inked = inked.remove(inked.find(undefined, undefined, (spec) => spec.id === meta.dry));
   }
-  return { pending, inked } satisfies InkState;
+  return { pending, shrunk, inked } satisfies InkState;
 }
 
 /**
  * Text an agent writes into an open doc arrives in the accent blue and settles into the page's
  * ink (`.agent-ink` in `rich-editor.css`). The sync plugin applies a remote change before its
  * live record says who wrote it, so the plugin holds what the change wrote and `useAgentInk`
- * inks it once the record names an agent.
+ * inks it once the record names an agent. The words of a block the agent rewrote shorter, when
+ * it is on screen, also pulse blue in a wave (`.agent-pulse`).
  */
 export const AgentInk = Extension.create({
   name: "agentInk",
@@ -186,7 +231,7 @@ export const AgentInk = Extension.create({
       new Plugin<InkState>({
         key,
         state: {
-          init: () => ({ pending: [], inked: DecorationSet.empty }),
+          init: () => ({ pending: [], shrunk: [], inked: DecorationSet.empty }),
           apply: next,
         },
         props: {
@@ -206,15 +251,20 @@ function mark(editor: Editor, meta: InkMeta) {
  * Inks each change an agent's live record brings, and dries it `AGENT_INK_MS` later; a change
  * anyone else's record brings is forgotten.
  */
-export function useAgentInk(editor: Editor, doc: LiveDoc | null) {
+export function useAgentInk(editor: Editor, doc: LiveDoc | null, scroller: HTMLElement | null) {
   useEffect(() => {
-    if (!doc) return;
+    if (!doc || !scroller) return;
+    const shown = (pos: number) => {
+      const box = scroller.getBoundingClientRect();
+      const at = editor.view.coordsAtPos(pos);
+      return at.bottom >= box.top && at.top <= box.bottom;
+    };
     const timers = new Set<ReturnType<typeof setTimeout>>();
     let inks = 0;
     const stop = doc.onUpdate((by) => {
       if (agentOf(by) === undefined) return mark(editor, { forget: true });
       const id = ++inks;
-      mark(editor, { ink: id });
+      mark(editor, { ink: id, shown });
       const timer = setTimeout(() => {
         timers.delete(timer);
         mark(editor, { dry: id });
@@ -225,5 +275,5 @@ export function useAgentInk(editor: Editor, doc: LiveDoc | null) {
       stop();
       for (const timer of timers) clearTimeout(timer);
     };
-  }, [editor, doc]);
+  }, [editor, doc, scroller]);
 }

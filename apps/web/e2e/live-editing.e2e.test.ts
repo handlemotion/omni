@@ -864,3 +864,91 @@ test("an assistant's edit to an open doc in a full workspace changes nothing", a
   expect(await pageText(ana)).not.toContain("900");
   await own.close();
 });
+
+test("an agent's shorter rewrite slides the page and pulses its words only while the block is on screen", async () => {
+  const origin = String(worker.url);
+  const jar = new CookieJar();
+  const cookie = await signInWithPersonalSpace(
+    { url: new URL(origin) },
+    db,
+    `shorter-${Date.now()}@gmail.test`,
+    jar,
+  );
+  const own = await browser.newContext();
+  await own.addCookies(
+    cookie.split("; ").map((pair) => {
+      const at = pair.indexOf("=");
+      return { name: pair.slice(0, at), value: pair.slice(at + 1), url: origin };
+    }),
+  );
+  const ana = await own.newPage();
+  await ana.goto(new URL("/files", origin).toString());
+  await openSpace(ana);
+  await ana
+    .getByRole("button", { name: "Upload", exact: true })
+    .first()
+    .waitFor({ timeout: 15_000 });
+  const wordy = (lead: string) =>
+    `${lead} ${"and then some more words that only make this paragraph run on ".repeat(6)}the end`;
+  const filler = Array.from({ length: 40 }, (_, n) => `Filler paragraph number ${n}`).join("\n\n");
+  await uploadFiles(ana, {
+    name: "long-notes.md",
+    mimeType: "text/markdown",
+    buffer: Buffer.from(
+      `# Notes\n\n${wordy("Top")}\n\nSecond block\n\n${filler}\n\n${wordy("Bottom")}\n`,
+    ),
+  });
+  await ana.getByRole("row", { name: /long-notes\.md/ }).click();
+  await ana
+    .locator("[contenteditable=true]")
+    .getByText("Second block")
+    .waitFor({ timeout: 15_000 });
+  const id = new URL(ana.url()).searchParams.get("file") ?? "";
+  await ana.evaluate(() => {
+    const slid: { top: number; slid: number }[] = [];
+    Object.assign(window, { slid });
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, options) {
+      if ((options as KeyframeAnimationOptions | undefined)?.id === "agent-slide") {
+        slid.push({
+          top: this.getBoundingClientRect().top,
+          slid: slid.length,
+          text: (this.textContent ?? "").slice(0, 20),
+        } as never);
+      }
+      return animate.call(this, frames, options);
+    };
+  });
+  const slides = () => ana.evaluate(() => (window as unknown as { slid: unknown[] }).slid.length);
+
+  const agent = await connectAgent(origin, jar, {
+    scope: "openid mail:read drive:read drive:write",
+    authURL: origin.replace(/\/$/, ""),
+  });
+  const wordier = "and then some more words that only make this paragraph run on ".repeat(6);
+  const onscreen = await agent.callTool({
+    name: "drive_edit_doc",
+    arguments: { id, edits: [{ find: `Top ${wordier}`, replace: "Top " }] },
+  });
+  expect(onscreen.isError).toBeFalsy();
+  await ana.locator(".agent-pulse").first().waitFor({ timeout: 15_000 });
+  expect(await slides()).toBeGreaterThan(0);
+  const moved = await ana.evaluate(() =>
+    (window as never as { slid: { text: string }[] }).slid.map((s) => s.text),
+  );
+  expect(moved).toContain("Second block");
+  expect(moved.length).toBeLessThan(25);
+  await ana.locator(".agent-pulse").first().waitFor({ state: "detached", timeout: 10_000 });
+
+  const slidBefore = await slides();
+  const offscreen = await agent.callTool({
+    name: "drive_edit_doc",
+    arguments: { id, edits: [{ find: `Bottom ${wordier}`, replace: "Bottom " }] },
+  });
+  expect(offscreen.isError).toBeFalsy();
+  await expect.poll(() => pageText(ana), { timeout: 15_000 }).toContain("Bottom the end");
+  await ana.locator("[data-agent-face][data-active]").waitFor({ timeout: 5_000 });
+  expect(await ana.locator(".agent-pulse").count()).toBe(0);
+  expect(await slides()).toBe(slidBefore);
+  await own.close();
+});

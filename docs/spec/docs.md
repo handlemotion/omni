@@ -123,7 +123,12 @@ from. Versions follow editing sessions (#706):
   hear says "<agent> is editing". The face fades out 6 seconds after the agent's last edit
   (`AGENT_LINGER_MS`), so the gaps between an agent's calls read as one stretch of work. The
   text each edit writes comes in in the accent blue and settles into the page's ink within about
-  two seconds (`AGENT_INK_MS`); text someone else writes doesn't.
+  two seconds (`AGENT_INK_MS`); text someone else writes doesn't. When the edit leaves a block
+  shorter, the words left in it pulse blue in a wave across the block (`.agent-pulse`), only
+  if the block is on screen. A change from elsewhere that re-flows the page slides the blocks
+  around the view to their new places (a `transform`, 260ms, `agent-slide.ts`) instead of
+  jumping them; blocks far above or below the view are not measured or moved, and reduced
+  motion turns both effects off.
 - Comments and signatures keep the `contentVersion` they were made on.
 
 This is what files of every type get. Wok's own types get History on top of it (next section).
