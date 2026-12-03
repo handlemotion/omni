@@ -92,7 +92,7 @@ async function twoInASpace(name: string) {
   await context.addCookies(cookiesOf(ben.cookie));
   const page: Page = await context.newPage();
   await page.goto(new URL(`/${org.slug}/mail/inbox`, worker.url).toString());
-  await page.getByRole("navigation", { name: "Modules" }).waitFor({ timeout: 30_000 });
+  await page.getByRole("navigation", { name: "Tabs" }).waitFor({ timeout: 30_000 });
   return { ben: { ...ben, page }, ana, space };
 }
 

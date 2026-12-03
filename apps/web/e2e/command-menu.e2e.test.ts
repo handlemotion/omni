@@ -11,6 +11,7 @@ import {
   startWorker,
   type TestDb,
 } from "../../worker/e2e/support.ts";
+import { openInNewTab } from "./tabs.ts";
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
 let db: TestDb;
@@ -127,10 +128,7 @@ test("⌘K opens the command menu anywhere, finds a thread and marks it done", a
   });
   await page.goto(new URL(`/menu/pages/t/${spaceId}/${pageId}`, origin).toString());
   await page.getByRole("row", { name: "Chow attachments" }).waitFor();
-  await page
-    .getByRole("navigation", { name: "Modules" })
-    .getByRole("link", { name: "Drive" })
-    .click();
+  await openInNewTab(page, "Drive");
   await page.waitForURL(new RegExp(`/files/t/${spaceId}$`));
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await menu.getByRole("radio", { name: "Drive", checked: true }).waitFor();

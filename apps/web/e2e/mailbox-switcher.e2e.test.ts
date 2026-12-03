@@ -17,6 +17,7 @@ import {
   SYSTEM_MAIL_FROM,
   type TestDb,
 } from "../../worker/e2e/support.ts";
+import { openInNewTab } from "./tabs.ts";
 
 const place = (url: URL | string) => `/${new URL(url).pathname.split("/").slice(2).join("/")}`;
 
@@ -207,10 +208,11 @@ test("the list fills the page until a thread opens beside it, and again once it 
   const list = page.getByRole("grid");
   const width = async (locator: typeof row) => (await locator.boundingBox())?.width ?? 0;
   const INSET = 10;
+  const CARD = 7;
   const viewport = page.viewportSize()?.width ?? 0;
   const gap = async () => {
     const box = await row.boundingBox();
-    return viewport - INSET - (box ? box.x + box.width : 0);
+    return viewport - CARD - INSET - (box ? box.x + box.width : 0);
   };
   await expect.poll(async () => Math.abs(await gap())).toBeLessThan(2);
   expect(Math.abs((await width(list)) - (await width(row)) - 2 * INSET)).toBeLessThan(2);
@@ -277,13 +279,7 @@ test("switching workspace keeps the module; switching module keeps the workspace
     );
   const before = await active();
 
-  const openModule = async (name: string) => {
-    await page
-      .getByRole("navigation", { name: "Modules" })
-      .getByRole("link", { name, exact: true })
-      .click();
-  };
-  await openModule("Drive");
+  await openInNewTab(page, "Drive");
   await page.waitForURL((url) => place(url) === "/files");
   expect(await active()).toBe(before);
   expect(await page.getByRole("link", { name: "Later", exact: true }).count()).toBe(0);
@@ -303,7 +299,7 @@ test("switching workspace keeps the module; switching module keeps the workspace
   expect(place(page.url())).toBe("/files/recents");
   await expect.poll(active).toBe(other === "Beta" ? beta.orgId : acme.orgId);
 
-  await openModule("Calendar");
+  await openInNewTab(page, "Calendar");
   await page.waitForURL((url) => place(url) === "/calendar");
   await page.goto(page.url().replace(/\/calendar.*$/, "/calendar?date=2026-11-24&view=day"));
   const back = other === "Beta" ? "Acme" : "Beta";
@@ -316,7 +312,7 @@ test("switching workspace keeps the module; switching module keeps the workspace
   expect(url.searchParams.get("view")).toBe("day");
 });
 
-test("g then f keeps the mailbox for the way back to Mail", async () => {
+test("g then f, then Back, returns to the same mailbox", async () => {
   const { email, boxes } = await ana("gokeys");
   const page = await openSwitcher(email);
   await page.getByRole("menuitem", { name: /support@gokeys/ }).click();
@@ -326,10 +322,7 @@ test("g then f keeps the mailbox for the way back to Mail", async () => {
   await page.keyboard.press("g");
   await page.keyboard.press("f");
   await page.waitForURL((url) => place(url) === "/files");
-  await page
-    .getByRole("navigation", { name: "Modules" })
-    .getByRole("link", { name: "Mail", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Previous page" }).click();
   await page.waitForURL((url) => place(url) === "/mail/inbox");
   expect(new URL(page.url()).searchParams.get("mailbox")).toBe(boxes.support.id);
   await page.getByRole("button", { name: /^Switch mailbox, currently Support/ }).waitFor();

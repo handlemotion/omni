@@ -37,11 +37,13 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   material, the current nav row and fields are white islands, and hovers use `shell-hover`,
   never a solid grey. A page's right panel goes in `ShellPanel`
   (`components/shell/shell-panel.tsx`), which moves it out of the card.
-- **Modules are tabs on the card.** The modules sit as browser tabs over the page's card
-  (`ModuleTabs`, `components/shell/module-tabs.tsx`), each its mark and name; the sidebar under
-  the title row holds only the current module's nav. The current tab is the card's white with
-  its hairline, top corners rounded as the card's, and flares at its foot curving into the card's
-  edge; the first tab sits flush with the card, whose corner goes square under it.
+- **Tabs over the card.** The shell has real tabs, as a browser does (`ShellTabs`,
+  `components/shell/shell-tabs.tsx`): each tab is a place in the workspace, named and marked for
+  the page it shows (a mail folder by its name, a module by its own), with + opening a New tab
+  that lists what it can open (the modules and Notifications). The sidebar holds the shown
+  module's nav. The tab in front is the card's white with its hairline, top corners rounded as
+  the card's, and flares at its foot curving into the card's edge; the first tab sits flush with
+  the card, whose corner goes square under it.
 - **One top row.** Everything above the card shares one line, 24px down (where the macOS traffic
   lights sit): the sidebar's title row, the tabs, a right panel's title and actions. The tabs and
   a right panel's header are a 44px bar 2px from the top (`title-row`, 46px), so the card and a
@@ -64,11 +66,11 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   always: it matches the rest of the set. The glyphs come from Central's npm packages, never from
   this repository: copying a glyph's SVG into the repo would publish it, which Central's licence
   forbids.
-- **The module tabs show custom marks.** The one exception to Central: each module tab
-  shows its own mark from `components/icons/module-marks.tsx` (an envelope, a
+- **Tabs show the module's custom mark.** The one exception to Central: a tab on a module's page
+  (and its row in a New tab) shows the module's own mark from `components/icons/module-marks.tsx` (an envelope, a
   folder, a contacts book), drawn as small macOS-style objects: a soft drop, a gentle gradient, a
   light face and a darker edge, in the module's hue as fixed colours. The marks keep their colour
-  in every state; the tab shows idle, hover and current. Change or add a module's mark there,
+  in every state; the tab shows idle, hover and in front. Change or add a module's mark there,
   in the same style; everywhere else a module's icon stays a Central glyph.
 - **File types a brand owns show its mark.** PDF, Word, Excel and PowerPoint files show their
   brand's icon from svgl (`@ridemountainpig/svgl-react`), in its own colours, wherever a file's

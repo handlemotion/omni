@@ -20,6 +20,7 @@ import {
 } from "../../worker/e2e/support.ts";
 import { openSpace } from "./spaces.ts";
 import { uploadFiles } from "./uploads.ts";
+import { openInNewTab } from "./tabs.ts";
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
 let mailService: Awaited<ReturnType<typeof startMailServiceEndpoint>>;
@@ -98,10 +99,7 @@ test("files and folders move by dragging within Drive and filing them under Page
   expect(await names(page, { parent: photos })).toEqual(["dropped.txt", "sunset.png"]);
   await page.getByRole("row", { name: /Photos/ }).waitFor({ state: "detached" });
 
-  await page
-    .getByRole("navigation", { name: "Modules" })
-    .getByRole("link", { name: "Pages" })
-    .click();
+  await openInNewTab(page, "Pages");
   await sidebar("Projects").click();
   const sketches = page.getByRole("row", { name: /Sketches/ });
   await sketches.click();

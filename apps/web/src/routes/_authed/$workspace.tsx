@@ -13,14 +13,13 @@ import { ListSweepProvider } from "../../components/inbox/list-sweep.tsx";
 import { SettingsNav } from "../../components/settings/settings-nav.tsx";
 import { AppSidebar } from "../../components/shell/app-sidebar.tsx";
 import { DriveDragProvider } from "../../components/storage/drive-drag.tsx";
-import { ModuleTabs } from "../../components/shell/module-tabs.tsx";
+import { ShellTabs } from "../../components/shell/shell-tabs.tsx";
 import { TitleBar } from "../../components/shell/title-bar.tsx";
 import { TalkArrival } from "../../components/talk/talk-arrival.tsx";
 import { TalkWindow } from "../../components/talk/talk-window.tsx";
 import { useTalkNotifications } from "../../components/talk/use-talk-notifications.ts";
 import { CommandMenu } from "../../components/search/command-menu.tsx";
 import { KeyboardShortcuts } from "../../components/shell/keyboard-shortcuts.tsx";
-import { NotificationsPanel } from "../../components/shell/notifications.tsx";
 import { OfflineNotice } from "../../components/shell/offline-notice.tsx";
 import { RecorderProvider } from "../../components/meetings/recorder.tsx";
 import {
@@ -31,6 +30,7 @@ import { ShellPanelProvider, ShellPanelSlot } from "../../components/shell/shell
 import { SidebarInset } from "../../components/ui/sidebar.tsx";
 import { isSettingsPath, rememberAppHref, useToggleSettings } from "../../hooks/use-settings.ts";
 import { useShortcut } from "../../hooks/use-shortcuts.ts";
+import { ShellTabsProvider } from "../../hooks/use-shell-tabs.tsx";
 import { useDesktopNotifications } from "../../hooks/use-desktop-notifications.ts";
 import { useDesktopShortcuts } from "../../hooks/use-desktop-shortcuts.ts";
 import { useDesktopSyncSetup } from "../../hooks/use-desktop-sync.ts";
@@ -122,25 +122,26 @@ function Shell() {
   return (
     <RecorderProvider>
       <ResizableSidebarProvider className="h-svh overflow-hidden bg-shell">
-        <ShellPanelProvider>
-          <ListSweepProvider>
-            <DriveDragProvider>
-              {settings ? <SettingsNav /> : <AppSidebar />}
-              <NotificationsPanel />
-              <CommandMenu />
-              <SidebarResizeGrip />
-              <div className="group/card flex min-w-0 flex-1 flex-col md:pe-1.5">
-                <ModuleTabs />
-                <SidebarInset className={CARD}>
-                  <ModuleBoundary>
-                    <Outlet />
-                  </ModuleBoundary>
-                </SidebarInset>
-              </div>
-              <ShellPanelSlot />
-            </DriveDragProvider>
-          </ListSweepProvider>
-        </ShellPanelProvider>
+        <ShellTabsProvider>
+          <ShellPanelProvider>
+            <ListSweepProvider>
+              <DriveDragProvider>
+                {settings ? <SettingsNav /> : <AppSidebar />}
+                <CommandMenu />
+                <SidebarResizeGrip />
+                <div className="group/card flex min-w-0 flex-1 flex-col md:pe-1.5">
+                  <ShellTabs />
+                  <SidebarInset className={CARD}>
+                    <ModuleBoundary>
+                      <Outlet />
+                    </ModuleBoundary>
+                  </SidebarInset>
+                </div>
+                <ShellPanelSlot />
+              </DriveDragProvider>
+            </ListSweepProvider>
+          </ShellPanelProvider>
+        </ShellTabsProvider>
         <TitleBar />
         <TalkWindow />
         <TalkArrival meId={member.id} />

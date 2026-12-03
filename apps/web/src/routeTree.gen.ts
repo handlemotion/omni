@@ -23,6 +23,8 @@ import { Route as AuthedWorkspaceSplatRouteImport } from "./routes/_authed/$work
 import { Route as AuthedWorkspaceCalendarRouteImport } from "./routes/_authed/$workspace/calendar";
 import { Route as AuthedWorkspaceCrmRouteImport } from "./routes/_authed/$workspace/crm";
 import { Route as AuthedWorkspaceMeetingsRouteImport } from "./routes/_authed/$workspace/meetings";
+import { Route as AuthedWorkspaceNewRouteImport } from "./routes/_authed/$workspace/new";
+import { Route as AuthedWorkspaceNotificationsRouteImport } from "./routes/_authed/$workspace/notifications";
 import { Route as AuthedInviteInvitationIdRouteImport } from "./routes/_authed/invite.$invitationId";
 import { Route as AuthedOauthConsentRouteImport } from "./routes/_authed/oauth/consent";
 import { Route as AuthedPortalIndexRouteImport } from "./routes/_authed/portal.index";
@@ -151,6 +153,17 @@ const AuthedWorkspaceMeetingsRoute = AuthedWorkspaceMeetingsRouteImport.update({
   path: "/meetings",
   getParentRoute: () => AuthedWorkspaceRoute,
 } as any);
+const AuthedWorkspaceNewRoute = AuthedWorkspaceNewRouteImport.update({
+  id: "/new",
+  path: "/new",
+  getParentRoute: () => AuthedWorkspaceRoute,
+} as any);
+const AuthedWorkspaceNotificationsRoute =
+  AuthedWorkspaceNotificationsRouteImport.update({
+    id: "/notifications",
+    path: "/notifications",
+    getParentRoute: () => AuthedWorkspaceRoute,
+  } as any);
 const AuthedInviteInvitationIdRoute =
   AuthedInviteInvitationIdRouteImport.update({
     id: "/invite/$invitationId",
@@ -506,6 +519,8 @@ export interface FileRoutesByFullPath {
   "/$workspace/calendar": typeof AuthedWorkspaceCalendarRoute;
   "/$workspace/crm": typeof AuthedWorkspaceCrmRouteWithChildren;
   "/$workspace/meetings": typeof AuthedWorkspaceMeetingsRouteWithChildren;
+  "/$workspace/new": typeof AuthedWorkspaceNewRoute;
+  "/$workspace/notifications": typeof AuthedWorkspaceNotificationsRoute;
   "/invite/$invitationId": typeof AuthedInviteInvitationIdRoute;
   "/oauth/consent": typeof AuthedOauthConsentRoute;
   "/portal/$id": typeof AuthedPortalIdRoute;
@@ -577,6 +592,8 @@ export interface FileRoutesByTo {
   "/sign/$requestId": typeof SignRequestIdRoute;
   "/$workspace/$": typeof AuthedWorkspaceSplatRoute;
   "/$workspace/calendar": typeof AuthedWorkspaceCalendarRoute;
+  "/$workspace/new": typeof AuthedWorkspaceNewRoute;
+  "/$workspace/notifications": typeof AuthedWorkspaceNotificationsRoute;
   "/invite/$invitationId": typeof AuthedInviteInvitationIdRoute;
   "/oauth/consent": typeof AuthedOauthConsentRoute;
   "/portal/$id": typeof AuthedPortalIdRoute;
@@ -652,6 +669,8 @@ export interface FileRoutesById {
   "/_authed/$workspace/calendar": typeof AuthedWorkspaceCalendarRoute;
   "/_authed/$workspace/crm": typeof AuthedWorkspaceCrmRouteWithChildren;
   "/_authed/$workspace/meetings": typeof AuthedWorkspaceMeetingsRouteWithChildren;
+  "/_authed/$workspace/new": typeof AuthedWorkspaceNewRoute;
+  "/_authed/$workspace/notifications": typeof AuthedWorkspaceNotificationsRoute;
   "/_authed/invite/$invitationId": typeof AuthedInviteInvitationIdRoute;
   "/_authed/oauth/consent": typeof AuthedOauthConsentRoute;
   "/_authed/portal/$id": typeof AuthedPortalIdRoute;
@@ -727,6 +746,8 @@ export interface FileRouteTypes {
     | "/$workspace/calendar"
     | "/$workspace/crm"
     | "/$workspace/meetings"
+    | "/$workspace/new"
+    | "/$workspace/notifications"
     | "/invite/$invitationId"
     | "/oauth/consent"
     | "/portal/$id"
@@ -798,6 +819,8 @@ export interface FileRouteTypes {
     | "/sign/$requestId"
     | "/$workspace/$"
     | "/$workspace/calendar"
+    | "/$workspace/new"
+    | "/$workspace/notifications"
     | "/invite/$invitationId"
     | "/oauth/consent"
     | "/portal/$id"
@@ -872,6 +895,8 @@ export interface FileRouteTypes {
     | "/_authed/$workspace/calendar"
     | "/_authed/$workspace/crm"
     | "/_authed/$workspace/meetings"
+    | "/_authed/$workspace/new"
+    | "/_authed/$workspace/notifications"
     | "/_authed/invite/$invitationId"
     | "/_authed/oauth/consent"
     | "/_authed/portal/$id"
@@ -1039,6 +1064,20 @@ declare module "@tanstack/react-router" {
       path: "/meetings";
       fullPath: "/$workspace/meetings";
       preLoaderRoute: typeof AuthedWorkspaceMeetingsRouteImport;
+      parentRoute: typeof AuthedWorkspaceRoute;
+    };
+    "/_authed/$workspace/new": {
+      id: "/_authed/$workspace/new";
+      path: "/new";
+      fullPath: "/$workspace/new";
+      preLoaderRoute: typeof AuthedWorkspaceNewRouteImport;
+      parentRoute: typeof AuthedWorkspaceRoute;
+    };
+    "/_authed/$workspace/notifications": {
+      id: "/_authed/$workspace/notifications";
+      path: "/notifications";
+      fullPath: "/$workspace/notifications";
+      preLoaderRoute: typeof AuthedWorkspaceNotificationsRouteImport;
       parentRoute: typeof AuthedWorkspaceRoute;
     };
     "/_authed/invite/$invitationId": {
@@ -1648,6 +1687,8 @@ interface AuthedWorkspaceRouteChildren {
   AuthedWorkspaceCalendarRoute: typeof AuthedWorkspaceCalendarRoute;
   AuthedWorkspaceCrmRoute: typeof AuthedWorkspaceCrmRouteWithChildren;
   AuthedWorkspaceMeetingsRoute: typeof AuthedWorkspaceMeetingsRouteWithChildren;
+  AuthedWorkspaceNewRoute: typeof AuthedWorkspaceNewRoute;
+  AuthedWorkspaceNotificationsRoute: typeof AuthedWorkspaceNotificationsRoute;
   AuthedWorkspaceFilesDraftsRoute: typeof AuthedWorkspaceFilesDraftsRoute;
   AuthedWorkspaceFilesRecentsRoute: typeof AuthedWorkspaceFilesRecentsRoute;
   AuthedWorkspaceFilesSharedWithMeRoute: typeof AuthedWorkspaceFilesSharedWithMeRoute;
@@ -1685,6 +1726,8 @@ const AuthedWorkspaceRouteChildren: AuthedWorkspaceRouteChildren = {
   AuthedWorkspaceCalendarRoute: AuthedWorkspaceCalendarRoute,
   AuthedWorkspaceCrmRoute: AuthedWorkspaceCrmRouteWithChildren,
   AuthedWorkspaceMeetingsRoute: AuthedWorkspaceMeetingsRouteWithChildren,
+  AuthedWorkspaceNewRoute: AuthedWorkspaceNewRoute,
+  AuthedWorkspaceNotificationsRoute: AuthedWorkspaceNotificationsRoute,
   AuthedWorkspaceFilesDraftsRoute: AuthedWorkspaceFilesDraftsRoute,
   AuthedWorkspaceFilesRecentsRoute: AuthedWorkspaceFilesRecentsRoute,
   AuthedWorkspaceFilesSharedWithMeRoute: AuthedWorkspaceFilesSharedWithMeRoute,
