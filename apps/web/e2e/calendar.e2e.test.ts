@@ -137,6 +137,14 @@ const ownEvents = (orgId: string) =>
     .from(schema.calendarEvents)
     .where(and(eq(schema.calendarEvents.orgId, orgId), eq(schema.calendarEvents.source, "omni")));
 
+async function openMonth(page: Page) {
+  await page.getByRole("main").getByRole("heading").first().getByRole("button").last().click();
+  const month = page.getByRole("application", { name: /Month/ });
+  await month.waitFor();
+  await page.evaluate(() => Promise.all(document.getAnimations().map((each) => each.finished)));
+  return month;
+}
+
 async function openWeek(page: Page, origin: string, slug: string) {
   await page.goto(new URL(`/${slug}/calendar?date=2026-11-24&view=week`, origin).toString());
   await page.getByRole("button", { name: /Acme × Studio: kickoff/ }).waitFor();
@@ -251,12 +259,15 @@ test("a to-do added from a section's + is the member's, and checking a dated one
     .toEqual([true]);
 });
 
-test("a day picked in the month shows its week", async () => {
+test("a day picked in the title's month shows its week and closes the month", async () => {
   const { org, page, origin } = await invited();
   await openWeek(page, origin, org.slug);
-  await page.getByRole("grid", { name: /Month/ }).getByText("3", { exact: true }).first().click();
+  await page.getByRole("button", { name: "W48", exact: true }).click();
+  const month = page.getByRole("grid", { name: /Month/ });
+  await month.getByText("3", { exact: true }).first().click();
   await expect.poll(() => new URL(page.url()).searchParams.get("date")).toBe("2026-11-03");
   await page.getByRole("heading", { name: /W45/ }).waitFor();
+  await month.waitFor({ state: "detached" });
 });
 
 test("an event made elsewhere shows on the open week without a reload", async () => {
@@ -617,9 +628,10 @@ test("a new event goes on the first calendar still shown", async () => {
     .toEqual([team?.id]);
 });
 
-test("the sidebar month's arrows step months", async () => {
+test("the title's month steps months by its arrows", async () => {
   const { org, page, origin } = await invited();
   await openWeek(page, origin, org.slug);
+  await page.getByRole("button", { name: "W48", exact: true }).click();
   const next = page.getByRole("button", { name: "Next month" });
   const previous = page.getByRole("button", { name: "Previous month" });
   await next.click();
@@ -1196,22 +1208,22 @@ test("scrolling fast through months never pulls the page back", async () => {
   expect(back).toEqual([]);
 });
 
-test("the sidebar month keeps one height whether its month spans four, five or six weeks", async () => {
+test("the title's month keeps one height whether its month spans four, five or six weeks", async () => {
   const { org, page, origin } = await invited();
   const heights: number[] = [];
   for (const date of ["2021-02-10", "2012-02-10", "2026-11-10"]) {
     await page.goto(new URL(`/${org.slug}/calendar?date=${date}&view=week`, origin).toString());
-    const month = page.getByRole("application", { name: /Month/ });
-    await month.waitFor();
+    const month = await openMonth(page);
     heights.push((await month.boundingBox())?.height ?? 0);
   }
   expect(new Set(heights).size).toBe(1);
 });
 
-test("a day picked in the sidebar right after scrolling into another month stays picked", async () => {
+test("a day picked in the title's month right after scrolling into another month stays picked", async () => {
   const { org, page, origin } = await invited();
   await page.goto(new URL(`/${org.slug}/calendar?date=2026-11-24&view=month`, origin).toString());
   await page.locator('[data-month-day="2026-11-24"]').waitFor();
+  await openMonth(page);
   const title = await page.evaluate(async () => {
     const scroller = document.querySelector("[data-week]")?.parentElement as HTMLElement;
     const frame = () => new Promise((done) => requestAnimationFrame(done));
@@ -1233,7 +1245,7 @@ test("a day picked in the sidebar right after scrolling into another month stays
   expect(shownDate(page)).toBe("2026-11-10");
 });
 
-test("after scrolling a month and back, a day picked in the sidebar's own month scrolls the page there", async () => {
+test("after scrolling a month and back, a day picked in the title's own month scrolls the page there", async () => {
   const { org, page, origin } = await invited();
   await page.goto(new URL(`/${org.slug}/calendar?date=2026-11-24&view=month`, origin).toString());
   const day = page.locator('[data-month-day="2026-11-24"]');
@@ -1249,10 +1261,7 @@ test("after scrolling a month and back, a day picked in the sidebar's own month 
     await page.mouse.wheel(0, -row);
   }
   await expect.poll(() => shownDate(page)).toBe("2026-12-01");
-  const next = page.getByRole("application", { name: /Month/ }).getByRole("button", {
-    name: "Next month",
-  });
-  await next.click();
+  const next = (await openMonth(page)).getByRole("button", { name: "Next month" });
   await next.click();
   await page
     .getByRole("application", { name: /Month/ })
@@ -1296,10 +1305,12 @@ test("scrolling away and back before the URL catches up leaves no stale write be
           el.getBoundingClientRect().top - (el.parentElement?.getBoundingClientRect().top ?? 0),
         ),
       );
+  await openMonth(page);
   await sidebar.getByRole("button", { name: "Previous month" }).click();
   await sidebar.getByRole("grid").getByText("1", { exact: true }).first().click();
   await expect.poll(() => shownDate(page)).toBe("2026-11-01");
   await expect.poll(() => atTop("2026-10-26")).toBeLessThan(1);
+  await openMonth(page);
   await sidebar.getByRole("button", { name: "Next month" }).click();
   await sidebar.getByRole("grid").getByText("1", { exact: true }).first().click();
   await expect.poll(() => shownDate(page)).toBe("2026-12-01");
@@ -1316,17 +1327,17 @@ test("one sideways swipe steps the week, and each gesture steps once", async () 
   await gesture(page, 30, 0);
   await expect.poll(() => shownDate(page)).toBe("2026-12-01");
 
-  const month = page.getByRole("application", { name: /Month/ });
+  const month = await openMonth(page);
   const box = await month.boundingBox();
   await page.mouse.move((box?.x ?? 0) + 40, (box?.y ?? 0) + 80);
   await gesture(page, 0, 30);
-  await month.getByRole("heading", { name: "December 2026" }).waitFor();
+  await month.getByRole("heading", { name: "January 2027" }).waitFor();
   expect(shownDate(page)).toBe("2026-12-01");
 
   await page.keyboard.down("Control");
   await gesture(page, 0, 30);
   await page.keyboard.up("Control");
-  expect(await month.getByRole("heading", { name: "December 2026" }).count()).toBe(1);
+  expect(await month.getByRole("heading", { name: "January 2027" }).count()).toBe(1);
 });
 
 test("a to-do dragged twice before its first save lands where it was dropped last", async () => {
@@ -1602,18 +1613,17 @@ test("the calendar opens on the month when the link names no view", async () => 
   expect(await page.locator("[data-day]").count()).toBe(0);
 });
 
-test("the sidebar month stays put while the big month moves, and moves without it", async () => {
+test("the title's month opens on the month shown, and steps without moving it", async () => {
   const { org, page, origin } = await invited();
   await page.goto(new URL(`/${org.slug}/calendar?date=2026-11-24&view=month`, origin).toString());
-  const sidebar = page.getByRole("application", { name: /Month/ });
-  await sidebar.getByRole("heading", { name: "November 2026" }).waitFor();
-  await page.getByRole("button", { name: "Next month", exact: true }).first().waitFor();
+  await page.locator('[data-month-day="2026-11-24"]').waitFor();
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
   await expect.poll(() => new URL(page.url()).searchParams.get("date")).toBe("2027-01-01");
-  expect(await sidebar.getByRole("heading", { name: "November 2026" }).count()).toBe(1);
-  await sidebar.getByRole("button", { name: "Previous month" }).click();
-  await sidebar.getByRole("heading", { name: "October 2026" }).waitFor();
+  const month = await openMonth(page);
+  await month.getByRole("heading", { name: "January 2027" }).waitFor();
+  await month.getByRole("button", { name: "Previous month" }).click();
+  await month.getByRole("heading", { name: "December 2026" }).waitFor();
   expect(new URL(page.url()).searchParams.get("date")).toBe("2027-01-01");
 });
 

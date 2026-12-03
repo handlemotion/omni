@@ -1,12 +1,6 @@
-import { MiniMonth } from "./mini-month.tsx";
 import { TodoList } from "./todo-list.tsx";
 
-/** The calendar's sidebar: the month and the member's to-dos. */
+/** The calendar's sidebar: the member's to-dos. Its month opens from the page's title. */
 export function CalendarNav() {
-  return (
-    <>
-      <MiniMonth />
-      <TodoList />
-    </>
-  );
+  return <TodoList />;
 }

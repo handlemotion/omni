@@ -1,6 +1,9 @@
-import { IconChevronRight } from "@/components/icons/central";
+import { useState } from "react";
+import { IconChevronDown, IconChevronRight } from "@/components/icons/central";
 import { Button } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
+import { Popover, PopoverRoot, PopoverTriggerPart } from "@/components/ui/popover";
+import { MiniMonth } from "./mini-month.tsx";
 import { startOfWeek, type CalendarView } from "@/lib/calendar-grid.ts";
 
 const monthYear = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
@@ -18,7 +21,8 @@ export function isoWeek(date: Date) {
 
 /**
  * Where the calendar is, as crumbs that deepen with the view: the month, then its week, then the
- * day. An earlier crumb zooms out to it; `M`, `W` and `D` pick the view.
+ * day. An earlier crumb zooms out to it; `M`, `W` and `D` pick the view. The last crumb, where
+ * you are, opens a month to pick a day from (`MiniMonth`), which closes once a day is picked.
  */
 export function CalendarCrumbs(props: {
   view: CalendarView;
@@ -34,30 +38,46 @@ export function CalendarCrumbs(props: {
       label: `${weekdayName.format(props.anchor)} ${props.anchor.getDate()}`,
     },
   ].slice(0, depth + 1);
+  const [open, setOpen] = useState(false);
   return (
-    <Heading className="-ms-1.5 flex min-w-0 items-center gap-0.5 text-md">
-      {crumbs.map((crumb, at) => {
-        const last = at === crumbs.length - 1;
-        return (
-          <span key={crumb.view} className="flex min-w-0 items-center gap-0.5">
-            {at > 0 && (
-              <IconChevronRight aria-hidden className="size-3.5 shrink-0 text-subtle-foreground" />
-            )}
-            {last ? (
-              <span className="px-1.5 tabular-nums">{crumb.label}</span>
-            ) : (
-              <Button
-                intent="plain"
-                size="sm"
-                onPress={() => props.onView(crumb.view)}
-                className="px-1.5 text-md text-muted-foreground tabular-nums hover:text-foreground"
-              >
-                {crumb.label}
-              </Button>
-            )}
-          </span>
-        );
-      })}
-    </Heading>
+    <PopoverRoot open={open} onOpenChange={setOpen}>
+      <Heading className="-ms-1.5 flex min-w-0 items-center gap-0.5 text-md">
+        {crumbs.map((crumb, at) => {
+          const last = at === crumbs.length - 1;
+          return (
+            <span key={crumb.view} className="flex min-w-0 items-center gap-0.5">
+              {at > 0 && (
+                <IconChevronRight
+                  aria-hidden
+                  className="size-3.5 shrink-0 text-subtle-foreground"
+                />
+              )}
+              {last ? (
+                <PopoverTriggerPart
+                  render={
+                    <Button intent="plain" size="sm" className="gap-1 px-1.5 text-md tabular-nums">
+                      {crumb.label}
+                      <IconChevronDown aria-hidden className="size-3.5 text-subtle-foreground" />
+                    </Button>
+                  }
+                />
+              ) : (
+                <Button
+                  intent="plain"
+                  size="sm"
+                  onPress={() => props.onView(crumb.view)}
+                  className="px-1.5 text-md text-muted-foreground tabular-nums hover:text-foreground"
+                >
+                  {crumb.label}
+                </Button>
+              )}
+            </span>
+          );
+        })}
+      </Heading>
+      <Popover aria-label="Pick a day" placement="bottom start" className="w-64 pb-2">
+        <MiniMonth onPick={() => setOpen(false)} />
+      </Popover>
+    </PopoverRoot>
   );
 }

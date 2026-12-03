@@ -195,10 +195,11 @@ sent to both is stored once per mailbox. They share one notes doc, found by `(or
 
 ## How people use it
 
-**Open the calendar.** `/calendar` opens the month, weeks from Monday, in the browser's time zone. Every calendar the person can see in the active workspace is overlaid. The sidebar has
-no module title: the month leads it (the shown week or day tinted, nothing in month view; a day
-picks it). It steps on its own, by its arrows and the wheel, and never follows the big view as it
-moves, nor moves it. The person's to-dos follow. Which calendars are laid over each other is
+**Open the calendar.** `/calendar` opens the month, weeks from Monday, in the browser's time zone. Every calendar the person can see in the active workspace is overlaid. The sidebar holds
+the person's to-dos. The small month opens from the page's title: its last crumb (where you are)
+has a chevron and opens it in a popover (the shown week or day tinted, nothing in month view; a
+day picks it and closes it). It steps on its own, by its arrows and the wheel, and never follows
+the big view as it moves, nor moves it. Which calendars are laid over each other is
 picked in the page's header, beside the arrows: a button with the shown calendars' colors and how
 many there are opens a popover with a filter field and every calendar, grouped under its account's
 address, each with a checkbox to show it or not (`hidden`, for that person only). A calendar's
@@ -216,7 +217,7 @@ scrolling stops, so passing months costs no navigation. Weekends are tinted ligh
 An event over several days is one bar across them, carried on into the next week's row; a timed
 event shorter than a day shows on its first day only. A day shows as many events as its row has
 room for, and only a day that overflows gives its last line to "N more".
-The sidebar's month always takes six weeks' height, so nothing below it moves between months.
+The small month always takes six weeks' height, so its popover keeps its size between months.
 
 **To-dos.** The sidebar's to-dos are the person's tasks (see "Tasks"): the ones they own and the
 ones assigned to them, in fixed sections: Today, Upcoming and No date always, Overdue when
