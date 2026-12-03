@@ -10,7 +10,7 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
 | The designs        | Figma, file [Wok](https://www.figma.com/design/TdBkazABvzieUn4TYp5wQk/Wok). Implement from it; when code and Figma disagree, ask.                                   |
 | Tokens             | `apps/web/src/styles.css`. Raw values in `:root` (dark ones in its `prefers-color-scheme: dark` block), exposed to Tailwind as semantic classes in `@theme inline`. |
 | Primitives         | `apps/web/src/components/ui/`: Intent UI components (React Aria + Tailwind), adapted to our tokens. Added with the shadcn CLI.                                      |
-| Icons              | `apps/web/src/components/icons/`: the app's own marks (sign-in arrow, dashed log out), nothing else.                                                                |
+| Icons              | `apps/web/src/components/icons/`: the app's own marks (sign-in arrow, dashed log out, the modules' marks in `modules.tsx`, drawn to `ICONS.md`), nothing else.      |
 | Icon set           | Central Icons (round outlined, radius 3, stroke 1.5), minimal glyphs: `@/components/icons/central`, `Icon<Name>`.                                                   |
 | Feature components | `apps/web/src/components/<feature>/` (for example `auth/`): compositions of primitives. Routes render these and stay thin.                                          |
 | Registry config    | `apps/web/components.json`. Add a primitive with `npx shadcn@latest add @intentui/<name>` from `apps/web`.                                                          |
@@ -70,24 +70,30 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   one. Pick the size the frame shows; don't resize a control with classes.
 - **Destructive actions.** `<Button intent="danger">`: filled red with a darker edge. Use it only
   for actions that delete or can't be undone, and say what happens on the button itself.
-- **Icons come from Central Icons.** Every icon is a Central glyph exported from
+- **Icons come from Central Icons.** Except the module marks above, every icon is a Central glyph exported from
   `@/components/icons/central` under our own `Icon<Name>` (add one there if it's missing). Never
   draw an icon inline, paste SVG paths, or add a one-off icon file; when a glyph looks wrong, pick
   another Central glyph. Where a glyph comes in sizes (`Small`, `Medium`, `Large`), use `Medium`,
   always: it matches the rest of the set. The glyphs come from Central's npm packages, never from
   this repository: copying a glyph's SVG into the repo would publish it, which Central's licence
   forbids.
-- **Filled glyphs in the sidebar and tabs.** Sidebar rows (each module's places, lists and
-  trees, except the Drive tree below), the tabs and the + menu's rows use Central's filled glyphs
-  (`central-icons-filled`, exported as `Icon<Name>Filled`), at `size-icon`. A tab shows its module's
-  filled glyph, the same one the module switcher uses, in the tab's text colour: muted when idle,
-  foreground on hover and in front. Everywhere else icons are outlined.
+- **Module marks.** A module itself (its tile in the module strip, a tab showing one of its pages)
+  is drawn with its mark: the app's own flat two-tone icon in the module's colours
+  (`components/icons/modules.tsx`, the `mark-*` tokens), at `size-icon`, in colour whatever the
+  state. Draw a new module's mark to `ICONS.md`. They are for modules only; every other icon is
+  Central.
+- **Filled glyphs in the sidebar.** Sidebar rows (each module's places, lists and trees, Drive's
+  folders and Favorites included), a tab of a page no module owns (Settings, Notifications), the
+  - menu's rows and the rows of the menu the sidebar's New opens use Central's filled glyphs (`central-icons-filled`, exported as `Icon<Name>Filled`), at
+    `size-icon`, in the row's text colour. Everywhere else icons are outlined.
 - **File types a brand owns show its mark.** PDF, Word, Excel and PowerPoint files show their
   brand's icon from svgl (`@ridemountainpig/svgl-react`), in its own colours, wherever a file's
   type is drawn: `FileGlyph` and `FileTile` for files, `AttachmentGlyph` for attachment chips
   (`components/storage/file-glyph.tsx`). Every other type stays a Central glyph. Add a brand mark
-  there, never at the call site. The one exception is the sidebar's Drive tree: line glyphs only
-  (`LineGlyph`), a blank page for documents, no brand marks.
+  there, never at the call site. The one exception is the sidebar: its file and folder rows take
+  the type's filled glyph (`SidebarGlyph`), no brand marks.
+- **Keys.** A shortcut is printed with `Keys` (`components/ui/keys.tsx`, from dorks): one `Kbd`
+  chip per key, ⌘ ⇧ ⌥ as glyphs. Never a bare letter or a hand-styled key.
 - **Menus.** Every menu item leads with an icon (14px, muted, the label after it); a menu
   without icons is not allowed. A person, workspace or mailbox leads with its avatar instead.
   `SettingsRowMenu` requires an `icon` per item, so a missing one fails the type check.

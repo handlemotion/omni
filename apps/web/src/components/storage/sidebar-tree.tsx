@@ -10,7 +10,7 @@ import { useWorkspacePaths } from "@/hooks/use-workspaces.ts";
 import { storagePath, type StorageNode } from "@/lib/storage.ts";
 import { useFavoriteItem } from "./favorite-item.ts";
 import { useSeen } from "./file-card.tsx";
-import { LineGlyph } from "./file-glyph.tsx";
+import { SidebarGlyph } from "./file-glyph.tsx";
 import { useDriveRowMenu } from "./sidebar-menus.tsx";
 
 /**
@@ -67,7 +67,7 @@ function FolderRow(props: { node: StorageNode; mailbox?: string | undefined }) {
         href={to}
         isCurrent={place === path}
         depth={0}
-        icon={<LineGlyph kind="folder" className="size-icon" />}
+        icon={<SidebarGlyph kind="folder" className="size-icon" />}
         label={node.name}
       />
     </div>
