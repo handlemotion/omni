@@ -5,6 +5,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
   useSyncExternalStore,
   type ComponentType,
   type CSSProperties,
@@ -185,6 +186,18 @@ export function useWarmModule() {
 export function usePressedModule() {
   const shown = useCurrentModule();
   return useSyncExternalStore(subscribePressed, () => pressed) ?? shown;
+}
+
+/**
+ * The module whose nav the sidebar shows: as `usePressedModule`, but while `keep` holds (a page
+ * of no module's, such as Notifications) it stays on the module you were in.
+ */
+export function useNavModule(keep: boolean) {
+  const shown = useCurrentModule();
+  const press = useSyncExternalStore(subscribePressed, () => pressed);
+  const [kept, setKept] = useState(shown);
+  if (!keep && kept !== shown) setKept(shown);
+  return press ?? (keep ? kept : shown);
 }
 
 function ModuleMark({ module, className }: { module: Module; className?: string }) {

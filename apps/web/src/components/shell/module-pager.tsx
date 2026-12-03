@@ -1,5 +1,7 @@
+import { useLocation } from "@tanstack/react-router";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { useModules, usePressedModule, useWarmModule, type ModuleId } from "./module-switcher";
+import { useModules, useNavModule, useWarmModule, type ModuleId } from "./module-switcher";
+import { shellPlaceOf } from "./shell-tabs";
 
 /**
  * The sidebar's nav, one page per module side by side on a track that slides to the shown
@@ -11,10 +13,14 @@ import { useModules, usePressedModule, useWarmModule, type ModuleId } from "./mo
  * A page mounts the first time its module is shown and stays mounted, so the way back slides to
  * a drawn page. Mounting all of them up front loaded every module's sidebar data on each start
  * (Drive asks once per space and folder) before any of it could be seen.
+ * Notifications belong to no module, so on their page the nav stays on the module you were in.
  */
 export function ModulePager({ pages }: { pages: Record<ModuleId, ReactNode> }) {
   const modules = useModules();
-  const current = usePressedModule();
+  const keep = useLocation({
+    select: (location) => shellPlaceOf(location.pathname) === "notifications",
+  });
+  const current = useNavModule(keep);
   const warm = useWarmModule();
   const index = Math.max(
     0,

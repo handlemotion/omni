@@ -138,6 +138,19 @@ test("the module switcher opens each module and the pages glide along", async ()
   await expect.poll(() => pageAt(page)).toBe(2);
 });
 
+test("Notifications keep the sidebar on the module you were in", async () => {
+  const page = await openInbox("notifications-nav");
+  await rail(page, "Calendar").click();
+  await page.waitForURL((url) => place(url) === "/calendar");
+  await expect.poll(() => pageAt(page)).toBe(3);
+
+  await page.getByRole("button", { name: "Notifications" }).click();
+  await page.waitForURL((url) => place(url) === "/notifications");
+  await showsTab(page, "Notifications");
+  expect(await pageAt(page)).toBe(3);
+  await page.locator('[data-module-page="calendar"]').waitFor({ state: "visible" });
+});
+
 test("a New tab doesn't offer the CRM, but a link to it still opens its pages", async () => {
   const page = await openInbox("no-crm-tile");
   await page
