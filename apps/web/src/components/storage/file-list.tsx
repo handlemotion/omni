@@ -40,6 +40,7 @@ import { storageFileUrl } from "@/lib/urls.ts";
 import { FolderCrumbs } from "./folder-crumbs.tsx";
 import { FolderView, type FolderDialog } from "./folder-view.tsx";
 import { storageErrorToast } from "./storage-errors.ts";
+import { useFavoriteItem } from "./favorite-item.ts";
 import { SPACE_LABEL } from "./storage-nav.tsx";
 import { workspaceHref } from "@/lib/workspaces.ts";
 import { downloadFile, downloadZip } from "@/lib/download.ts";
@@ -290,6 +291,7 @@ export function useCanTrash() {
 }
 
 export function useRowMenu(canTrash: (node: StorageNode) => boolean) {
+  const favorite = useFavoriteItem();
   const trash = useTrashNode();
   const trashNode = trash.mutate;
   const exportDoc = useExportDoc().mutate;
@@ -327,6 +329,7 @@ export function useRowMenu(canTrash: (node: StorageNode) => boolean) {
         { icon: IconUserAdd, label: "Share", onAction: () => open({ dialog: "share", node }) },
         { icon: IconPencil, label: "Rename", onAction: () => open({ dialog: "rename", node }) },
         { icon: IconFolderMove, label: "Move", onAction: () => open({ dialog: "move", node }) },
+        favorite(node),
         ...(node.kind === "file"
           ? [
               {
@@ -367,6 +370,6 @@ export function useRowMenu(canTrash: (node: StorageNode) => boolean) {
       ];
       return result;
     },
-    [canTrash, trashNode, exportAs],
+    [canTrash, trashNode, exportAs, favorite],
   );
 }

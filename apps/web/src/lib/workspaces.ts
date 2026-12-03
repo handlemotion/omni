@@ -159,7 +159,13 @@ export function placeInWorkspace(pathname: string) {
 }
 
 const LISTS = ["/mail/inbox", "/mail/later", "/mail/done", "/mail/archive", "/mail/all"];
-const FILE_PLACES = ["/files/recents", "/files/shared-with-me", "/files/trash"];
+const FILE_PLACES = [
+  "/files/home",
+  "/files/recents",
+  "/files/shared-with-me",
+  "/files/trash",
+  "/files/storage",
+];
 
 const under = (place: string, path: string) => place === path || place.startsWith(`${path}/`);
 

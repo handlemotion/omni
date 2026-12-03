@@ -1,8 +1,13 @@
+import { formatBytes } from "@omni/client";
 import { useState, type ReactNode } from "react";
 import {
   IconClock3Filled,
+  IconFolderSharedFilled,
+  IconHomeFilled,
   IconPlus,
   IconSearchFilled,
+  IconStorageFilled,
+  IconTrashFilled,
   IconUsersFilled,
 } from "@/components/icons/central";
 import { EmptyState } from "@/components/empty/empty-state";
@@ -10,8 +15,9 @@ import { Button } from "@/components/ui/button";
 import { useMember } from "@/hooks/use-session.ts";
 import { openSearch } from "@/components/search/command-menu.tsx";
 import { SidebarItem, SidebarLabel, SidebarSection, useSidebar } from "@/components/ui/sidebar";
-import { useTeamspaces } from "@/hooks/use-storage.ts";
+import { useStorageUsage, useTeamspaces } from "@/hooks/use-storage.ts";
 import { storagePath } from "@/lib/storage.ts";
+import { FavoritesSection } from "./favorites.tsx";
 import { NewMenu, useCreatePage } from "./new-menu.tsx";
 import { StorageFrame } from "./storage-frame.tsx";
 import { BrowseTeamspacesDialog, NewTeamspaceDialog } from "./teamspace-dialogs.tsx";
@@ -66,6 +72,7 @@ type Row = {
   icon: ReactNode;
   mobile?: boolean;
   action?: () => void;
+  detail?: ReactNode;
 };
 
 const PLACES: Row[] = [
@@ -77,11 +84,38 @@ const PLACES: Row[] = [
     action: () => openSearch({ q: "", scope: "files" }),
   },
   {
+    label: "Home",
+    path: "/files/home",
+    icon: <IconHomeFilled className="size-icon" />,
+  },
+  {
     label: "Recents",
     path: "/files/recents",
     icon: <IconClock3Filled className="size-icon" />,
   },
+  {
+    label: "Shared with me",
+    path: "/files/shared-with-me",
+    icon: <IconFolderSharedFilled className="size-icon" />,
+  },
 ];
+
+function useKeeping() {
+  const usage = useStorageUsage().data;
+  return [
+    {
+      label: "Trash",
+      path: "/files/trash",
+      icon: <IconTrashFilled className="size-icon" />,
+    },
+    {
+      label: "Storage",
+      path: "/files/storage",
+      icon: <IconStorageFilled className="size-icon" />,
+      detail: usage && formatBytes(usage.usedBytes),
+    },
+  ] satisfies Row[];
+}
 
 /** A nav link that keeps showing `mailbox`, the switcher's choice, for the way back to mail. */
 export function StorageNav({ mailbox }: { mailbox: string | undefined }) {
@@ -93,6 +127,7 @@ export function StorageNav({ mailbox }: { mailbox: string | undefined }) {
     ? () => setDialog("browse")
     : undefined;
   const close = () => setDialog(null);
+  const keeping = useKeeping();
   return (
     <SpacesArea onNewSpace={newSpace} onBrowse={browse}>
       {dialog === "new" && <NewTeamspaceDialog selfId={self} onClose={close} />}
@@ -102,6 +137,7 @@ export function StorageNav({ mailbox }: { mailbox: string | undefined }) {
         <Rows rows={PLACES} mailbox={mailbox} />
         {browse && <BrowseTeamspacesRow onPress={browse} />}
       </SidebarSection>
+      <FavoritesSection />
       <div className="flex flex-col gap-1">
         {teamspaces
           .filter((teamspace) => teamspace.role !== null)
@@ -114,6 +150,9 @@ export function StorageNav({ mailbox }: { mailbox: string | undefined }) {
             />
           ))}
       </div>
+      <SidebarSection>
+        <Rows rows={keeping} mailbox={mailbox} />
+      </SidebarSection>
     </SpacesArea>
   );
 }
@@ -137,6 +176,11 @@ function Rows(props: { rows: Row[]; mailbox: string | undefined }) {
       >
         {row.icon}
         <SidebarLabel>{row.label}</SidebarLabel>
+        {row.detail && (
+          <span className="ms-auto shrink-0 text-xs text-subtle-foreground tabular-nums">
+            {row.detail}
+          </span>
+        )}
       </SidebarItem>
     ));
 }

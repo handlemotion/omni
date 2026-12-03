@@ -359,7 +359,7 @@ test("a space's row deletes the space from its menu, and right-clicking a row se
   expect(left).toEqual([]);
 });
 
-test("a space's row changes its icon, and a folder's row no longer offers one", async () => {
+test("a space's title changes its icon, and a folder's rows offer none", async () => {
   const org = await createOrg(db, "space-icons");
   await createMailbox(db, org.id, `hello-${Date.now()}@space-icons.test`);
   const ana = await createMember(db, org.id, `ana-${Date.now()}@space-icons.test`);
@@ -369,7 +369,7 @@ test("a space's row changes its icon, and a folder's row no longer offers one", 
   await page.reload();
 
   const sidebarRow = (name: string) =>
-    page.locator('a[data-slot="sidebar-item"]', { hasText: new RegExp(`^${name}$`) });
+    page.locator('[data-slot="sidebar-item"]', { hasText: new RegExp(`^${name}$`) });
   const row = sidebarRow("Launch");
   await row.waitFor({ timeout: 30_000 });
   await row.click({ button: "right" });
@@ -384,7 +384,13 @@ test("a space's row changes its icon, and a folder's row no longer offers one", 
     teamspaces.map((each: { name: string; icon: string | null }) => [each.name, each.icon]),
   ).toEqual([["Launch", "rocket"]]);
 
-  expect(await sidebarRow("Plans").count()).toBe(0);
+  const plans = sidebarRow("Plans");
+  await plans.waitFor();
+  expect(await plans.evaluate((link) => link.tagName)).toBe("A");
+  await plans.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Add to Favorites" }).waitFor();
+  expect(await page.getByRole("menuitem", { name: "Change icon" }).count()).toBe(0);
+  await page.keyboard.press("Escape");
   const folder = page.getByRole("row", { name: /Plans/ });
   await folder.waitFor();
   await folder.click({ button: "right" });
