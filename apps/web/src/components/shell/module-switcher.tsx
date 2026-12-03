@@ -1,13 +1,6 @@
 import { workspaceLabel, type Workspace } from "@omni/client";
 import { useLocation, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
-import {
-  useMemo,
-  useRef,
-  useState,
-  type ComponentType,
-  type CSSProperties,
-  type ReactNode,
-} from "react";
+import { useMemo, useRef, type ComponentType, type CSSProperties, type ReactNode } from "react";
 import {
   IconChevronDown,
   IconChevronsUpDown,
@@ -103,17 +96,6 @@ export function moduleHome(pathname: string, workspace: string) {
 
 export function useCurrentModule() {
   return useLocation({ select: (location) => moduleOf(location.pathname) });
-}
-
-/**
- * The module whose nav the sidebar shows: the one on screen, but while `keep` holds (a page of
- * no module's, such as Notifications) the module you were in.
- */
-export function useNavModule(keep: boolean) {
-  const shown = useCurrentModule();
-  const [kept, setKept] = useState(shown);
-  if (!keep && kept !== shown) setKept(shown);
-  return keep ? kept : shown;
 }
 
 export function WorkspaceMark({ workspace, size }: { workspace: Workspace; size: number }) {

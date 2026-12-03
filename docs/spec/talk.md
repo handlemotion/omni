@@ -5,7 +5,7 @@ Nov 22, 2026 · Draft · Extends `docs/spec/modules.md` ("What is shared") and `
 
 ## Summary
 
-The tab row shows the teammates who have Wok open right now, as a small stack of their
+The tab row (in a browser, each page's header) shows the teammates who have Wok open right now, as a small stack of their
 pictures. Clicking one opens a compact conversation with them that floats over whatever module
 you are in: quick notes, and above all files dropped straight to that person. It is light
 communication between teammates, not a chat product: no channels, no groups, no calls.
@@ -15,7 +15,8 @@ and rules (`docs/spec/modules.md`), because it owns tables and reads Storage thr
 
 ## What a person sees
 
-- **The stack.** At the far end of the tab row, over every page in every module: the
+- **The stack.** At the far end of the tab row in the desktop app, and in a browser (which has
+  no tab row) in each page's header before its actions, on every page in every module: the
   workspace's teammates, online or not, at most 3 pictures overlapping, then a fourth circle
   reading `+n` for the rest. Yourself never. A teammate with unread notes for you shows first,
   then those online, then by name. An offline teammate's picture is dimmed and greyed; you can

@@ -5,7 +5,6 @@ import {
   closeTab,
   follow,
   homeHref,
-  isPinnedHref,
   loadTabs,
   placeIn,
   saveTabs,
@@ -31,8 +30,7 @@ const TabsContext = createContext<TabsApi | null>(null);
  * The workspace's tabs, kept per browser. `select` brings a tab forward and opens its page (a
  * press on the tab's own link navigates by itself: `navigate` false); `add` opens a page in a
  * new tab after the others, and `duplicate` the page of the tab in front, for the module strip to
- * move; `placeIn` is the page the tab in front last showed in a module, if it has been there. Under the pinned tab (Notifications) every tab is behind it, so
- * closing one leaves Notifications in front. The URL is the tab in front: every page the shell
+ * move; `placeIn` is the page the tab in front last showed in a module, if it has been there. The URL is the tab in front: every page the shell
  * opens (a link, Back, a redirect) becomes that tab's page once the router settles there, and
  * bringing a tab forward opens its page. Mount once around the shell.
  */
@@ -65,8 +63,7 @@ export function ShellTabsProvider({ children }: { children: ReactNode }) {
       tabs: state.tabs,
       selected: state.selected,
       select: (id, navigate = true) => {
-        const pinned = isPinnedHref(router.state.location.href);
-        if (id === state.selected && !pinned) return;
+        if (id === state.selected) return;
         const next = { ...state, selected: id };
         if (navigate) open(next);
         else setState(next);
@@ -77,11 +74,7 @@ export function ShellTabsProvider({ children }: { children: ReactNode }) {
         if (front) open(addTab(state, front.href, front.places));
       },
       placeIn: (module) => placeIn(state, module),
-      close: (id) => {
-        const next = closeTab(state, id, homeHref(workspace));
-        if (isPinnedHref(router.state.location.href)) setState(next);
-        else open(next);
-      },
+      close: (id) => open(closeTab(state, id, homeHref(workspace))),
     };
   }, [state, router, workspace]);
 

@@ -15,14 +15,7 @@ import {
   type TestDb,
 } from "../../worker/e2e/support.ts";
 import { openSpace } from "./spaces.ts";
-import {
-  newTab,
-  openModule,
-  openNotifications,
-  showsNotifications,
-  showsTab,
-  tabNames,
-} from "./tabs.ts";
+import { asDesktopApp, newTab, openModule, openNotifications, showsTab, tabNames } from "./tabs.ts";
 import { uploadFiles } from "./uploads.ts";
 
 const place = (url: URL | string) => `/${new URL(url).pathname.split("/").slice(2).join("/")}`;
@@ -73,6 +66,7 @@ async function openInbox(slug: string, options: { reducedMotion?: "reduce" } = {
     viewport: { width: 1280, height: 800 },
     ...options,
   });
+  await asDesktopApp(context);
   await context.addCookies(
     cookie.split("; ").map((pair) => {
       const at = pair.indexOf("=");
@@ -140,17 +134,19 @@ test("a module opens where this tab last was in it, and a new tab keeps those pl
   await page.waitForURL((url) => place(url) === "/mail/sent");
 });
 
-test("Notifications keep the sidebar on the module you were in", async () => {
+test("Notifications open as a drawer over the page, which keeps its tab, nav and module", async () => {
   const page = await openInbox("notifications-nav");
   await openModule(page, "Calendar");
   await page.waitForURL((url) => place(url) === "/calendar");
   expect(await navShown(page)).toEqual(["calendar"]);
 
   await openNotifications(page);
-  await page.waitForURL((url) => place(url) === "/notifications");
-  await showsNotifications(page);
+  expect(place(page.url())).toBe("/calendar");
+  await showsTab(page, "Calendar");
   expect(await navShown(page)).toEqual(["calendar"]);
   await strip(page).locator('a[aria-current="page"][aria-label="Calendar"]').waitFor();
+  await page.keyboard.press("Escape");
+  await page.locator("#notifications-panel[inert]").waitFor({ state: "attached" });
 });
 
 test("Tab never lands in a module's nav that isn't shown", async () => {

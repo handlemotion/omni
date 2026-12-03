@@ -283,10 +283,13 @@ primitives, and add no text.
     except its controls. In a browser, which has its own back and forward and no traffic lights,
     the row has no arrows: the workspace switcher sits where the lights would (but in Settings,
     whose nav has its own), and search at the row's end.
-  - The **tabs** beside it, over the page's white card, as a browser draws them: each tab a place
-    in the workspace (named for its page, with its module's mark), the one in front the card's
-    white, joined to the card by flared feet, and + for a new tab on the page of the tab in front
-    (no blank tab), which the module strip then moves. A tab follows its page as you move in it, and
+  - The **tabs** beside it, in the desktop app only, over the page's white card, as a browser
+    draws them: each tab a place in the workspace (named for its page, with its module's mark,
+    its close button shown on hover), the one in front the card's white, joined to the card by
+    flared feet, and a small + for a new tab on the page of the tab in front (no blank tab), which
+    the module strip then moves. A browser has tabs of its own, so there the shell has none: the
+    card runs from the window's top, inset as at its foot, and the title row centres on the card's
+    header, level with the page's title. A tab follows its page as you move in it, and
     remembers the page it last showed in each module; the tabs are kept per workspace in the browser.
     The title row, the tabs and a right panel's title and actions share one line (the traffic
     lights' centre, 24px down); the card and a right panel's island start under it, at 46px.
@@ -296,15 +299,15 @@ primitives, and add no text.
     Inbox has unread mail and another module is shown). A tile opens its module in the tab in front,
     on the page that tab last showed there, else the module's home; the nav under the strip swaps to
     that module's at once, with no slide, and a module's nav stays mounted once shown, so coming back
-    finds it as it was. On Notifications the nav stays on the module you were in. At its foot the workspace switcher (its menu holds account, workspace and connection
-    settings, so there is no separate settings button; in a browser it is in the title row). It is 260px
+    finds it as it was. At its foot the workspace switcher (its menu holds account, workspace and connection
+    settings, so there is no separate settings button; in a browser it is in the title row), and
+    opposite it **Notifications**: the inbox glyph with the unread count, opening a drawer that
+    slides in from the window's right edge over the page (Escape or a press outside closes it).
+    An old link to `/<workspace>/notifications` opens the Inbox with the drawer open. It is 260px
     wide by default and can be resized by its edge's grip, as every other column; a click on the
     grip puts it back.
-  - The **teammates** (Talk) sit at the far end of the tab row, on the title row's line, then
-    **Notifications**, a pinned tab flush with the card's right edge: its inbox glyph alone with
-    the unread count, idle a bare glyph, in front drawn as the tab in front (white, joined to the
-    card, the card's corner square under it). Its page leaves every other tab as it was; a link
-    out of it (a thread, a file) opens in the tab that was in front.
+  - The **teammates** (Talk) sit at the far end of the tab row, on the title row's line, in the
+    desktop app; in a browser, in each page's header before its actions.
 - On a phone the sidebar is the sheet it was, with the workspace switcher in its top row and the
   module strip under it.
 - `⌘[` / `⌘]` (`Alt+←` / `Alt+→` on Windows) go back and forward; `⌘,` opens Settings; `⌘N`
@@ -435,6 +438,11 @@ machines and reported in the PR, pass or fail per line:
 - **Notifications are a pinned tab, not a page in a tab.** Opening them in the tab in front
   replaced that tab's page; pinned at the row's far end, they sit beside the tabs instead. They
   moved there from the sidebar's foot.
+- **Tabs in the desktop app only; Notifications a drawer again.** In a browser the shell's tabs
+  sat under the browser's own, two rows of tabs; the shell drops them there and the card runs
+  the window's height, the teammates moving into each page's header. Notifications left the tab
+  row for the sidebar's foot and open as a drawer over the page again, so they never take a
+  tab's place.
 - **Module tabs over the card, not in the sidebar.** Tabs in a row atop the sidebar (the
   current one a white island) gave way to browser tabs over the page's card: the open module
   reads as the card's own tab, and the sidebar keeps only that module's nav.

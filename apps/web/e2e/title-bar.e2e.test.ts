@@ -15,7 +15,7 @@ import {
   type TestDb,
 } from "../../worker/e2e/support.ts";
 import {
-  anyTabInFront,
+  asDesktopApp,
   newTab,
   openInNewTab,
   openNotifications,
@@ -62,7 +62,7 @@ afterEach(async () => {
   context = undefined;
 });
 
-async function openInbox(slug: string) {
+async function openInbox(slug: string, as: "browser" | "desktop" = "browser") {
   const email = `ana@${slug}.test`;
   const acme = await createOrgWithOwner(db, { name: "Acme", slug, ownerEmail: email });
   const box = await createMailbox(db, acme.orgId, email, "personal");
@@ -70,6 +70,7 @@ async function openInbox(slug: string) {
   const origin = String(worker.url);
   const cookie = await signIn({ url: new URL(origin) }, db, email);
   context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  if (as === "desktop") await asDesktopApp(context);
   await context.addCookies(
     cookie.split("; ").map((pair) => {
       const at = pair.indexOf("=");
@@ -78,22 +79,63 @@ async function openInbox(slug: string) {
   );
   const page = await context.newPage();
   await page.goto(new URL(`/${slug}/mail/inbox`, origin).toString());
-  await page.getByRole("navigation", { name: "Tabs" }).waitFor();
+  await page.getByRole("navigation", { name: "Modules" }).waitFor();
   return page;
 }
 
 const SHOTS = process.env.SHELL_SHOTS;
 
-test("in a browser the title bar holds the workspace switcher and search, with no back and forward of its own; + opens a new tab on the page in front; Notifications is a pinned tab that leaves the others as they were", async () => {
+const middle = (box: { y: number; height: number } | null) => {
+  if (!box) throw new Error("not on screen");
+  return box.y + box.height / 2;
+};
+
+test("in a browser there are no tabs: the card runs from the window's top, the title bar (workspace switcher and search, no back and forward) is level with the page's title, and Notifications open as a drawer from the sidebar's foot", async () => {
   const page = await openInbox("title-bar");
+  expect(await page.getByRole("navigation", { name: "Tabs" }).count()).toBe(0);
   expect(await page.getByRole("button", { name: /^(Previous|Next) page$/ }).count()).toBe(0);
+  const card = await page.locator('[data-slot="sidebar-inset"]').boundingBox();
+  expect(card?.y).toBe(6);
   const switcher = page.getByRole("button", { name: /^Switch workspace, currently Acme/ });
   expect(await switcher.count()).toBe(1);
   const at = await switcher.boundingBox();
   if (!at) throw new Error("no workspace switcher");
-  expect(at.y + at.height / 2).toBe(24);
+  const title = await page.getByRole("heading", { name: "Inbox", exact: true }).boundingBox();
+  expect(middle(at)).toBe(middle(title));
   expect(at.x).toBeLessThan(16);
+
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByRole("dialog", { name: "Search and commands" }).waitFor();
+  await page.keyboard.press("Escape");
+
+  const bell = await page.getByRole("button", { name: /^Notifications/ }).boundingBox();
+  if (!bell) throw new Error("no notifications button");
+  expect(bell.y).toBeGreaterThan(700);
+  await openNotifications(page);
+  expect(place(page.url())).toBe("/mail/inbox");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/notifications.png` });
+  await page.keyboard.press("Escape");
+  await page.locator("#notifications-panel[inert]").waitFor({ state: "attached" });
+
+  await page.goto(page.url().replace(/\/mail\/inbox.*$/, "/notifications"));
+  await page.waitForURL((url) => place(url) === "/mail/inbox");
+  await showsNotifications(page);
+});
+
+test("in the desktop app + opens a new tab on the page in front, a tab's close shows only on hover, and Notifications leave the tabs as they were", async () => {
+  const page = await openInbox("title-bar-desktop", "desktop");
   await showsTab(page, "Inbox");
+  const front = page.locator("[data-tab]").first();
+  const close = front.getByRole("button", { name: "Close Inbox" });
+  await page.mouse.move(640, 600);
+  await expect.poll(() => close.evaluate((el) => getComputedStyle(el).opacity)).toBe("0");
+  await front.hover();
+  await expect.poll(() => close.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+  const plus = await page.getByRole("button", { name: "New tab", exact: true }).boundingBox();
+  const face = await front.getByRole("link", { name: "Inbox" }).boundingBox();
+  expect(plus?.height).toBe(28);
+  expect(middle(plus)).toBe(middle(face));
+
   await newTab(page);
   expect(await tabNames(page)).toEqual(["Inbox", "Inbox"]);
   await page
@@ -112,24 +154,13 @@ test("in a browser the title bar holds the workspace switcher and search, with n
   await page.waitForURL((url) => place(url).startsWith("/files"));
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/bar.png` });
 
-  await switcher.click();
-  await page.getByRole("menuitem", { name: "Acme" }).waitFor();
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/switcher.png` });
-  await page.keyboard.press("Escape");
-
-  await page.getByRole("button", { name: "Search", exact: true }).click();
-  await page.getByRole("dialog", { name: "Search and commands" }).waitFor();
-  await page.keyboard.press("Escape");
-
   await selectTab(page, "Inbox");
   await page.waitForURL((url) => place(url).startsWith("/mail/inbox"));
   await openNotifications(page);
-  await page.waitForURL((url) => place(url) === "/notifications");
-  await page.getByRole("heading", { name: "Notifications", level: 1 }).waitFor();
-  await showsNotifications(page);
+  expect(place(page.url())).toBe("/mail/inbox");
+  await showsTab(page, "Inbox");
   expect(await tabNames(page)).toEqual(["Inbox", "Drive"]);
-  expect(await anyTabInFront(page)).toBe(false);
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/notifications.png` });
+  await page.keyboard.press("Escape");
 
   await selectTab(page, "Drive");
   await page.waitForURL((url) => place(url).startsWith("/files"));
@@ -158,7 +189,7 @@ test("the sidebar has no close toggle and resizes by the grip on its edge, which
   await page.mouse.up();
   await expect.poll(width).toBe(start + 60);
   await page.reload();
-  await page.getByRole("navigation", { name: "Tabs" }).waitFor();
+  await page.getByRole("navigation", { name: "Modules" }).waitFor();
   await expect.poll(width).toBe(start + 60);
 });
 

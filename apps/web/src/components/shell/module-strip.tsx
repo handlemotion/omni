@@ -16,7 +16,9 @@ const CURRENT = "bg-background text-foreground inset-ring inset-ring-border hove
  * while the Inbox has unread mail and another module is shown.
  *
  * The strip is one 32px row (28px tiles in a 2px track), so as the sidebar's first row it sits
- * centred on the card's header, level with the page's title.
+ * centred on the card's header, level with the page's title. It keeps 20px to the nav under it
+ * (the sidebar's 12px gap and 8px of its own), a little more than the nav's rows keep between
+ * them, so it reads as the nav's header rather than its first row.
  */
 export function ModuleStrip({ current }: { current: ModuleId }) {
   const modules = useModules();
@@ -25,7 +27,7 @@ export function ModuleStrip({ current }: { current: ModuleId }) {
   return (
     <nav
       aria-label="Modules"
-      className="grid auto-cols-fr grid-flow-col gap-0.5 rounded-lg bg-shell-hover p-0.5"
+      className="mb-2 grid auto-cols-fr grid-flow-col gap-0.5 rounded-lg bg-shell-hover p-0.5"
     >
       {modules.map((module) => {
         const isCurrent = module.id === current;

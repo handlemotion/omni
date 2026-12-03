@@ -6,7 +6,12 @@ import { useCalendarWrites } from "@/hooks/use-calendar.ts";
 import type { CalendarAnswer, CalendarEvent } from "@/lib/calendar.ts";
 import { ownEvent } from "./week-grid.tsx";
 import { TIME } from "@/lib/dates.ts";
-import { PANEL_ISLAND, ShellPanel, useInShellPanel } from "@/components/shell/shell-panel";
+import {
+  PANEL_ISLAND,
+  PANEL_TOP,
+  ShellPanel,
+  useInShellPanel,
+} from "@/components/shell/shell-panel";
 
 const ANSWERS: { response: CalendarAnswer; label: string }[] = [
   { response: "accepted", label: "Yes" },
@@ -104,7 +109,7 @@ function EventAside(props: {
   return (
     <aside
       aria-label={event.title}
-      className="flex h-svh w-80 shrink-0 flex-col border-l bg-background md:border-0 md:bg-transparent md:pt-0.5 **:[--btn-overlay:var(--color-shell-hover)]!"
+      className={`flex h-svh w-80 shrink-0 flex-col border-l bg-background md:border-0 md:bg-transparent ${PANEL_TOP} **:[--btn-overlay:var(--color-shell-hover)]!`}
     >
       <div className="flex h-bar shrink-0 items-center gap-2 ps-4 pe-2">
         <h2 className="min-w-0 flex-1 truncate text-md">{event.title || "(No title)"}</h2>

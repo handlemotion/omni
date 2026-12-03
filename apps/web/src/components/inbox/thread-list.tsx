@@ -18,6 +18,7 @@ import { EmptyState } from "@/components/empty/empty-state";
 import { ThreadListEmpty } from "@/components/inbox/list-empty";
 import { IconPencil } from "@/components/icons/central";
 import { Button, PageBarActions } from "@/components/ui/button";
+import { PagePresence } from "@/components/talk/presence-stack";
 import { FluidHoverHighlight } from "@/components/ui/fluid-hover-highlight";
 import { GridList, GridListSection } from "@/components/ui/grid-list";
 import { Heading } from "@/components/ui/heading";
@@ -249,6 +250,7 @@ export function List(
               </span>
             )}
             <div className="flex min-w-0 items-center gap-1.5 *:shrink-0">
+              <PagePresence />
               <PageBarActions>
                 <span className="flex md:hidden">
                   <SearchButton />

@@ -15,18 +15,17 @@ export function moduleOf(pathname: string) {
   return module;
 }
 
-/** A shell page that is not a module's: Notifications and Settings. */
-export type ShellPlace = "notifications" | "settings";
+/** A shell page that is not a module's: Settings. */
+export type ShellPlace = "settings";
 
 /** The shell page a path shows, or undefined for a module's page. Paths are `/<workspace>/…`. */
 export function shellPlaceOf(pathname: string) {
   const first = pathname.split("/")[2];
-  const place: ShellPlace | undefined =
-    first === "notifications" || first === "settings" ? first : undefined;
+  const place: ShellPlace | undefined = first === "settings" ? first : undefined;
   return place;
 }
 
-/** The module an href (path and query) shows, or undefined for Notifications and Settings. */
+/** The module an href (path and query) shows, or undefined for Settings. */
 export function moduleOfHref(href: string) {
   const { pathname } = new URL(href, "http://tab");
   return shellPlaceOf(pathname) ? undefined : moduleOf(pathname);
