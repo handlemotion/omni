@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.12.0](https://github.com/handlemotion/omni/compare/desktop-v0.11.0...desktop-v0.12.0) (2026-12-03)
+
+
+### Features
+
+* **desktop:** translucent shell with module tabs on top of the sidebar ([#143](https://github.com/handlemotion/omni/issues/143)) ([7846142](https://github.com/handlemotion/omni/commit/7846142a3a2ac5043b3e3a81fe3795963e858b75))
+* **web:** split Pages from Drive ([#151](https://github.com/handlemotion/omni/issues/151)) ([f7fa65a](https://github.com/handlemotion/omni/commit/f7fa65a2cfe6cf53d9866b7478826991bf3cdc90))
+
+
+### Fixes
+
+* **desktop:** keep the sidebar material active when the window is in the background ([#157](https://github.com/handlemotion/omni/issues/157)) ([2569c33](https://github.com/handlemotion/omni/commit/2569c33beca49048724a86beeb5cd45de65bf25f))
+
 ## [0.11.0](https://github.com/handlemotion/omni/compare/desktop-v0.10.0...desktop-v0.11.0) (2026-11-25)
 
 
