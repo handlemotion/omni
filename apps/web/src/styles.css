@@ -194,13 +194,13 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --background: #1a1a1a;
-    --surface: #1c1c1c;
+    --background: #302923;
+    --surface: #362e28;
     --foreground: #ededed;
-    --muted-foreground: #8f8f8f;
-    --subtle-foreground: #666666;
-    --border: #2a2a2a;
-    --accent: #2a2a2a;
+    --muted-foreground: #b0a69e;
+    --subtle-foreground: #a29890;
+    --border: #453b34;
+    --accent: #443a32;
     --hover: color-mix(in oklab, var(--foreground) 5%, transparent);
     --primary: #4b93f5;
     --scrim: oklch(0 0 0 / 45%);
@@ -213,10 +213,10 @@
       0 1px 2px -1px rgb(var(--shadow-ink) / 0.3), 0 6px 10px -6px rgb(var(--shadow-ink) / 0.45);
     --secondary: #2a2a2a;
     --muted: #3a3a3a;
-    --overlay: #232323;
+    --overlay: #3c332c;
     --tooltip: #3a3a3a;
     --tooltip-foreground: #f2f2f2;
-    --shell: #111111;
+    --shell: #29221c;
     --shell-hover: color-mix(in oklab, var(--foreground) 7%, transparent);
     --folder-shine: color-mix(in oklab, white 10%, transparent);
     --danger-subtle: oklch(0.637 0.237 25.331 / 0.2);
@@ -403,6 +403,12 @@
   html[data-translucent] body {
     --shell: transparent;
     background-color: transparent;
+  }
+  @media (prefers-color-scheme: dark) {
+    html[data-translucent],
+    html[data-translucent] body {
+      --shell: rgb(33 26 21 / 74%);
+    }
   }
 }
 
