@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.11.1](https://github.com/handlemotion/omni/compare/ios-v0.11.0...ios-v0.11.1) (2026-12-05)
+
+
+### Fixes
+
+* **ios:** a conversation keeps its scroll position while it loads ([#190](https://github.com/handlemotion/omni/issues/190)) ([f7ba3e4](https://github.com/handlemotion/omni/commit/f7ba3e45800347c4a37c13f2d6954b420f8084ce))
+* **ios:** Settings uses the round Back button the conversation bar uses ([#192](https://github.com/handlemotion/omni/issues/192)) ([539832e](https://github.com/handlemotion/omni/commit/539832ede512e914726e0a5f110a6026253fd388))
+
 ## [0.11.0](https://github.com/handlemotion/omni/compare/ios-v0.10.0...ios-v0.11.0) (2026-12-03)
 
 
