@@ -69,7 +69,6 @@ export const threadsQuery = (filter: ThreadFilter) =>
             {
               query: {
                 view: filter.view,
-                ...(filter.mailbox ? { mailboxId: filter.mailbox } : {}),
                 ...(filter.lane ? { lane: filter.lane } : {}),
                 ...(filter.label ? { label: filter.label } : {}),
                 ...(pageParam ? { cursor: pageParam } : {}),

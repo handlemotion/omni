@@ -9,11 +9,9 @@ import { useMailboxes } from "../../../../hooks/use-mail.ts";
 
 export const Route = createFileRoute("/_authed/$workspace/mail/inbox")({
   validateSearch: inboxSearch,
-  loaderDeps: ({ search: { mailbox, lane, label } }) => ({ mailbox, lane, label }),
-  loader: ({ context, deps: { mailbox, lane, label } }) =>
-    void context.queryClient.prefetchInfiniteQuery(
-      threadsQuery({ view: "inbox", mailbox, lane, label }),
-    ),
+  loaderDeps: ({ search: { lane, label } }) => ({ lane, label }),
+  loader: ({ context, deps: { lane, label } }) =>
+    void context.queryClient.prefetchInfiniteQuery(threadsQuery({ view: "inbox", lane, label })),
   component: Inbox,
 });
 
@@ -37,7 +35,7 @@ function Inbox() {
   return (
     <ThreadList
       title={labelName ?? ((search.lane && LANE_TITLES[search.lane]) || "Inbox")}
-      filter={{ view: "inbox", mailbox: search.mailbox, lane: search.lane, label: search.label }}
+      filter={{ view: "inbox", lane: search.lane, label: search.label }}
       href={href}
       afterHeader={<GoogleReconnectNotice />}
       empty={mailboxes?.length === 0 ? <NoInboxes /> : undefined}

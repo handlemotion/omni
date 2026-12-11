@@ -10,9 +10,7 @@ import { draftsSearch } from "../../../../lib/search-params.ts";
 
 export const Route = createFileRoute("/_authed/$workspace/mail/drafts")({
   validateSearch: draftsSearch,
-  loaderDeps: ({ search }) => ({ mailbox: search.mailbox }),
-  loader: ({ context, deps }) =>
-    void context.queryClient.prefetchQuery(draftsQuery({ mailboxId: deps.mailbox })),
+  loader: ({ context }) => void context.queryClient.prefetchQuery(draftsQuery({})),
   component: Drafts,
 });
 
@@ -23,7 +21,7 @@ function Drafts() {
   const router = useRouter();
   const { workspace } = Route.useParams();
   const navigate = Route.useNavigate();
-  const { data: drafts, isPending, isError, isSuccess, refetch } = useDrafts(search.mailbox);
+  const { data: drafts, isPending, isError, isSuccess, refetch } = useDrafts(undefined);
 
   const rows = useMemo(() => {
     const seen = new Set<string>();
@@ -85,7 +83,7 @@ function Drafts() {
           : router.buildLocation({
               to: "/$workspace/mail/drafts/$threadId",
               params: { workspace, threadId: id },
-              search: { mailbox: search.mailbox },
+              search: {},
             }).href
       }
     >

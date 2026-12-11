@@ -3,9 +3,12 @@ import { SkeletonBox } from "skullet/react";
 import { SenderAvatar, byAddress } from "@/components/avatar/sender-avatar";
 import { GridListHeader, GridListItem } from "@/components/ui/grid-list";
 import type { ListRow } from "@/components/inbox/thread-list";
+import { mailboxName } from "@omni/client";
+import { MailboxAvatar } from "@/components/avatar/mailbox-avatar";
 import { LabelPill } from "@/components/inbox/label-chip";
 import { useLabels } from "@/hooks/use-labels.ts";
-import { usePrefetchThread } from "@/hooks/use-mail.ts";
+import { useMailboxes, usePrefetchThread } from "@/hooks/use-mail.ts";
+import { useMember } from "@/hooks/use-session.ts";
 import { rowLabels } from "@/lib/labels.ts";
 import { rowTime } from "@/lib/dates.ts";
 
@@ -72,12 +75,34 @@ export function ThreadRow({
       <span className="ms-3 min-w-0 flex-1 truncate text-subtle-foreground @max-4xl:hidden">
         {thread.snippet}
       </span>
+      <RowMailbox mailboxId={thread.mailboxId} />
       {thread.date && (
         <span className="w-14 shrink-0 text-end text-xs text-subtle-foreground tabular-nums">
           {rowTime(thread.date)}
         </span>
       )}
     </GridListItem>
+  );
+}
+
+function RowMailbox({ mailboxId }: { mailboxId: string | undefined }) {
+  const mailboxes = useMailboxes().data ?? [];
+  const { user } = useMember();
+  const mailbox = mailboxes.find((box) => box.id === mailboxId);
+  if (!mailbox || mailboxes.length < 2) return null;
+  const name = mailboxName(mailbox, user.name || user.email);
+  return (
+    <span
+      title={mailbox.address}
+      aria-label={`In ${mailbox.address}`}
+      className="shrink-0 opacity-70"
+    >
+      <MailboxAvatar
+        mailbox={mailbox}
+        name={name}
+        className="bg-accent text-foreground outline-0 [--avatar-radius:9999px] [--avatar-size:--spacing(4)]"
+      />
+    </span>
   );
 }
 

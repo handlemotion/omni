@@ -92,7 +92,7 @@ test("someone in no workspace chooses Just me and lands in their Personal space'
   expect(new URL(page.url()).pathname).toBe("/welcome");
   expect(await page.getByRole("button", { name: "Create a workspace" }).count()).toBe(1);
   await page.getByRole("button", { name: "Just me" }).click();
-  await page.getByRole("button", { name: /^Switch mailbox/ }).waitFor({ timeout: 15_000 });
+  await page.getByRole("link", { name: /^Inbox/ }).waitFor({ timeout: 15_000 });
   expect(place(page.url())).toBe("/mail/inbox");
   const spaces = await db
     .select({ orgId: schema.personalSpaces.orgId })
@@ -104,15 +104,13 @@ test("someone in no workspace chooses Just me and lands in their Personal space'
 
 test("someone with a Personal space from before still lands in its inbox, not in company setup", async () => {
   const page = await signedIn(`before-${Date.now()}@gmail.test`, "/");
-  await page.getByRole("button", { name: /^Switch mailbox/ }).waitFor({ timeout: 15_000 });
+  await page.getByRole("link", { name: /^Inbox/ }).waitFor({ timeout: 15_000 });
   expect(place(page.url())).toBe("/mail/inbox");
 });
 
 test("an empty Personal space offers to connect Google or set up a company", async () => {
   const page = await signedIn(`empty-${Date.now()}@gmail.test`, "/inbox");
   await page.getByText("No accounts yet").waitFor({ timeout: 15_000 });
-  const trigger = page.getByRole("button", { name: /^Switch mailbox/ });
-  expect(await trigger.locator("[data-slot=avatar]").count()).toBe(2);
   expect(await page.getByRole("button", { name: "Connect Google" }).count()).toBe(0);
   await page.getByRole("button", { name: "Set up a company" }).click();
   await page.waitForURL((url) => url.pathname === "/onboarding");
@@ -244,7 +242,7 @@ test("signing in with a company's address as an outsider opens a join screen to 
     expect.any(String),
   );
   await page.waitForURL((url) => place(url) === "/mail/inbox", { timeout: 30_000 });
-  await page.getByRole("button", { name: /^Switch mailbox/ }).waitFor();
+  await page.getByRole("link", { name: /^Inbox/ }).waitFor();
 });
 
 async function freePort() {

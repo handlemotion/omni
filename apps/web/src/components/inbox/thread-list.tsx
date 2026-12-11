@@ -55,6 +55,8 @@ export interface ListRow {
   date?: string | undefined;
   /** Messages in the thread, shown after the subject when there is more than one. */
   count?: number | undefined;
+  /** The mailbox the thread is in, marked quietly on the row when there is more than one. */
+  mailboxId?: string | undefined;
   /** The thread's AI label (its lane, when triage was sure), shown as a pill before the subject. */
   lane?: string | null | undefined;
   /** Your own labels on the thread, by id: pills, and ticked in the row's Label menu. */
@@ -137,6 +139,7 @@ const toRow = (thread: ThreadSummary) => {
     unread: thread.unread,
     date: thread.lastMessageAt,
     count: thread.messageCount,
+    mailboxId: thread.mailboxId,
     lane: thread.lane,
     labels: thread.labels,
   };

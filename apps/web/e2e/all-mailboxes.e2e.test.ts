@@ -112,7 +112,7 @@ async function ana(slug: string) {
   return { email, acme, beta, boxes, betaHello };
 }
 
-async function openSwitcher(email: string, beforeLoad?: (page: Page) => Promise<void>) {
+async function openInbox(email: string, beforeLoad?: (page: Page) => Promise<void>) {
   const origin = String(worker.url);
   const cookie = await signIn({ url: new URL(origin) }, db, email);
   context = await browser.newContext();
@@ -125,60 +125,27 @@ async function openSwitcher(email: string, beforeLoad?: (page: Page) => Promise<
   const page = await context.newPage();
   await beforeLoad?.(page);
   await page.goto(new URL("/inbox", origin).toString());
-  await page.getByRole("button", { name: /^Switch mailbox/ }).click();
-  await page.getByRole("menu").waitFor();
+  await page.getByRole("link", { name: /^Inbox/ }).waitFor();
   return page satisfies Page;
 }
 
-test("your photo from another site shows on your personal mailbox", async () => {
-  const { email } = await ana("photo");
-  const page = await openSwitcher(email);
-  const photos = page.getByRole("menuitem", { name: /Ana Lima/ }).locator("img");
-  await expect.poll(() => photos.count()).toBe(1);
-  for (const photo of await photos.all()) {
-    await expect
-      .poll(() =>
-        photo.evaluate((img) => {
-          const { complete, naturalWidth } = img as unknown as {
-            complete: boolean;
-            naturalWidth: number;
-          };
-          return complete && naturalWidth;
-        }),
-      )
-      .toBe(1);
-  }
+test("the Inbox shows every mailbox's mail, each row marked with its mailbox, and no switcher", async () => {
+  const { email, boxes } = await ana("every");
+  await seedMessage(db, boxes.acme, {
+    subject: "Hello to Ana",
+    fromAddress: "x@y.test",
+    uid: 1,
+  });
+  const page = await openInbox(email);
+  const rowOf = (subject: string) => page.getByRole("row").filter({ hasText: subject });
+  await rowOf("Hello from Acme").getByLabel("In support@every.test").waitFor();
+  await rowOf("Hello to Ana").getByLabel(`In ${email}`).waitFor();
+  expect(await page.getByRole("button", { name: /^Switch mailbox/ }).count()).toBe(0);
 });
 
-test("a labelled inbox goes by its label and shows its own picture, not yours", async () => {
-  const { email, acme } = await ana("labels");
-  const work = await createMailbox(db, acme.orgId, "ana@work-labels.test", "personal");
-  await grant(db, acme.orgId, work.id, acme.memberId);
-  await db
-    .update(schema.mailboxes)
-    .set({ label: "Work", picture: `${pictureOrigin}/work.png` })
-    .where(eq(schema.mailboxes.id, work.id));
-  const page = await openSwitcher(email);
-  const picture = (name: RegExp) =>
-    page
-      .getByRole("menuitem", { name })
-      .locator("img")
-      .evaluate((img) => decodeURIComponent((img as unknown as { src: string }).src));
-  await expect.poll(() => picture(/^Work/)).toContain(`${pictureOrigin}/work.png`);
-  await expect.poll(() => picture(/^Ana Lima/)).toContain(`${pictureOrigin}/ana.png`);
-
-  await page.getByRole("menuitem", { name: /^Work/ }).click();
-  await page.getByRole("button", { name: "Switch mailbox, currently Work" }).waitFor();
-});
-
-test("the menu and All show only the active workspace's mailboxes and mail", async () => {
+test("the Inbox shows only the active workspace's mail", async () => {
   const { email } = await ana("isolate");
-  const page = await openSwitcher(email);
-  const menu = page.getByRole("menu");
-  const addresses = async () =>
-    (await menu.getByRole("menuitem").allInnerTexts()).map((text) => text.split("\n").at(-1));
-  expect(await addresses()).toEqual(["2 mailboxes", "ana@isolate.test", "support@isolate.test"]);
-  await page.keyboard.press("Escape");
+  const page = await openInbox(email);
   await page.getByRole("row").filter({ hasText: "Hello from Acme" }).waitFor();
   expect(await page.getByRole("row").filter({ hasText: "Beta" }).count()).toBe(0);
   await page.getByRole("link", { name: "Inbox 1", exact: true }).waitFor();
@@ -190,18 +157,11 @@ test("the menu and All show only the active workspace's mailboxes and mail", asy
   await page.getByRole("row").filter({ hasText: "Beta again" }).waitFor();
   expect(await page.getByRole("row").filter({ hasText: "Acme" }).count()).toBe(0);
   await page.getByRole("link", { name: "Inbox 2", exact: true }).waitFor();
-  await page.getByRole("button", { name: /^Switch mailbox/ }).click();
-  await menu.waitFor();
-  expect(await addresses()).toEqual([
-    "2 mailboxes",
-    "ana@beta-isolate.test",
-    "hello@beta-isolate.test",
-  ]);
 });
 
 test("the list fills the page until a thread opens beside it, and again once it closes", async () => {
   const { email } = await ana("wide");
-  const page = await openSwitcher(email);
+  const page = await openInbox(email);
   await page.keyboard.press("Escape");
   const row = page.getByRole("row").filter({ hasText: "Hello from Acme" });
   await row.waitFor();
@@ -233,43 +193,9 @@ test("the list fills the page until a thread opens beside it, and again once it 
   await dialog.waitFor({ state: "detached" });
 });
 
-test("sidebar links keep the mailbox the switcher shows", async () => {
-  const { email, boxes } = await ana("keep");
-  const page = await openSwitcher(email);
-  await page.getByRole("menuitem", { name: /support@keep/ }).click();
-  await page.waitForURL((url) => url.searchParams.get("mailbox") === boxes.support.id);
-  for (const [name, path] of [
-    ["Sent", "/mail/sent"],
-    ["All mail", "/mail/all"],
-    ["Inbox", "/mail/inbox"],
-  ] as const) {
-    await page.getByRole("link", { name: new RegExp(`^${name}( \\d+)?$`) }).click();
-    await page.waitForURL((url) => place(url) === path);
-    expect(new URL(page.url()).searchParams.get("mailbox")).toBe(boxes.support.id);
-    await page.getByRole("button", { name: /^Switch mailbox, currently Support/ }).waitFor();
-  }
-});
-
-test("switching mailbox keeps the list on screen", async () => {
-  const { email, boxes } = await ana("stay");
-  const page = await openSwitcher(email);
-  await page.keyboard.press("Escape");
-  await page.getByRole("link", { name: "All mail", exact: true }).click();
-  await page.waitForURL((url) => place(url) === "/mail/all");
-  await page.getByRole("button", { name: /^Switch mailbox/ }).click();
-  await page.getByRole("menuitem", { name: /support@stay/ }).click();
-  await page.waitForURL((url) => url.searchParams.get("mailbox") === boxes.support.id);
-  expect(place(page.url())).toBe("/mail/all");
-
-  await page.getByRole("button", { name: /^Switch mailbox/ }).click();
-  await page.getByRole("menuitem", { name: /All mailboxes/ }).click();
-  await page.waitForURL((url) => !url.searchParams.has("mailbox"));
-  expect(place(page.url())).toBe("/mail/all");
-});
-
 test("switching workspace keeps the module; switching module keeps the workspace", async () => {
   const { email, acme, beta } = await ana("modules");
-  const page = await openSwitcher(email);
+  const page = await openInbox(email);
   await page.keyboard.press("Escape");
   const active = () =>
     page.evaluate(() =>
@@ -319,11 +245,9 @@ test("switching workspace keeps the module; switching module keeps the workspace
   expect(place(page.url())).toBe("/pages");
 });
 
-test("g then f, then Back, returns to the same mailbox", async () => {
-  const { email, boxes } = await ana("gokeys");
-  const page = await openSwitcher(email);
-  await page.getByRole("menuitem", { name: /support@gokeys/ }).click();
-  await page.waitForURL((url) => url.searchParams.get("mailbox") === boxes.support.id);
+test("g then f, then Back, returns to the same list", async () => {
+  const { email } = await ana("gokeys");
+  const page = await openInbox(email);
   await page.getByRole("row").filter({ hasText: "Hello from Acme" }).waitFor();
 
   await page.keyboard.press("g");
@@ -331,13 +255,13 @@ test("g then f, then Back, returns to the same mailbox", async () => {
   await page.waitForURL((url) => place(url) === "/files");
   await page.goBack();
   await page.waitForURL((url) => place(url) === "/mail/inbox");
-  expect(new URL(page.url()).searchParams.get("mailbox")).toBe(boxes.support.id);
-  await page.getByRole("button", { name: /^Switch mailbox, currently Support/ }).waitFor();
+  await page.getByRole("row").filter({ hasText: "Hello from Acme" }).waitFor();
+  expect(new URL(page.url()).searchParams.has("mailbox")).toBe(false);
 });
 
 test("a thread from another workspace, opened by link, moves to its workspace and shows new mail live", async () => {
   const { email, boxes, beta, betaHello } = await ana("live");
-  const page = await openSwitcher(email);
+  const page = await openInbox(email);
   await page.keyboard.press("Escape");
   await page.goto(new URL(`/inbox/${betaHello.threadId}`, String(worker.url)).toString());
   await page.getByText("Hello from Beta").first().waitFor();
@@ -378,7 +302,7 @@ test("a thread from another workspace, opened by link, moves to its workspace an
 test("a send from another workspace's address hears its failure after the dialog closes and a workspace switch", async () => {
   const { email, beta, boxes } = await ana("sendfail");
   await ensurePersonalSpace(db, beta.userId);
-  const page = await openSwitcher(email);
+  const page = await openInbox(email);
   await page.keyboard.press("Escape");
   const betaSockets = watchSockets(page, beta.orgId);
   await sendNewMail(page, boxes.hello.address);
@@ -409,7 +333,7 @@ test("a send from another workspace's address hears its failure after the dialog
 
 test("a send from another workspace's address that goes out closes that workspace's socket", async () => {
   const { email, beta, boxes } = await ana("sendok");
-  const page = await openSwitcher(email);
+  const page = await openInbox(email);
   await page.keyboard.press("Escape");
   const betaSockets = watchSockets(page, beta.orgId);
   await sendNewMail(page, boxes.hello.address);
@@ -428,7 +352,7 @@ test("a send from another workspace's address that goes out closes that workspac
 test("a reply from another workspace that fails after its socket closed shows as not sent", async () => {
   const { email, beta, boxes, betaHello } = await ana("late");
   let pings: Pings | undefined;
-  const page = await openSwitcher(email, (p) => {
+  const page = await openInbox(email, (p) => {
     pings = trackPings(p);
     return p.clock.install();
   });
@@ -556,7 +480,7 @@ async function freePort() {
 
 test("opening a workspace still being set up shows its own setup, however slow its activation", async () => {
   const { email, acme, beta } = await ana("unfinished");
-  const page = await openSwitcher(email);
+  const page = await openInbox(email);
   await page.keyboard.press("Escape");
   const trigger = page.getByRole("button", { name: /^Switch workspace, currently / });
   const current = (await trigger.getAttribute("aria-label"))?.endsWith("Acme") ? acme : beta;
