@@ -7,7 +7,6 @@ import { Collection } from "react-aria-components/Collection";
 import { GridListLoadMoreItem } from "react-aria-components/GridList";
 import { ListLayout, Virtualizer } from "react-aria-components/Virtualizer";
 import { Skeleton } from "skullet/react";
-import type { ConversationRowInfo } from "@/components/inbox/conversation-meta";
 import { DateHeader, RowBones, ThreadRow } from "@/components/inbox/thread-row";
 import { ListSweepSlot } from "@/components/inbox/list-sweep";
 import { OpenListContext } from "@/components/inbox/open-list";
@@ -36,12 +35,7 @@ import {
 } from "@/hooks/use-thread-list-shortcuts.ts";
 import { groupByDate } from "@/lib/date-groups.ts";
 import { senderAddress, senderLabel } from "@/lib/threads.ts";
-import type {
-  ConversationFilter,
-  ConversationSummary,
-  ThreadFilter,
-  ThreadView,
-} from "@/lib/types.ts";
+import type { ThreadFilter, ThreadView } from "@/lib/types.ts";
 
 const READER_WIDTH = 550;
 const READER_MIN = 400;
@@ -61,8 +55,6 @@ export interface ListRow {
   date?: string | undefined;
   /** Messages in the thread, shown after the subject when there is more than one. */
   count?: number | undefined;
-  /** A helpdesk conversation's status, assignee, SLA and the rest, shown after the subject. */
-  conversation?: ConversationRowInfo | undefined;
   /** Your own Done and Later on the thread, where the row's menu offers them. */
   triage?: { done: boolean; later: boolean; lastMessageAt: string } | undefined;
 }
@@ -190,7 +182,7 @@ export function List(
     reader.set(both - Math.max(LIST_MIN, listWidth));
   };
   const [resizing, setResizing] = useState(false);
-  const view = props.shortcuts?.helpdesk ? undefined : props.shortcuts?.view;
+  const view = props.shortcuts?.view;
   const openList = useMemo(
     () => ({ rows: threads, href: props.href, closeHref, view }),
     [threads, props.href, closeHref, view],
@@ -427,8 +419,6 @@ interface ShortcutsSource {
   view: ThreadView;
   threads: ThreadSummary[];
   loadMore?: (() => void) | undefined;
-  /** A helpdesk list: e and i resolve and assign instead of done and later. */
-  helpdesk?: { filter: ConversationFilter; conversations: ConversationSummary[] } | undefined;
 }
 
 function ListShortcuts({

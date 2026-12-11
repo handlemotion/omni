@@ -1,4 +1,4 @@
-import type { Conversation as HelpdeskState, Message, Thread } from "@omni/client";
+import type { Message, Thread } from "@omni/client";
 import type { FetchStatus } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -25,7 +25,6 @@ import {
 } from "@/components/inbox/open-list";
 import { OfflineState } from "@/components/errors/error-screen";
 import { useRetryNow } from "@/hooks/use-connectivity.ts";
-import { useConversation } from "@/hooks/use-conversation.ts";
 import { useFullScreen } from "@/hooks/use-full-screen.ts";
 import { useAllMailboxes, useThread } from "@/hooks/use-mail.ts";
 import { useFollowMerge } from "@/hooks/use-realtime.ts";
@@ -36,15 +35,11 @@ import {
   useMoveToLater,
 } from "@/hooks/use-mail-actions.ts";
 import { classify } from "@/lib/failure.ts";
-import { ChatDock } from "../compose/chat-composer.tsx";
 import { ReplyComposer } from "../compose/composer.tsx";
 import { ComposerProvider, useComposerState } from "../compose/composer-state.tsx";
 import { FloatingCopyCode } from "../compose/floating-actions.tsx";
-import { SelectionReply } from "../compose/selection-reply.tsx";
-import { EventLine, NoteItem, useEventLines } from "./activity.tsx";
-import { FloatingPager, useReaderView, ViewToggle, type ReaderView } from "./email-view.tsx";
+import { FloatingPager, useReaderView } from "./email-view.tsx";
 import { AddedLine, MessageItem, PendingItem, scrollToMessage } from "./message.tsx";
-import { Properties } from "./properties.tsx";
 import { ThreadSwitcher } from "./thread-switcher.tsx";
 
 const FOLD_OVER = 12;
@@ -61,7 +56,6 @@ export function Conversation({ threadId }: { threadId: string }) {
   useMarkReadOnOpen(thread);
   usePrefetchNeighbours(threadId, !!thread);
   const shared = useAllMailboxes().data?.find((m) => m.id === thread?.mailboxId)?.kind === "shared";
-  const { data: helpdesk } = useConversation(threadId, { enabled: shared });
   const navigate = useNavigate();
   useFollowMerge(
     threadId,
@@ -76,7 +70,7 @@ export function Conversation({ threadId }: { threadId: string }) {
   const [fullScreen] = useFullScreen();
   const inPanel = useInShellPanel();
   const scroller = useRef<HTMLDivElement>(null);
-  const reader = useReaderView(threadId, thread, isSingleEmail(thread, pending.length, helpdesk));
+  const reader = useReaderView(threadId, thread, isSingleEmail(thread, pending.length));
   const single = reader.view === "email";
   const atBottom = useRef(true);
 
@@ -88,7 +82,7 @@ export function Conversation({ threadId }: { threadId: string }) {
   }, [threadId, reader.view, single ? reader.email?.id : undefined]);
   useLayoutEffect(() => {
     if (atBottom.current) toEnd();
-  }, [thread?.messages.length, pending.length, helpdesk?.notes.length]);
+  }, [thread?.messages.length, pending.length]);
   const onScroll = () => {
     const el = scroller.current;
     if (el) atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
@@ -106,12 +100,8 @@ export function Conversation({ threadId }: { threadId: string }) {
         key={threadId}
         threadId={threadId}
         messages={thread.messages}
-        chat={shared}
-        chatOpen={!single}
-        onStartChat={() => reader.setView("conversation")}
+        shared={shared}
       >
-        {shared && <PropertiesRow thread={thread} view={reader.view} onView={reader.setView} />}
-        <SelectionReply threadId={threadId} />
         <div
           ref={scroller}
           onScroll={onScroll}
@@ -121,10 +111,8 @@ export function Conversation({ threadId }: { threadId: string }) {
             <Timeline
               key={threadId}
               threadId={threadId}
-              mailboxId={thread.mailboxId}
               mailboxAddress={thread.mailboxAddress}
               messages={reader.shown}
-              helpdesk={shared && !single ? helpdesk : undefined}
               flat={single}
             />
             {pending.map((send) => (
@@ -138,26 +126,6 @@ export function Conversation({ threadId }: { threadId: string }) {
   );
 }
 
-function PropertiesRow(props: {
-  thread: Thread;
-  view: ReaderView;
-  onView: (view: ReaderView) => void;
-}) {
-  const composer = useComposerState();
-  return (
-    <div
-      className={`flex h-13 shrink-0 items-center px-3 ${useInShellPanel() ? "" : "border-s border-b"}`}
-    >
-      <Properties thread={props.thread}>
-        <ViewToggle
-          view={props.view}
-          onChange={(view) => (view === "conversation" ? composer.startChat() : props.onView(view))}
-        />
-      </Properties>
-    </div>
-  );
-}
-
 function Foot({
   thread,
   reader,
@@ -166,7 +134,7 @@ function Foot({
   reader: { index: number; email: Message | undefined; move: (step: number) => void } | undefined;
 }) {
   const composer = useComposerState();
-  const inFlow = !reader && composer.email && composer.mode === "public";
+  const inFlow = !reader && composer.email;
   return (
     <div className={`${inFlow ? "" : "sticky bottom-0"} w-full shrink-0`}>
       {reader && (
@@ -174,17 +142,12 @@ function Foot({
       )}
       <FloatingCopyCode thread={thread} messageId={reader?.email?.id} />
       <ReplyComposer thread={thread} row={!reader} />
-      <ChatDock thread={thread} />
     </div>
   );
 }
 
-function isSingleEmail(
-  thread: Thread | undefined,
-  pending: number,
-  helpdesk: HelpdeskState | undefined,
-) {
-  return thread?.messages.length === 1 && !pending && !helpdesk?.notes.length;
+function isSingleEmail(thread: Thread | undefined, pending: number) {
+  return thread?.messages.length === 1 && !pending;
 }
 
 const SECTION = "flex min-w-0 flex-1 flex-col";
@@ -195,7 +158,7 @@ const PAGE = "flex w-full grow flex-col gap-6 px-5 pt-5";
 function Column({ single, children }: { single: boolean; children: ReactNode }) {
   const composer = useComposerState();
   const inPanel = useInShellPanel();
-  const replying = !single && composer.email && composer.mode === "public";
+  const replying = !single && composer.email;
   const look = single
     ? `${PAGE} ${inPanel ? "pb-20" : ""}`
     : `${COLUMN} ${inPanel ? "gap-1.5" : ""}`;
@@ -275,24 +238,21 @@ function MessageBones({ width }: { width: string }) {
 
 function Timeline(props: {
   threadId: string;
-  mailboxId: string;
   mailboxAddress: string;
   messages: Message[];
-  helpdesk: HelpdeskState | undefined;
   flat?: boolean;
 }) {
-  const { threadId, mailboxId, mailboxAddress, messages, helpdesk, flat } = props;
+  const { threadId, mailboxAddress, messages, flat } = props;
   const [unfolded, setUnfolded] = useState(false);
   const show = (id: string) => {
     if (scrollToMessage(id)) return;
     setUnfolded(true);
     requestAnimationFrame(() => requestAnimationFrame(() => scrollToMessage(id)));
   };
-  const lines = useEventLines(mailboxId, helpdesk?.events ?? []);
   const inPanel = useInShellPanel();
   const byHeader = new Map(messages.map((m) => [m.messageIdHeader, m]));
-  const entries: { at: string; key: string; row?: boolean; node: ReactNode }[] = [
-    ...messages.map((message) => ({
+  const entries: { at: string; key: string; row?: boolean; node: ReactNode }[] = messages.map(
+    (message) => ({
       at: message.sentAt,
       key: message.id,
       row: true,
@@ -309,18 +269,8 @@ function Timeline(props: {
           />
         </>
       ),
-    })),
-    ...(helpdesk?.notes ?? []).map((note) => ({
-      at: note.createdAt,
-      key: note.id,
-      node: <NoteItem threadId={threadId} mailboxId={mailboxId} note={note} />,
-    })),
-    ...lines.map(({ event, text }) => ({
-      at: event.createdAt,
-      key: event.id,
-      node: <EventLine event={event} text={text} />,
-    })),
-  ];
+    }),
+  );
   entries.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 
   const fold = !unfolded && entries.length > FOLD_OVER;

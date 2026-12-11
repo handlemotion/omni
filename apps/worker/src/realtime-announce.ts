@@ -1,4 +1,3 @@
-import type { SlaTarget } from "@omni/contracts";
 import { mailboxAudience, membersAccepting, type Db, type NotificationKind } from "@omni/db";
 import type { Config } from "./env.ts";
 import { sendExpoPush } from "./realtime-push.ts";
@@ -112,54 +111,6 @@ export async function withdrawNotifications(
   if (input.memberIds.length === 0) return;
   const stub = realtimeOf(env, input.orgId);
   await stub.broadcast(input.memberIds, { type: "notification.removed", threadId: input.threadId });
-}
-
-/** Tells everyone who can see the inbox that a note was added. */
-export async function announceNote(
-  env: Env,
-  db: Db,
-  note: { orgId: string; mailboxId: string; threadId: string; noteId: string },
-) {
-  const audience = await mailboxAudience(db, [note.mailboxId]);
-  if (audience.length === 0) return;
-  const stub = realtimeOf(env, note.orgId);
-  await stub.broadcast(
-    audience.map((row) => row.memberId),
-    {
-      type: "note.created",
-      mailboxId: note.mailboxId,
-      threadId: note.threadId,
-      noteId: note.noteId,
-    },
-  );
-}
-
-/** Tells everyone who can see the inbox that a conversation's SLA is at risk or breached. */
-export async function announceSla(
-  env: Env,
-  db: Db,
-  alert: {
-    orgId: string;
-    mailboxId: string;
-    threadId: string;
-    target: SlaTarget;
-    kind: "sla_at_risk" | "sla_breached";
-    dueAt: Date;
-  },
-) {
-  const audience = await mailboxAudience(db, [alert.mailboxId]);
-  if (audience.length === 0) return;
-  const stub = realtimeOf(env, alert.orgId);
-  await stub.broadcast(
-    audience.map((row) => row.memberId),
-    {
-      type: alert.kind === "sla_at_risk" ? "sla.at_risk" : "sla.breached",
-      mailboxId: alert.mailboxId,
-      threadId: alert.threadId,
-      target: alert.target,
-      dueAt: alert.dueAt.toISOString(),
-    },
-  );
 }
 
 /** Tells each member whose action failed for good, on their org's realtime object. */

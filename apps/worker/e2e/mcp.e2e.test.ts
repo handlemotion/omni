@@ -206,7 +206,6 @@ interface FetchedThread {
   metadata: {
     truncated: boolean;
     messages: { from_me: boolean }[];
-    conversation?: { status: string; assignee: string | null };
   };
 }
 
@@ -660,10 +659,6 @@ describe("finding and reading mail", () => {
     expect(data.text).toContain("Card updated, please retry the charge.");
     expect(data.metadata.messages.map((m) => m.from_me)).toEqual([false, true]);
     expect(data.more!.map((d) => d.id)).toEqual([ticket]);
-    expect(data.more![0]!.metadata.conversation).toMatchObject({
-      status: "pending",
-      assignee: "Gil",
-    });
     expect(data.not_found).toEqual([strangers]);
     expect(JSON.stringify(data)).not.toContain("Their invoice");
 
@@ -799,7 +794,6 @@ describe("changing mail", () => {
       uid: 1,
       text: "I would like a refund.",
     }));
-    await db.insert(schema.tags).values({ orgId: org.id, mailboxId: desk.id, name: "Refunds" });
 
     const other = await createOrg(db, "strangers");
     const kim = await createMember(db, other.id, "kim@strangers.test");
@@ -953,39 +947,20 @@ describe("changing mail", () => {
     expect((await batch(10)).isError).toBe(false);
   });
 
-  test("triage changes a shared conversation, and one bad change fails alone", async () => {
+  test("triage reads a shared conversation, and one bad change fails alone", async () => {
     const { data } = await tool<{ results: { ok: boolean; error?: string }[] }>(token, "triage", {
       changes: [
-        {
-          thread_id: ticket,
-          assignee: "me",
-          priority: "high",
-          add_tags: ["refunds"],
-          status: "resolved",
-        },
-        { thread_id: ticket, add_tags: ["Nope"] },
+        { thread_id: ticket, read: true },
         { thread_id: strangers, done: true },
       ],
     });
-    expect(data.results.map((r) => r.ok)).toEqual([true, false, false]);
-    expect(data.results[1]!.error).toContain("no tag Nope");
-    expect(data.results[2]!.error).toBe("not a thread you can see");
-    const [conversation] = await db
-      .select()
-      .from(schema.threads)
-      .where(eq(schema.threads.id, ticket));
-    expect(conversation).toMatchObject({
-      assigneeMemberId: member,
-      priority: "high",
-      status: "resolved",
-    });
-    const events = await db
-      .select({ kind: schema.conversationEvents.kind })
-      .from(schema.conversationEvents)
-      .where(eq(schema.conversationEvents.threadId, ticket));
-    expect(events.map((e) => e.kind).toSorted()).toEqual(
-      ["assigned", "priority", "status", "tag_added"].toSorted(),
-    );
+    expect(data.results.map((r) => r.ok)).toEqual([true, false]);
+    expect(data.results[1]!.error).toBe("not a thread you can see");
+    const [read] = await db
+      .select({ read: schema.threadState.read })
+      .from(schema.threadState)
+      .where(and(eq(schema.threadState.threadId, ticket), eq(schema.threadState.memberId, member)));
+    expect(read).toEqual({ read: true });
     const [stranger] = await db
       .select()
       .from(schema.threadState)

@@ -3,7 +3,7 @@ import { EmptyState } from "@/components/empty/empty-state";
 import { openSearch } from "@/components/search/command-menu";
 import { Button } from "@/components/ui/button";
 import { useOpenCompose } from "@/hooks/use-compose-pane.ts";
-import type { ConversationFilter, HelpdeskView, ThreadFilter, ThreadView } from "@/lib/types.ts";
+import type { ThreadFilter, ThreadView } from "@/lib/types.ts";
 import { useWorkspaceSlug } from "@/hooks/use-workspaces.ts";
 
 const VIEW_TEXT: Record<ThreadView, { title: string; description?: string }> = {
@@ -90,76 +90,6 @@ export function ThreadListEmpty(props: { filter: ThreadFilter }) {
       <Button size="sm" intent={filtered ? "outline" : "primary"} onPress={next.go}>
         {next.label}
       </Button>
-    </EmptyState>
-  );
-}
-
-const HELPDESK_TEXT: Record<HelpdeskView, { title: string; description: string }> = {
-  unassigned: {
-    title: "Nothing waiting for an owner",
-    description: "New conversations without an owner show up here.",
-  },
-  mine: {
-    title: "Nothing assigned to you",
-    description: "Conversations assigned to you show up here.",
-  },
-  open: {
-    title: "No open conversations",
-    description: "Conversations still in progress show up here.",
-  },
-  pending: {
-    title: "Nothing waiting on a customer",
-    description: "Conversations waiting on the customer's reply show up here.",
-  },
-  resolved: { title: "Nothing resolved yet", description: "Resolved conversations are kept here." },
-  sla_at_risk: {
-    title: "No SLA due soon",
-    description: "Conversations close to their SLA deadline show up here.",
-  },
-  all: {
-    title: "No conversations",
-    description: "Conversations sent to this inbox show up here.",
-  },
-};
-
-/** An empty helpdesk view: clear its tag, or widen to every conversation in the inbox. */
-export function ConversationListEmpty(props: { filter: ConversationFilter }) {
-  const navigate = useNavigate();
-  const workspace = useWorkspaceSlug();
-  const { mailbox, view, tag } = props.filter;
-  const text = HELPDESK_TEXT[view];
-  const showAll = view !== "all";
-  return (
-    <EmptyState figure="drawer" title={text.title} description={text.description}>
-      {tag && (
-        <Button
-          size="sm"
-          onPress={() =>
-            void navigate({
-              to: "/$workspace/mail/inbox",
-              params: { workspace },
-              search: { mailbox, view },
-            })
-          }
-        >
-          Clear filters
-        </Button>
-      )}
-      {showAll && (
-        <Button
-          size="sm"
-          intent={tag ? "outline" : "primary"}
-          onPress={() =>
-            void navigate({
-              to: "/$workspace/mail/inbox",
-              params: { workspace },
-              search: { mailbox, view: "all" },
-            })
-          }
-        >
-          All conversations
-        </Button>
-      )}
     </EmptyState>
   );
 }

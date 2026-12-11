@@ -404,7 +404,7 @@ and once a day the billing reconcile and a sweep that deletes accounts which nev
 joined or created a workspace and have not signed in for 30 days (an invitation sent later lets
 them sign up again). For Storage the daily run also deletes what has been in Trash for
 30 days, recounts each workspace's usage, and removes deleted workspaces' files from
-`STORAGE_BUCKET`; the every-minute run, beside the helpdesk's clock, aborts uploads that received no part for 24
+`STORAGE_BUCKET`; the every-minute run aborts uploads that received no part for 24
 hours, or that opened six days ago (R2 drops an unfinished multipart upload after seven). It needs no setup beyond the deploy.
 
 Magic links, invitations and domain notices are sent with Cloudflare Email Sending (the Worker's

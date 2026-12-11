@@ -2,9 +2,7 @@ import { sql } from "drizzle-orm";
 import type { Db } from "../client.ts";
 import { members } from "../schema/index.ts";
 import { conversationReadQueries } from "./conversation-reads.ts";
-import { conversationViewQueries } from "./conversation-views.ts";
 import { grantScope, type IsGrantee } from "./grants.ts";
-import { inboxReportQueries } from "./inbox-report.ts";
 import { inboxViewQueries } from "./inbox-views.ts";
 import { searchQueries } from "./mail-search.ts";
 import { memberLookupQueries } from "./member-lookup.ts";
@@ -49,9 +47,7 @@ function mailQueries(db: Db, isGrantee: IsGrantee) {
     ...participantQueries(db, isGrantee),
     ...inboxViewQueries(scope),
     ...threadDetailQueries(scope),
-    ...conversationViewQueries(scope),
     ...conversationReadQueries(scope),
-    ...inboxReportQueries(scope),
     ...memberLookupQueries(scope),
     ...notificationFeedQueries(scope),
     ...searchQueries(scope),

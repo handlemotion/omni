@@ -1,5 +1,5 @@
 import { currentWorkspaceId } from "./current-workspace.ts";
-import type { ConversationFilter, ThreadFilter } from "./types.ts";
+import type { ThreadFilter } from "./types.ts";
 
 interface NotificationFilter {
   unread: boolean;
@@ -82,33 +82,11 @@ export const keys = {
   /** Every member with the inboxes each can open (owners and admins). */
   workspaceMembers: () => [...mail(), "workspace-members"] as const,
   /** Each member's role and each shared inbox's tags, for triage (owners and admins). */
-  aiSettings: () => [...mail(), "ai-settings"] as const,
   mailboxMembers: (mailboxId: string) => [...mail(), "mailbox-members", mailboxId] as const,
   counts: () => [...mail(), "counts"] as const,
   threadLists: () => [...mail(), "threads"] as const,
   threads: (filter: ThreadFilter) => [...mail(), "threads", normalize(filter)] as const,
   thread: (id: string) => [...mail(), "thread", id] as const,
-  /**
-   * A helpdesk conversation's status, assignee, priority, tags and events. Under `thread(id)`, so
-   * whatever refetches the thread (realtime, an action) refetches this too.
-   */
-  conversation: (threadId: string) => [...mail(), "thread", threadId, "conversation"] as const,
-  /** A shared inbox's tags. */
-  tags: (mailboxId: string) => [...mail(), "tags", mailboxId] as const,
-  /** Every helpdesk list (one shared inbox's view, optionally a tag). */
-  conversationLists: () => [...mail(), "conversations"] as const,
-  conversations: (filter: ConversationFilter) =>
-    [
-      ...mail(),
-      "conversations",
-      { mailbox: filter.mailbox, view: filter.view, ...(filter.tag ? { tag: filter.tag } : {}) },
-    ] as const,
-  /** Every shared inbox's view and tag counts, for the navigation. */
-  conversationCounts: () => [...mail(), "conversation-counts"] as const,
-  /** A shared inbox's SLA targets, business hours and auto-assign. */
-  sla: (mailboxId: string) => [...mail(), "sla", mailboxId] as const,
-  /** Who a shared inbox's conversations can be assigned to. */
-  assignees: (mailboxId: string) => [...mail(), "assignees", mailboxId] as const,
   /** Your notifications: every list (all, unread only). Under `mail`, so a reconnect refetches them. */
   notifications: () => [...mail(), "notifications"] as const,
   notificationList: (filter: NotificationFilter) =>
@@ -207,14 +185,6 @@ export const keys = {
 export const filterOf: (queryKey: readonly unknown[]) => ThreadFilter | undefined = (queryKey) => {
   const filter = queryKey[4];
   return typeof filter === "object" && filter !== null ? (filter as ThreadFilter) : undefined;
-};
-
-/** Reads the filter back out of a `keys.conversations(...)` key. */
-export const conversationFilterOf: (
-  queryKey: readonly unknown[],
-) => ConversationFilter | undefined = (queryKey) => {
-  const filter = queryKey[4];
-  return typeof filter === "object" && filter !== null ? (filter as ConversationFilter) : undefined;
 };
 
 /** Reads the filter back out of a `keys.notificationList(...)` key. */

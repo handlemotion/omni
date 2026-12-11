@@ -21,7 +21,7 @@ import { applyFilePresence, clearFilePresence } from "./file-presence.ts";
 import { actionQuery } from "./mail-queries.ts";
 import { calendarChangedElsewhere } from "./calendar.ts";
 import { meetingsChangedElsewhere } from "./meetings.ts";
-import { conversationFilterOf, filterOf, keys } from "./query-keys.ts";
+import { filterOf, keys } from "./query-keys.ts";
 import { storageDrivesChanged, type StorageDriveChange } from "./storage-cache.ts";
 import { listingsFilling } from "./storage-uploads.ts";
 import { setOnline } from "./talk.ts";
@@ -124,14 +124,6 @@ export function startRealtime(client: QueryClient, activeOrgId: string) {
     });
     void client.invalidateQueries({ queryKey: keys.counts() });
     void client.invalidateQueries({ queryKey: keys.searches() });
-    void client.invalidateQueries({
-      queryKey: keys.conversationLists(),
-      predicate: (query) => {
-        const mailbox = conversationFilterOf(query.queryKey)?.mailbox;
-        return !mailbox || mailboxes.has(mailbox);
-      },
-    });
-    void client.invalidateQueries({ queryKey: keys.conversationCounts() });
   };
 
   let driveChanges: StorageDriveChange[] = [];

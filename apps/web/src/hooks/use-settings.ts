@@ -14,8 +14,6 @@ const SETTINGS_PAGES = [
   "people",
   "inboxes",
   "shared",
-  "helpdesk",
-  "ai",
   "billing",
   "trash",
 ] as const;

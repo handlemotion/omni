@@ -2,7 +2,6 @@ import Anthropic from "@anthropic-ai/sdk";
 import * as Sentry from "@sentry/cloudflare";
 import {
   chooseTriageClient,
-  DEFAULT_AUTO_FILE_THRESHOLD,
   triage,
   triageByRule,
   triageInputFor,
@@ -10,9 +9,6 @@ import {
 } from "@omni/ai";
 import {
   addAiUsage,
-  applyAiHelpdeskTriage,
-  awaitingIngest,
-  helpdeskContextForAi,
   loadThreadForAi,
   markTriagePaused,
   recordDeadLetter,
@@ -32,8 +28,7 @@ import {
   scopedDb,
 } from "./job-effects.ts";
 import { createLogger, type Logger } from "./log.ts";
-import { pingMailService } from "./mail-service.ts";
-import { fanOut, notifyMembers } from "./realtime-announce.ts";
+import { fanOut } from "./realtime-announce.ts";
 
 /**
  * Ids only, never mail content. `orgId`, `jobId` and `requestId` (the request that queued it)
@@ -131,7 +126,6 @@ function recordFromDeadLetterQueue(db: Db, queue: string, source: string, messag
  *   runs again on the thread as it is now.
  * `triage_paused`: the workspace used its monthly allowance; the thread records until when.
  * `billing_inactive`: no plan in good standing, so no AI at all.
- * `ingesting`: a shared inbox's message whose own ingest has not run yet; the job runs again shortly.
  */
 export type AiJobOutcome =
   | "missing"
@@ -141,7 +135,6 @@ export type AiJobOutcome =
   | "no_model"
   | "superseded"
   | "changed"
-  | "ingesting"
   | "triaged";
 
 interface AiRun {
@@ -222,7 +215,7 @@ async function consumeModuleMessage(
 function consumeAiMessage(run: AiRun, message: Message<AiJob>) {
   const log = jobLogger(run.queue, message.body);
   const started = Date.now();
-  return processAiJob(run, message.body, log).pipe(
+  return processAiJob(run, message.body).pipe(
     Effect.catchDefect((cause) => Effect.fail(new Retryable({ step: "job", cause }))),
     Effect.matchEffect({
       onSuccess: (outcome) => Effect.sync(() => settle(message, outcome, log, started)),
@@ -231,7 +224,7 @@ function consumeAiMessage(run: AiRun, message: Message<AiJob>) {
   ) satisfies Effect.Effect<void>;
 }
 
-function processAiJob(run: AiRun, job: AiJob, log: Logger) {
+function processAiJob(run: AiRun, job: AiJob) {
   const { env, db, config, models } = run;
   return Effect.gen(function* () {
     if (typeof job?.threadId !== "string" || typeof job.mailboxId !== "string") {
@@ -240,11 +233,7 @@ function processAiJob(run: AiRun, job: AiJob, log: Logger) {
     const outcome = yield* attempt("triage", () =>
       Sentry.withScope((scope) => {
         if (job.requestId) scope.setTag("request_id", job.requestId);
-        return runAiJob(db, models, config, job, {
-          outboxChanged: () => pingMailService({ config, requestId: jobRequestId(job), log }),
-          assigned: (orgId, memberIds) =>
-            notifyMembers(env, db, { orgId, threadId: job.threadId, memberIds, kind: "assigned" }),
-        });
+        return runAiJob(db, models, config, job);
       }),
     ).pipe(retryTransient);
     if (outcome === "triaged" || outcome === "triage_paused") {
@@ -259,7 +248,6 @@ function settle(message: Message<AiJob>, outcome: AiJobOutcome, log: Logger, sta
   const { threadId } = message.body;
   log.info("ai.job", { threadId, outcome, durationMs: Date.now() - started });
   if (outcome === "changed") message.retry({ delaySeconds: 5 });
-  else if (outcome === "ingesting") message.retry({ delaySeconds: 30 });
   else message.ack();
 }
 
@@ -326,17 +314,8 @@ function jobLogger(queue: string, job: AiJob | undefined) {
   });
 }
 
-function jobRequestId(job: AiJob) {
-  return job.requestId ?? job.jobId ?? crypto.randomUUID();
-}
-
 type AiThread = NonNullable<Awaited<ReturnType<typeof loadThreadForAi>>>;
 type AiMessage = AiThread["messages"][number];
-type AiHooks = {
-  outboxChanged?: () => Promise<unknown>;
-  assigned?: (orgId: string, memberIds: string[]) => Promise<unknown>;
-};
-type TriageResult = NonNullable<ReturnType<typeof triageByRule>>;
 
 async function modelGate(db: Db, config: Config, thread: AiThread, messageId: string) {
   const gate = await gateTriage(db, config, { orgId: thread.orgId, messageId });
@@ -346,29 +325,8 @@ async function modelGate(db: Db, config: Config, thread: AiThread, messageId: st
   return "triage_paused" satisfies AiJobOutcome;
 }
 
-async function applyHelpdeskResult(
-  db: Db,
-  thread: AiThread,
-  messageId: string,
-  result: TriageResult,
-  hooks: AiHooks,
-) {
-  if (!result.helpdesk) return;
-  const applied = await applyAiHelpdeskTriage(db, {
-    threadId: thread.id,
-    messageId,
-    changes: {
-      ...result.helpdesk,
-      resolveNoise: result.bucket === "noise" && result.confidence >= DEFAULT_AUTO_FILE_THRESHOLD,
-    },
-  });
-  if (!applied.applied) return;
-  if (applied.queuedActions > 0) await hooks.outboxChanged?.();
-  if (applied.notified.length > 0) await hooks.assigned?.(thread.orgId, applied.notified);
-}
-
 async function triageLatest(
-  run: { db: Db; models: { triage: TriageClient }; config: Config; hooks: AiHooks },
+  run: { db: Db; models: { triage: TriageClient }; config: Config },
   thread: AiThread,
   latest: AiMessage,
 ) {
@@ -377,11 +335,6 @@ async function triageLatest(
   const triageEnabled = Boolean(config.TYPESAFE_API_KEY || config.ANTHROPIC_API_KEY);
   const isUs = (address: string) => thread.selfAddresses.has(address.toLowerCase());
   const input = triageInputFor(thread.messages, isUs);
-  const helpdesk = await helpdeskContextForAi(db, thread.mailboxId);
-  if (helpdesk) {
-    if (await awaitingIngest(db, latest.id)) return "ingesting" satisfies AiJobOutcome;
-    input.helpdesk = helpdesk;
-  }
   const byRule = triageByRule(input);
   if (triageEnabled && !byRule) {
     const stopped = await modelGate(db, config, thread, latest.id);
@@ -390,7 +343,6 @@ async function triageLatest(
   const result = byRule ?? (triageEnabled ? await triage(models.triage, input) : null);
   if (!result) return { triaged: false };
   await addAiUsage(db, thread.orgId, day, result.usage);
-  await applyHelpdeskResult(db, thread, latest.id, result, run.hooks);
   const saved = await saveTriage(db, thread.id, {
     bucket: result.bucket,
     confidence: result.confidence,
@@ -400,13 +352,7 @@ async function triageLatest(
   return { triaged: true };
 }
 
-async function runAiJob(
-  db: Db,
-  models: { triage: TriageClient },
-  config: Config,
-  job: AiJob,
-  hooks: AiHooks = {},
-) {
+async function runAiJob(db: Db, models: { triage: TriageClient }, config: Config, job: AiJob) {
   const thread = await loadThreadForAi(db, job.threadId);
   const latest = thread?.messages.at(-1);
   if (!thread || !latest) return "missing" satisfies AiJobOutcome;
@@ -414,7 +360,7 @@ async function runAiJob(
 
   let triaged = false;
   if (thread.triageMessageId !== latest.id) {
-    const step = await triageLatest({ db, models, config, hooks }, thread, latest);
+    const step = await triageLatest({ db, models, config }, thread, latest);
     if (typeof step === "string") return step;
     triaged = step.triaged;
   }
