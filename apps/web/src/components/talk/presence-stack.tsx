@@ -5,7 +5,6 @@ import { IconComment, IconUsers, IconX } from "@/components/icons/central";
 import { Button } from "@/components/ui/button";
 import { contextMenuProps } from "@/components/ui/context-menu";
 import { useOptionalSidebar } from "@/components/ui/sidebar";
-import { desktop } from "@/lib/desktop.ts";
 import { usePrefetchThread, useTalkPeople } from "@/hooks/use-talk.ts";
 import { stackOf, type TalkPerson } from "@/lib/talk.ts";
 import { EVERYONE, talkWindow, useTalkWindow } from "@/lib/talk-window.ts";
@@ -133,16 +132,13 @@ function usePrefetchUnread(people: TalkPerson[] | undefined) {
   }, [people, prefetch]);
 }
 
-/**
- * The teammates in a page's header, before its actions: in a browser, where there is no tab row
- * (the desktop app has them at its end).
- */
+/** The teammates in a page's header, before its actions. */
 export function PagePresence() {
-  return desktop.isDesktop ? null : <PresenceStack />;
+  return <PresenceStack />;
 }
 
 /**
- * The workspace's teammates at the end of the tab row (in a browser, in each page's header), online or not (offline ones dimmed): up to three
+ * The workspace's teammates in each page's header, online or not (offline ones dimmed): up to three
  * faces, then `+n` for everyone. Nothing on a phone, when there is nobody else, or the workspace
  * has no Talk.
  */

@@ -1,4 +1,3 @@
-import { cn } from "cn";
 import {
   createFileRoute,
   notFound,
@@ -14,7 +13,6 @@ import { ListSweepProvider } from "../../components/inbox/list-sweep.tsx";
 import { SettingsNav } from "../../components/settings/settings-nav.tsx";
 import { AppSidebar } from "../../components/shell/app-sidebar.tsx";
 import { DriveDragProvider } from "../../components/storage/drive-drag.tsx";
-import { ShellTabs } from "../../components/shell/shell-tabs.tsx";
 import { TitleBar } from "../../components/shell/title-bar.tsx";
 import { TalkArrival } from "../../components/talk/talk-arrival.tsx";
 import { TalkWindow } from "../../components/talk/talk-window.tsx";
@@ -32,7 +30,7 @@ import { ShellPanelProvider, ShellPanelSlot } from "../../components/shell/shell
 import { SidebarInset } from "../../components/ui/sidebar.tsx";
 import { isSettingsPath, rememberAppHref, useToggleSettings } from "../../hooks/use-settings.ts";
 import { useShortcut } from "../../hooks/use-shortcuts.ts";
-import { ShellTabsProvider } from "../../hooks/use-shell-tabs.tsx";
+import { ModulePlacesProvider } from "../../hooks/use-module-places.tsx";
 import { useDesktopNotifications } from "../../hooks/use-desktop-notifications.ts";
 import { useDesktopShortcuts } from "../../hooks/use-desktop-shortcuts.ts";
 import { useDesktopSyncSetup } from "../../hooks/use-desktop-sync.ts";
@@ -41,7 +39,6 @@ import { usePreloadScreens } from "../../hooks/use-preload-screens.ts";
 import { useRealtimeConnection } from "../../hooks/use-realtime.ts";
 import { useThreadInItsWorkspace, useWarmWorkspaces } from "../../hooks/use-workspaces.ts";
 import { billingQuery } from "../../lib/billing.ts";
-import { desktop } from "../../lib/desktop.ts";
 import { currentWorkspaceId } from "../../lib/current-workspace.ts";
 import { requireMember, requireUser } from "../../lib/guards.ts";
 import { allMailboxesQuery, countsQuery, mailboxesQuery } from "../../lib/mail-queries.ts";
@@ -124,8 +121,8 @@ function Shell() {
   useShortcut("settings", useToggleSettings());
   return (
     <RecorderProvider>
-      <ResizableSidebarProvider className="h-svh overflow-hidden bg-shell">
-        <ShellTabsProvider>
+      <ModulePlacesProvider>
+        <ResizableSidebarProvider className="h-svh overflow-hidden bg-shell">
           <ShellPanelProvider>
             <ListSweepProvider>
               <DriveDragProvider>
@@ -133,8 +130,7 @@ function Shell() {
                 <NotificationsPanel />
                 <CommandMenu />
                 <SidebarResizeGrip />
-                <div className="group/card flex min-w-0 flex-1 flex-col md:pe-1.5">
-                  <ShellTabs />
+                <div className="flex min-w-0 flex-1 flex-col md:pe-1.5">
                   <SidebarInset className={CARD}>
                     <ModuleBoundary>
                       <Outlet />
@@ -146,21 +142,19 @@ function Shell() {
               </DriveDragProvider>
             </ListSweepProvider>
           </ShellPanelProvider>
-        </ShellTabsProvider>
-        <TitleBar />
-        <TalkWindow />
-        <TalkArrival meId={member.id} />
-        <OfflineNotice />
-        <ComposeDialog />
-      </ResizableSidebarProvider>
+          <TitleBar />
+          <TalkWindow />
+          <TalkArrival meId={member.id} />
+          <OfflineNotice />
+          <ComposeDialog />
+        </ResizableSidebarProvider>
+      </ModulePlacesProvider>
     </RecorderProvider>
   );
 }
 
-const CARD = cn(
-  "min-h-0 min-w-0 md:mb-1.5 md:overflow-hidden md:rounded-xl md:border md:border-card-edge md:group-has-data-flush/card:rounded-tl-none",
-  !desktop.isDesktop && "md:mt-1.5",
-);
+const CARD =
+  "min-h-0 min-w-0 md:my-1.5 md:overflow-hidden md:rounded-xl md:border md:border-card-edge";
 
 function useSettingsLocation() {
   const router = useRouter();

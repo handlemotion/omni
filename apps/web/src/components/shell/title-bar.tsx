@@ -9,12 +9,11 @@ import { WorkspaceSwitcher } from "./module-switcher";
 import { NavArrows } from "./nav-arrows";
 
 /**
- * The sidebar's top row, on the window's material (not on a phone). In the desktop app: past the
- * traffic lights, search, then back and forward. In a browser, which has its own back and
- * forward and no traffic lights: the workspace switcher where the lights would sit (but in
- * settings, whose nav has its own), and search at the row's end. There the page's card runs to
- * the window's top, so the row moves down to centre on the card's header (the card is 6px down,
- * past its 1px edge), level with the page's title.
+ * The sidebar's top row, on the window's material (not on a phone), centred on the card's header
+ * (the card is 6px down, past its 1px edge), level with the page's title. In the desktop app:
+ * past the traffic lights, search, then back and forward. In a browser, which has its own back
+ * and forward and no traffic lights: the workspace switcher (which is also the module switcher)
+ * where the lights would sit (but in settings, whose nav has its own), and search at the row's end.
  */
 export function TitleBar() {
   const { isMobile } = useSidebar();
@@ -24,7 +23,7 @@ export function TitleBar() {
     <div
       className={cn(
         "fixed start-0 z-35 flex items-center justify-end gap-0.5 pe-2",
-        desktop.isDesktop ? "top-0 h-12" : "top-[7px] h-bar",
+        "top-[7px] h-bar",
         SHELL_VARS,
         "w-(--sidebar-width)",
         desktop.platform === "mac" ? "ps-[88px]" : "ps-2",

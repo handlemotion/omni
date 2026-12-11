@@ -10,7 +10,7 @@ import {
   IconOutline,
   IconPaperclip,
 } from "@/components/icons/central";
-import { STRIP_TILE, STRIP_TRACK } from "@/components/shell/module-strip";
+import { STRIP_TILE, STRIP_TRACK } from "@/components/shell/strip";
 import { SidebarTreeBones } from "@/components/shell/sidebar-tree-row";
 import { Link } from "@/components/ui/link";
 import { Checkbox, CheckboxField } from "@/components/ui/checkbox";
@@ -45,7 +45,7 @@ const tabOf = (view: string | undefined) =>
   view === "tasks" || view === "attachments" ? view : "contents";
 
 /**
- * The sidebar while a page is open: one row drawn as the module strip, the way back to its space
+ * The sidebar while a page is open: one row of tiles on a track, the way back to its space
  * (its name in a tooltip) then a tile per view, and under it the page's contents (its headings and
  * subpages), its to-dos, or its attachments, one view at a time. `fallback` is the
  * home's sidebar, for a folder that turns out not to be a page.
