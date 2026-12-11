@@ -1,19 +1,22 @@
-import { IconPencil } from "@/components/icons/central";
-import { buttonStyles } from "@/components/ui/button";
-import { Link } from "@/components/ui/link";
+import { useLocation } from "@tanstack/react-router";
+import { IconComposeFilled } from "@/components/icons/central";
+import { SidebarItem, SidebarLabel } from "@/components/ui/sidebar";
 import { useComposeHref } from "@/components/compose/compose-pane";
 import { ariaKeyShortcuts } from "@/lib/shortcuts.ts";
 
-/** Mail's sidebar opens with Compose: it opens new mail on its own page. */
+/** Mail's sidebar opens with Compose, a row like the rest: it opens new mail on its own page. */
 export function ComposeButton() {
+  const href = useComposeHref();
+  const open = useLocation({ select: (location) => location.pathname.endsWith("/mail/compose") });
   return (
-    <Link
-      href={useComposeHref()}
+    <SidebarItem
+      href={href}
+      isCurrent={open}
+      tooltip="Compose"
       aria-keyshortcuts={ariaKeyShortcuts("compose")}
-      className={buttonStyles({ intent: "outline", size: "sm", className: "w-full justify-start" })}
     >
-      <IconPencil />
-      Compose
-    </Link>
+      <IconComposeFilled className="size-icon" />
+      <SidebarLabel>Compose</SidebarLabel>
+    </SidebarItem>
   );
 }
