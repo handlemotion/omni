@@ -13,8 +13,7 @@ export const Route = createFileRoute("/_authed/$workspace/mail/drafts/$threadId"
 
 function DraftThread() {
   const { threadId } = Route.useParams();
-  const { mailbox } = Route.useSearch();
-  const draft = useDrafts(mailbox).data?.find((d) => d.threadId === threadId);
+  const draft = useDrafts(undefined).data?.find((d) => d.threadId === threadId);
   const { id, kind, sourceMessageId } = draft ?? {};
   useEffect(() => {
     if (!id) return;

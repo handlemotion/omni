@@ -9,7 +9,6 @@ import {
   IconTriangleAlertFilled,
 } from "@/components/icons/central";
 import { MailLabelsNav } from "@/components/inbox/mail-labels-nav";
-import { MailboxSwitcher } from "./mailbox-switcher";
 import { MailNavMenu } from "./mail-nav-menu";
 import { ModuleNav } from "./module-nav";
 import { RailSidebar } from "./module-rail";
@@ -102,7 +101,7 @@ export function AppSidebar() {
   const mailbox = useSearch({ strict: false, select: mailboxOf });
   const { isMobile } = useSidebar();
   const pages = {
-    mail: <MailNav mailbox={mailbox} />,
+    mail: <MailNav />,
     files: <StorageNav mailbox={mailbox} />,
     pages: <PagesNav mailbox={mailbox} />,
     calendar: <CalendarNav />,
@@ -129,15 +128,14 @@ export function AppSidebar() {
   );
 }
 
-function MailNav({ mailbox }: { mailbox: string | undefined }) {
+function MailNav() {
   return (
     <MailNavMenu>
       <SidebarSection>
-        <MailboxSwitcher />
-        <MailItems mailbox={mailbox} />
+        <MailItems mailbox={undefined} />
       </SidebarSection>
-      <Group label="Folders" items={folders} mailbox={mailbox} />
-      <MailLabelsNav mailbox={mailbox} />
+      <Group label="Folders" items={folders} mailbox={undefined} />
+      <MailLabelsNav />
     </MailNavMenu>
   );
 }

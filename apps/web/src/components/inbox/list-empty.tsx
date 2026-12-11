@@ -45,11 +45,11 @@ export function ThreadListEmpty(props: { filter: ThreadFilter }) {
   const navigate = useNavigate();
   const workspace = useWorkspaceSlug();
   const openCompose = useOpenCompose();
-  const { view, mailbox, lane, label } = props.filter;
+  const { view, lane, label } = props.filter;
   const text = label
     ? LABEL_TEXT
     : (view === "inbox" && lane && LANE_TEXT[lane]) || VIEW_TEXT[view];
-  const filtered = !!(mailbox || lane || label);
+  const filtered = !!(lane || label);
   const clear = () => void navigate({ to: VIEW_PATH[view], params: { workspace }, search: {} });
   const next =
     view === "all"
@@ -61,7 +61,7 @@ export function ThreadListEmpty(props: { filter: ThreadFilter }) {
               void navigate({
                 to: "/$workspace/mail/all",
                 params: { workspace },
-                search: { mailbox },
+                search: {},
               }),
           }
         : {
@@ -70,7 +70,7 @@ export function ThreadListEmpty(props: { filter: ThreadFilter }) {
               void navigate({
                 to: "/$workspace/mail/inbox",
                 params: { workspace },
-                search: { mailbox },
+                search: {},
               }),
           };
   return (

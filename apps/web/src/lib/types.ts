@@ -22,10 +22,9 @@ export const LANES = [
 type NoneMissing<Missing extends never> = Missing;
 export type LanesListed = NoneMissing<Exclude<Lane, (typeof LANES)[number]>>;
 
-/** What a thread list shows. Absent `mailbox` means every mailbox the member can see. */
+/** What a thread list shows, always from every mailbox the member can see. */
 export interface ThreadFilter {
   view: ThreadView;
-  mailbox?: string | undefined;
   /** An AI label (a triage lane). */
   lane?: Lane | undefined;
   /** One of the member's own labels, by id. */

@@ -96,19 +96,13 @@ test("a thread row's right-click opens its actions, and Move to trash takes it o
   await row.waitFor({ state: "hidden" });
 });
 
-test("a sidebar list's right-click opens it, and the mailbox switcher's lists the mailboxes", async () => {
+test("a sidebar list's right-click opens it", async () => {
   const page = await inbox("ctx-sidebar");
   await page.getByRole("link", { name: "Sent" }).click({ button: "right" });
   const menu = page.getByRole("menu", { name: "Mail" });
   expect(await names(menu)).toEqual(["Open", "New message"]);
   await menu.getByRole("menuitem", { name: "Open" }).click();
   await page.waitForURL((url) => place(url) === "/mail/sent");
-
-  await page.getByRole("button", { name: /^Switch mailbox/ }).click({ button: "right" });
-  const boxes = page.getByRole("menu", { name: "Switch mailbox" });
-  expect(await names(boxes)).toEqual(["All mailboxes", "ana", "Support"]);
-  await boxes.getByRole("menuitem", { name: "Support" }).click();
-  await page.getByRole("button", { name: "Switch mailbox, currently Support" }).waitFor();
 });
 
 test("a message's right-click offers Reply and Forward, though its header shows them as buttons", async () => {

@@ -27,7 +27,7 @@ import { useCounts } from "@/hooks/use-mail.ts";
 import { useWorkspaceSlug } from "@/hooks/use-workspaces.ts";
 import { LABEL_COLORS, LABEL_PALETTE, type LabelColor } from "@/lib/labels.ts";
 import type { MailLabel } from "@/lib/types.ts";
-import { withMailbox, workspaceHref } from "@/lib/workspaces.ts";
+import { workspaceHref } from "@/lib/workspaces.ts";
 
 const INDENT_PX = 16;
 
@@ -42,7 +42,7 @@ type LabelSearch = { lane?: string; label?: string; view?: string };
  * The mail sidebar's Labels: the AI labels (Needs reply, Awaiting reply) with their counts, then
  * the member's own, a child under its parent. Each of the member's has a "⋯" menu on hover.
  */
-export function MailLabelsNav({ mailbox }: { mailbox: string | undefined }) {
+export function MailLabelsNav() {
   const labels = useLabels().data ?? [];
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -63,20 +63,13 @@ export function MailLabelsNav({ mailbox }: { mailbox: string | undefined }) {
           <Fragment key={label.id}>
             <LabelRow
               label={label}
-              mailbox={mailbox}
               depth={0}
               expand={children.length ? { open, toggle: () => toggle(label.id) } : undefined}
               onDialog={setDialog}
             />
             {open &&
               children.map((child) => (
-                <LabelRow
-                  key={child.id}
-                  label={child}
-                  mailbox={mailbox}
-                  depth={1}
-                  onDialog={setDialog}
-                />
+                <LabelRow key={child.id} label={child} depth={1} onDialog={setDialog} />
               ))}
           </Fragment>
         );
@@ -100,7 +93,6 @@ function useIsCurrent(label: MailLabel) {
 
 function LabelRow(props: {
   label: MailLabel;
-  mailbox: string | undefined;
   depth: number;
   expand?: { open: boolean; toggle: () => void } | undefined;
   onDialog: (dialog: Dialog) => void;
@@ -114,7 +106,7 @@ function LabelRow(props: {
   return (
     <div className="group/label relative">
       <SidebarItem
-        href={workspaceHref(workspace, withMailbox(place, props.mailbox))}
+        href={workspaceHref(workspace, place)}
         isCurrent={isCurrent}
         tooltip={label.name}
         style={{ paddingInlineStart: inset }}
@@ -127,9 +119,7 @@ function LabelRow(props: {
               className={expand ? "group-hover/label:opacity-0" : undefined}
             />
             <SidebarLabel>{label.name}</SidebarLabel>
-            {label.kind === "ai" && !isCollapsed && (
-              <LaneCount lane={label.id} mailbox={props.mailbox} />
-            )}
+            {label.kind === "ai" && !isCollapsed && <LaneCount lane={label.id} />}
           </>
         )}
       </SidebarItem>
@@ -153,11 +143,9 @@ function LabelRow(props: {
   );
 }
 
-function LaneCount({ lane, mailbox }: { lane: string; mailbox: string | undefined }) {
+function LaneCount({ lane }: { lane: string }) {
   const counts = useCounts().data?.counts ?? [];
-  const total = counts
-    .filter((c) => !mailbox || c.mailboxId === mailbox)
-    .reduce((sum, c) => sum + (c.lanes[lane as keyof typeof c.lanes] ?? 0), 0);
+  const total = counts.reduce((sum, c) => sum + (c.lanes[lane as keyof typeof c.lanes] ?? 0), 0);
   if (!total) return null;
   return <span className="ms-auto -me-px text-xs text-muted-foreground tabular-nums">{total}</span>;
 }

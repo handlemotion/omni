@@ -21,7 +21,7 @@ import { applyFilePresence, clearFilePresence } from "./file-presence.ts";
 import { actionQuery } from "./mail-queries.ts";
 import { calendarChangedElsewhere } from "./calendar.ts";
 import { meetingsChangedElsewhere } from "./meetings.ts";
-import { filterOf, keys } from "./query-keys.ts";
+import { keys } from "./query-keys.ts";
 import { storageDrivesChanged, type StorageDriveChange } from "./storage-cache.ts";
 import { listingsFilling } from "./storage-uploads.ts";
 import { setOnline } from "./talk.ts";
@@ -111,17 +111,10 @@ export function startRealtime(client: QueryClient, activeOrgId: string) {
     }
     heldSince = undefined;
     const threads = [...changedThreads];
-    const mailboxes = new Set(changedMailboxes);
     changedThreads.clear();
     changedMailboxes.clear();
     for (const id of threads) void client.invalidateQueries({ queryKey: keys.thread(id) });
-    void client.invalidateQueries({
-      queryKey: keys.threadLists(),
-      predicate: (query) => {
-        const mailbox = filterOf(query.queryKey)?.mailbox;
-        return !mailbox || mailboxes.has(mailbox);
-      },
-    });
+    void client.invalidateQueries({ queryKey: keys.threadLists() });
     void client.invalidateQueries({ queryKey: keys.counts() });
     void client.invalidateQueries({ queryKey: keys.searches() });
   };

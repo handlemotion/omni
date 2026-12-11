@@ -21,7 +21,6 @@ const preview = [...root, "preview"] as const;
 function normalize(filter: ThreadFilter) {
   return {
     view: filter.view,
-    ...(filter.mailbox ? { mailbox: filter.mailbox } : {}),
     ...(filter.lane ? { lane: filter.lane } : {}),
     ...(filter.label ? { label: filter.label } : {}),
   } satisfies ThreadFilter;
