@@ -25,7 +25,6 @@ import { Tooltip, TooltipTrigger } from "@/components/ui/tooltip";
 import type { PendingSend } from "@/lib/pending.ts";
 import { AttachmentChips } from "./attachments.tsx";
 import { useComposerState } from "../compose/composer-state.tsx";
-import { REPLY_SOURCE } from "../compose/selection-reply.tsx";
 import { FullMessage } from "./full-message.tsx";
 import { MessageMenu, useMessageContextMenu } from "./message-menu.tsx";
 import { Unsubscribe } from "./unsubscribe.tsx";
@@ -98,8 +97,6 @@ export function MessageItem(props: {
   const menu = (
     <MessageMenu
       label="Message actions"
-      from={sender}
-      text={message.cleanText}
       messageId={message.id}
       extra={toggle}
       inline
@@ -110,8 +107,6 @@ export function MessageItem(props: {
   const htmlLabel = full ? "Show text" : "Show full message";
   const contextMenu = useMessageContextMenu({
     label: "Message actions",
-    from: sender,
-    text: message.cleanText,
     messageId: message.id,
     extra: [
       message.hasHtml && {
@@ -144,7 +139,7 @@ export function MessageItem(props: {
           unsubscribe={unsubscribe}
         />
         {invite}
-        <div {...{ [REPLY_SOURCE]: sender }} className="flex w-full flex-col gap-3">
+        <div className="flex w-full flex-col gap-3">
           {full ? (
             <FullMessage threadId={threadId} messageId={message.id} flat />
           ) : (
@@ -172,11 +167,9 @@ export function MessageItem(props: {
         />
         {invite && <div className={CARD_BODY}>{invite}</div>}
         {full ? (
-          <div {...{ [REPLY_SOURCE]: sender }}>
-            <FullMessage threadId={threadId} messageId={message.id} />
-          </div>
+          <FullMessage threadId={threadId} messageId={message.id} />
         ) : (
-          <div {...{ [REPLY_SOURCE]: sender }} className={CARD_BODY}>
+          <div className={CARD_BODY}>
             <Body text={message.cleanText} />
           </div>
         )}
@@ -298,7 +291,7 @@ function ReplyActions({ message, small = false }: { message: Message; small?: bo
       <HeaderAction
         small={small}
         label="Reply"
-        onPress={() => composer.openReply(composer.chat ? "replyAll" : "reply", message.id)}
+        onPress={() => composer.openReply(composer.shared ? "replyAll" : "reply", message.id)}
       >
         <IconReply />
       </HeaderAction>

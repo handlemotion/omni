@@ -22,12 +22,7 @@ import type { Logger } from "../log.ts";
 import { modules } from "../modules.ts";
 import { pingMailService } from "../mail-service.ts";
 import type { AiJob } from "../queue.ts";
-import {
-  announceMerges,
-  fanOut,
-  notifyFailedActions,
-  notifyMembers,
-} from "../realtime-announce.ts";
+import { announceMerges, fanOut, notifyFailedActions } from "../realtime-announce.ts";
 
 const QUEUE_BATCH_MAX = 100;
 
@@ -164,27 +159,6 @@ function tellModulesMailArrived({ c, log }: Delivery, created: Created[]) {
   );
 }
 
-async function notifyInbound(
-  { c, db }: Delivery,
-  applied: Extract<Awaited<ReturnType<typeof applyInboundMessage>>, { applied: true }>,
-) {
-  const { orgId, id: threadId } = applied.conversation;
-  await notifyMembers(c.env, db, {
-    orgId,
-    threadId,
-    memberIds: applied.notified,
-    kind: "customer_reply",
-  });
-  if (applied.autoAssigned) {
-    await notifyMembers(c.env, db, {
-      orgId,
-      threadId,
-      memberIds: [applied.autoAssigned],
-      kind: "assigned",
-    });
-  }
-}
-
 async function applyCreated(delivery: Delivery, created: Created[]) {
   const { c, db, config, log } = delivery;
   for (const event of created) await recordCustomer(db, event);
@@ -202,7 +176,6 @@ async function applyCreated(delivery: Delivery, created: Created[]) {
     }
     if (!applied.applied) continue;
     queuedActions += applied.queuedActions;
-    await notifyInbound(delivery, applied);
   }
   if (queuedActions > 0) {
     c.executionCtx.waitUntil(pingMailService({ config, log, requestId: c.var.requestId }));

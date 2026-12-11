@@ -1,8 +1,7 @@
 import { indexParticipants, type Db } from "@omni/db";
-import { Effect, Result } from "effect";
-import { attempt, type JobError, retried, runJob, scopedDb } from "../job-effects.ts";
+import { Effect } from "effect";
+import { retried, runJob, scopedDb } from "../job-effects.ts";
 import { createLogger, type Logger } from "../log.ts";
-import { helpdeskClock } from "../sla.ts";
 
 const BACKFILL_MAX_BATCHES = 20;
 const BACKFILL_BUDGET_MS = 20_000;
@@ -30,26 +29,14 @@ export function backfillParticipants(db: Db, log: Logger, now?: Date) {
 }
 
 /**
- * Mail's every-minute work: the helpdesk's clock and the participant backfill. Each runs even if
- * the other fails; the run then fails with the first failure, so the cron shows it.
+ * Mail's every-minute work: the participant backfill.
  */
 export function mailMinute(env: Env) {
   const log = createLogger({ component: "mail", requestId: crypto.randomUUID() });
   return runJob(
     Effect.gen(function* () {
       const db = yield* scopedDb(env);
-      const [clock, participants] = yield* Effect.all(
-        [
-          Effect.result(attempt("helpdesk_clock", () => helpdeskClock(env))),
-          Effect.result(backfillParticipants(db, log)),
-        ],
-        { concurrency: "unbounded" },
-      );
-      const failed = failureOf(clock) ?? failureOf(participants);
-      if (failed) return yield* Effect.fail(failed);
+      yield* backfillParticipants(db, log);
     }),
   );
 }
-
-const failureOf = <A>(step: Result.Result<A, JobError>) =>
-  (Result.isFailure(step) ? step.failure : undefined) satisfies JobError | undefined;

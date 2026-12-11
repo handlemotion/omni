@@ -21,7 +21,7 @@ Every event the object sends to members, but presence:
 
 | Events                                                                    | Heard by                       |
 | ------------------------------------------------------------------------- | ------------------------------ |
-| Mail and helpdesk (`changed`, `merged`, `thread.changed`, `note.created`, `action.*`, `sla.*`), notifications, `domain`, `calendar.changed` | The members it was sent to (watch sockets: `WATCHED` ones) |
+| Mail (`changed`, `merged`, `thread.changed`, `action.*`), notifications, `domain`, `calendar.changed` | The members it was sent to (watch sockets: `WATCHED` ones) |
 | `storage.changed`                                                         | As `driveAudience`: a teamspace's members, everyone for Shared, the owner's app and sync sockets for My files |
 | `talk.message`, `talk.changed`                                            | The two members' `team` sockets |
 | `talk.online`                                                             | Every `team` socket             |

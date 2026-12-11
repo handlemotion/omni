@@ -10,9 +10,6 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import type { ComposerFile } from "@/hooks/use-compose.ts";
 import { draftsQuery } from "@/lib/compose.ts";
-import type { Reply } from "@/lib/reply.ts";
-
-export type ComposerMode = "public" | "hidden";
 /** An undone send's content, handed to a fresh email composer when its own has gone. */
 export interface HandBack {
   mode: "reply" | "forward";
@@ -29,25 +26,15 @@ export interface HandBack {
 export type ReplyKind = "reply" | "replyAll";
 
 interface ComposerState {
-  chat: boolean;
-  mode: ComposerMode;
-  reply: Reply | undefined;
-  seed: { text: string } | undefined;
-  replyInChat: (reply: Reply, draft?: string) => void;
-  clearReply: () => void;
+  shared: boolean;
   forwardId: string | undefined;
   forward: (messageId: string) => void;
   stopForward: () => void;
-  open: boolean;
-  chatOpen: boolean;
-  startChat: () => void;
   email: boolean;
   replyKind: ReplyKind;
   replyToId: string | undefined;
   openReply: (kind: ReplyKind, messageId?: string) => void;
   close: () => void;
-  sentEmail: () => void;
-  showEmail: () => void;
   handBack: (content: HandBack) => boolean;
   takeHandBack: () => HandBack | undefined;
   generation: number;
@@ -83,38 +70,28 @@ const Context = createContext<ComposerState | null>(null);
 export function ComposerProvider({
   threadId,
   messages,
-  chat,
-  chatOpen,
-  onStartChat,
+  shared,
   children,
 }: {
   threadId: string;
   /** The thread's messages: a reply or forward asked for from the list takes the latest. */
   messages: readonly { id: string }[];
-  chat: boolean;
-  /** A shared inbox's conversation is under way: its hidden composer stays docked. */
-  chatOpen: boolean;
-  onStartChat: () => void;
+  shared: boolean;
   children: ReactNode;
 }) {
-  const [mode, setMode] = useState<ComposerMode>(chat ? "hidden" : "public");
-  const [reply, setReply] = useState<Reply>();
-  const [seed, setSeed] = useState<{ text: string }>();
   const [forwardId, setForwardId] = useState<string>();
   const [replyToId, setReplyToId] = useState<string>();
   const [handed, setHanded] = useState<HandBack>();
   const [email, setEmail] = useState(false);
-  const [replyKind, setReplyKind] = useState<ReplyKind>(chat ? "replyAll" : "reply");
+  const [replyKind, setReplyKind] = useState<ReplyKind>(shared ? "replyAll" : "reply");
   const [generation, setGeneration] = useState(0);
   const [asked, setAsked] = useState(0);
-  const showing = email && (!chat || mode === "public");
-  const showingNow = useRef(showing);
-  showingNow.current = showing;
+  const showingNow = useRef(email);
+  showingNow.current = email;
   const resumed = useRef(false);
   const startEmail = () => {
     resumed.current = true;
     setEmail(true);
-    setMode("public");
     setAsked((n) => n + 1);
   };
   const latestMessageId = messages.at(-1)?.id;
@@ -146,33 +123,16 @@ export function ComposerProvider({
   const close = () => {
     setForwardId(undefined);
     setEmail(false);
-    if (chat) setMode("hidden");
     setGeneration((n) => n + 1);
   };
   const value: ComposerState = {
-    chat,
-    mode: chat ? mode : "public",
-    reply,
-    seed,
-    replyInChat: (next, draft) => {
-      onStartChat();
-      setReply(next);
-      if (draft) setSeed({ text: draft });
-      setMode("hidden");
-    },
-    clearReply: () => setReply(undefined),
+    shared,
     forwardId,
     forward: (messageId) => {
       setForwardId(messageId);
       startEmail();
     },
     stopForward: () => setForwardId(undefined),
-    open: (chat && chatOpen) || email,
-    chatOpen: chat && chatOpen,
-    startChat: () => {
-      onStartChat();
-      setMode("hidden");
-    },
     email,
     replyKind,
     replyToId,
@@ -183,11 +143,6 @@ export function ComposerProvider({
       startEmail();
     },
     close,
-    sentEmail: () => {
-      if (chat) setMode("hidden");
-      else close();
-    },
-    showEmail: () => setMode("public"),
     handBack: (content) => {
       if (showingNow.current) return false;
       setHanded(content);

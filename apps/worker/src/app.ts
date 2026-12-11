@@ -51,7 +51,6 @@ import { mail } from "./routes/mail.ts";
 import { saveToDrive } from "./mail/save-to-drive.ts";
 import { forwarding } from "./routes/forwarding.ts";
 import { workspaceAdmin } from "./routes/workspace-admin.ts";
-import { aiSettings } from "./routes/ai-settings.ts";
 import { workspaceInboxes } from "./routes/workspace-inboxes.ts";
 import { workspaceInvitations } from "./routes/workspace-invitations.ts";
 import { invitations } from "./routes/invitations.ts";
@@ -159,7 +158,6 @@ const api = new Hono<AppEnv>()
   .route("/", notifications)
   .route("/", inboxSettings)
   .route("/", workspaceAdmin)
-  .route("/", aiSettings)
   .route("/", workspaceInboxes)
   .route("/", workspaceInvitations)
   .route("/workspace", workspaceLogo)

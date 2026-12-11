@@ -1,14 +1,12 @@
 import { and, asc, eq, gt, gte, isNull, lte, ne, sql, type SQL } from "drizzle-orm";
 import { mailboxes, messages } from "../schema/index.ts";
-import { nextInTurn } from "./auto-assign.ts";
 import {
   lockSharedConversation,
-  notify,
   type ConversationRow,
   type Executor,
   type Tx,
 } from "./conversation-core.ts";
-import { applyStatus, assign, recordFirstResponse, unchanged } from "./conversation-steps.ts";
+import { applyStatus, recordFirstResponse, unchanged } from "./conversation-steps.ts";
 import { setSlaClocks } from "./sla.ts";
 
 export type InboundResult =
@@ -19,10 +17,6 @@ export type InboundResult =
       changed: boolean;
       conversation: ConversationRow;
       queuedActions: number;
-      /** Members who got a new notification: tell them in realtime. */
-      notified: string[];
-      /** The member auto-assign handed it to (notified as `assigned`), if any. */
-      autoAssigned: string | null;
     };
 
 interface Inbound {
@@ -35,14 +29,6 @@ interface Inbound {
 type Mailbox = { address: string; createdAt: Date } | undefined;
 
 const earliest = (at: Date, now: Date) => (at > now ? now : at);
-
-async function autoAssignOpen(tx: Tx, row: ConversationRow, now: Date) {
-  if (row.status !== "open" || row.assigneeMemberId) return { row, autoAssigned: null };
-  const next = await nextInTurn(tx, row);
-  if (!next) return { row, autoAssigned: null };
-  const handed = await assign(tx, row, next, null, now, { cause: "auto_assign" });
-  return { row: handed.row, autoAssigned: handed.changed ? next : null };
-}
 
 async function applyCustomerMessage(
   tx: Tx,
@@ -61,33 +47,19 @@ async function applyCustomerMessage(
   );
   const live = !message.automated && mailbox !== undefined && message.sentAt >= mailbox.createdAt;
   let current = applied.row;
-  let autoAssigned: string | null = null;
   if (live) {
-    ({ row: current, autoAssigned } = await autoAssignOpen(tx, current, now));
     const since = earliest(message.sentAt, now);
     current = await setSlaClocks(tx, current, {
       responseClockAt: current.responseClockAt ?? since,
       resolutionClockAt: current.resolutionClockAt ?? since,
     });
   }
-  const notified =
-    current.assigneeMemberId && !message.automated && !autoAssigned
-      ? await notify(tx, current, {
-          memberIds: [current.assigneeMemberId],
-          kind: "customer_reply",
-          actorMemberId: null,
-          dedupeKey: `customer_reply:${message.id}`,
-          data: { messageId: message.id },
-        })
-      : [];
   const result: InboundResult = {
     applied: true,
     direction: "customer",
     changed: applied.changed,
     conversation: current,
     queuedActions: applied.queuedActions,
-    notified,
-    autoAssigned,
   };
   return result;
 }
@@ -165,8 +137,6 @@ async function applyOurMessage(
     changed: status.changed || responded.changed,
     conversation: answered,
     queuedActions: status.queuedActions,
-    notified: [],
-    autoAssigned: null,
   };
   return result;
 }

@@ -176,8 +176,8 @@
   // with billing off), and deletes accounts that never joined or created a workspace and sat
   // unused for 30 days; Storage's Trash older than 30 days is purged, its usage recounted and
   // deleted workspaces' files swept. The daily one must match DAILY_CRON in
-  // src/index.ts. Every minute: the helpdesk's clock, and uploads nobody completed in 24 hours
-  // are aborted.
+  // src/index.ts. Every minute: the participant backfill, and uploads nobody completed in
+  // 24 hours are aborted.
   "triggers": { "crons": ["23 */6 * * *", "47 3 * * *", "* * * * *"] },
   "durable_objects": {
     "bindings": [

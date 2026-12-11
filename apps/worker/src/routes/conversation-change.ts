@@ -1,21 +1,10 @@
 import { applyConversationChange, type ChangeResult, type ConversationChange } from "@omni/db";
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { z } from "zod";
 import type { AppEnv } from "../context.ts";
 import { errorBody } from "../errors.ts";
 import { pingMailService } from "../mail-service.ts";
 import { fanOut, notifyMembers } from "../realtime-announce.ts";
-import { optionalJsonBody } from "../validator.ts";
-
-export const expectedAssignee = z.string().min(1).nullable().optional();
-
-const claimBody = z.object({
-  expectedAssignee,
-});
-
-/** The claim's optional precondition; older web builds send no body, which means `{}`. */
-export const claimPrecondition = (c: Context<AppEnv>) => optionalJsonBody(c, claimBody);
 
 export const failures = {
   not_found: [404, "not found"],

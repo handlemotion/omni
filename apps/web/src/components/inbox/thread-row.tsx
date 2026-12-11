@@ -1,6 +1,5 @@
 import { useRef } from "react";
 import { SkeletonBox } from "skullet/react";
-import { ConversationMeta } from "@/components/inbox/conversation-meta";
 import { SenderAvatar, byAddress } from "@/components/avatar/sender-avatar";
 import { GridListHeader, GridListItem } from "@/components/ui/grid-list";
 import type { ListRow } from "@/components/inbox/thread-list";
@@ -66,14 +65,10 @@ export function ThreadRow({
       <span className="ms-3 min-w-0 flex-1 truncate text-subtle-foreground @max-4xl:hidden">
         {thread.snippet}
       </span>
-      {thread.conversation ? (
-        <ConversationMeta info={thread.conversation} />
-      ) : (
-        thread.date && (
-          <span className="w-14 shrink-0 text-end text-xs text-subtle-foreground tabular-nums">
-            {rowTime(thread.date)}
-          </span>
-        )
+      {thread.date && (
+        <span className="w-14 shrink-0 text-end text-xs text-subtle-foreground tabular-nums">
+          {rowTime(thread.date)}
+        </span>
       )}
     </GridListItem>
   );

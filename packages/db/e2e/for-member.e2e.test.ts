@@ -193,29 +193,7 @@ describe("forMember isolation", () => {
       memberIds: [alice],
     });
     expect(await asAlice.threadAudience(billing.threadId)).toBeNull();
-    expect(await asAlice.slaSettings(aliceThread!.mailboxId)).toEqual({
-      policies: [],
-      businessHours: null,
-      autoAssign: false,
-    });
-    expect(await asAlice.slaSettings(billingThread!.mailboxId)).toBeNull();
-    expect(await forMember(db, carol).slaSettings(aliceThread!.mailboxId)).toBeNull();
-    const year = { from: new Date("2026-01-01T00:00:00Z"), to: new Date("2027-01-01T00:00:00Z") };
-    expect((await asAlice.inboxReport(aliceThread!.mailboxId, year))?.created.count).toBe(1);
-    expect(await asAlice.inboxReport(billingThread!.mailboxId, year)).toBeNull();
-    expect(await forMember(db, carol).inboxReport(aliceThread!.mailboxId, year)).toBeNull();
     expect(await forMember(db, carol).threadAudience(hello.threadId)).toBeNull();
-    expect(
-      (await asAlice.listConversations({ mailboxId: aliceThread!.mailboxId, view: "all" })).map(
-        (c) => c.id,
-      ),
-    ).toEqual([hello.threadId]);
-    expect(
-      await asAlice.listConversations({ mailboxId: billingThread!.mailboxId, view: "all" }),
-    ).toEqual([]);
-    expect((await asAlice.conversationCounts()).map((c) => c.mailboxId)).toEqual([
-      aliceThread!.mailboxId,
-    ]);
     expect(await asAlice.search("flamingo")).toEqual([]);
     expect(await asAlice.search("albatross")).toEqual([]);
 
@@ -231,27 +209,6 @@ describe("forMember isolation", () => {
       (await asAlice.listThreads({ view: "all", filters: everyone })).map((t) => t.id),
     ).toEqual([hello.threadId]);
     expect(await asAlice.search("flamingo", { filters: everyone })).toEqual([]);
-  });
-
-  test("the AI settings list only the tags of shared inboxes the member is on", async () => {
-    const [helloBox, billingBox] = await Promise.all([
-      forMember(db, alice).getThread(hello.threadId),
-      forMember(db, bob).getThread(billing.threadId),
-    ]);
-    await db.insert(tagsTable).values([
-      { orgId: orgAId, mailboxId: helloBox!.mailboxId, name: "Order", description: "Orders" },
-      { orgId: orgAId, mailboxId: billingBox!.mailboxId, name: "Refund", description: "Refunds" },
-    ]);
-    expect(await forMember(db, alice).listSharedInboxTags()).toEqual([
-      {
-        id: helloBox!.mailboxId,
-        address: "hello@a.test",
-        tags: [expect.objectContaining({ name: "Order", description: "Orders" })],
-      },
-    ]);
-    expect((await forMember(db, carol).listSharedInboxTags()).map((i) => i.address)).toEqual([
-      "ops@b.test",
-    ]);
   });
 
   test("storage: nobody but its owner reaches a member's My files, not an admin and not another org", async () => {
@@ -419,7 +376,6 @@ describe("forMember isolation", () => {
     const helloBox = (await forMember(db, alice).getThread(hello.threadId))!.mailboxId;
     expect(await asCarol.listTags(helloBox)).toBeNull();
     expect(await asCarol.mailboxAssignees(helloBox)).toBeNull();
-    expect(await asCarol.listConversations({ mailboxId: helloBox, view: "all" })).toEqual([]);
     await db.insert(notifications).values({
       orgId: orgBId,
       memberId: carol,
@@ -427,7 +383,6 @@ describe("forMember isolation", () => {
       threadId: hello.threadId,
     });
     expect((await asCarol.listNotifications()).notifications).toEqual([]);
-    expect((await asCarol.conversationCounts()).map((c) => c.mailboxId)).toEqual([opsBoxId]);
     expect((await forMember(db, alice).mailboxAssignees(helloBox))?.map((m) => m.memberId)).toEqual(
       [alice],
     );

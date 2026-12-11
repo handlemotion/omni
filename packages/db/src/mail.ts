@@ -7,12 +7,6 @@ export {
   type ThreadView,
   type ThreadCursor,
 } from "./mail/inbox-views.ts";
-export {
-  CONVERSATION_VIEWS,
-  type ConversationView,
-  type ConversationCursor,
-  SLA_AT_RISK_MINUTES,
-} from "./mail/conversation-views.ts";
 export type { Participant } from "./mail/grants.ts";
 export {
   type ChangeFailure,
@@ -107,12 +101,6 @@ export {
   addAiUsage,
   markTriagePaused,
 } from "./mail/ai-jobs.ts";
-export { awaitingIngest, helpdeskContextForAi, applyAiHelpdeskTriage } from "./mail/ai-helpdesk.ts";
-export {
-  MAX_ROLE_DESCRIPTION,
-  listMemberRoleDescriptions,
-  setMemberRoleDescription,
-} from "./mail/ai-settings.ts";
 export { type MessageFilters, type ThreadFilters } from "./mail/thread-filters.ts";
 export {
   placeForAddress,
@@ -188,29 +176,9 @@ export {
   memberSendByKey,
 } from "./mail/drafts.ts";
 export { applyConversationChange, applyAgentReply } from "./mail/conversations.ts";
-export {
-  ARCHIVE_DELAY_SECONDS,
-  type Applied,
-  applyStatus,
-  assign,
-} from "./mail/conversation-steps.ts";
 export { applyInboundMessage, type InboundResult } from "./mail/conversation-inbound.ts";
-export {
-  discardedConversations,
-  resolveDiscarded,
-  dueSnoozes,
-} from "./mail/conversation-sweeps.ts";
-export { setAutoAssign } from "./mail/auto-assign.ts";
+export { discardedConversations, resolveDiscarded } from "./mail/conversation-sweeps.ts";
 export { enqueueHandoff } from "./mail/handoff.ts";
-export { createTag, updateTag, deleteTag } from "./mail/conversation-tags.ts";
-export { NOTE_MAX_LENGTH, createNote, updateNote, deleteNote } from "./mail/conversation-notes.ts";
-export {
-  putSlaPolicy,
-  deleteSlaPolicy,
-  putBusinessHours,
-  deleteBusinessHours,
-  emitSlaAlerts,
-} from "./mail/sla.ts";
 export {
   forwardTarget,
   forwardCopySource,

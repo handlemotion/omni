@@ -12,7 +12,7 @@ public interfaces.
 
 | Module           | What it is                                              | State (Nov 16, 2026)                                      |
 | ---------------- | ------------------------------------------------------- | --------------------------------------------------------- |
-| Mail             | Inboxes, shared inboxes, helpdesk, AI triage, MCP       | In production                                             |
+| Mail             | Inboxes, shared inboxes, AI triage, MCP                 | In production                                             |
 | Storage          | My files, Shared, sharing by address and by link        | 5 of 6 layers merged (#296 to #304); the web screens left |
 | Calendar         | Month, week and day views, invitations from mail, tasks | Specified: `docs/spec/calendar.md`                        |
 | Meetings         | Recordings, transcripts with names, notes and actions   | Specified: `docs/spec/meetings.md`                        |

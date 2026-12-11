@@ -40,7 +40,7 @@ export function FloatingPager(props: {
   onMove: (step: number) => void;
 }) {
   const composer = useComposerState();
-  const docked = composer.email && composer.mode === "public";
+  const docked = composer.email;
   if (props.count < 2) return null;
   return (
     <div

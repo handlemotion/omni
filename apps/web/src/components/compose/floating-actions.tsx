@@ -16,7 +16,7 @@ const FLOAT = "shadow-(--shadow-overlay)";
 export function FloatingCopyCode({ thread, messageId }: { thread: Thread; messageId?: string }) {
   const composer = useComposerState();
   const latest = thread.messages.find((m) => m.id === messageId) ?? thread.messages.at(-1);
-  const composing = composer.chatOpen || (composer.email && composer.mode === "public");
+  const composing = composer.email;
   const code = useMemo(
     () =>
       latest && !latest.fromTeam
