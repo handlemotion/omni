@@ -6,13 +6,7 @@ import { leavesView } from "../lib/threads.ts";
 import type { ThreadView } from "../lib/types.ts";
 import { offerUndo } from "../lib/undo.ts";
 import { usePrefetchThread } from "./use-mail.ts";
-import {
-  useMarkDone,
-  useMarkRead,
-  useMarkUndone,
-  useMoveToLater,
-  useMoveToTrash,
-} from "./use-mail-actions.ts";
+import { useMarkRead, useMoveToTrash } from "./use-mail-actions.ts";
 import { announce, useShortcut } from "./use-shortcuts.ts";
 import { useUndo } from "./use-undo.ts";
 
@@ -29,10 +23,6 @@ const plural = (n: number) => (n === 1 ? "Thread" : `${n} threads`);
  */
 export interface ThreadListActions {
   open: (id: string) => void;
-  /** Done, or back out of Done when every target already is. */
-  done: (id: string) => void;
-  /** Into Later, or back to the Inbox when every target is there. */
-  later: (id: string) => void;
   /** Read when any target is unread, unread otherwise. */
   read: (id: string) => void;
   trash: (id: string) => void;
@@ -56,9 +46,6 @@ export function useThreadListShortcuts(options: {
   const navigate = useNavigate();
   const location = useLocation();
   const markRead = useMarkRead();
-  const markDone = useMarkDone();
-  const markUndone = useMarkUndone();
-  const moveToLater = useMoveToLater();
   const moveToTrash = useMoveToTrash();
   const prefetch = usePrefetchThread();
   useUndo();
@@ -154,18 +141,6 @@ export function useThreadListShortcuts(options: {
     }
   };
 
-  const restore = (applied: "done" | "undone" | "later" | "unlater") => (t: ThreadSummary) => {
-    if (t.done) {
-      if (applied !== "done") markDone.mutate({ threadId: t.id, through: t.lastMessageAt });
-    } else if (t.later) {
-      moveToLater.mutate({ threadId: t.id, later: true });
-    } else if (applied === "done") {
-      markUndone.mutate({ threadId: t.id });
-    } else if (applied === "later") {
-      moveToLater.mutate({ threadId: t.id, later: false });
-    }
-  };
-
   const has = threads.length > 0;
   useShortcut("next", () => move(1), has);
   useShortcut("previous", () => move(-1), has);
@@ -189,32 +164,6 @@ export function useThreadListShortcuts(options: {
     },
     has,
   );
-  const done = (row?: string) => {
-    const list = targets(row);
-    const undo = list.every((t) => t.done);
-    act(
-      list,
-      each((t) =>
-        undo
-          ? markUndone.mutate({ threadId: t.id })
-          : markDone.mutate({ threadId: t.id, through: t.lastMessageAt }),
-      ),
-      () => leavesView(undo ? "undone" : "done", view),
-      (n) => `${plural(n)} ${undo ? "back in the Inbox" : "marked done"}`,
-      each(restore(undo ? "undone" : "done")),
-    );
-  };
-  const later = (row?: string) => {
-    const list = targets(row);
-    const back = list.every((t) => t.later);
-    act(
-      list,
-      each((t) => moveToLater.mutate({ threadId: t.id, later: !back })),
-      () => leavesView(back ? "unlater" : "later", view),
-      (n) => `${plural(n)} ${back ? "back in the Inbox" : "moved to Later"}`,
-      each(restore(back ? "unlater" : "later")),
-    );
-  };
   const read = (row?: string) => {
     const list = targets(row);
     const toRead = list.some((t) => t.unread);
@@ -232,10 +181,8 @@ export function useThreadListShortcuts(options: {
       () => leavesView("trash", view),
       (n) => `${plural(n)} moved to Trash`,
     );
-  useShortcut("done", () => done(), has);
-  useShortcut("later", () => later(), has);
   useShortcut("read", () => read(), has);
   useShortcut("close", close, !!threadId);
-  const result: ThreadListActions = { open, done, later, read, trash };
+  const result: ThreadListActions = { open, read, trash };
   return result;
 }

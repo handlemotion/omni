@@ -6,10 +6,10 @@ type ThreadListQuery = InferRequestType<Api["threads"]["$get"]>["query"];
 /** Triage lane filter. `unsure` is AI triage below the auto-file confidence. */
 export type Lane = NonNullable<ThreadListQuery["lane"]>;
 /**
- * Which threads a list shows: `inbox` (not done, not in Later), `later`, `done`, `archive`, or
- * `all`. Not `queue`: the API still takes Later's old name from old tabs.
+ * Which threads a list shows: `inbox`, `archive`, `all`, `sent`, `trash` or `spam`. Not
+ * `queue`, `later` or `done`: the API keeps those only for older iOS builds.
  */
-export type ThreadView = Exclude<NonNullable<ThreadListQuery["view"]>, "queue">;
+export type ThreadView = Exclude<NonNullable<ThreadListQuery["view"]>, "queue" | "later" | "done">;
 
 export const LANES = [
   "needs_reply",
@@ -26,8 +26,14 @@ export type LanesListed = NoneMissing<Exclude<Lane, (typeof LANES)[number]>>;
 export interface ThreadFilter {
   view: ThreadView;
   mailbox?: string | undefined;
+  /** An AI label (a triage lane). */
   lane?: Lane | undefined;
+  /** One of the member's own labels, by id. */
+  label?: string | undefined;
 }
+
+/** A label in the sidebar and on rows: an AI label (its id is the lane) or one of the member's. */
+export type MailLabel = InferResponseType<Api["labels"]["$get"], 200>["labels"][number];
 
 export type Forwarding = InferResponseType<Api["forwarding"]["$get"], 200>["mailboxes"][number];
 export type ForwardScope = Forwarding["scope"];

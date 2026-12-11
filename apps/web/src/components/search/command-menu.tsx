@@ -2,8 +2,6 @@ import { useNavigate, useRouter } from "@tanstack/react-router";
 import { defaultFilter } from "cmdk";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  IconArchive,
-  IconCheck,
   IconFileText,
   IconKeyboard,
   IconMailOpen,
@@ -62,8 +60,6 @@ export const openSearch = (seed?: SearchSeed) => openMounted?.(seed);
 const COMMAND_ICONS: Partial<Record<ShortcutId, ReactNode>> = {
   compose: <IconWrite />,
   reply: <IconReply />,
-  done: <IconCheck />,
-  later: <IconArchive />,
   read: <IconMailOpen />,
   close: <IconX />,
   cannedReply: <IconFileText />,

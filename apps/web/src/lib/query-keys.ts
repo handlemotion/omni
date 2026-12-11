@@ -23,6 +23,7 @@ function normalize(filter: ThreadFilter) {
     view: filter.view,
     ...(filter.mailbox ? { mailbox: filter.mailbox } : {}),
     ...(filter.lane ? { lane: filter.lane } : {}),
+    ...(filter.label ? { label: filter.label } : {}),
   } satisfies ThreadFilter;
 }
 
@@ -84,6 +85,8 @@ export const keys = {
   /** Each member's role and each shared inbox's tags, for triage (owners and admins). */
   mailboxMembers: (mailboxId: string) => [...mail(), "mailbox-members", mailboxId] as const,
   counts: () => [...mail(), "counts"] as const,
+  /** The member's labels: the AI ones and their own. */
+  labels: () => [...mail(), "labels"] as const,
   threadLists: () => [...mail(), "threads"] as const,
   threads: (filter: ThreadFilter) => [...mail(), "threads", normalize(filter)] as const,
   thread: (id: string) => [...mail(), "thread", id] as const,

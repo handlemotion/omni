@@ -85,7 +85,7 @@ const inbox = async () =>
   (await forMember(db, member.id).listThreads({ view: "inbox" })).map((t) => t.id);
 const SEEN = ["\\Seen"];
 
-test("mail read in Gmail is Done in Wok, and marking it unread there reopens it", async () => {
+test("mail read in Gmail is read in Wok and stays in the Inbox; unread there is unread here", async () => {
   const { deliver, flag } = await account("ana@gmail-done.test", "gmail");
   const at = new Date("2026-11-01T09:00:00Z");
   const { threadId, uid } = await deliver(null, at, []);
@@ -94,14 +94,14 @@ test("mail read in Gmail is Done in Wok, and marking it unread there reopens it"
   await forMember(db, member.id).setThreadState(threadId, { later: true });
   await flag([uid], SEEN);
   expect(await stateOf(threadId)).toEqual({ read: true, doneThrough: at, snoozedUntil: null });
-  expect(await inbox()).not.toContain(threadId);
+  expect(await inbox()).toContain(threadId);
 
   await flag([uid], []);
   expect(await stateOf(threadId)).toMatchObject({ read: false, doneThrough: null });
   expect(await inbox()).toContain(threadId);
 });
 
-test("opening a thread in Wok stays in Wok: a sync does not undo it, new unread mail does", async () => {
+test("reading a thread in Wok survives a sync that does not change Gmail's read, and new unread mail undoes it", async () => {
   const { deliver, flag } = await account("bea@gmail-done.test", "gmail");
   const first = await deliver(null, new Date("2026-11-01T09:00:00Z"), []);
   await forMember(db, member.id).setThreadState(first.threadId, { read: true });
@@ -110,7 +110,8 @@ test("opening a thread in Wok stays in Wok: a sync does not undo it, new unread 
   expect(await stateOf(first.threadId)).toMatchObject({ read: true, doneThrough: null });
 
   await flag([first.uid], SEEN);
-  expect(await inbox()).not.toContain(first.threadId);
+  expect(await stateOf(first.threadId)).toMatchObject({ read: true });
+  expect(await inbox()).toContain(first.threadId);
   await deliver(first.threadId, new Date("2026-11-02T09:00:00Z"), []);
   expect(await stateOf(first.threadId)).toMatchObject({ read: false, doneThrough: null });
   expect(await inbox()).toContain(first.threadId);

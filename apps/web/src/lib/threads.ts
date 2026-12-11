@@ -2,12 +2,8 @@ import type { ThreadSummary } from "@omni/client";
 import type { ThreadView } from "./types.ts";
 
 const LEAVES = {
-  done: ["inbox", "later"],
-  undone: ["done"],
-  later: ["inbox", "done"],
-  unlater: ["later"],
-  archive: ["inbox", "later"],
-  trash: ["inbox", "later", "sent", "spam"],
+  archive: ["inbox"],
+  trash: ["inbox", "sent", "spam"],
 } as const satisfies Record<string, readonly ThreadView[]>;
 
 export function leavesView(action: keyof typeof LEAVES, view: ThreadView | undefined) {

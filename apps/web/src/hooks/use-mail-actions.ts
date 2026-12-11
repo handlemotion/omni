@@ -1,12 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef } from "react";
 import {
-  doneMutation,
-  laterMutation,
   markReadMutation,
   replyMutation,
+  threadLabelMutation,
+  threadLaneMutation,
   trashMutation,
-  undoneMutation,
   unsubscribeMutation,
 } from "../lib/mail-mutations.ts";
 import { dismissFailure, type ActionFailure } from "../lib/pending.ts";
@@ -18,22 +17,14 @@ export function useMarkRead() {
   return useKeyedMutation(markReadMutation(useQueryClient()));
 }
 
-/** `mutate({ threadId, later: true })` moves it into your Later; `false` brings it back. */
-export function useMoveToLater() {
-  return useKeyedMutation(laterMutation(useQueryClient()));
+/** `mutate({ threadId, lane })`: files the thread under an AI label (`fyi` takes it off). */
+export function useSetThreadLane() {
+  return useKeyedMutation(threadLaneMutation(useQueryClient()));
 }
 
-/**
- * `mutate({ threadId, through: thread.lastMessageAt })`. Done for you alone; a newer message
- * brings it back to the Inbox.
- */
-export function useMarkDone() {
-  return useKeyedMutation(doneMutation(useQueryClient()));
-}
-
-/** `mutate({ threadId })`: not done, back in the Inbox. */
-export function useMarkUndone() {
-  return useKeyedMutation(undoneMutation(useQueryClient()));
+/** `mutate({ threadId, labelId, on, labels })`: one of your labels on the thread, or off it. */
+export function useSetThreadLabel() {
+  return useKeyedMutation(threadLabelMutation(useQueryClient()));
 }
 
 /** `mutate({ threadId })`: every copy goes to the mailbox's Trash. */

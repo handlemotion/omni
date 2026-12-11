@@ -34,10 +34,6 @@ export function KeyboardShortcuts() {
     "goInbox",
     () => void navigate({ to: "/$workspace/mail/inbox", params: { workspace } }),
   );
-  useShortcut(
-    "goLater",
-    () => void navigate({ to: "/$workspace/mail/later", params: { workspace } }),
-  );
   useShortcut("goAll", () => void navigate({ to: "/$workspace/mail/all", params: { workspace } }));
   const openModule = useOpenModule();
   useShortcut("goDrive", () => openModule("files"));

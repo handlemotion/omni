@@ -3,14 +3,7 @@ import type { FetchStatus } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Skeleton, SkeletonBox } from "skullet/react";
-import {
-  IconCheck,
-  IconClock3,
-  IconInbox,
-  IconMaximize,
-  IconMinimize,
-  IconX,
-} from "@/components/icons/central";
+import { IconMaximize, IconMinimize, IconX } from "@/components/icons/central";
 import { Button, PageBarActions } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
 import { PageNav } from "@/components/shell/page-nav";
@@ -18,22 +11,13 @@ import { PANEL_BAR_GAP, PANEL_ISLAND, useInShellPanel } from "@/components/shell
 import { MiddleTruncate } from "@/components/ui/middle-truncate";
 import { ShowMore } from "@/components/ui/show-more";
 import { Tooltip, TooltipTrigger } from "@/components/ui/tooltip";
-import {
-  useLeaveOpenThread,
-  useOpenList,
-  usePrefetchNeighbours,
-} from "@/components/inbox/open-list";
+import { useOpenList, usePrefetchNeighbours } from "@/components/inbox/open-list";
 import { OfflineState } from "@/components/errors/error-screen";
 import { useRetryNow } from "@/hooks/use-connectivity.ts";
 import { useFullScreen } from "@/hooks/use-full-screen.ts";
 import { useAllMailboxes, useThread } from "@/hooks/use-mail.ts";
 import { useFollowMerge } from "@/hooks/use-realtime.ts";
-import {
-  useMarkDone,
-  useMarkReadOnOpen,
-  useMarkUndone,
-  useMoveToLater,
-} from "@/hooks/use-mail-actions.ts";
+import { useMarkReadOnOpen } from "@/hooks/use-mail-actions.ts";
 import { classify } from "@/lib/failure.ts";
 import { ReplyComposer } from "../compose/composer.tsx";
 import { ComposerProvider, useComposerState } from "../compose/composer-state.tsx";
@@ -340,7 +324,6 @@ function Actions({ thread, subject }: { thread: Thread; subject: string }) {
       </Heading>
       <div className="flex shrink-0 items-center gap-1.5">
         <PageBarActions>
-          <TriageActions thread={thread} />
           <Action label={fullScreen ? "Side by side" : "Full screen"} onPress={toggleFullScreen}>
             {fullScreen ? <IconMinimize /> : <IconMaximize />}
           </Action>
@@ -352,37 +335,6 @@ function Actions({ thread, subject }: { thread: Thread; subject: string }) {
         </PageBarActions>
       </div>
     </div>
-  );
-}
-
-function TriageActions({ thread }: { thread: Thread }) {
-  const threadId = thread.id;
-  const moveToLater = useMoveToLater();
-  const markDone = useMarkDone();
-  const markUndone = useMarkUndone();
-  const leave = useLeaveOpenThread();
-  return (
-    <>
-      <Action
-        label={thread.done ? "Not done" : "Done"}
-        onPress={() => {
-          leave(threadId, thread.done ? "undone" : "done");
-          if (thread.done) markUndone.mutate({ threadId });
-          else markDone.mutate({ threadId, through: thread.lastMessageAt });
-        }}
-      >
-        {thread.done ? <IconInbox /> : <IconCheck />}
-      </Action>
-      <Action
-        label={thread.later ? "Back to inbox" : "Later"}
-        onPress={() => {
-          leave(threadId, thread.later ? "unlater" : "later");
-          moveToLater.mutate({ threadId, later: !thread.later });
-        }}
-      >
-        {thread.later ? <IconInbox /> : <IconClock3 />}
-      </Action>
-    </>
   );
 }
 

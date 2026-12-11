@@ -38,8 +38,6 @@ export const SHORTCUTS = {
   },
   open: { label: "Open thread", group: "Threads", place: "mail", keys: [["o"], ["Enter"]] },
   select: { label: "Select thread", group: "Threads", place: "mail", keys: [["x"]] },
-  done: { label: "Mark done", group: "Threads", place: "mail", keys: [["e"]], command: true },
-  later: { label: "Move to Later", group: "Threads", place: "mail", keys: [["h"]], command: true },
   read: {
     label: "Mark read or unread",
     group: "Threads",
@@ -64,7 +62,6 @@ export const SHORTCUTS = {
   },
   undo: { label: "Undo", group: "General", keys: [["z"]], command: true },
   goInbox: { label: "Inbox", group: "Go to", keys: [["g", "i"]], command: true },
-  goLater: { label: "Later", group: "Go to", keys: [["g", "l"]], command: true },
   goAll: { label: "All mail", group: "Go to", keys: [["g", "a"]], command: true },
   goDrive: { label: "Drive", group: "Go to", keys: [["g", "f"]], command: true },
   compose: {
