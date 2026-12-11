@@ -134,7 +134,7 @@ export { IconClock3OClock as IconClock3Filled } from "central-icons-filled/IconC
 export { IconBubble2 as IconBubbleFilled } from "central-icons-filled/IconBubble2";
 export { IconBubbleDots as IconBubbleDotsFilled } from "central-icons-filled/IconBubbleDots";
 export { IconPencilLine as IconDraftFilled } from "central-icons-filled/IconPencilLine";
-export { IconEmailPlus as IconComposeFilled } from "central-icons-filled/IconEmailPlus";
+export { IconPencil as IconComposeFilled } from "central-icons-filled/IconPencil";
 export { IconPaperPlane as IconSendFilled } from "central-icons-filled/IconPaperPlane";
 export { IconTrashCanSimple as IconTrashFilled } from "central-icons-filled/IconTrashCanSimple";
 export { IconExclamationTriangle as IconTriangleAlertFilled } from "central-icons-filled/IconExclamationTriangle";
