@@ -14,7 +14,7 @@ import {
 import { Button, PageBarActions } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
 import { PageNav } from "@/components/shell/page-nav";
-import { PANEL_ISLAND, useInShellPanel } from "@/components/shell/shell-panel";
+import { PANEL_BAR_GAP, PANEL_ISLAND, useInShellPanel } from "@/components/shell/shell-panel";
 import { MiddleTruncate } from "@/components/ui/middle-truncate";
 import { ShowMore } from "@/components/ui/show-more";
 import { Tooltip, TooltipTrigger } from "@/components/ui/tooltip";
@@ -377,7 +377,7 @@ function Actions({ thread, subject }: { thread: Thread; subject: string }) {
 
   return (
     <div
-      className={`flex h-bar shrink-0 items-center gap-3 ps-4 pe-2 ${inPanel ? "" : "border-b"} ${fullScreen || inPanel ? "" : "border-s"}`}
+      className={`flex h-bar shrink-0 items-center gap-3 ps-4 pe-2 ${inPanel ? PANEL_BAR_GAP : "border-b"} ${fullScreen || inPanel ? "" : "border-s"}`}
     >
       {fullScreen && <PageNav />}
       {fullScreen && (
