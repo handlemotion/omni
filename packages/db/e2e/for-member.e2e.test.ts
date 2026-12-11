@@ -569,6 +569,7 @@ describe("forUser across workspaces", () => {
     const inbox = await asUma.listThreads();
     expect(inbox.map((t) => [t.subject, t.read])).toEqual([
       ["About kestrel", true],
+      ["About osprey", false],
       ["About merlin", false],
       ["About harrier", false],
     ]);
@@ -582,13 +583,13 @@ describe("forUser across workspaces", () => {
     ).toEqual(
       [
         [orgXId, 2, 1],
-        [orgYId, 1, 1],
+        [orgYId, 2, 2],
       ].sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
     );
   });
 });
 
-test("Later hides the thread from the member's inbox, only theirs, until they move it back", async () => {
+test("an old Later mark no longer hides the thread from the member's Inbox or its count", async () => {
   const org = await createOrg(db, "snooze-org");
   const dana = (await createMember(db, org.id, "dana")).id;
   const erin = (await createMember(db, org.id, "erin")).id;
@@ -600,15 +601,11 @@ test("Later hides the thread from the member's inbox, only theirs, until they mo
     (await forMember(db, member).listThreads({ view })).map((t) => t.id);
 
   await forMember(db, dana).setThreadState(threadId, { later: true });
-  expect(await ids(dana, "inbox")).toEqual([]);
+  expect(await ids(dana, "inbox")).toEqual([threadId]);
   expect(await ids(dana, "later")).toEqual([threadId]);
   expect(await ids(erin, "inbox")).toEqual([threadId]);
-  expect(await forMember(db, dana).counts()).toMatchObject([{ inbox: 0, unread: 0, later: 1 }]);
+  expect(await forMember(db, dana).counts()).toMatchObject([{ inbox: 1, unread: 1, later: 1 }]);
   expect(await forMember(db, erin).counts()).toMatchObject([{ inbox: 1, unread: 1, later: 0 }]);
-
-  await forMember(db, dana).setThreadState(threadId, { later: false });
-  expect(await ids(dana, "inbox")).toEqual([threadId]);
-  expect(await ids(dana, "later")).toEqual([]);
 });
 
 test("the inbox count counts a thread once however many people wrote, and skips one only we wrote", async () => {
@@ -651,7 +648,7 @@ test("the inbox count counts a thread once however many people wrote, and skips 
   expect(await forMember(db, dana).counts()).toMatchObject([{ inbox: 1, unread: 0, later: 0 }]);
 });
 
-test("a shared conversation stays in each teammate's Inbox until they mark it done", async () => {
+test("a shared conversation stays in every teammate's Inbox, whatever their old Done and Later marks", async () => {
   const org = await createOrg(db, "shared-done-org");
   const dana = (await createMember(db, org.id, "dana")).id;
   const erin = (await createMember(db, org.id, "erin")).id;
@@ -688,9 +685,9 @@ test("a shared conversation stays in each teammate's Inbox until they mark it do
   for (const id of [erins, answered]) {
     await forMember(db, erin).setThreadState(id, { doneThrough: new Date("2026-10-01T00:00:00Z") });
   }
-  expect(await inbox(erin)).toEqual([unowned, snoozed].sort());
+  expect(await inbox(erin)).toEqual(all);
   expect(await inbox(dana)).toEqual(all);
-  expect(await inboxCount(erin)).toBe(2);
+  expect(await inboxCount(erin)).toBe(4);
   expect(await inboxCount(dana)).toBe(4);
 
   const rows = await db
@@ -701,8 +698,8 @@ test("a shared conversation stays in each teammate's Inbox until they mark it do
   expect(rows.find((r) => r.id === answered)).toMatchObject({ status: "pending", assignee: erin });
 
   await forMember(db, dana).setThreadState(unowned, { later: true });
-  expect(await inbox(dana)).toEqual([answered, erins, snoozed].sort());
-  expect(await inbox(erin)).toEqual([unowned, snoozed].sort());
+  expect(await inbox(dana)).toEqual(all);
+  expect(await inbox(erin)).toEqual(all);
 });
 
 test("a list row summarizes the thread: latest message, senders once each, count, attachments", async () => {

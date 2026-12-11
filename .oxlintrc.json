@@ -49,7 +49,6 @@
           "apps/web/e2e/calendar.e2e.test.ts": 15,
           "apps/web/e2e/connectivity.e2e.test.ts": 1,
           "apps/web/e2e/context-menus-mail.e2e.test.ts": 1,
-          "apps/web/e2e/mail-done.e2e.test.ts": 1,
           "apps/web/e2e/module-switcher.e2e.test.ts": 4,
           "apps/web/e2e/storage-browsing.e2e.test.ts": 5,
           "apps/web/e2e/storage-teamspaces.e2e.test.ts": 1,
@@ -84,7 +83,6 @@
       {
         "allow": {
           "apps/mail/e2e/support/greenmail.ts": 1,
-          "apps/web/e2e/mail-done.e2e.test.ts": 1,
           "apps/web/e2e/storage-uploads.e2e.test.ts": 1,
           "apps/worker/e2e/billing-stripe.e2e.test.ts": 1,
           "apps/worker/e2e/global-setup.ts": 1,

@@ -123,10 +123,10 @@ test("a module opens where this tab last was in it, and a new tab keeps those pl
   expect(await tabNames(page)).toEqual(["Drive", "Drive"]);
   await openModule(page, "Mail");
   await page.waitForURL((url) => place(url) === "/mail/sent");
-  await page.getByRole("link", { name: "Later", exact: true }).click();
-  await page.waitForURL((url) => place(url) === "/mail/later");
-  await showsTab(page, "Later");
-  expect(await tabNames(page)).toEqual(["Drive", "Later"]);
+  await page.getByRole("link", { name: "All mail", exact: true }).click();
+  await page.waitForURL((url) => place(url) === "/mail/all");
+  await showsTab(page, "All mail");
+  expect(await tabNames(page)).toEqual(["Drive", "All mail"]);
 
   await page.getByRole("navigation", { name: "Tabs" }).getByRole("link", { name: "Drive" }).click();
   await page.waitForURL((url) => place(url) === "/files/recents");

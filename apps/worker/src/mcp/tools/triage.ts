@@ -8,10 +8,8 @@ import { fanOut } from "../../realtime-announce.ts";
 import {
   archiveThread,
   markRead,
-  setTriage,
   type ThreadTargets,
   type ThreadWriter,
-  type TriagePatch,
 } from "../../thread-writes.ts";
 import { result, toolError } from "../format.ts";
 import { readsFor, type Reads } from "../scope.ts";
@@ -21,8 +19,6 @@ const MAX_CHANGES = 50;
 
 const changeSchema = z.object({
   thread_id: z.string().min(1),
-  done: z.boolean().optional().describe("Done for the person (comes back with new mail)."),
-  later: z.boolean().optional().describe("Into or out of the person's Later."),
   read: z.boolean().optional(),
   archived: z.literal(true).optional().describe("Archive it (moves the mail out of the inbox)."),
   lane: z
@@ -79,22 +75,8 @@ interface Target {
 }
 
 async function applyPersonal(context: ToolContext, target: Target, change: Change) {
-  const { threadId, member, found, writer, effects } = target;
+  const { threadId, member, writer, effects } = target;
   const applied: string[] = [];
-  const sync = async (name: "done" | "later", patch: TriagePatch) => {
-    const set = await setTriage(writer, threadId, patch, `mcp.${name}.${crypto.randomUUID()}`);
-    if (set?.actionIds.length) effects.queued = true;
-    applied.push(name);
-  };
-  if (change.done !== undefined) {
-    await sync(
-      "done",
-      change.done ? { doneThrough: found.lastMessageAt, later: false } : { doneThrough: null },
-    );
-  }
-  if (change.later !== undefined) {
-    await sync("later", change.later ? { later: true, doneThrough: null } : { later: false });
-  }
   if (change.read !== undefined) {
     const marked = await markRead(writer, threadId, change.read, `mcp.read.${crypto.randomUUID()}`);
     if (marked?.actionIds.length) effects.queued = true;
@@ -195,7 +177,7 @@ export function registerTriage(server: McpServer, context: ToolContext) {
     "triage",
     {
       title: "Triage threads",
-      description: `Change up to ${MAX_CHANGES} threads in one call, each by id: done, later, read, archived (true only), lane (${LANES.filter((l) => l !== "unsure").join(", ")}). Every value is absolute, so repeating a call is safe. Each change answers on its own. Nothing is sent or deleted.`,
+      description: `Change up to ${MAX_CHANGES} threads in one call, each by id: read, archived (true only), lane (${LANES.filter((l) => l !== "unsure").join(", ")}). Every value is absolute, so repeating a call is safe. Each change answers on its own. Nothing is sent or deleted.`,
       inputSchema,
       outputSchema,
       annotations: {

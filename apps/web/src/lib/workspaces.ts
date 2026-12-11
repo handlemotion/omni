@@ -159,7 +159,7 @@ export function placeInWorkspace(pathname: string) {
   return `/${pathname.split("/").slice(2).join("/")}`;
 }
 
-const LISTS = ["/mail/inbox", "/mail/later", "/mail/done", "/mail/archive", "/mail/all"];
+const LISTS = ["/mail/inbox", "/mail/archive", "/mail/all"];
 const FILE_PLACES = [
   "/files/home",
   "/files/recents",
@@ -190,12 +190,12 @@ function calendarPlace(router: Navigator) {
 
 function sameList(router: Navigator, mailbox: string | undefined) {
   const place = placeInWorkspace(router.state.location.pathname);
-  const search = router.state.location.search as { lane?: string; view?: string };
+  const search = router.state.location.search as { lane?: string; label?: string; view?: string };
   const list = LISTS.find((l) => under(place, l)) ?? "/mail/inbox";
-  const lane = list === "/mail/inbox" && !search.view ? search.lane : undefined;
+  const inbox = list === "/mail/inbox" && !search.view;
   const query = new URLSearchParams();
   if (mailbox) query.set("mailbox", mailbox);
-  if (lane) query.set("lane", lane);
+  if (inbox && search.lane) query.set("lane", search.lane);
   return query.size ? `${list}?${query}` : list;
 }
 

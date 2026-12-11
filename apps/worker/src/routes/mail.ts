@@ -52,6 +52,7 @@ const listQuery = z.object({
   scope: scopeParam,
   mailboxId: z.string().min(1).optional(),
   lane: z.enum(LANES).optional(),
+  label: z.string().min(1).max(64).optional(),
   view: z
     .enum([...THREAD_VIEWS, "queue"])
     .transform((view) => (view === "queue" ? "later" : view))

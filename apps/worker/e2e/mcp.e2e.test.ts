@@ -832,19 +832,13 @@ describe("changing mail", () => {
       thread_id: personal.threadId,
       read: true,
       lane: "fyi",
-      later: true,
       archived: true,
     };
     const first = await tool<{ results: { ok: boolean; applied: string[] }[] }>(token, "triage", {
       changes: [change],
     });
     expect(first.data.results[0]).toMatchObject({ ok: true });
-    expect(first.data.results[0]!.applied.toSorted()).toEqual([
-      "archived",
-      "lane",
-      "later",
-      "read",
-    ]);
+    expect(first.data.results[0]!.applied.toSorted()).toEqual(["archived", "lane", "read"]);
 
     const [thread] = await db
       .select()
@@ -860,8 +854,7 @@ describe("changing mail", () => {
           eq(schema.threadState.memberId, member),
         ),
       );
-    expect(state).toMatchObject({ read: true });
-    expect(state!.snoozedUntil).not.toBeNull();
+    expect(state).toMatchObject({ read: true, snoozedUntil: null, doneThrough: null });
     const feedback = await db
       .select()
       .from(schema.triageFeedback)
@@ -951,7 +944,7 @@ describe("changing mail", () => {
     const { data } = await tool<{ results: { ok: boolean; error?: string }[] }>(token, "triage", {
       changes: [
         { thread_id: ticket, read: true },
-        { thread_id: strangers, done: true },
+        { thread_id: strangers, read: true },
       ],
     });
     expect(data.results.map((r) => r.ok)).toEqual([true, false]);

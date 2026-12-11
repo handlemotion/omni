@@ -49,6 +49,7 @@ import { folders } from "./routes/folders.ts";
 import { library } from "./routes/library.ts";
 import { mail } from "./routes/mail.ts";
 import { saveToDrive } from "./mail/save-to-drive.ts";
+import { mailLabels } from "./mail/labels.ts";
 import { forwarding } from "./routes/forwarding.ts";
 import { workspaceAdmin } from "./routes/workspace-admin.ts";
 import { workspaceInboxes } from "./routes/workspace-inboxes.ts";
@@ -145,6 +146,7 @@ const api = new Hono<AppEnv>()
   })
   .route("/", mail)
   .route("/", saveToDrive)
+  .route("/", mailLabels)
   .route("/", forwarding)
   .route("/", compose)
   .route("/", uploads)
