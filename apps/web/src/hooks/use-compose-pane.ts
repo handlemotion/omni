@@ -1,4 +1,4 @@
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useEffect } from "react";
 import type { ComposerFile } from "./use-compose.ts";
 
 /** A sent message's content, handed back to a fresh composer when its send is undone. */
@@ -13,46 +13,44 @@ export interface NewMessageDraft {
   files: ComposerFile[];
 }
 
-const listeners = new Set<() => void>();
-let current = false;
+let open = false;
+let launch: (() => void) | undefined;
 let draft: NewMessageDraft | undefined;
 let addressedTo: string[] | undefined;
 
-function set(open: boolean) {
-  if (current === open) return;
-  current = open;
-  for (const listener of listeners) listener();
+/** The shell's way to the compose page; mount once in the shell. */
+export function useComposeLauncher(go: () => void) {
+  useEffect(() => {
+    launch = go;
+    return () => {
+      if (launch === go) launch = undefined;
+    };
+  }, [go]);
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-/** `[open, close]`. */
-export function useComposePane() {
-  const open = useSyncExternalStore(subscribe, () => current);
-  const close = useCallback(() => {
-    draft = undefined;
-    addressedTo = undefined;
-    set(false);
+/** Marks the compose page as open while it is mounted, so a hand-back doesn't replace it. */
+export function useComposePageOpen() {
+  useEffect(() => {
+    open = true;
+    return () => {
+      open = false;
+    };
   }, []);
-  return [open, close] as const;
 }
 
-/** Opens new mail in its dialog, over the list or the open thread alike. */
+/** Opens new mail on its own page in Mail. */
 export function useOpenCompose() {
-  return useCallback(() => set(true), []);
+  return useCallback(() => launch?.(), []);
 }
 
 /**
- * Opens the dialog again with an undone send's content. False while the dialog is already open
- * (a new message begun since): that one is kept, and the caller hands this one back another way.
+ * Opens the compose page again with an undone send's content. False while the page is already
+ * open (a new message begun since): that one is kept, and the caller hands this one back another way.
  */
 export function reopenCompose(content: NewMessageDraft) {
-  if (current) return false;
+  if (open || !launch) return false;
   draft = content;
-  set(true);
+  launch();
   return true;
 }
 
@@ -63,11 +61,11 @@ export function takeComposeDraft() {
   return taken;
 }
 
-/** Opens new mail addressed to `to`. False while the dialog is already open. */
+/** Opens new mail addressed to `to`. False while the compose page is already open. */
 export function openComposeTo(to: string[]) {
-  if (current) return false;
+  if (open || !launch) return false;
   addressedTo = to;
-  set(true);
+  launch();
   return true;
 }
 

@@ -73,6 +73,7 @@ export { IconLock } from "central-icons-outlined/IconLock";
 export { IconBell } from "central-icons-outlined/IconBell";
 export { IconNoteText as IconNote } from "central-icons-outlined/IconNoteText";
 export { IconArrowUp } from "central-icons-outlined/IconArrowUp";
+export { IconPageCheck as IconSpellcheck } from "central-icons-outlined/IconPageCheck";
 export { IconAt } from "central-icons-outlined/IconAt";
 export { IconBubbleText as IconComment } from "central-icons-outlined/IconBubbleText";
 export { IconArrowShareLeft as IconReply } from "central-icons-outlined/IconArrowShareLeft";

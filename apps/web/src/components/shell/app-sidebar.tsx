@@ -12,7 +12,7 @@ import {
   IconTriangleAlertFilled,
 } from "@/components/icons/central";
 import { HelpdeskItems } from "./helpdesk-nav";
-import { MailboxSwitcher } from "./mailbox-switcher";
+import { ComposeButton } from "./compose-button";
 import { MailNavMenu } from "./mail-nav-menu";
 import { ModuleNav } from "./module-nav";
 import { RailSidebar } from "./module-rail";
@@ -158,7 +158,7 @@ function MailNav({ mailbox }: { mailbox: string | undefined }) {
   return (
     <MailNavMenu>
       <SidebarSection>
-        <MailboxSwitcher />
+        <ComposeButton />
         <MailItems mailbox={mailbox} />
       </SidebarSection>
       <Group label="Folders" items={folders} mailbox={mailbox} />
