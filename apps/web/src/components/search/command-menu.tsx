@@ -4,14 +4,11 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   IconArchive,
   IconCheck,
-  IconCircleCheck,
   IconFileText,
   IconKeyboard,
   IconMailOpen,
-  IconNote,
   IconReply,
   IconRestore,
-  IconUserAdd,
   IconX,
 } from "@/components/icons/central";
 import { IconWrite } from "@/components/icons/sidebar";
@@ -65,13 +62,10 @@ export const openSearch = (seed?: SearchSeed) => openMounted?.(seed);
 const COMMAND_ICONS: Partial<Record<ShortcutId, ReactNode>> = {
   compose: <IconWrite />,
   reply: <IconReply />,
-  note: <IconNote />,
   done: <IconCheck />,
   later: <IconArchive />,
   read: <IconMailOpen />,
   close: <IconX />,
-  assignToMe: <IconUserAdd />,
-  resolve: <IconCircleCheck />,
   cannedReply: <IconFileText />,
   undo: <IconRestore />,
   help: <IconKeyboard />,

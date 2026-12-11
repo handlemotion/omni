@@ -206,15 +206,6 @@ test("a person in two workspaces sees only the active one's mail under All, its 
   const { actionIds } = (await archived.json()) as { actionIds: string[] };
   expect(actionIds).toHaveLength(1);
 
-  const created = await write(`/threads/${globexMid.threadId}/notes`, "POST", {
-    body: "Call back",
-  });
-  expect(created.status).toBe(201);
-  const { note } = (await created.json()) as { note: { id: string } };
-  const notePath = `/threads/${globexMid.threadId}/notes/${note.id}`;
-  expect((await write(notePath, "PATCH", { body: "Called" })).status).toBe(200);
-  expect((await write(notePath, "DELETE")).status).toBe(204);
-
   const [state] = await db
     .select()
     .from(schema.threadState)

@@ -3,11 +3,9 @@ import { Heading } from "@/components/ui/heading";
 import { PageNav } from "@/components/shell/page-nav";
 import type { SettingsPageId } from "@/hooks/use-settings.ts";
 import { ProfilePage, SecurityPage, ShortcutsPage } from "./account-pages";
-import { AiPage } from "./ai-page";
 import { BillingPage } from "./billing-page";
 import { AccountsPage } from "./accounts-page";
 import { ForwardingPage } from "./forwarding-page";
-import { HelpdeskPage } from "./helpdesk-pages";
 import { SettingsPageHeader } from "./kit/settings-layout";
 import { InboxesPage, SharedMailboxesPage } from "./mailbox-pages";
 import { NotificationsPage } from "./notification-pages";
@@ -28,8 +26,6 @@ const BODIES: Record<SettingsPageId, () => ReactNode> = {
   people: () => <PeoplePage />,
   inboxes: () => <InboxesPage />,
   shared: () => <SharedMailboxesPage />,
-  helpdesk: () => <HelpdeskPage />,
-  ai: () => <AiPage />,
   billing: () => <BillingPage />,
   trash: () => <TrashBody />,
 };

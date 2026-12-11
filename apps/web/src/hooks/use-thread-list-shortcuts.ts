@@ -2,11 +2,9 @@ import type { ThreadSummary } from "@omni/client";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, type RefObject } from "react";
 import type { Selection } from "react-aria-components";
-import { applyChange, inView, type ConversationChange } from "../lib/conversations.ts";
 import { leavesView } from "../lib/threads.ts";
-import type { ConversationFilter, ConversationSummary, ThreadView } from "../lib/types.ts";
+import type { ThreadView } from "../lib/types.ts";
 import { offerUndo } from "../lib/undo.ts";
-import { useBulkChange } from "./use-conversation.ts";
 import { usePrefetchThread } from "./use-mail.ts";
 import {
   useMarkDone,
@@ -43,11 +41,6 @@ export interface ThreadListActions {
 export function useThreadListShortcuts(options: {
   view: ThreadView;
   threads: ThreadSummary[];
-  /**
-   * A helpdesk list (`useConversations(filter)`): pass its filter and rows here, and `e` and `i`
-   * resolve and assign to you instead of done and later. `threads` is ignored.
-   */
-  helpdesk?: { filter: ConversationFilter; conversations: ConversationSummary[] } | undefined;
   /** The open thread, if any. */
   threadId: string | undefined;
   href: (threadId: string) => string;
@@ -59,10 +52,7 @@ export function useThreadListShortcuts(options: {
   listHidden: boolean;
   loadMore?: (() => void) | undefined;
 }) {
-  const { view, threadId, href, selected, setSelected, listRef, listHidden, helpdesk } = options;
-  const threads: (ThreadSummary | ConversationSummary)[] = helpdesk
-    ? helpdesk.conversations
-    : options.threads;
+  const { view, threadId, href, selected, setSelected, listRef, listHidden, threads } = options;
   const navigate = useNavigate();
   const location = useLocation();
   const markRead = useMarkRead();
@@ -134,12 +124,12 @@ export function useThreadListShortcuts(options: {
     return threads.filter((t) => t.id === id);
   };
 
-  const act = <T extends ThreadSummary | ConversationSummary>(
-    list: T[],
-    run: (list: T[]) => void,
-    leaves: (t: T) => boolean,
+  const act = (
+    list: ThreadSummary[],
+    run: (list: ThreadSummary[]) => void,
+    leaves: (t: ThreadSummary) => boolean,
     said: (n: number) => string,
-    inverse?: (list: T[]) => void,
+    inverse?: (list: ThreadSummary[]) => void,
   ) => {
     if (!list.length) return;
     const gone = new Set(list.filter(leaves).map((t) => t.id));
@@ -176,49 +166,7 @@ export function useThreadListShortcuts(options: {
     }
   };
 
-  const threadTargets = (row?: string) => (helpdesk ? [] : (targets(row) as ThreadSummary[]));
-
-  const bulk = useBulkChange();
-  const change = (made: ConversationChange, said: (n: number) => string) => {
-    if (!helpdesk) return;
-    const { filter } = helpdesk;
-    const me = bulk.me(filter.mailbox);
-    act(
-      targets() as ConversationSummary[],
-      (list) =>
-        bulk.run(
-          list.map((t) => t.id),
-          made,
-          { mailboxId: filter.mailbox, undo: said(list.length) },
-        ),
-      (t) => inView(applyChange(t, made), filter, me) === false,
-      said,
-    );
-  };
-
   const has = threads.length > 0;
-  const plain = has && !helpdesk;
-  const conversations = has && !!helpdesk;
-  const conversationsLabel = (n: number) => (n === 1 ? "Conversation" : `${n} conversations`);
-  useShortcut(
-    "resolve",
-    () => {
-      const back = (targets() as ConversationSummary[]).every((t) => t.status === "resolved");
-      change(
-        back ? { type: "reopen" } : { type: "resolve" },
-        (n) => `${conversationsLabel(n)} ${back ? "reopened" : "resolved"}`,
-      );
-    },
-    conversations,
-  );
-  useShortcut(
-    "assignToMe",
-    () => {
-      const me = helpdesk && bulk.me(helpdesk.filter.mailbox);
-      change({ type: "claim", memberId: me }, (n) => `${conversationsLabel(n)} assigned to you`);
-    },
-    conversations,
-  );
   useShortcut("next", () => move(1), has);
   useShortcut("previous", () => move(-1), has);
   useShortcut(
@@ -242,7 +190,7 @@ export function useThreadListShortcuts(options: {
     has,
   );
   const done = (row?: string) => {
-    const list = threadTargets(row);
+    const list = targets(row);
     const undo = list.every((t) => t.done);
     act(
       list,
@@ -257,7 +205,7 @@ export function useThreadListShortcuts(options: {
     );
   };
   const later = (row?: string) => {
-    const list = threadTargets(row);
+    const list = targets(row);
     const back = list.every((t) => t.later);
     act(
       list,
@@ -272,9 +220,7 @@ export function useThreadListShortcuts(options: {
     const toRead = list.some((t) => t.unread);
     act(
       list,
-      each((t: ThreadSummary | ConversationSummary) =>
-        markRead.mutate({ threadId: t.id, read: toRead }),
-      ),
+      each((t: ThreadSummary) => markRead.mutate({ threadId: t.id, read: toRead })),
       () => false,
       (n) => `${plural(n)} marked ${toRead ? "read" : "unread"}`,
     );
@@ -282,12 +228,12 @@ export function useThreadListShortcuts(options: {
   const trash = (row: string) =>
     act(
       targets(row),
-      each((t: ThreadSummary | ConversationSummary) => moveToTrash.mutate({ threadId: t.id })),
-      () => leavesView("trash", helpdesk ? undefined : view),
+      each((t: ThreadSummary) => moveToTrash.mutate({ threadId: t.id })),
+      () => leavesView("trash", view),
       (n) => `${plural(n)} moved to Trash`,
     );
-  useShortcut("done", () => done(), plain);
-  useShortcut("later", () => later(), plain);
+  useShortcut("done", () => done(), has);
+  useShortcut("later", () => later(), has);
   useShortcut("read", () => read(), has);
   useShortcut("close", close, !!threadId);
   const result: ThreadListActions = { open, done, later, read, trash };

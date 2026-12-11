@@ -25,17 +25,13 @@ const outputSchema = z.object({
     z.object({
       id: z.string(),
       address: z.string(),
-      kind: z.enum(MAILBOX_KINDS).describe("shared: a team inbox (helpdesk)."),
+      kind: z.enum(MAILBOX_KINDS).describe("shared: a team inbox."),
       workspace: z.string(),
       status: z.string(),
       inbox: z.number(),
       unread: z.number(),
       later: z.number(),
       lanes: laneCounts.describe("Inbox threads per triage lane."),
-      helpdesk: z
-        .record(z.string(), z.number())
-        .optional()
-        .describe("Shared inboxes: conversations per view (unassigned, mine, open, pending, …)."),
     }),
   ),
   attention: z
@@ -74,7 +70,7 @@ export function registerInbox(server: McpServer, context: ToolContext) {
     {
       title: "Inbox overview",
       description:
-        "Start here. Returns the person's workspaces and inboxes with counts (inbox, unread, Later, triage lanes, helpdesk views), the inbox threads that need them most (needs reply first, then unsure, then unread) with snippets, and unread notifications. Use `search` to find other threads and `fetch` to read them.",
+        "Start here. Returns the person's workspaces and inboxes with counts (inbox, unread, Later, triage lanes), the inbox threads that need them most (needs reply first, then unsure, then unread) with snippets, and unread notifications. Use `search` to find other threads and `fetch` to read them.",
       inputSchema,
       outputSchema,
       annotations: {
@@ -93,7 +89,7 @@ async function overview(context: ToolContext, input: z.infer<typeof inputSchema>
   const scoped = readsFor(context, input.workspace);
   if ("error" in scoped) return toolError(scoped.error);
   const { reads, scope } = scoped;
-  const [user, workspaces, mailboxes, counts, helpdesk] = await Promise.all([
+  const [user, workspaces, mailboxes, counts] = await Promise.all([
     db
       .select({ name: schema.users.name, email: schema.users.email })
       .from(schema.users)
@@ -102,7 +98,6 @@ async function overview(context: ToolContext, input: z.infer<typeof inputSchema>
     listUserWorkspaces(db, caller.userId, { includePersonal: true }),
     reads.listMailboxes(),
     reads.counts(),
-    reads.conversationCounts(),
   ]);
   if (!user) return toolError("This connection's account no longer exists.");
 
@@ -136,7 +131,6 @@ async function overview(context: ToolContext, input: z.infer<typeof inputSchema>
     .map((t) => threadSummary(t, format));
 
   const countsOf = new Map(counts.map((c) => [c.mailboxId, c]));
-  const helpdeskOf = new Map(helpdesk.map((h) => [h.mailboxId, h.views]));
   const reach = (orgId: string) => !scope || orgId === scope;
   return result({
     now: new Date().toISOString(),
@@ -148,7 +142,6 @@ async function overview(context: ToolContext, input: z.infer<typeof inputSchema>
       .filter((m) => !mailboxId || m.id === mailboxId)
       .map((m) => {
         const c = countsOf.get(m.id);
-        const views = helpdeskOf.get(m.id);
         return {
           id: m.id,
           address: m.address,
@@ -165,7 +158,6 @@ async function overview(context: ToolContext, input: z.infer<typeof inputSchema>
             fyi: c?.lanes.fyi ?? 0,
             noise: c?.lanes.noise ?? 0,
           },
-          ...(m.kind === "shared" && views ? { helpdesk: views } : {}),
         };
       }),
     attention,

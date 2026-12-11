@@ -1,6 +1,4 @@
 import {
-  IconAi,
-  IconClock3,
   IconMailOpen,
   IconCreditCard,
   IconFolder,
@@ -60,7 +58,7 @@ export const useAccountPages: () => PageDefinition[] = () => {
         id: "notifications",
         title: "Notifications",
         icon: glyph(IconMail),
-        terms: ["desktop", "alerts", "assigned", "mentions", "customer replies", "due", "overdue"],
+        terms: ["desktop", "alerts", "comments"],
       },
       {
         id: "accounts",
@@ -141,29 +139,6 @@ export const WORKSPACE_PAGES: PageDefinition[] = [
     title: "Shared",
     icon: glyph(IconMailbox),
     terms: ["shared mailboxes", "access", "who can see", "team", "add mailbox", "hello"],
-  },
-  {
-    id: "helpdesk",
-    title: "Helpdesk",
-    icon: glyph(IconClock3),
-    terms: [
-      "sla",
-      "response targets",
-      "first reply",
-      "resolution",
-      "business hours",
-      "time zone",
-      "auto-assign",
-      "round robin",
-      "assignment",
-      "tags",
-    ],
-  },
-  {
-    id: "ai",
-    title: "AI",
-    icon: glyph(IconAi),
-    terms: ["roles", "assign", "assignment", "triage", "jev", "tags", "descriptions", "labels"],
   },
   {
     id: "trash",

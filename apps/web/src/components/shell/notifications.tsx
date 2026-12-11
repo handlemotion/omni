@@ -251,7 +251,7 @@ function NotificationList({ unread }: { unread: boolean }) {
       ? router.navigate({
           to: "/$workspace/mail/inbox/$threadId",
           params: { workspace, threadId },
-          search: { mailbox: n.mailboxId, view: "all" },
+          search: { mailbox: n.mailboxId },
         })
       : router.navigate({ to: "/$workspace/mail/all/$threadId", params: { workspace, threadId } }));
   };

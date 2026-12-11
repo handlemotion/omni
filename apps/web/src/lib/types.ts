@@ -1,4 +1,4 @@
-import type { Api, Conversation } from "@omni/client";
+import type { Api } from "@omni/client";
 import type { InferRequestType, InferResponseType } from "hono/client";
 
 type ThreadListQuery = InferRequestType<Api["threads"]["$get"]>["query"];
@@ -29,65 +29,5 @@ export interface ThreadFilter {
   lane?: Lane | undefined;
 }
 
-type ConversationListQuery = InferRequestType<Api["conversations"]["$get"]>["query"];
-
-/**
- * A shared inbox's helpdesk views, in navigation order. `mine` is open or pending
- * and assigned to you; `sla_at_risk` is open with a due time near or past, soonest first; `all`
- * is every conversation (for a tag on its own). The API's `snoozed` view is left out: the web
- * no longer snoozes (Later replaces it), and that view stays only for older clients.
- */
-export type HelpdeskView = Exclude<NonNullable<ConversationListQuery["view"]>, "snoozed">;
-export const HELPDESK_VIEWS = [
-  "unassigned",
-  "mine",
-  "open",
-  "pending",
-  "resolved",
-  "sla_at_risk",
-  "all",
-] as const satisfies readonly HelpdeskView[];
-export type HelpdeskViewsListed = NoneMissing<
-  Exclude<HelpdeskView, (typeof HELPDESK_VIEWS)[number]>
->;
-
-/** What a helpdesk list shows: one shared inbox's view, optionally one tag. */
-export interface ConversationFilter {
-  mailbox: string;
-  view: HelpdeskView;
-  tag?: string | undefined;
-}
-
-export type ConversationPage = InferResponseType<Api["conversations"]["$get"], 200>;
-/** A row of a helpdesk list: a thread list row plus its tags and SLA due time. */
-export type ConversationSummary = ConversationPage["conversations"][number];
-/** Per shared inbox: `views` counts (not `resolved`) and open or pending ones per tag. */
-export type ConversationCounts = InferResponseType<
-  Api["conversations"]["counts"]["$get"],
-  200
->["counts"];
-
-export type ConversationEvent = Conversation["events"][number];
-/** An internal note in a conversation's timeline. */
-export type Note = Conversation["notes"][number];
-/**
- * A shared inbox's SLA settings: `policies` (targets in minutes per priority, null untracked),
- * `businessHours` (null: always open) and whether it auto-assigns new conversations.
- */
 export type Forwarding = InferResponseType<Api["forwarding"]["$get"], 200>["mailboxes"][number];
 export type ForwardScope = Forwarding["scope"];
-export type SlaSettings = InferResponseType<Api["mailboxes"][":id"]["sla"]["$get"], 200>;
-export type SlaPolicy = SlaSettings["policies"][number];
-/** What `PUT /mailboxes/:id/sla/:priority` takes: the three targets and `businessHoursOnly`. */
-export type SlaTargets = InferRequestType<
-  Api["mailboxes"][":id"]["sla"][":priority"]["$put"]
->["json"];
-/** What `PUT /mailboxes/:id/business-hours` takes: `timezone`, weekly `windows`, `holidays`. */
-export type BusinessHoursInput = InferRequestType<
-  Api["mailboxes"][":id"]["business-hours"]["$put"]
->["json"];
-/** Per conversation of a bulk change, in order: `ok` and `changed`, or `error`. */
-export type BulkResult = InferResponseType<
-  Api["conversations"]["bulk"]["$post"],
-  200
->["results"][number];

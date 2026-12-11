@@ -26,8 +26,7 @@ questions should need two calls; none should need five.
 - Works in Claude (web, Desktop, mobile, Claude Code) and ChatGPT (connectors, deep research)
   without per-client code paths beyond what their docs require.
 - Answers mail-history questions in a median of 2 tool calls, measured (see "Evaluation").
-- Triage in bulk: done, Later, read, archive, lane, and helpdesk status, assignee, priority and
-  tags, many threads per call.
+- Triage in bulk: done, Later, read, archive and lane, many threads per call.
 - Drafts replies into Wok for the person to review and send. The agent never sends.
 - Same isolation as the app: every read through the `forUser` grant check, proven by leak tests.
 - Fast: p95 under 300 ms for every read tool except reranked search (see "Performance").
@@ -84,7 +83,7 @@ Shared conventions:
 - **Size** is bounded by default and the result says when it was cut: `truncated: true`, plus a
   `hint` naming how to narrow it (a filter, a cursor, or `fetch` for the full text). No result
   goes over ~20k tokens, under Claude Code's 25k cap.
-- **People** are `{ name, address }`, never bare ids. Assignees and note authors are names.
+- **People** are `{ name, address }`, never bare ids.
 - **Errors** are tool results with `isError: true` and one actionable sentence ("No thread
   `abc`, or you cannot see it. Ids come from `search` or `inbox`."). Auth failures are HTTP 401
   or 403 before any tool runs (see "Authorization").
@@ -101,15 +100,12 @@ Returns:
 - A person in no workspace yet (Personal spaces are made on demand, `v1.md`) gets empty
   `workspaces` and `mailboxes`, not an error.
 - `counts` per mailbox: inbox, unread, Later, and per lane (`needs_reply`, `unsure`,
-  `waiting_on_them`, `fyi`, `noise`). For shared inboxes, also the helpdesk views: `mine`,
-  `unassigned`, `open`, `pending`, and `sla_at_risk`.
+  `waiting_on_them`, `fyi`, `noise`).
 - `attention`: up to `limit` threads, needs-reply and Unsure first, then unread, newest first.
   Each has subject, participants, latest sender, snippet, lane, unread, `url`.
-- `helpdesk`: for shared inboxes, the member's open conversations and SLA-at-risk ones, each
-  with its due time.
-- `notifications`: unread mentions, assignments and SLA alerts.
+- `notifications`: unread ones.
 
-Built from `forUser().listMailboxes`, `counts`, `conversationCounts`, `listThreads` and
+Built from `forUser().listMailboxes`, `counts`, `listThreads` and
 `listNotifications`, run in parallel: one round trip's latency.
 
 ### `search`: find threads (ChatGPT `search`-compatible)
@@ -155,13 +151,11 @@ Each thread returns `{ id, title, url, text, metadata }` (the ChatGPT shape):
   back from the raw message (`detail: "full"`) is left for later: it needs a MIME parse in the
   Worker, and no question in the eval has needed it yet.
 - `metadata`: mailbox, participants, per-message `{ id, from, to, cc, sent_at, from_me,
-  attachments: [{ filename, mime_type, size }] }`, lane and confidence, per-person state, and for
-  shared inboxes the conversation: status, assignee, priority, tags, SLA due times, internal
-  notes with author names.
+  attachments: [{ filename, mime_type, size }] }`, lane and confidence, and per-person state.
 
 Over `max_chars` (summed over the call), the oldest messages' bodies are cut first and marked:
 the latest message is what agents need most. Built on `forUser().getThreads` (three queries
-for any number of ids) and, for shared inboxes, `getConversation`.
+for any number of ids).
 
 ### `query`: read-only SQL over a mail schema
 
@@ -233,9 +227,7 @@ migration. The role and its password are created by a documented one-time step
 
 `readOnlyHint: false`, `destructiveHint: false` (every change is reversible), `idempotentHint:
 true`. Scope `mail:triage`. Input: `{ changes: [{ thread_id, done?, later?, read?, archived?,
-lane?, status?, assignee?, priority?, add_tags?, remove_tags? }] }`, up to 50. `archived` is
-`true` only (no unarchive yet); `status` is `open` or `resolved`; `assignee` is `"me"`, a
-teammate's email, or `null`; tags are names.
+lane? }] }`, up to 50. `archived` is `true` only (no unarchive yet).
 
 Each field sets an absolute value, so a retried call writes the same state:
 
@@ -245,7 +237,6 @@ Each field sets an absolute value, so a retried call writes the same state:
 | `read`                                  | `markRead` in `thread-writes.ts`, shared with the route (syncs IMAP on personal inboxes) |
 | `archived: true`                        | `archiveThread` in `thread-writes.ts`, shared with the route          |
 | `lane`                                  | **new**: `resortThread`, a person's re-sort (`triage_source = person`) plus a `triage_feedback` row; no route uses it yet |
-| `status`, `assignee`, `priority`, tags  | the conversation change functions, shared inboxes only    |
 
 Returns one result per change: `ok` with the fields applied, or an error for that change alone.
 Every change is checked against billing (`inGoodStanding`: a read-only workspace still reads), the

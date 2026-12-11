@@ -81,7 +81,7 @@ export function useRealtimeConnection(orgId: string, options: { memberId?: strin
 
 /**
  * Calls `follow(intoThreadId)` when the thread `threadId` is merged into another (its messages
- * and helpdesk state moved there), so a reader showing it can move to the survivor.
+ * moved there), so a reader showing it can move to the survivor.
  */
 export function useFollowMerge(threadId: string, follow: (intoThreadId: string) => void) {
   const latest = useRef(follow);

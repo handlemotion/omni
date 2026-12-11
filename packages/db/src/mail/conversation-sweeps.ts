@@ -1,4 +1,4 @@
-import { and, asc, eq, lte, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import {
   conversationEvents,
   mailboxFolders,
@@ -63,14 +63,4 @@ export async function resolveDiscarded(db: Executor, input: { threadId: string; 
     });
     return { changed: applied.changed, conversation: applied.row };
   });
-}
-
-/** Snoozed conversations whose time has come, oldest first, for the snooze cron. */
-export async function dueSnoozes(db: Executor, now: Date, limit = 500) {
-  return db
-    .select({ id: threads.id, mailboxId: threads.mailboxId, orgId: threads.orgId })
-    .from(threads)
-    .where(and(eq(threads.status, "snoozed"), lte(threads.snoozedUntil, now)))
-    .orderBy(asc(threads.snoozedUntil))
-    .limit(limit);
 }

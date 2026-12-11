@@ -317,7 +317,6 @@ export const handoffMutation = (client: QueryClient) =>
       ),
     onSettled: (_data, _error, { threadId }) => {
       void client.invalidateQueries({ queryKey: keys.thread(threadId) });
-      void client.invalidateQueries({ queryKey: keys.conversationLists() });
     },
   });
 
