@@ -25,7 +25,8 @@ import { useOnboarding } from "@/hooks/use-onboarding";
 import { useMember, useSignOut } from "@/hooks/use-session.ts";
 import { useOpenSettings } from "@/hooks/use-settings.ts";
 import { ariaKeyShortcuts } from "@/lib/shortcuts.ts";
-import { useShellTabs } from "@/hooks/use-shell-tabs.tsx";
+import { useModulePlaces } from "@/hooks/use-module-places.tsx";
+import { useCounts } from "@/hooks/use-mail.ts";
 import { useOpenWorkspace, useWorkspaceSlug, useWorkspaces } from "@/hooks/use-workspaces.ts";
 import { MODULES, moduleById, moduleOf, type Module, type ModuleId } from "@/lib/modules.ts";
 import { withMailbox, workspaceHref } from "@/lib/workspaces.ts";
@@ -88,19 +89,19 @@ function Label({ name, current }: { name: string; current: boolean }) {
 }
 
 /**
- * Where a module opens from the module strip, `g f` and the phone's sheet: the page the tab in
- * front last showed in it, else its home, keeping the mailbox shown in mail (it rides along both
- * ways, so coming back to Mail shows the same one).
+ * Where a module opens from the workspace switcher and `g f`: the page this window last showed
+ * in it, else its home, keeping the mailbox shown in mail (it rides along both ways, so coming
+ * back to Mail shows the same one).
  */
 export function useModuleHref() {
   const workspace = useWorkspaceSlug();
-  const { placeIn } = useShellTabs();
+  const places = useModulePlaces();
   const { mailbox } = useSearch({ strict: false }) as { mailbox?: string };
   return (id: ModuleId) =>
-    placeIn(id) ?? workspaceHref(workspace, withMailbox(moduleById(id).home, mailbox));
+    places[id] ?? workspaceHref(workspace, withMailbox(moduleById(id).home, mailbox));
 }
 
-/** Opens a module where `useModuleHref` says, in the tab in front. */
+/** Opens a module where `useModuleHref` says. */
 export function useOpenModule() {
   const router = useRouter();
   const hrefOf = useModuleHref();
@@ -116,9 +117,11 @@ export function useModules() {
 }
 
 /**
- * The workspace switcher: the sidebar foot's, its mark and name with a chevron (`chevron`); on a
- * phone, the sidebar's top row, the mark and name hugging them (no chevron), with `end` (the bell)
- * at the row's far end. Its menu: every workspace (the current one checked) and New workspace; account,
+ * The workspace switcher, which is also the module switcher: in the desktop app at the sidebar's
+ * foot, in a browser in the title row, both with a chevron (`chevron`); on a phone, the sidebar's
+ * top row, the mark and name hugging them (no chevron), with `end` (the bell) at the row's far end.
+ * Its trigger names the workspace, then the module shown. Its menu: every workspace (the current
+ * one checked) and New workspace; the workspace's modules (the one shown checked); account,
  * workspace and connection settings; a company's Invite members and Upgrade for those who manage
  * it; Log out. With `workspacesOnly` (settings' nav), only the workspaces and New workspace, and
  * `onChoose` decides what choosing one does.
@@ -189,6 +192,7 @@ export function WorkspaceSwitcher({
         >
           <TriggerMark workspace={active} busy={openWorkspace.isPending || pending} />
           <span className="min-w-0 truncate">{label(active)}</span>
+          {!workspacesOnly && <CurrentModule />}
           {chevron && <IconChevronDown className="size-3.5 shrink-0 text-muted-foreground" />}
           {workspacesOnly && (
             <IconChevronsUpDown className="ms-auto -me-[1.5px] size-3.5 shrink-0 text-subtle-foreground group-hover/sidebar-item:text-foreground group-aria-expanded/sidebar-item:text-foreground" />
@@ -243,8 +247,56 @@ function WorkspaceMenu(props: {
           <MenuLabel>New workspace</MenuLabel>
         </MenuItem>
       )}
+      {!props.workspacesOnly && <ModuleItems />}
       {!props.workspacesOnly && <SettingsItems team={props.team} onLogOut={props.onLogOut} />}
     </Menu>
+  );
+}
+
+function CurrentModule() {
+  const current = useCurrentModule();
+  return (
+    <span className="shrink-0 text-muted-foreground">
+      <span aria-hidden className="me-1.5 text-subtle-foreground">
+        /
+      </span>
+      {moduleById(current).label}
+    </span>
+  );
+}
+
+function ModuleItems() {
+  const modules = useModules();
+  const current = useCurrentModule();
+  const open = useOpenModule();
+  const unread = useCounts().data?.counts.some((count) => count.unread > 0) ?? false;
+  return (
+    <>
+      <MenuSeparator />
+      {modules.map((module) => {
+        const isCurrent = module.id === current;
+        return (
+          <MenuItem
+            key={module.id}
+            id={`module-${module.id}`}
+            textValue={module.label}
+            onAction={() => void open(module.id)}
+            className="ps-1.5 pe-1.5"
+          >
+            <span className="relative grid size-5 place-items-center">
+              <module.icon className="size-icon" />
+              {module.id === "mail" && unread && !isCurrent && (
+                <span
+                  aria-hidden
+                  className="absolute -end-0.5 -top-0.5 size-1.5 rounded-full bg-primary"
+                />
+              )}
+            </span>
+            <Label name={module.label} current={isCurrent} />
+          </MenuItem>
+        );
+      })}
+    </>
   );
 }
 

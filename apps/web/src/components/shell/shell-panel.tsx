@@ -8,7 +8,6 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useSidebar } from "@/components/ui/sidebar";
-import { desktop } from "@/lib/desktop.ts";
 
 const SlotContext = createContext<{
   slot: HTMLElement | null;
@@ -42,11 +41,10 @@ export const useInShellPanel = () => use(InPanel);
 export const PANEL_ISLAND = "rounded-xl border border-card-edge bg-background";
 
 /**
- * How far down a right panel starts, so its 44px header shares the top row's line: 2px in the
- * desktop app (the tabs' row, 24px down); in a browser, with no tabs, 7px, centring it on the
- * page's header in the card (6px down, past its 1px edge), level with the page's title.
+ * How far down a right panel starts, so its 44px header shares the top row's line: 7px, centring
+ * it on the page's header in the card (6px down, past its 1px edge), level with the page's title.
  */
-export const PANEL_TOP = desktop.isDesktop ? "md:pt-0.5" : "md:pt-[7px]";
+export const PANEL_TOP = "md:pt-[7px]";
 
 const WIDE = "(min-width: 1024px)";
 const subscribeWide = (listener: () => void) => {

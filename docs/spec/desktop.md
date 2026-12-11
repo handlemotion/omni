@@ -283,33 +283,28 @@ primitives, and add no text.
     except its controls. In a browser, which has its own back and forward and no traffic lights,
     the row has no arrows: the workspace switcher sits where the lights would (but in Settings,
     whose nav has its own), and search at the row's end.
-  - The **tabs** beside it, in the desktop app only, over the page's white card, as a browser
-    draws them: each tab a place in the workspace (named for its page, with its module's mark,
-    its close button shown on hover), the one in front the card's white, joined to the card by
-    flared feet, and a small + for a new tab on the page of the tab in front (no blank tab), which
-    the module strip then moves. A browser has tabs of its own, so there the shell has none: the
-    card runs from the window's top, inset as at its foot, and the title row centres on the card's
-    header, level with the page's title. A tab follows its page as you move in it, and
-    remembers the page it last showed in each module; the tabs are kept per workspace in the browser.
-    The title row, the tabs and a right panel's title and actions share one line (the traffic
-    lights' centre, 24px down); the card and a right panel's island start under it, at 46px.
-  - The **sidebar**, always open (there is no toggle and no collapsed rail). Its first row is the
-    **module strip**, centred on the card's header: a tile per module on one track (its mark
-    alone, a flat two-tone icon in the module's own colours, its name in a tooltip, the one shown a white island; Mail's carries a dot while the
-    Inbox has unread mail and another module is shown). A tile opens its module in the tab in front,
-    on the page that tab last showed there, else the module's home; the nav under the strip swaps to
-    that module's at once, with no slide, and a module's nav stays mounted once shown, so coming back
-    finds it as it was. At its foot the workspace switcher (its menu holds account, workspace and connection
+  - No tabs: the desktop app and a browser draw the same shell. The page's white card runs from
+    the window's top, inset as at its foot, and the title row centres on the card's header, level
+    with the page's title; a right panel's title and actions share that line.
+  - The **sidebar**, always open (there is no toggle and no collapsed rail), holds only the shown
+    module's own nav, which swaps at once, with no slide, when another module opens; a module's
+    nav stays mounted once shown, so coming back finds it as it was. Each module keeps its own URL
+    under the workspace (`/<workspace>/mail/…`, `/files`, `/pages`, `/calendar`, `/meetings`).
+    The **workspace switcher** is also the module switcher: its trigger names the workspace and
+    the module shown, and its menu lists the workspaces, then the modules (each its flat
+    two-tone mark and name, the one shown checked, Mail's with a dot while the Inbox has unread
+    mail and another module is shown). A module opens on the page this window last showed there,
+    else its home. The desktop app and a browser differ only in where the switcher sits: at the
+    sidebar's foot in the desktop app, in the title row in a browser. Its menu also holds account, workspace and connection
     settings, so there is no separate settings button; in a browser it is in the title row), and
     opposite it **Notifications**: the inbox glyph with the unread count, opening a drawer that
     slides in from the window's right edge over the page (Escape or a press outside closes it).
     An old link to `/<workspace>/notifications` opens the Inbox with the drawer open. It is 260px
     wide by default and can be resized by its edge's grip, as every other column; a click on the
     grip puts it back.
-  - The **teammates** (Talk) sit at the far end of the tab row, on the title row's line, in the
-    desktop app; in a browser, in each page's header before its actions.
-- On a phone the sidebar is the sheet it was, with the workspace switcher in its top row and the
-  module strip under it.
+  - The **teammates** (Talk) sit in each page's header before its actions.
+- On a phone the sidebar is the sheet it was, with the workspace switcher (and so the modules) in
+  its top row.
 - `⌘[` / `⌘]` (`Alt+←` / `Alt+→` on Windows) go back and forward; `⌘,` opens Settings; `⌘N`
   compose; `⌘R` reloads. The app menu lists them.
 
@@ -417,6 +412,10 @@ machines and reported in the PR, pass or fail per line:
 
 ## Decisions
 
+- **No tabs and no module strip; modules in the workspace switcher.** Page tabs in the desktop
+  app and a strip of module tiles atop the sidebar made two kinds of navigation, and the desktop
+  app look unlike the browser. Both went: the modules are listed in the workspace switcher's menu,
+  each keeps its own URL, and moving within a module is that module's sidebar.
 - **No page tabs.** Tried across workspaces in the title bar, then removed: the module rail and
   the browser's own tabs cover moving between pages.
 - **Mail's sidebar keeps its lanes and folders.** Folding it to Inbox, Later, Drafts and Sent,

@@ -8,13 +8,10 @@ import { UpdateRow } from "./update-row";
 
 /**
  * The sidebar, always open, on the window's material (`bg-shell`; see-through in the macOS app):
- * the module's own nav, then at its foot the workspace switcher (its menu holds settings; in a
- * browser it sits in the title row instead) with Notifications opposite, which open as a drawer.
- * The title row above it (`TitleBar`) holds search, and in the desktop app back and forward; the
- * tabs over the page's card are places (`ShellTabs`, desktop app only). Its first row, the module
- * strip (`ModuleNav`), centers on the card's header under the tabs, level with the page's title;
- * in a browser, with no tabs, the title row is level with it, and the strip keeps the same 45px
- * under the title row's centre.
+ * the module's own nav, then at its foot the workspace switcher (its menu lists the modules and
+ * holds settings; in a browser it sits in the title row instead) with Notifications opposite,
+ * which open as a drawer. The title row above it (`TitleBar`) holds search, and in the desktop app
+ * back and forward; it is level with the card's header, and the nav starts under it.
  */
 export function RailSidebar({ title, children }: { title?: string; children: ReactNode }) {
   return (
@@ -39,12 +36,8 @@ export function RailSidebar({ title, children }: { title?: string; children: Rea
 export const SHELL_VARS =
   "[--sidebar-accent:var(--background)] **:[--btn-overlay:var(--color-shell-hover)]! **:aria-expanded:[--btn-bg:var(--color-shell-hover)]!";
 
-const PANEL = cn(
-  "gap-3 px-2 *:shrink-0",
-  desktop.isDesktop
-    ? "mt-[calc(var(--spacing-title-row)+1px+(var(--spacing-bar)-2rem)/2)]"
-    : "mt-[calc(var(--spacing-title-row)+6px+(var(--spacing-bar)-2rem)/2)]",
-);
+const PANEL =
+  "gap-3 px-2 *:shrink-0 mt-[calc(var(--spacing-title-row)+6px+(var(--spacing-bar)-2rem)/2)]";
 
 function FootRow({ switcher }: { switcher: boolean }) {
   return (
