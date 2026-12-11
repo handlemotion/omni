@@ -18,8 +18,6 @@ export const threadSummarySchema = z.object({
     .enum(["needs_reply", "waiting_on_them", "fyi", "noise", "unsure"])
     .nullable()
     .describe("Triage: unsure when the AI was not confident; null before triage."),
-  later: z.boolean(),
-  done: z.boolean(),
   archived: z.boolean(),
   has_attachments: z.boolean(),
 });
@@ -59,8 +57,6 @@ export function threadSummary(
     lastMessageAt: Date;
     messageCount: number;
     unread: boolean;
-    later: boolean;
-    done: boolean;
     archived: boolean;
     hasAttachments: boolean;
     triage: string | null;
@@ -81,8 +77,6 @@ export function threadSummary(
     snippet: row.snippet,
     unread: row.unread,
     lane: laneOf(row),
-    later: row.later,
-    done: row.done,
     archived: row.archived,
     has_attachments: row.hasAttachments,
   } satisfies ThreadSummary;

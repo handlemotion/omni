@@ -34,7 +34,7 @@ afterAll(async () => {
   await database?.teardown();
 });
 
-test("⌘K opens the command menu anywhere, finds a thread and marks it done", async () => {
+test("⌘K opens the command menu anywhere, finds a thread and marks it unread, which keeps it in the Inbox", async () => {
   const email = "ana@menu.test";
   const org = await createOrgWithOwner(db, { name: "Acme", slug: "menu", ownerEmail: email });
   const box = await createMailbox(db, org.orgId, email, "personal");
@@ -88,16 +88,21 @@ test("⌘K opens the command menu anywhere, finds a thread and marks it done", a
   await page.waitForURL(/\/mail\/inbox\/.+/);
 
   await page.keyboard.press("Control+k");
-  await page.keyboard.type("mark done");
-  const done = page.waitForResponse(
-    (res) => res.request().method() === "POST" && /\/threads\/[^/]+\/done$/.test(res.url()),
+  await page.keyboard.type("mark read or unread");
+  const unread = page.waitForResponse(
+    (res) =>
+      res.request().method() === "PATCH" &&
+      /\/threads\/[^/]+\/state$/.test(res.url()) &&
+      res.request().postDataJSON()?.read === false,
   );
   await page.keyboard.press("Enter");
   await menu.waitFor({ state: "hidden" });
-  await done;
+  await unread;
   await page.goto(new URL("/menu/mail/inbox", origin).toString());
-  await page.getByRole("main").waitFor();
-  await expect.poll(() => page.getByText("Quarterly freight rates").count()).toBe(0);
+  await page
+    .getByRole("row", { name: /Quarterly freight rates/ })
+    .getByLabel("Unread")
+    .waitFor();
 
   await page.goto(new URL("/menu/files", origin).toString());
   await page.getByRole("main").waitFor();

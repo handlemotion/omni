@@ -34,6 +34,15 @@ export const allMailboxesQuery = () =>
     staleTime: 5 * 60_000,
   });
 
+/** The member's labels, AI ones first, each parent before its children. */
+export const labelsQuery = () =>
+  queryOptions({
+    queryKey: keys.labels(),
+    queryFn: ({ signal }) => call(api.labels.$get({}, { init: { signal } })),
+    select: (data) => data.labels,
+    staleTime: 5 * 60_000,
+  });
+
 /**
  * Unread threads per mailbox and lane (inbox view), for badges, in the active workspace.
  */
@@ -60,8 +69,8 @@ export const threadsQuery = (filter: ThreadFilter) =>
             {
               query: {
                 view: filter.view,
-                ...(filter.mailbox ? { mailboxId: filter.mailbox } : {}),
                 ...(filter.lane ? { lane: filter.lane } : {}),
+                ...(filter.label ? { label: filter.label } : {}),
                 ...(pageParam ? { cursor: pageParam } : {}),
                 limit: String(pageParam ? OLDER_PAGE_SIZE : FIRST_PAGE_SIZE),
               },

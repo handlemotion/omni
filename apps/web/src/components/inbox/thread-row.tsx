@@ -3,7 +3,13 @@ import { SkeletonBox } from "skullet/react";
 import { SenderAvatar, byAddress } from "@/components/avatar/sender-avatar";
 import { GridListHeader, GridListItem } from "@/components/ui/grid-list";
 import type { ListRow } from "@/components/inbox/thread-list";
-import { usePrefetchThread } from "@/hooks/use-mail.ts";
+import { mailboxName } from "@omni/client";
+import { MailboxAvatar } from "@/components/avatar/mailbox-avatar";
+import { LabelPill } from "@/components/inbox/label-chip";
+import { useLabels } from "@/hooks/use-labels.ts";
+import { useMailboxes, usePrefetchThread } from "@/hooks/use-mail.ts";
+import { useMember } from "@/hooks/use-session.ts";
+import { rowLabels } from "@/lib/labels.ts";
 import { rowTime } from "@/lib/dates.ts";
 
 const HOVER_INTENT = 80;
@@ -32,6 +38,7 @@ export function ThreadRow({
   const sender = thread.sender;
   const tone = thread.unread ? "text-foreground" : "text-muted-foreground";
   const hover = useHoverIntent(thread.id);
+  const labels = rowLabels(useLabels().data, thread);
   return (
     <GridListItem
       id={thread.id}
@@ -50,6 +57,9 @@ export function ThreadRow({
       />
       <span className={`w-[min(--spacing(36),25%)] shrink-0 truncate ${tone}`}>{sender}</span>
       <span className="ms-3 flex w-[min(--spacing(64),30%)] shrink-0 items-center gap-2 @max-4xl:min-w-0 @max-4xl:flex-1">
+        {labels.map((label) => (
+          <LabelPill key={label.id} label={label} />
+        ))}
         <span className={`min-w-0 flex-1 truncate ${tone}`}>
           {thread.subject || "(no subject)"}
         </span>
@@ -65,12 +75,34 @@ export function ThreadRow({
       <span className="ms-3 min-w-0 flex-1 truncate text-subtle-foreground @max-4xl:hidden">
         {thread.snippet}
       </span>
+      <RowMailbox mailboxId={thread.mailboxId} />
       {thread.date && (
         <span className="w-14 shrink-0 text-end text-xs text-subtle-foreground tabular-nums">
           {rowTime(thread.date)}
         </span>
       )}
     </GridListItem>
+  );
+}
+
+function RowMailbox({ mailboxId }: { mailboxId: string | undefined }) {
+  const mailboxes = useMailboxes().data ?? [];
+  const { user } = useMember();
+  const mailbox = mailboxes.find((box) => box.id === mailboxId);
+  if (!mailbox || mailboxes.length < 2) return null;
+  const name = mailboxName(mailbox, user.name || user.email);
+  return (
+    <span
+      title={mailbox.address}
+      aria-label={`In ${mailbox.address}`}
+      className="shrink-0 opacity-70"
+    >
+      <MailboxAvatar
+        mailbox={mailbox}
+        name={name}
+        className="bg-accent text-foreground outline-0 [--avatar-radius:9999px] [--avatar-size:--spacing(4)]"
+      />
+    </span>
   );
 }
 

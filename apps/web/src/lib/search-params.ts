@@ -23,6 +23,8 @@ export const loginSearch = z.object({
 export const inboxSearch = z.object({
   mailbox: optionalId,
   lane: optional(z.enum(LANES)),
+  /** One of the member's own labels (`labels.id`). */
+  label: optionalId,
 });
 
 export const listSearch = z.object({ mailbox: optionalId });

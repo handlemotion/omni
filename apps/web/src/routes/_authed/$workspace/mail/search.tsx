@@ -10,7 +10,7 @@ export const Route = createFileRoute("/_authed/$workspace/mail/search")({
   validateSearch: searchSearch,
   loaderDeps: ({ search }) => search,
   loader: ({ context, deps }) => {
-    if (deps.q.trim()) void context.queryClient.prefetchQuery(searchQuery(deps.q, deps.mailbox));
+    if (deps.q.trim()) void context.queryClient.prefetchQuery(searchQuery(deps.q));
   },
   component: Search,
 });
@@ -19,7 +19,7 @@ function Search() {
   const search = Route.useSearch();
   const router = useRouter();
   const { workspace } = Route.useParams();
-  const { data: hits, isPending, isSuccess } = useSearch(search.q, search.mailbox);
+  const { data: hits, isPending, isSuccess } = useSearch(search.q);
 
   const rows = useMemo(
     () =>
@@ -31,7 +31,6 @@ function Search() {
           subject: hit.subject,
           snippet: hit.snippet,
           unread: hit.unread,
-          triage: { done: false, later: false, lastMessageAt: hit.lastMessageAt },
         };
         return result;
       }),
@@ -44,7 +43,7 @@ function Search() {
       caption={`Matching “${search.q}”`}
       rows={rows}
       loading={isPending && !!search.q.trim()}
-      empty={isSuccess ? <SearchEmpty q={search.q} mailbox={search.mailbox} /> : undefined}
+      empty={isSuccess ? <SearchEmpty q={search.q} /> : undefined}
       href={(threadId) =>
         router.buildLocation({
           to: "/$workspace/mail/search/$threadId",

@@ -26,7 +26,7 @@ questions should need two calls; none should need five.
 - Works in Claude (web, Desktop, mobile, Claude Code) and ChatGPT (connectors, deep research)
   without per-client code paths beyond what their docs require.
 - Answers mail-history questions in a median of 2 tool calls, measured (see "Evaluation").
-- Triage in bulk: done, Later, read, archive and lane, many threads per call.
+- Triage in bulk: read, archive and lane, many threads per call.
 - Drafts replies into Wok for the person to review and send. The agent never sends.
 - Same isolation as the app: every read through the `forUser` grant check, proven by leak tests.
 - Fast: p95 under 300 ms for every read tool except reranked search (see "Performance").
@@ -62,7 +62,7 @@ the shape in a few lines:
 | "What did Stripe say about the failed invoice?" | `search { query: "failed invoice", from: "stripe.com" }` → `fetch`      |
 | "Who emailed me most this quarter?"            | `query` (one `GROUP BY`)                                                |
 | "When did I last write to Ana?"                | `query`, or `search { participant: "ana@…", from_me: true, limit: 1 }`  |
-| "Mark all GitHub notifications done"           | `search { from: "github.com", view: "inbox", limit: 50 }` → `triage`    |
+| "Mark all GitHub notifications read"           | `search { from: "github.com", view: "inbox", limit: 50 }` → `triage`    |
 | "Draft replies to the three oldest asks"       | `inbox` → `fetch` (3 ids) → `draft_reply` × 3                           |
 
 ## Tools
@@ -99,7 +99,7 @@ Returns:
 - `mailboxes`: `id`, `address`, `kind` (personal or shared), `workspace`, `status`.
 - A person in no workspace yet (Personal spaces are made on demand, `v1.md`) gets empty
   `workspaces` and `mailboxes`, not an error.
-- `counts` per mailbox: inbox, unread, Later, and per lane (`needs_reply`, `unsure`,
+- `counts` per mailbox: inbox, unread, and per lane (`needs_reply`, `unsure`,
   `waiting_on_them`, `fyi`, `noise`).
 - `attention`: up to `limit` threads, needs-reply and Unsure first, then unread, newest first.
   Each has subject, participants, latest sender, snippet, lane, unread, `url`.
@@ -119,7 +119,7 @@ Built from `forUser().listMailboxes`, `counts`, `listThreads` and
 | `mailbox`, `workspace`      | Narrow to one.                                                             |
 | `after`, `before`           | Sent-at bounds.                                                            |
 | `from_me`, `has_attachments` | Message filters.                                                          |
-| `view`, `lane`, `unread`    | Without a query only. `view` is `inbox` (default), `later`, `done`, `archive`, `all`. |
+| `view`, `lane`, `unread`    | Without a query only. `view` is `inbox` (default), `archive`, `all`, `sent`, `trash`, `spam`. |
 | `status`, `tag`             | Without a query only. Helpdesk filters (shared inboxes).                  |
 | `limit` (≤ 50, default 10), `cursor` | Pagination.                                                       |
 
@@ -169,7 +169,7 @@ the agent needs no discovery call:
 
 ```sql
 mailboxes    (id, address, kind, workspace)
-threads      (id, mailbox_id, subject, last_message_at, message_count, unread, done, later,
+threads      (id, mailbox_id, subject, last_message_at, message_count, unread,
               archived, lane, lane_confidence, status, priority, assignee, tags text[], url)
 messages     (id, thread_id, mailbox_id, sent_at, subject, from_name, from_address, from_me,
               automated, has_attachments, body)               -- body: reply-stripped text
@@ -226,14 +226,13 @@ migration. The role and its password are created by a documented one-time step
 ### `triage`: change many threads at once
 
 `readOnlyHint: false`, `destructiveHint: false` (every change is reversible), `idempotentHint:
-true`. Scope `mail:triage`. Input: `{ changes: [{ thread_id, done?, later?, read?, archived?,
+true`. Scope `mail:triage`. Input: `{ changes: [{ thread_id, read?, archived?,
 lane? }] }`, up to 50. `archived` is `true` only (no unarchive yet).
 
 Each field sets an absolute value, so a retried call writes the same state:
 
 | Field                                   | Does what the app does today                                         |
 | --------------------------------------- | -------------------------------------------------------------------- |
-| `done`, `later`                         | `setThreadState` (per member)                                        |
 | `read`                                  | `markRead` in `thread-writes.ts`, shared with the route (syncs IMAP on personal inboxes) |
 | `archived: true`                        | `archiveThread` in `thread-writes.ts`, shared with the route          |
 | `lane`                                  | **new**: `resortThread`, a person's re-sort (`triage_source = person`) plus a `triage_feedback` row; no route uses it yet |
@@ -624,8 +623,8 @@ before and after, including a set of representative `query` statements against t
   do is misfile or archive mail, which is reversible, audited, and visible in the app.
 - No credential leaves its owner: the Worker still never holds mail passwords. The SQL role reads
   no auth tables, tokens, credentials, Stripe ids or other people's state.
-- Tool results never carry R2 keys, storage paths, or other members' private state (read, done,
-  Later), the same as the app's thread response.
+- Tool results never carry R2 keys, storage paths, or other members' private state (read, their
+  labels), the same as the app's thread response.
 
 ## Evaluation
 

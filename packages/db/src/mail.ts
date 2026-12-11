@@ -95,6 +95,14 @@ export {
 } from "./mail/member-mail.ts";
 export { mailObjectKeys } from "./schema/mail/messages.ts";
 export {
+  listLabels,
+  createLabel,
+  updateLabel,
+  deleteLabel,
+  setThreadLabel,
+  type LabelWrite,
+} from "./mail/labels.ts";
+export {
   loadThreadForAi,
   saveTriage,
   saveSummary,

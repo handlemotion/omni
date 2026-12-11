@@ -4,13 +4,14 @@ import { inboxSearch } from "../../../../lib/search-params.ts";
 import { GoogleReconnectNotice } from "../../../../components/inbox/google-reconnect-notice.tsx";
 import { NoInboxes } from "../../../../components/inbox/no-inboxes.tsx";
 import { ThreadList } from "../../../../components/inbox/thread-list.tsx";
+import { useLabels } from "../../../../hooks/use-labels.ts";
 import { useMailboxes } from "../../../../hooks/use-mail.ts";
 
 export const Route = createFileRoute("/_authed/$workspace/mail/inbox")({
   validateSearch: inboxSearch,
-  loaderDeps: ({ search: { mailbox, lane } }) => ({ mailbox, lane }),
-  loader: ({ context, deps: { mailbox, lane } }) =>
-    void context.queryClient.prefetchInfiniteQuery(threadsQuery({ view: "inbox", mailbox, lane })),
+  loaderDeps: ({ search: { lane, label } }) => ({ lane, label }),
+  loader: ({ context, deps: { lane, label } }) =>
+    void context.queryClient.prefetchInfiniteQuery(threadsQuery({ view: "inbox", lane, label })),
   component: Inbox,
 });
 
@@ -30,10 +31,11 @@ function Inbox() {
       search,
     }).href;
   const mailboxes = useMailboxes().data;
+  const labelName = useLabels().data?.find((label) => label.id === search.label)?.name;
   return (
     <ThreadList
-      title={(search.lane && LANE_TITLES[search.lane]) || "Inbox"}
-      filter={{ view: "inbox", mailbox: search.mailbox, lane: search.lane }}
+      title={labelName ?? ((search.lane && LANE_TITLES[search.lane]) || "Inbox")}
+      filter={{ view: "inbox", lane: search.lane, label: search.label }}
       href={href}
       afterHeader={<GoogleReconnectNotice />}
       empty={mailboxes?.length === 0 ? <NoInboxes /> : undefined}
