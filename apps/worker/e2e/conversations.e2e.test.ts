@@ -185,42 +185,7 @@ describe("explicit actions", () => {
     ]);
   });
 
-  test("two teammates claiming an unassigned conversation at once: one gets it, the other is told who", async () => {
-    const { db } = database;
-    const desk = await supportDesk("claim-race");
-    const beaCookie = await signIn(worker, db, "bea@claim-race.test");
-    const { threadId } = await seedMessage(db, desk.inbox, {
-      subject: "Invoice missing",
-      fromAddress: "maria@client.test",
-      uid: 1,
-    });
-
-    const responses = await Promise.all(
-      [desk.anaCookie, beaCookie].map((cookie) =>
-        post(`/threads/${threadId}/claim`, cookie, { expectedAssignee: null }),
-      ),
-    );
-    const statuses = responses.map((r) => r.status).sort();
-    expect(statuses).toEqual([200, 409]);
-    const owner = (await conversation(threadId, desk.anaCookie)).assigneeMemberId;
-    expect([desk.ana.id, desk.bea.id]).toContain(owner);
-    const refused = responses.find((r) => r.status === 409)!;
-    expect(await refused.json()).toMatchObject({ conversation: { assigneeMemberId: owner } });
-
-    const ownerCookie = owner === desk.ana.id ? desk.anaCookie : beaCookie;
-    const again = await post(`/threads/${threadId}/claim`, ownerCookie, { expectedAssignee: null });
-    expect(again.status).toBe(200);
-    expect(await again.json()).toMatchObject({ changed: false });
-
-    const events = (await conversation(threadId, desk.anaCookie)).events;
-    expect(events.filter((e) => e.kind === "assigned").map((e) => e.data.to)).toEqual([owner]);
-
-    const otherCookie = owner === desk.ana.id ? beaCookie : desk.anaCookie;
-    expect((await post(`/threads/${threadId}/claim`, otherCookie)).status).toBe(200);
-    expect((await conversation(threadId, desk.anaCookie)).assigneeMemberId).not.toBe(owner);
-  });
-
-  test("assign, claim, priority and tags each write one event and refuse what the inbox does not allow", async () => {
+  test("assign, priority and tags each write one event and refuse what the inbox does not allow", async () => {
     const { db } = database;
     const desk = await supportDesk("assign");
     const { threadId } = await seedMessage(db, desk.inbox, {
@@ -229,38 +194,39 @@ describe("explicit actions", () => {
       uid: 1,
     });
 
-    expect((await post(`/threads/${threadId}/claim`, desk.carlCookie)).status).toBe(404);
     expect((await api(`/threads/${threadId}/conversation`, desk.carlCookie)).status).toBe(404);
     expect(
       (await put(`/threads/${threadId}/assignee`, desk.anaCookie, { memberId: desk.carl.id }))
         .status,
     ).toBe(422);
 
-    expect((await post(`/threads/${threadId}/claim`, desk.anaCookie)).status).toBe(200);
+    await put(`/threads/${threadId}/assignee`, desk.anaCookie, { memberId: desk.ana.id });
     await put(`/threads/${threadId}/assignee`, desk.anaCookie, { memberId: desk.bea.id });
     await put(`/threads/${threadId}/assignee`, desk.anaCookie, { memberId: desk.bea.id });
     await put(`/threads/${threadId}/priority`, desk.anaCookie, { priority: "urgent" });
 
-    const created = await post(`/mailboxes/${desk.inbox.id}/tags`, desk.anaCookie, {
-      name: "Billing",
-    });
-    expect(created.status).toBe(201);
-    const { tag } = (await created.json()) as { tag: { id: string } };
-    const twice = await post(`/mailboxes/${desk.inbox.id}/tags`, desk.anaCookie, {
-      name: "billing",
-    });
-    expect(twice.status).toBe(200);
-    expect(((await twice.json()) as { tag: { id: string } }).tag.id).toBe(tag.id);
-
-    await post(`/threads/${threadId}/tags`, desk.anaCookie, { tagId: tag.id });
-    await post(`/threads/${threadId}/tags`, desk.anaCookie, { tagId: tag.id });
+    const [tag] = await db
+      .insert(schema.tags)
+      .values({ id: randomUUID(), orgId: desk.org.id, mailboxId: desk.inbox.id, name: "Billing" })
+      .returning({ id: schema.tags.id });
+    expect(
+      (await post(`/threads/${threadId}/tags`, desk.carlCookie, { tagId: tag!.id })).status,
+    ).toBe(404);
+    await post(`/threads/${threadId}/tags`, desk.anaCookie, { tagId: tag!.id });
+    await post(`/threads/${threadId}/tags`, desk.anaCookie, { tagId: tag!.id });
 
     const elsewhere = await supportDesk("assign-other");
-    const foreign = (await (
-      await post(`/mailboxes/${elsewhere.inbox.id}/tags`, elsewhere.anaCookie, { name: "Spam" })
-    ).json()) as { tag: { id: string } };
+    const [foreign] = await db
+      .insert(schema.tags)
+      .values({
+        id: randomUUID(),
+        orgId: elsewhere.org.id,
+        mailboxId: elsewhere.inbox.id,
+        name: "Spam",
+      })
+      .returning({ id: schema.tags.id });
     expect(
-      (await post(`/threads/${threadId}/tags`, desk.anaCookie, { tagId: foreign.tag.id })).status,
+      (await post(`/threads/${threadId}/tags`, desk.anaCookie, { tagId: foreign!.id })).status,
     ).toBe(422);
 
     const state = await conversation(threadId, desk.anaCookie);
@@ -270,10 +236,10 @@ describe("explicit actions", () => {
       ["assigned", desk.ana.id],
       ["assigned", desk.bea.id],
       ["priority", "urgent"],
-      ["tag_added", tag.id],
+      ["tag_added", tag!.id],
     ]);
 
-    const removed = await api(`/threads/${threadId}/tags/${tag.id}`, desk.anaCookie, {
+    const removed = await api(`/threads/${threadId}/tags/${tag!.id}`, desk.anaCookie, {
       method: "DELETE",
     });
     expect(await removed.json()).toMatchObject({ changed: true });
@@ -456,211 +422,36 @@ describe("ingest", () => {
   });
 });
 
-test("the minute cron wakes a snooze that is over, and only that one", async () => {
-  const { db } = database;
-  const desk = await supportDesk("snooze");
-  const soon = await seedMessage(db, desk.inbox, {
-    subject: "A",
-    fromAddress: "a@client.test",
-    uid: 1,
-  });
-  const later = await seedMessage(db, desk.inbox, {
-    subject: "B",
-    fromAddress: "b@client.test",
-    uid: 2,
-  });
-  const past = await post(`/threads/${soon.threadId}/snooze`, desk.anaCookie, {
-    until: new Date(Date.now() - 1000).toISOString(),
-  });
-  expect(past.status).toBe(422);
-
-  await post(`/threads/${soon.threadId}/snooze`, desk.anaCookie, {
-    until: new Date(Date.now() + 60_000).toISOString(),
-  });
-  await post(`/threads/${later.threadId}/snooze`, desk.anaCookie, {
-    until: new Date(Date.now() + 3_600_000).toISOString(),
-  });
-  await db
-    .update(schema.threads)
-    .set({ snoozedUntil: new Date(Date.now() - 1000) })
-    .where(eq(schema.threads.id, soon.threadId));
-
-  const result = await worker.server.getWorker().scheduled({ cron: "* * * * *" });
-  expect(result.outcome).toBe("ok");
-  expect((await conversation(soon.threadId, desk.anaCookie)).status).toBe("open");
-  expect((await conversation(later.threadId, desk.anaCookie)).status).toBe("snoozed");
-  const events = await db
-    .select({
-      actor: schema.conversationEvents.actorMemberId,
-      data: schema.conversationEvents.data,
-    })
-    .from(schema.conversationEvents)
-    .where(
-      and(
-        eq(schema.conversationEvents.threadId, soon.threadId),
-        eq(schema.conversationEvents.kind, "status"),
-      ),
-    );
-  expect(events.map((e) => [e.data.to, e.actor])).toEqual([
-    ["snoozed", desk.ana.id],
-    ["open", null],
-  ]);
-});
-
-describe("views and counts", () => {
-  type Page = {
-    conversations: { id: string; tags: { id: string }[] }[];
-    nextCursor: string | null;
-  };
-
-  async function view(cookie: string, mailboxId: string, query: string) {
-    const ids: string[] = [];
-    let cursor: string | null = null;
-    do {
-      const response = await api(
-        `/conversations?mailboxId=${mailboxId}&limit=2&${query}${cursor ? `&cursor=${cursor}` : ""}`,
-        cookie,
-      );
-      expect(response.status).toBe(200);
-      const page = (await response.json()) as Page;
-      ids.push(...page.conversations.map((c) => c.id));
-      cursor = page.nextCursor;
-    } while (cursor);
-    return ids;
-  }
-
-  test("each view holds exactly its conversations, pages without gaps, and counts agree", async () => {
-    const { db } = database;
-    const desk = await supportDesk("views");
-    const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000);
-    const seed = async (n: number) =>
-      (
-        await seedMessage(db, desk.inbox, {
-          subject: `Case ${n}`,
-          fromAddress: `c${n}@client.test`,
-          uid: n,
-          sentAt: at(100 - n),
-        })
-      ).threadId;
-    const [c1, c2, c3, c4, c5, c6, c7] = await Promise.all([1, 2, 3, 4, 5, 6, 7].map(seed));
-
-    await post(`/threads/${c2}/claim`, desk.anaCookie);
-    await put(`/threads/${c3}/assignee`, desk.anaCookie, { memberId: desk.bea.id });
-    await post(`/threads/${c4}/claim`, desk.anaCookie);
-    await db.update(schema.threads).set({ status: "pending" }).where(eq(schema.threads.id, c4!));
-    await post(`/threads/${c5}/snooze`, desk.anaCookie, {
-      until: new Date(Date.now() + 3_600_000).toISOString(),
-    });
-    await post(`/threads/${c6}/resolve`, desk.anaCookie);
-    await db
-      .update(schema.threads)
-      .set({ firstResponseDueAt: sql`now() - interval '5 minutes 0.000123 seconds'` })
-      .where(eq(schema.threads.id, c7!));
-    await db
-      .update(schema.threads)
-      .set({ nextResponseDueAt: sql`now() + interval '10 minutes 0.000456 seconds'` })
-      .where(eq(schema.threads.id, c1!));
-    await db
-      .update(schema.threads)
-      .set({ resolutionDueAt: at(-24 * 60) })
-      .where(eq(schema.threads.id, c3!));
-    const { tag } = (await (
-      await post(`/mailboxes/${desk.inbox.id}/tags`, desk.anaCookie, { name: "VIP" })
-    ).json()) as { tag: { id: string } };
-    await post(`/threads/${c1}/tags`, desk.anaCookie, { tagId: tag.id });
-    await post(`/threads/${c6}/tags`, desk.anaCookie, { tagId: tag.id });
-
-    const box = desk.inbox.id;
-    const expected = {
-      unassigned: [c7, c1],
-      mine: [c4, c2],
-      open: [c7, c3, c2, c1],
-      pending: [c4],
-      snoozed: [c5],
-      resolved: [c6],
-      sla_at_risk: [c7, c1],
-    };
-    for (const [name, ids] of Object.entries(expected)) {
-      expect([name, await view(desk.anaCookie, box, `view=${name}`)]).toEqual([name, ids]);
-    }
-    expect(await view(desk.anaCookie, box, `view=all&tagId=${tag.id}`)).toEqual([c6, c1]);
-    expect(await view(desk.anaCookie, box, `view=open&tagId=${tag.id}`)).toEqual([c1]);
-    expect(await view(desk.carlCookie, box, "view=open")).toEqual([]);
-
-    const counts = (await (
-      await api(`/conversations/counts?mailboxId=${box}`, desk.anaCookie)
-    ).json()) as {
-      counts: { mailboxId: string; views: Record<string, number>; tags: Record<string, number> }[];
-    };
-    expect(counts.counts).toEqual([
-      {
-        orgId: desk.org.id,
-        mailboxId: box,
-        views: { unassigned: 2, mine: 2, open: 4, pending: 1, snoozed: 1, sla_at_risk: 2 },
-        tags: { [tag.id]: 1 },
-      },
-    ]);
-  });
-});
-
-describe("notes and notifications", () => {
+describe("notifications", () => {
   type Notifications = {
-    notifications: { id: string; kind: string; threadId: string; noteId: string | null }[];
+    notifications: { id: string; kind: string; threadId: string }[];
     unread: number;
   };
 
-  test("mentions, assignment and customer replies notify the right teammate once, and only while they can see it", async () => {
+  test("an assignment notifies the assignee once, only while they can see it, and pages and reads cleanly", async () => {
     const { db } = database;
-    const desk = await supportDesk("notes");
-    const beaCookie = await signIn(worker, db, "bea@notes.test");
-    const asked = await seedMessage(db, desk.inbox, {
-      subject: "Broken export",
-      fromAddress: "luis@client.test",
-      uid: 1,
-      sentAt: new Date(Date.now() - 60_000),
-    });
-
-    const created = await post(`/threads/${asked.threadId}/notes`, desk.anaCookie, {
-      body: "@Bea can you check the CSV path? cc @Carl",
-      mentions: [desk.bea.id, desk.carl.id, desk.ana.id],
-    });
-    expect(created.status).toBe(201);
-    const { note } = (await created.json()) as { note: { id: string; mentions: string[] } };
-    expect(note.mentions).toEqual([desk.bea.id, desk.ana.id]);
-    expect(
-      (await post(`/threads/${asked.threadId}/notes`, desk.carlCookie, { body: "x" })).status,
-    ).toBe(404);
-
-    await post(`/threads/${asked.threadId}/claim`, desk.anaCookie);
-    await put(`/threads/${asked.threadId}/assignee`, desk.anaCookie, { memberId: desk.bea.id });
-
-    const back = await seedMessage(db, desk.inbox, {
-      subject: "Re: Broken export",
-      fromAddress: "luis@client.test",
-      uid: 2,
-      threadId: asked.threadId,
-    });
-    const event = {
-      events: [
-        {
-          type: "message.created" as const,
-          orgId: desk.org.id,
-          mailboxId: desk.inbox.id,
-          threadId: asked.threadId,
-          messageId: back.messageId,
-          folderRole: "inbox" as const,
-        },
-      ],
-    };
-    await postMailEvents(worker, event);
-    await postMailEvents(worker, event);
+    const desk = await supportDesk("notifications");
+    const beaCookie = await signIn(worker, db, "bea@notifications.test");
+    const threadIds: string[] = [];
+    for (const uid of [1, 2, 3]) {
+      const asked = await seedMessage(db, desk.inbox, {
+        subject: `Broken export ${uid}`,
+        fromAddress: "luis@client.test",
+        uid,
+        sentAt: new Date(Date.now() - 60_000),
+      });
+      threadIds.push(asked.threadId);
+      await put(`/threads/${asked.threadId}/assignee`, desk.anaCookie, {
+        memberId: desk.bea.id,
+      });
+      await put(`/threads/${asked.threadId}/assignee`, desk.anaCookie, {
+        memberId: desk.bea.id,
+      });
+    }
 
     const bea = (await (await api("/notifications", beaCookie)).json()) as Notifications;
-    expect(bea.notifications.map((n) => [n.kind, n.threadId, n.noteId])).toEqual([
-      ["customer_reply", asked.threadId, null],
-      ["assigned", asked.threadId, null],
-      ["mention", asked.threadId, note.id],
-    ]);
+    expect(bea.notifications.map((n) => n.kind)).toEqual(["assigned", "assigned", "assigned"]);
+    expect(bea.notifications.map((n) => n.threadId).sort()).toEqual([...threadIds].sort());
     expect(bea.unread).toBe(3);
     for (const [i, n] of bea.notifications.entries()) {
       await db
@@ -696,25 +487,6 @@ describe("notes and notifications", () => {
       0,
     );
 
-    const patch = await api(`/threads/${asked.threadId}/notes/${note.id}`, beaCookie, {
-      method: "PATCH",
-      body: JSON.stringify({ body: "hijacked" }),
-    });
-    expect(patch.status).toBe(404);
-    let state = await conversation(asked.threadId, desk.anaCookie);
-    expect((state as unknown as { notes: { body: string }[] }).notes.map((n) => n.body)).toEqual([
-      "@Bea can you check the CSV path? cc @Carl",
-    ]);
-    expect(
-      (
-        await api(`/threads/${asked.threadId}/notes/${note.id}`, desk.anaCookie, {
-          method: "DELETE",
-        })
-      ).status,
-    ).toBe(204);
-    state = await conversation(asked.threadId, desk.anaCookie);
-    expect(state.events.some((e) => e.kind === "note")).toBe(false);
-
     await db
       .delete(schema.mailboxAccess)
       .where(
@@ -726,642 +498,5 @@ describe("notes and notifications", () => {
     expect(
       ((await (await api("/notifications", beaCookie)).json()) as Notifications).notifications,
     ).toEqual([]);
-  });
-});
-
-describe("note notifications", () => {
-  type Kinds = { notifications: { kind: string; noteId: string | null }[] };
-
-  test("a note reaches the assignee and earlier note authors once, never its author, and goes with it", async () => {
-    const { db } = database;
-    const desk = await supportDesk("following");
-    const beaCookie = await signIn(worker, db, "bea@following.test");
-    const asked = await seedMessage(db, desk.inbox, {
-      subject: "Refund status",
-      fromAddress: "luis@client.test",
-      uid: 1,
-      sentAt: new Date(Date.now() - 60_000),
-    });
-    const kinds = async (cookie: string) =>
-      ((await (await api("/notifications", cookie)).json()) as Kinds).notifications.map((n) => [
-        n.kind,
-        n.noteId,
-      ]);
-    const note = async (cookie: string, body: string, mentions: string[] = []) =>
-      (
-        (await (
-          await post(`/threads/${asked.threadId}/notes`, cookie, { body, mentions })
-        ).json()) as {
-          note: { id: string };
-        }
-      ).note.id;
-
-    await put(`/threads/${asked.threadId}/assignee`, desk.anaCookie, { memberId: desk.bea.id });
-    const first = await note(desk.anaCookie, "Customer called about this");
-    expect(await kinds(beaCookie)).toEqual([
-      ["note", first],
-      ["assigned", null],
-    ]);
-    expect(await kinds(desk.anaCookie)).toEqual([]);
-
-    const second = await note(beaCookie, "@Ana on it", [desk.ana.id]);
-    expect(await kinds(desk.anaCookie)).toEqual([["mention", second]]);
-    expect((await kinds(beaCookie)).length).toBe(2);
-
-    await api(`/threads/${asked.threadId}/notes/${first}`, desk.anaCookie, { method: "DELETE" });
-    expect(await kinds(beaCookie)).toEqual([["assigned", null]]);
-  });
-});
-
-describe("SLAs", () => {
-  const minutes = (n: number) => n * 60_000;
-
-  let team: Awaited<ReturnType<typeof supportDesk>> & { beaCookie: string };
-  beforeAll(async () => {
-    const { db } = database;
-    const desk = await supportDesk("sla");
-    await db
-      .update(schema.members)
-      .set({ role: "admin" })
-      .where(eq(schema.members.id, desk.ana.id));
-    team = { ...desk, beaCookie: await signIn(worker, database.db, "bea@sla.test") };
-  });
-
-  async function slaDesk(name: string) {
-    const { db } = database;
-    const inbox = await createMailbox(db, team.org.id, `${name}@sla.test`);
-    await grant(db, team.org.id, inbox.id, team.ana.id);
-    await grant(db, team.org.id, inbox.id, team.bea.id);
-    await db
-      .update(schema.mailboxes)
-      .set({ createdAt: new Date(Date.now() - minutes(24 * 60)) })
-      .where(eq(schema.mailboxes.id, inbox.id));
-    return { ...team, inbox };
-  }
-
-  function delivered(
-    desk: { org: { id: string }; inbox: { id: string } },
-    threadId: string,
-    messageId: string,
-    folderRole: "inbox" | "sent" = "inbox",
-  ) {
-    return postMailEvents(worker, {
-      events: [
-        {
-          type: "message.created",
-          orgId: desk.org.id,
-          mailboxId: desk.inbox.id,
-          threadId,
-          messageId,
-          folderRole,
-        },
-      ],
-    });
-  }
-
-  type Due = {
-    firstResponseDueAt: string | null;
-    nextResponseDueAt: string | null;
-    resolutionDueAt: string | null;
-  };
-  const dueOf = async (threadId: string, cookie: string) => {
-    const { firstResponseDueAt, nextResponseDueAt, resolutionDueAt } = (await conversation(
-      threadId,
-      cookie,
-    )) as unknown as Due;
-    return { firstResponseDueAt, nextResponseDueAt, resolutionDueAt };
-  };
-  const iso = (ms: number) => new Date(ms).toISOString();
-
-  test("only owners and admins change targets and hours; teammates read them; others see nothing", async () => {
-    const desk = await slaDesk("sla-settings");
-    const policy = {
-      firstResponseMinutes: 60,
-      nextResponseMinutes: 240,
-      resolutionMinutes: null,
-      businessHoursOnly: false,
-    };
-    expect((await put(`/mailboxes/${desk.inbox.id}/sla/high`, desk.beaCookie, policy)).status).toBe(
-      403,
-    );
-    expect((await put(`/mailboxes/${desk.inbox.id}/sla/high`, desk.anaCookie, policy)).status).toBe(
-      200,
-    );
-    expect((await put(`/mailboxes/${desk.inbox.id}/sla/vip`, desk.anaCookie, policy)).status).toBe(
-      404,
-    );
-    const badZone = await put(`/mailboxes/${desk.inbox.id}/business-hours`, desk.anaCookie, {
-      timezone: "Mars/Olympus",
-      windows: [],
-    });
-    expect(badZone.status).toBe(400);
-    const hours = {
-      timezone: "America/Mexico_City",
-      windows: [{ day: 1, start: "09:00", end: "17:00" }],
-      holidays: ["2026-12-25"],
-    };
-    expect(
-      (await put(`/mailboxes/${desk.inbox.id}/business-hours`, desk.anaCookie, hours)).status,
-    ).toBe(200);
-
-    const read = await api(`/mailboxes/${desk.inbox.id}/sla`, desk.beaCookie);
-    expect(await read.json()).toEqual({
-      policies: [{ priority: "high", ...policy }],
-      businessHours: hours,
-      autoAssign: false,
-    });
-    expect((await api(`/mailboxes/${desk.inbox.id}/sla`, desk.carlCookie)).status).toBe(404);
-  });
-
-  test("clocks start on a customer's message, stop on our reply, restart as next response, and clear on resolve", async () => {
-    const { db } = database;
-    const desk = await slaDesk("sla-clocks");
-    await put(`/mailboxes/${desk.inbox.id}/sla/normal`, desk.anaCookie, {
-      firstResponseMinutes: 60,
-      nextResponseMinutes: 120,
-      resolutionMinutes: 600,
-      businessHoursOnly: false,
-    });
-    const t0 = Date.now() - minutes(10);
-    const asked = await seedMessage(db, desk.inbox, {
-      subject: "Broken",
-      fromAddress: "luis@client.test",
-      uid: 1,
-      sentAt: new Date(t0),
-    });
-    await delivered(desk, asked.threadId, asked.messageId);
-    expect(await dueOf(asked.threadId, desk.anaCookie)).toEqual({
-      firstResponseDueAt: iso(t0 + minutes(60)),
-      nextResponseDueAt: null,
-      resolutionDueAt: iso(t0 + minutes(600)),
-    });
-
-    await put(`/mailboxes/${desk.inbox.id}/sla/urgent`, desk.anaCookie, {
-      firstResponseMinutes: 15,
-      nextResponseMinutes: 30,
-      resolutionMinutes: null,
-      businessHoursOnly: false,
-    });
-    await put(`/threads/${asked.threadId}/priority`, desk.anaCookie, { priority: "urgent" });
-    expect(await dueOf(asked.threadId, desk.anaCookie)).toEqual({
-      firstResponseDueAt: iso(t0 + minutes(15)),
-      nextResponseDueAt: null,
-      resolutionDueAt: null,
-    });
-    await put(`/threads/${asked.threadId}/priority`, desk.anaCookie, { priority: "normal" });
-
-    const reply = await seedMessage(db, desk.inbox, {
-      subject: "Re: Broken",
-      fromAddress: desk.inbox.address,
-      folder: "Sent",
-      uid: 1,
-      threadId: asked.threadId,
-      sentAt: new Date(t0 + minutes(5)),
-    });
-    await delivered(desk, asked.threadId, reply.messageId, "sent");
-    expect(await dueOf(asked.threadId, desk.anaCookie)).toEqual({
-      firstResponseDueAt: null,
-      nextResponseDueAt: null,
-      resolutionDueAt: iso(t0 + minutes(600)),
-    });
-
-    const t1 = t0 + minutes(8);
-    const again = await seedMessage(db, desk.inbox, {
-      subject: "Re: Broken",
-      fromAddress: "luis@client.test",
-      uid: 2,
-      threadId: asked.threadId,
-      sentAt: new Date(t1),
-    });
-    await delivered(desk, asked.threadId, again.messageId);
-    expect(await dueOf(asked.threadId, desk.anaCookie)).toEqual({
-      firstResponseDueAt: null,
-      nextResponseDueAt: iso(t1 + minutes(120)),
-      resolutionDueAt: iso(t0 + minutes(600)),
-    });
-
-    await put(`/mailboxes/${desk.inbox.id}/sla/normal`, desk.anaCookie, {
-      firstResponseMinutes: 60,
-      nextResponseMinutes: 180,
-      resolutionMinutes: 600,
-      businessHoursOnly: false,
-    });
-    expect((await dueOf(asked.threadId, desk.anaCookie)).nextResponseDueAt).toBe(
-      iso(t1 + minutes(180)),
-    );
-
-    const t2 = t0 + minutes(9);
-    const more = await seedMessage(db, desk.inbox, {
-      subject: "Re: Broken",
-      fromAddress: "luis@client.test",
-      uid: 3,
-      threadId: asked.threadId,
-      sentAt: new Date(t2),
-    });
-    await delivered(desk, asked.threadId, more.messageId);
-    const lateCopy = await seedMessage(db, desk.inbox, {
-      subject: "Re: Broken",
-      fromAddress: desk.inbox.address,
-      folder: "Sent",
-      uid: 2,
-      threadId: asked.threadId,
-      sentAt: new Date(t1 + 30_000),
-    });
-    await delivered(desk, asked.threadId, lateCopy.messageId, "sent");
-    expect((await dueOf(asked.threadId, desk.anaCookie)).nextResponseDueAt).toBe(
-      iso(t2 + minutes(180)),
-    );
-
-    await post(`/threads/${asked.threadId}/resolve`, desk.anaCookie);
-    expect(await dueOf(asked.threadId, desk.anaCookie)).toEqual({
-      firstResponseDueAt: null,
-      nextResponseDueAt: null,
-      resolutionDueAt: null,
-    });
-  });
-
-  test("mail from before the inbox was connected, and auto-replies, start no clock", async () => {
-    const { db } = database;
-    const desk = await slaDesk("sla-history");
-    await put(`/mailboxes/${desk.inbox.id}/sla/normal`, desk.anaCookie, {
-      firstResponseMinutes: 60,
-      nextResponseMinutes: null,
-      resolutionMinutes: null,
-      businessHoursOnly: false,
-    });
-    const old = await seedMessage(db, desk.inbox, {
-      subject: "Old",
-      fromAddress: "a@client.test",
-      uid: 1,
-      sentAt: new Date(Date.now() - minutes(3 * 24 * 60)),
-    });
-    await delivered(desk, old.threadId, old.messageId);
-    expect((await dueOf(old.threadId, desk.anaCookie)).firstResponseDueAt).toBeNull();
-
-    const bounce = await seedMessage(db, desk.inbox, {
-      subject: "Out of office",
-      fromAddress: "b@client.test",
-      uid: 2,
-    });
-    await db
-      .update(schema.messages)
-      .set({ automated: true })
-      .where(eq(schema.messages.id, bounce.messageId));
-    await delivered(desk, bounce.threadId, bounce.messageId);
-    expect((await dueOf(bounce.threadId, desk.anaCookie)).firstResponseDueAt).toBeNull();
-  });
-
-  test("business hours push a due time past closing to the next opening", async () => {
-    const { db } = database;
-    const desk = await slaDesk("sla-hours");
-    await put(`/mailboxes/${desk.inbox.id}/business-hours`, desk.anaCookie, {
-      timezone: "UTC",
-      windows: [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, start: "09:00", end: "10:00" })),
-    });
-    await put(`/mailboxes/${desk.inbox.id}/sla/normal`, desk.anaCookie, {
-      firstResponseMinutes: 90,
-      nextResponseMinutes: null,
-      resolutionMinutes: null,
-      businessHoursOnly: true,
-    });
-    const sentAt = new Date(Date.now() - minutes(1));
-    const asked = await seedMessage(db, desk.inbox, {
-      subject: "Hours",
-      fromAddress: "a@client.test",
-      uid: 1,
-      sentAt,
-    });
-    await delivered(desk, asked.threadId, asked.messageId);
-    const due = new Date((await dueOf(asked.threadId, desk.anaCookie)).firstResponseDueAt!);
-    expect(due.toISOString().slice(11)).toBe("09:30:00.000Z");
-    expect(due.getTime() - sentAt.getTime()).toBeGreaterThan(minutes(24 * 60));
-  });
-
-  test("the minute cron alerts at risk and breached once each, to the whole inbox while nobody owns it", async () => {
-    const { db } = database;
-    const desk = await slaDesk("sla-cron");
-    await put(`/mailboxes/${desk.inbox.id}/sla/normal`, desk.anaCookie, {
-      firstResponseMinutes: 5,
-      nextResponseMinutes: null,
-      resolutionMinutes: 30,
-      businessHoursOnly: false,
-    });
-    const t0 = Date.now() - minutes(10);
-    const late = await seedMessage(db, desk.inbox, {
-      subject: "Late",
-      fromAddress: "a@client.test",
-      uid: 1,
-      sentAt: new Date(t0),
-    });
-    await delivered(desk, late.threadId, late.messageId);
-    const fine = await seedMessage(db, desk.inbox, {
-      subject: "Fine",
-      fromAddress: "b@client.test",
-      uid: 2,
-      sentAt: new Date(t0),
-    });
-    await delivered(desk, fine.threadId, fine.messageId);
-    await post(`/threads/${fine.threadId}/snooze`, desk.anaCookie, {
-      until: new Date(Date.now() + minutes(60)).toISOString(),
-    });
-
-    for (let run = 0; run < 2; run++) {
-      const result = await worker.server.getWorker().scheduled({ cron: "* * * * *" });
-      expect(result.outcome).toBe("ok");
-    }
-
-    const alerts = await db
-      .select({
-        threadId: schema.conversationEvents.threadId,
-        kind: schema.conversationEvents.kind,
-        data: schema.conversationEvents.data,
-      })
-      .from(schema.conversationEvents)
-      .where(
-        and(
-          eq(schema.conversationEvents.mailboxId, desk.inbox.id),
-          sql`${schema.conversationEvents.kind} in ('sla_at_risk', 'sla_breached')`,
-        ),
-      )
-      .orderBy(schema.conversationEvents.kind);
-    expect(alerts).toEqual([
-      {
-        threadId: late.threadId,
-        kind: "sla_at_risk",
-        data: { target: "resolution", dueAt: iso(t0 + minutes(30)) },
-      },
-      {
-        threadId: late.threadId,
-        kind: "sla_breached",
-        data: { target: "first_response", dueAt: iso(t0 + minutes(5)) },
-      },
-    ]);
-    const notified = await db
-      .select({ memberId: schema.notifications.memberId, kind: schema.notifications.kind })
-      .from(schema.notifications)
-      .where(eq(schema.notifications.threadId, late.threadId))
-      .orderBy(schema.notifications.kind, schema.notifications.memberId);
-    expect(notified).toEqual(
-      [
-        { memberId: desk.ana.id, kind: "sla_at_risk" },
-        { memberId: desk.bea.id, kind: "sla_at_risk" },
-        { memberId: desk.ana.id, kind: "sla_breached" },
-        { memberId: desk.bea.id, kind: "sla_breached" },
-      ].sort((a, b) => a.kind.localeCompare(b.kind) || a.memberId.localeCompare(b.memberId)),
-    );
-    const view = await api(
-      `/conversations?mailboxId=${desk.inbox.id}&view=sla_at_risk`,
-      desk.anaCookie,
-    );
-    expect(
-      ((await view.json()) as { conversations: { id: string }[] }).conversations.map((c) => c.id),
-    ).toEqual([late.threadId]);
-  });
-});
-
-describe("bulk actions and auto-assign", () => {
-  let desk: Awaited<ReturnType<typeof supportDesk>>;
-  let beaCookie: string;
-  beforeAll(async () => {
-    desk = await supportDesk("bulk");
-    beaCookie = await signIn(worker, database.db, "bea@bulk.test");
-    await database.db
-      .update(schema.members)
-      .set({ role: "admin" })
-      .where(eq(schema.members.id, desk.ana.id));
-  });
-
-  const bulk = (body: unknown, key = `bulk-${randomUUID()}`) =>
-    api("/conversations/bulk", desk.anaCookie, {
-      method: "POST",
-      body: JSON.stringify(body),
-      headers: { "idempotency-key": key },
-    });
-
-  test("a bulk change applies to each conversation on its own, and a retry undoes nothing done since", async () => {
-    const { db } = database;
-    const [a, b] = await Promise.all(
-      [1, 2].map((uid) =>
-        seedMessage(db, desk.inbox, { subject: `Bulk ${uid}`, fromAddress: "c@client.test", uid }),
-      ),
-    );
-    const other = await createMailbox(db, desk.org.id, "billing@bulk.test");
-    const hidden = await seedMessage(db, other, {
-      subject: "Hidden",
-      fromAddress: "c@client.test",
-      uid: 1,
-    });
-
-    const key = `bulk-${randomUUID()}`;
-    const ids = [a!.threadId, hidden.threadId, b!.threadId];
-    const first = await bulk({ threadIds: ids, change: { type: "resolve" } }, key);
-    expect(first.status).toBe(200);
-    expect(await first.json()).toEqual({
-      results: [
-        { threadId: a!.threadId, ok: true, changed: true },
-        { threadId: hidden.threadId, ok: false, error: "not found" },
-        { threadId: b!.threadId, ok: true, changed: true },
-      ],
-    });
-    expect((await queued(db, desk.inbox.id)).filter((x) => x.kind === "archive")).toHaveLength(2);
-
-    await post(`/threads/${b!.threadId}/reopen`, beaCookie);
-    const retry = await bulk({ threadIds: ids, change: { type: "resolve" } }, key);
-    expect(((await retry.json()) as { results: { changed?: boolean }[] }).results[2]).toEqual({
-      threadId: b!.threadId,
-      ok: true,
-      changed: false,
-    });
-    expect((await conversation(b!.threadId, desk.anaCookie)).status).toBe("open");
-
-    await bulk({ threadIds: [a!.threadId, b!.threadId], change: { type: "claim" } });
-    for (const id of [a!.threadId, b!.threadId]) {
-      expect((await conversation(id, desk.anaCookie)).assigneeMemberId).toBe(desk.ana.id);
-    }
-    expect((await bulk({ threadIds: [], change: { type: "resolve" } })).status).toBe(400);
-  });
-
-  test("two teammates bulk-claiming overlapping unassigned conversations never take one from the other", async () => {
-    const { db } = database;
-    const [a, b, c] = await Promise.all(
-      [11, 12, 13].map((uid) =>
-        seedMessage(db, desk.inbox, { subject: `Race ${uid}`, fromAddress: "c@client.test", uid }),
-      ),
-    );
-    const claim = (cookie: string, threadIds: string[]) =>
-      api("/conversations/bulk", cookie, {
-        method: "POST",
-        body: JSON.stringify({ threadIds, change: { type: "claim", expectedAssignee: null } }),
-      });
-    const [ana, bea] = await Promise.all([
-      claim(desk.anaCookie, [a!.threadId, b!.threadId]),
-      claim(beaCookie, [b!.threadId, c!.threadId]),
-    ]);
-    type Results = { results: { threadId: string; ok: boolean; error?: string }[] };
-    const results = [
-      ...((await ana.json()) as Results).results,
-      ...((await bea.json()) as Results).results,
-    ];
-    const forB = results.filter((r) => r.threadId === b!.threadId);
-    expect(forB.map((r) => r.ok).toSorted()).toEqual([false, true]);
-    expect(forB.find((r) => !r.ok)?.error).toBe("a teammate assigned this conversation first");
-    expect((await conversation(a!.threadId, desk.anaCookie)).assigneeMemberId).toBe(desk.ana.id);
-    expect((await conversation(c!.threadId, desk.anaCookie)).assigneeMemberId).toBe(desk.bea.id);
-    const events = (await conversation(b!.threadId, desk.anaCookie)).events;
-    expect(events.filter((e) => e.kind === "assigned")).toHaveLength(1);
-  });
-
-  test("auto-assign hands new conversations out in turn, never history or auto-replies", async () => {
-    const { db } = database;
-    const inbox = await createMailbox(db, desk.org.id, "help@bulk.test");
-    await grant(db, desk.org.id, inbox.id, desk.ana.id);
-    await grant(db, desk.org.id, inbox.id, desk.bea.id);
-    await db
-      .update(schema.mailboxes)
-      .set({ createdAt: new Date(Date.now() - 60 * 60_000) })
-      .where(eq(schema.mailboxes.id, inbox.id));
-    const turnOn = await put(`/mailboxes/${inbox.id}/auto-assign`, desk.anaCookie, {
-      enabled: true,
-    });
-    expect(turnOn.status).toBe(200);
-    expect(
-      (
-        (await (await api(`/mailboxes/${inbox.id}/sla`, desk.anaCookie)).json()) as {
-          autoAssign: boolean;
-        }
-      ).autoAssign,
-    ).toBe(true);
-
-    const deliver = async (n: number, options: { sentAt?: Date; automated?: boolean } = {}) => {
-      const message = await seedMessage(db, inbox, {
-        subject: `Help ${n}`,
-        fromAddress: `c${n}@client.test`,
-        uid: n,
-        sentAt: options.sentAt,
-      });
-      if (options.automated) {
-        await db
-          .update(schema.messages)
-          .set({ automated: true })
-          .where(eq(schema.messages.id, message.messageId));
-      }
-      const response = await postMailEvents(worker, {
-        events: [
-          {
-            type: "message.created",
-            orgId: desk.org.id,
-            mailboxId: inbox.id,
-            threadId: message.threadId,
-            messageId: message.messageId,
-            folderRole: "inbox",
-          },
-        ],
-      });
-      expect(response.status).toBe(202);
-      return (await conversation(message.threadId, desk.anaCookie)).assigneeMemberId;
-    };
-
-    const [first, second] = [desk.ana.id, desk.bea.id].sort();
-    expect([await deliver(1), await deliver(2), await deliver(3)]).toEqual([first, second, first]);
-    expect(await deliver(4, { sentAt: new Date(Date.now() - 2 * 60 * 60_000) })).toBeNull();
-    expect(await deliver(5, { automated: true })).toBeNull();
-
-    const kinds = await db
-      .select({ kind: schema.notifications.kind })
-      .from(schema.notifications)
-      .innerJoin(schema.threads, eq(schema.threads.id, schema.notifications.threadId))
-      .where(eq(schema.threads.mailboxId, inbox.id));
-    expect(kinds.map((k) => k.kind)).toEqual(["assigned", "assigned", "assigned"]);
-
-    expect(
-      (await put(`/mailboxes/${inbox.id}/auto-assign`, beaCookie, { enabled: false })).status,
-    ).toBe(403);
-  });
-  test("the inbox report counts new conversations and times first responses and resolutions", async () => {
-    const { db } = database;
-    const inbox = await createMailbox(db, desk.org.id, "report@bulk.test");
-    await grant(db, desk.org.id, inbox.id, desk.ana.id);
-    await grant(db, desk.org.id, inbox.id, desk.bea.id);
-    const t0 = Date.now() - 5 * 3_600_000;
-    const at = (minutes: number) => new Date(t0 + minutes * 60_000);
-    let uid = 0;
-    const deliver = async (
-      from: string,
-      sentAt: Date,
-      threadId?: string,
-      folder: "INBOX" | "Sent" = "INBOX",
-    ) => {
-      const message = await seedMessage(db, inbox, {
-        subject: "Report",
-        fromAddress: from,
-        uid: ++uid,
-        sentAt,
-        threadId,
-        folder,
-      });
-      await postMailEvents(worker, {
-        events: [
-          {
-            type: "message.created",
-            orgId: desk.org.id,
-            mailboxId: inbox.id,
-            threadId: message.threadId,
-            messageId: message.messageId,
-            folderRole: folder === "Sent" ? "sent" : "inbox",
-          },
-        ],
-      });
-      return message.threadId;
-    };
-    const c1 = await deliver("a@client.test", at(0));
-    await deliver(inbox.address, at(10), c1, "Sent");
-    const c2 = await deliver("b@client.test", at(60));
-    await deliver(inbox.address, at(90), c2, "Sent");
-    const c3 = await deliver("c@client.test", at(120));
-    const old = await deliver("d@client.test", new Date(Date.now() - 40 * 86_400_000));
-    await deliver("d@client.test", at(180), old);
-    await deliver(inbox.address, new Date(Date.now() - 40 * 86_400_000 + 300_000), old, "Sent");
-
-    const tag = (await (
-      await post(`/mailboxes/${inbox.id}/tags`, desk.anaCookie, { name: "Billing" })
-    ).json()) as { tag: { id: string } };
-    await post(`/threads/${c3}/tags`, desk.anaCookie, { tagId: tag.tag.id });
-    await put(`/threads/${c3}/assignee`, desk.anaCookie, { memberId: desk.bea.id });
-    await post(`/threads/${c1}/resolve`, desk.anaCookie);
-    const outbound = await deliver("sales@alias.test", at(200), undefined, "Sent");
-    await post(`/threads/${outbound}/resolve`, desk.anaCookie);
-
-    const from = new Date(Date.now() - 86_400_000).toISOString();
-    const response = await api(
-      `/mailboxes/${inbox.id}/report?from=${encodeURIComponent(from)}`,
-      desk.anaCookie,
-    );
-    expect(response.status).toBe(200);
-    const report = (await response.json()) as {
-      created: unknown;
-      firstResponse: unknown;
-      resolved: { count: number; median: number; p90: number; byMember: unknown };
-    };
-    expect(report.created).toEqual({
-      count: 3,
-      byAssignee: [
-        { memberId: null, count: 2 },
-        { memberId: desk.bea.id, count: 1 },
-      ],
-      byTag: [{ tagId: tag.tag.id, count: 1 }],
-    });
-    expect(report.firstResponse).toEqual({ count: 2, median: 1200, p90: 1680 });
-    expect(report.resolved.count).toBe(1);
-    expect(report.resolved.byMember).toEqual([{ memberId: desk.ana.id, count: 2 }]);
-    expect(Math.abs(report.resolved.median - 5 * 3600)).toBeLessThan(120);
-
-    expect(
-      (
-        await api(
-          `/mailboxes/${inbox.id}/report?from=2026-01-01T00:00:00Z&to=2026-12-31T00:00:00Z`,
-          desk.anaCookie,
-        )
-      ).status,
-    ).toBe(400);
   });
 });

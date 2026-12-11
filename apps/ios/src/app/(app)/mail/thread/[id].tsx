@@ -3,7 +3,6 @@ import { router, useIsPreview, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { MessageItem } from "@/components/conversation/message-item.tsx";
-import { PropertiesRail } from "@/components/conversation/properties-rail.tsx";
 import { CardScrollView, ThreadCard } from "@/components/conversation/thread-card.tsx";
 import { ThreadBottomBar, ThreadTopBar } from "@/components/conversation/thread-bars.tsx";
 import { useThreadActions } from "@/components/conversation/use-thread-actions.ts";
@@ -74,7 +73,6 @@ export default function ThreadScreen() {
           </EmptyState>
         ) : (
           <>
-            <PropertiesRail thread={thread.data} />
             <Conversation key={thread.data.id} thread={thread.data} />
             <ThreadBottomBar thread={thread.data} page={page} actions={actions} />
           </>

@@ -1,7 +1,5 @@
 import { randomBytes } from "node:crypto";
 import { request } from "node:http";
-import { schema } from "@omni/db";
-import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import {
   pushFrame,
@@ -16,6 +14,7 @@ import {
   startMailServiceEndpoint,
   startWorker,
   SYSTEM_MAIL_FROM,
+  waitFor,
   WEB_ORIGIN,
 } from "./support.ts";
 
@@ -425,76 +424,32 @@ test("a repeated heartbeat refreshes teammates, and a second tab viewing never h
   for (const socket of [replyingTab, viewingTab, bea]) socket.socket.close();
 });
 
-test("notes and assignments notify teammates live, as their preferences allow", async () => {
+test("assignments notify the assignee live, and nobody else", async () => {
   const { db } = database;
   const desk = await supportDesk("live");
   const anaCookie = await signIn(worker, db, "ana@live.test");
   const bea = await connect(await signIn(worker, db, "bea@live.test"));
   const carl = await connect(await signIn(worker, db, "carl@live.test"));
-  await db.insert(schema.memberPreferences).values({
-    orgId: desk.org.id,
-    memberId: desk.bea.id,
-    notifications: { mention: { realtime: false, desktop: true, push: true } },
+  const assign = await fetch(new URL(`/api/threads/${desk.threadId}/assignee`, worker.url), {
+    method: "PUT",
+    headers: {
+      cookie: anaCookie,
+      "content-type": "application/json",
+      "idempotency-key": `key-${randomBytes(8).toString("hex")}`,
+    },
+    body: JSON.stringify({ memberId: desk.bea.id }),
   });
-  const api = (path: string, method: string, body: unknown) =>
-    fetch(new URL(`/api${path}`, worker.url), {
-      method,
-      headers: {
-        cookie: anaCookie,
-        "content-type": "application/json",
-        "idempotency-key": `key-${randomBytes(8).toString("hex")}`,
-      },
-      body: JSON.stringify(body),
-    });
+  expect(assign.status).toBe(200);
 
-  const created = await api(`/threads/${desk.threadId}/notes`, "POST", {
-    body: "@Bea can you look?",
-    mentions: [desk.bea.id],
-  });
-  expect(created.status).toBe(201);
-  const { note } = (await created.json()) as { note: { id: string } };
-  expect(
-    (await api(`/threads/${desk.threadId}/assignee`, "PUT", { memberId: desk.bea.id })).status,
-  ).toBe(200);
-
-  expect(
-    (await api(`/threads/${desk.threadId}/notes/${note.id}`, "PATCH", { body: "@Bea please" }))
-      .status,
-  ).toBe(200);
-
-  await bea.next(8);
   const anaSocket = await connect(anaCookie);
   anaSocket.presence(desk.threadId, "viewing");
-  await bea.next(9);
-  expect(bea.received.at(-1)).toMatchObject({ type: "presence", memberId: desk.ana.id });
-  const helpdesk = bea.received
+  await waitFor(() => bea.received.some((e) => e.type === "presence"));
+  const live = bea.received
     .filter((e) => !["changed", "thread.changed", "presence"].includes(String(e.type)))
     .sort((a, b) => String(a.type).localeCompare(String(b.type)));
-  expect(helpdesk).toEqual([
-    { type: "note.created", mailboxId: desk.inbox.id, threadId: desk.threadId, noteId: note.id },
-    { type: "notification", threadId: desk.threadId, kind: "assigned" },
-  ]);
-  expect(bea.received.filter((e) => e.type === "thread.changed")).toHaveLength(3);
+  expect(live).toEqual([{ type: "notification", threadId: desk.threadId, kind: "assigned" }]);
+  expect(bea.received.filter((e) => e.type === "thread.changed")).toHaveLength(1);
   expect(carl.received).toEqual([]);
-
-  const mentionsOf = () =>
-    db
-      .select({ id: schema.notifications.id })
-      .from(schema.notifications)
-      .where(eq(schema.notifications.noteId, note.id));
-  expect(await mentionsOf()).toHaveLength(1);
-  const seen = bea.received.length;
-  expect(
-    (await api(`/threads/${desk.threadId}/notes/${note.id}`, "DELETE", undefined)).status,
-  ).toBe(204);
-  await bea.next(seen + 3);
-  anaSocket.presence(desk.threadId, "left");
-  await bea.next(seen + 4);
-  expect(bea.received.at(-1)).toMatchObject({ type: "presence", state: "left" });
-  expect(bea.received.slice(seen).filter((e) => e.type === "notification.removed")).toEqual([
-    { type: "notification.removed", threadId: desk.threadId },
-  ]);
-  expect(await mentionsOf()).toEqual([]);
   anaSocket.socket.close();
   bea.socket.close();
   carl.socket.close();

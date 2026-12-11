@@ -155,14 +155,13 @@ function recipientsFor(kind: ReplyKind, thread: Thread, source: Message | undefi
 /**
  * The email being written (a reply, or a forward picked from a message's menu), once Reply or
  * Forward opens it: a full-width row after the conversation's newest message (`row`), or a card
- * docked at the bottom of a single email. A shared inbox's hidden notes have
- * their own composer floating at the pane's bottom (`ChatDock`). Replies go from the inbox's
+ * docked at the bottom of a single email. Replies go from the inbox's
  * address with your name; they show in the thread at once and can be undone while they wait in
  * the outbox. From one of your own mailboxes instead, a reply hands the conversation off to you.
  */
 export function ReplyComposer({ thread, row }: { thread: Thread; row?: boolean }) {
   const state = useComposerState();
-  const showing = state.email && state.mode === "public";
+  const showing = state.email;
   const key = `${thread.id}:${state.forwardId ? `forward:${state.forwardId}` : `reply:${state.replyToId ?? ""}`}:${state.generation}`;
   const box = useRef<HTMLDivElement>(null);
   const forwarding = !!state.forwardId;
@@ -346,7 +345,6 @@ function ModeComposer(props: {
         appToast.message("Send stopped", { description: "Its text is on your clipboard." });
         return;
       }
-      state.showEmail();
       setBody(before);
       setTo(before.to);
       setCc(before.cc);
@@ -381,7 +379,7 @@ function ModeComposer(props: {
     touched.current = false;
     setBody(startingContent(signature));
     files.reset();
-    state.sentEmail();
+    state.close();
     if (mode === "forward") {
       setTo([]);
       setCc([]);

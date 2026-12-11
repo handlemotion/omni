@@ -46,6 +46,9 @@ export const PANEL_ISLAND = "rounded-xl border border-card-edge bg-background";
  */
 export const PANEL_TOP = "md:pt-[7px]";
 
+/** Below a right panel's header, the same gap as `PANEL_TOP` above it, so its buttons sit centred. */
+export const PANEL_BAR_GAP = desktop.isDesktop ? "md:mb-0.5" : "md:mb-[7px]";
+
 const WIDE = "(min-width: 1024px)";
 const subscribeWide = (listener: () => void) => {
   const query = window.matchMedia(WIDE);

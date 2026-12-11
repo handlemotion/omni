@@ -1,17 +1,10 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { sha256, toHex } from "@omni/crypto";
-import {
-  applyConversationChange,
-  LANES,
-  PRIORITIES,
-  resortThread,
-  schema,
-  type ConversationChange,
-} from "@omni/db";
+import { LANES, resortThread, schema } from "@omni/db";
 import { z } from "zod";
 import { inGoodStanding } from "../../billing.ts";
 import { pingMailService } from "../../mail-service.ts";
-import { fanOut, notifyMembers } from "../../realtime-announce.ts";
+import { fanOut } from "../../realtime-announce.ts";
 import {
   archiveThread,
   markRead,
@@ -36,19 +29,6 @@ const changeSchema = z.object({
     .enum(schema.triageBucket.enumValues)
     .optional()
     .describe("File it in a triage lane, as the person (overrides the AI)."),
-  status: z
-    .enum(["open", "resolved"])
-    .optional()
-    .describe("Shared inboxes: reopen or resolve the conversation."),
-  assignee: z
-    .string()
-    .min(1)
-    .nullable()
-    .optional()
-    .describe('Shared inboxes: "me", a teammate\'s email, or null to unassign.'),
-  priority: z.enum(PRIORITIES).optional().describe("Shared inboxes."),
-  add_tags: z.array(z.string().min(1)).max(10).optional().describe("Shared inboxes: tag names."),
-  remove_tags: z.array(z.string().min(1)).max(10).optional(),
 });
 
 type Change = z.infer<typeof changeSchema>;
@@ -79,15 +59,6 @@ interface Effects {
   queued: boolean;
 }
 
-const CONVERSATION_FIELDS = ["status", "assignee", "priority", "add_tags", "remove_tags"] as const;
-const FAILURES: Record<string, string> = {
-  not_found: "not found",
-  personal_mailbox: "status, assignee, priority and tags are for shared inboxes",
-  not_assignable: "that teammate cannot see this inbox",
-  unknown_tag: "that tag is not one of this inbox's",
-  assignee_changed: "a teammate assigned it first",
-};
-
 interface Found {
   mailboxId: string;
   lastMessageAt: Date;
@@ -97,47 +68,6 @@ async function archiveKey(threadId: string, targets: ThreadTargets) {
   const where = targets.map((t) => `${t.folder}:${t.uidValidity}:${t.uids.join(",")}`).join("|");
   const digest = await sha256(`${threadId}|${where}`);
   return `mcp.archive.${toHex(digest.slice(0, 12))}`;
-}
-
-async function conversationChanges(
-  reads: Reads,
-  member: { id: string },
-  mailboxId: string,
-  change: Change,
-) {
-  const changes: ConversationChange[] = [];
-  if (change.status) changes.push({ type: change.status === "resolved" ? "resolve" : "reopen" });
-  if (change.priority) changes.push({ type: "priority", priority: change.priority });
-  if (change.assignee !== undefined) {
-    if (change.assignee === null) changes.push({ type: "assign", memberId: null });
-    else if (change.assignee === "me") changes.push({ type: "assign", memberId: member.id });
-    else {
-      const people = (await reads.mailboxAssignees(mailboxId)) ?? [];
-      const person = people.find((p) => p.email?.toLowerCase() === change.assignee!.toLowerCase());
-      if (!person)
-        return { error: `${change.assignee} cannot see this inbox` } satisfies
-          | { changes: ConversationChange[] }
-          | { error: string };
-      changes.push({ type: "assign", memberId: person.memberId });
-    }
-  }
-  const names = [...(change.add_tags ?? []), ...(change.remove_tags ?? [])];
-  if (names.length) {
-    const tags = (await reads.listTags(mailboxId)) ?? [];
-    const idOf = (name: string) =>
-      tags.find((t) => t.name.toLowerCase() === name.toLowerCase())?.id;
-    const unknown = names.filter((name) => !idOf(name));
-    if (unknown.length) {
-      return {
-        error: `no tag ${unknown.join(", ")} in this inbox (${tags.map((t) => t.name).join(", ") || "it has none"})`,
-      } satisfies { changes: ConversationChange[] } | { error: string };
-    }
-    for (const name of change.add_tags ?? [])
-      changes.push({ type: "tag", tagId: idOf(name)!, add: true });
-    for (const name of change.remove_tags ?? [])
-      changes.push({ type: "tag", tagId: idOf(name)!, add: false });
-  }
-  return { changes } satisfies { changes: ConversationChange[] } | { error: string };
 }
 
 interface Target {
@@ -184,38 +114,6 @@ async function applyPersonal(context: ToolContext, target: Target, change: Chang
   return applied;
 }
 
-const applyConversation: (
-  context: ToolContext,
-  reads: Reads,
-  target: Target,
-  change: Change,
-) => Promise<Outcome> = async (context, reads, target, change) => {
-  const { threadId, member, found, effects } = target;
-  const planned = await conversationChanges(reads, member, found.mailboxId, change);
-  if ("error" in planned) return { applied: [], error: planned.error };
-  for (const conversationChange of planned.changes) {
-    const outcome = await applyConversationChange(context.db, {
-      threadId,
-      actorMemberId: member.id,
-      change: conversationChange,
-      requestId: context.requestId,
-    });
-    if (!outcome.ok) return { applied: [], error: FAILURES[outcome.reason] ?? outcome.reason };
-    if (outcome.queuedActions > 0) effects.queued = true;
-    if (outcome.changed && outcome.notified.length) {
-      context.waitUntil(
-        notifyMembers(context.env, context.db, {
-          orgId: outcome.conversation.orgId,
-          threadId,
-          memberIds: outcome.notified,
-          kind: "assigned",
-        }),
-      );
-    }
-  }
-  return { applied: CONVERSATION_FIELDS.filter((field) => change[field] !== undefined) };
-};
-
 async function applyOne(
   context: ToolContext,
   reads: Reads,
@@ -247,19 +145,13 @@ async function applyOne(
     effects,
   };
   const applied = await applyPersonal(context, target, change);
-  let error: string | undefined;
-  if (CONVERSATION_FIELDS.some((field) => change[field] !== undefined)) {
-    const outcome = await applyConversation(context, reads, target, change);
-    applied.push(...outcome.applied);
-    error = outcome.error;
-  }
   if (applied.length) {
     const threads = effects.changed.get(found.mailboxId) ?? new Set();
     effects.changed.set(found.mailboxId, threads.add(change.thread_id));
     const actor = { orgId: member.orgId, memberId: member.id };
     await recordMcpWrite(context, actor, "mcp.triage", change.thread_id, { applied });
   }
-  const outcome: Outcome = error ? { applied, error } : { applied };
+  const outcome: Outcome = { applied };
   return outcome;
 }
 
@@ -303,7 +195,7 @@ export function registerTriage(server: McpServer, context: ToolContext) {
     "triage",
     {
       title: "Triage threads",
-      description: `Change up to ${MAX_CHANGES} threads in one call, each by id: done, later, read, archived (true only), lane (${LANES.filter((l) => l !== "unsure").join(", ")}), and for shared inboxes status (open/resolved), assignee ("me", a teammate's email, or null), priority and tags by name. Every value is absolute, so repeating a call is safe. Each change answers on its own. Nothing is sent or deleted.`,
+      description: `Change up to ${MAX_CHANGES} threads in one call, each by id: done, later, read, archived (true only), lane (${LANES.filter((l) => l !== "unsure").join(", ")}). Every value is absolute, so repeating a call is safe. Each change answers on its own. Nothing is sent or deleted.`,
       inputSchema,
       outputSchema,
       annotations: {

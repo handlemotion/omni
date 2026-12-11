@@ -11,7 +11,6 @@ import {
   IconTrashFilled,
   IconTriangleAlertFilled,
 } from "@/components/icons/central";
-import { HelpdeskItems } from "./helpdesk-nav";
 import { ComposeButton } from "./compose-button";
 import { MailNavMenu } from "./mail-nav-menu";
 import { ModuleNav } from "./module-nav";
@@ -30,8 +29,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { useCounts } from "@/hooks/use-mail.ts";
-import { useMember } from "@/hooks/use-session.ts";
-import { useWorkspaceSlug, useWorkspaces } from "@/hooks/use-workspaces.ts";
+import { useWorkspaceSlug } from "@/hooks/use-workspaces.ts";
 import { withMailbox, workspaceHref } from "@/lib/workspaces.ts";
 
 const CalendarNav = lazy(() =>
@@ -167,21 +165,7 @@ function MailNav({ mailbox }: { mailbox: string | undefined }) {
 }
 
 function MailItems({ mailbox }: { mailbox: string | undefined }) {
-  const shown = useShownMailbox();
-  return (
-    <>
-      <Items items={mail} mailbox={mailbox} />
-      {shown?.kind === "shared" && <HelpdeskItems mailboxId={shown.id} />}
-    </>
-  );
-}
-
-function useShownMailbox() {
-  const { member } = useMember();
-  const mailbox = useSearch({ strict: false, select: mailboxOf });
-  const boxes =
-    useWorkspaces().data?.workspaces.find((w) => w.id === member.orgId)?.mailboxes ?? [];
-  return boxes.find((box) => box.id === mailbox);
+  return <Items items={mail} mailbox={mailbox} />;
 }
 
 function Group(props: { label: string; items: NavItem[]; mailbox: string | undefined }) {

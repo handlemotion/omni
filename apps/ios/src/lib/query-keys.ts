@@ -6,10 +6,6 @@ export const keys = {
   threads: (page: string, mailboxId: string | undefined) =>
     ["threads", page, mailboxId ?? "all"] as const,
   thread: (threadId: string) => ["thread", threadId] as const,
-  /** A shared inbox's conversation state (status, assignee, priority, tags) for one thread. */
-  conversation: (threadId: string) => ["conversation", threadId] as const,
-  assignees: (mailboxId: string) => ["assignees", mailboxId] as const,
-  tags: (mailboxId: string) => ["tags", mailboxId] as const,
   drive: (page: string, folderId?: string) => ["drive", page, folderId ?? "root"] as const,
   driveTeamspaces: () => ["drive", "teamspaces"] as const,
   driveRecent: () => ["drive", "recent"] as const,
@@ -36,7 +32,6 @@ export const keys = {
   /** Prefixes, for invalidating a whole module at once. */
   threadLists: () => ["threads"] as const,
   threadDetails: () => ["thread"] as const,
-  conversations: () => ["conversation"] as const,
   /** Your notifications: every list (all, unread only). */
   notifications: () => ["notifications"] as const,
   notificationList: (unread: boolean) => ["notifications", { unread }] as const,

@@ -55,27 +55,6 @@ export const SHORTCUTS = {
     command: true,
   },
   reply: { label: "Reply", group: "Threads", place: "mail", keys: [["r"]], command: true },
-  note: {
-    label: "Add internal note",
-    group: "Threads",
-    place: "mail",
-    keys: [["n"]],
-    command: true,
-  },
-  assignToMe: {
-    label: "Assign to me",
-    group: "Threads",
-    place: "mail",
-    keys: [["i"]],
-    command: true,
-  },
-  resolve: {
-    label: "Resolve or reopen",
-    group: "Threads",
-    place: "mail",
-    keys: [["e"]],
-    command: true,
-  },
   cannedReply: {
     label: "Insert canned reply",
     group: "Threads",
@@ -152,7 +131,7 @@ const SEQUENCE_MS = 1000;
 
 /**
  * Feeds keys in, gets shortcut ids out: every id the keys complete, in table order (a key can
- * mean done on one screen and resolve on another; the caller runs the one that is bound).
+ * mean different things on different screens; the caller runs the one that is bound).
  * `pending` means the key starts a sequence: swallow it and wait for the next one.
  */
 export function createMatcher() {

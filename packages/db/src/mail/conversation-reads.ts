@@ -1,12 +1,10 @@
-import { and, eq, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import {
-  businessHours,
   conversationEvents,
   mailboxAccess,
   mailboxes,
   members,
   notes,
-  slaPolicies,
   tags,
   threadTags,
   threads,
@@ -86,37 +84,6 @@ export function conversationReadQueries(scope: GrantScope) {
       return { ...conversation, tags: tagRows, events, notes: noteRows };
     },
 
-    async listSharedInboxTags() {
-      const inboxes = await db
-        .select({ id: mailboxes.id, address: mailboxes.address })
-        .from(mailboxes)
-        .innerJoin(...mailboxGrant)
-        .innerJoin(...mailboxOrg)
-        .where(eq(mailboxes.kind, "shared"))
-        .orderBy(mailboxes.address);
-      if (inboxes.length === 0) return [];
-      const rows = await db
-        .select({
-          id: tags.id,
-          mailboxId: tags.mailboxId,
-          name: tags.name,
-          color: tags.color,
-          description: tags.description,
-        })
-        .from(tags)
-        .innerJoin(mailboxes, eq(mailboxes.id, tags.mailboxId))
-        .innerJoin(...mailboxGrant)
-        .innerJoin(...mailboxOrg)
-        .where(eq(mailboxes.kind, "shared"))
-        .orderBy(sql`lower(${tags.name})`, tags.id);
-      return inboxes.map((inbox) => ({
-        ...inbox,
-        tags: rows
-          .filter((tag) => tag.mailboxId === inbox.id)
-          .map(({ mailboxId: _mailboxId, ...tag }) => tag),
-      }));
-    },
-
     async listTags(mailboxId: string) {
       const [visible, rows] = await Promise.all([
         visibleMailbox(scope, eq(mailboxes.id, mailboxId)),
@@ -147,41 +114,6 @@ export function conversationReadQueries(scope: GrantScope) {
         .innerJoin(members, grantInOrg(thread.orgId))
         .where(eq(mailboxAccess.mailboxId, thread.mailboxId));
       return { mailboxId: thread.mailboxId, memberIds: rows.map((r) => r.memberId) };
-    },
-
-    async slaSettings(mailboxId: string) {
-      const visible = and(eq(mailboxes.id, mailboxId), eq(mailboxes.kind, "shared"));
-      const [mailbox, policies, [hours]] = await Promise.all([
-        visibleMailbox(scope, visible),
-        db
-          .select({
-            priority: slaPolicies.priority,
-            firstResponseMinutes: slaPolicies.firstResponseMinutes,
-            nextResponseMinutes: slaPolicies.nextResponseMinutes,
-            resolutionMinutes: slaPolicies.resolutionMinutes,
-            businessHoursOnly: slaPolicies.businessHoursOnly,
-          })
-          .from(slaPolicies)
-          .innerJoin(mailboxes, eq(mailboxes.id, slaPolicies.mailboxId))
-          .innerJoin(...mailboxGrant)
-          .innerJoin(...mailboxOrg)
-          .where(visible)
-          .orderBy(slaPolicies.priority),
-        db
-          .select({
-            timezone: businessHours.timezone,
-            windows: businessHours.windows,
-            holidays: businessHours.holidays,
-          })
-          .from(businessHours)
-          .innerJoin(mailboxes, eq(mailboxes.id, businessHours.mailboxId))
-          .innerJoin(...mailboxGrant)
-          .innerJoin(...mailboxOrg)
-          .where(visible)
-          .limit(1),
-      ]);
-      if (!mailbox) return null;
-      return { policies, businessHours: hours ?? null, autoAssign: mailbox.autoAssign };
     },
 
     async mailboxAssignees(mailboxId: string) {
