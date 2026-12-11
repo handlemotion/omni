@@ -26,8 +26,6 @@ export function RecipientField(props: {
   autoFocus?: boolean;
   /** Shown at the end of the line (the Cc/Bcc toggles). */
   end?: React.ReactNode;
-  /** The label's width, when the rows around it have longer labels (`w-16`). */
-  labelWidth?: string;
 }) {
   const { value, onChange } = props;
   const [text, setText] = useState("");
@@ -49,9 +47,7 @@ export function RecipientField(props: {
 
   return (
     <div className="flex min-h-(--composer-row) items-center gap-2.5 border-b px-[var(--composer-x,--spacing(3))] py-1">
-      <span className={`flex shrink-0 text-sm text-muted-foreground ${props.labelWidth ?? "w-8"}`}>
-        {props.label}
-      </span>
+      <span className="flex w-8 shrink-0 text-sm text-muted-foreground">{props.label}</span>
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
         {value.length > 0 && (
           <TagGroup

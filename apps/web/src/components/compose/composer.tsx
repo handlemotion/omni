@@ -694,7 +694,8 @@ function SubjectRow(props: { mode: Mode; source: Message | undefined }) {
   );
 }
 
-function FromRow(props: {
+/** The sending address, a menu when there is more than one. */
+export function FromRow(props: {
   mailboxes: { id: string; address: string }[];
   value: string;
   onChange: (id: string) => void;
@@ -805,7 +806,8 @@ function focusBody(event: React.MouseEvent<HTMLElement>) {
   selection?.collapseToEnd();
 }
 
-function Recipients(props: {
+/** To, then Cc and Bcc once asked for. */
+export function Recipients(props: {
   to: string[];
   cc: string[];
   bcc: string[];

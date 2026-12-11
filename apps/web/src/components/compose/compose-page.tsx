@@ -1,16 +1,9 @@
 import { useCanGoBack, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import {
-  IconArrowUp,
-  IconChevronDown,
-  IconMail,
-  IconSpellcheck,
-  IconTrash,
-} from "@/components/icons/central";
+import { IconArrowUp, IconSpellcheck, IconTrash } from "@/components/icons/central";
 import { PageNav } from "@/components/shell/page-nav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Menu, MenuDescription, MenuItem, MenuLabel, MenuTrigger } from "@/components/ui/menu";
 import { Tooltip, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   reopenCompose,
@@ -18,20 +11,15 @@ import {
   takeComposeTo,
   useComposePageOpen,
 } from "@/hooks/use-compose-pane.ts";
-import { useYourMailboxes } from "@/hooks/use-mailbox-identity.ts";
 import { useWorkspaceSlug } from "@/hooks/use-workspaces.ts";
 import { workspaceHref } from "@/lib/workspaces.ts";
 import { BodyEditor } from "./body-editor.tsx";
 import { useComposeMailboxes } from "./compose-pane.tsx";
 import { AttachButton, ComposerFiles } from "./composer-files.tsx";
-import { ComposerFrame } from "./composer.tsx";
-import { RecipientField } from "./recipient-field.tsx";
+import { ComposerFrame, FromRow, Recipients } from "./composer.tsx";
 import { useNewMessage } from "./use-new-message.ts";
 
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
-const LABEL = "w-16";
-const ROW =
-  "flex min-h-(--composer-row) items-center gap-2.5 border-b px-[var(--composer-x,--spacing(3))] py-1";
 
 type Initial = {
   mailboxId?: string | undefined;
@@ -54,10 +42,10 @@ export function ComposePage({ initial }: { initial: Initial }) {
   const leave = useLeave();
   return (
     <section aria-label="New email" className="min-w-0 flex-1 overflow-y-auto">
-      <div className="mx-auto flex min-h-full w-full max-w-[1200px] flex-col gap-5 px-4 pt-6 pb-4 md:px-8 md:pt-10 md:pb-8">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6 md:py-12">
         <div className="flex items-center">
           <PageNav />
-          <h1 className="px-1 text-2xl font-medium text-muted-foreground">New email</h1>
+          <h1 className="px-1 text-xl font-medium text-muted-foreground">New email</h1>
         </div>
         {mailboxId && (
           <ComposeCard
@@ -100,43 +88,31 @@ function ComposeCard(props: {
     if (body) body.spellcheck = spelling;
   }, [spelling, m.ready]);
   return (
-    <div
-      ref={card}
-      className="flex min-h-[28rem] flex-1 flex-col overflow-hidden rounded-2xl border bg-background [--composer-x:--spacing(5)]"
-    >
-      <ComposerFrame flat fill onFiles={(f) => void files.add(f)}>
+    <div ref={card} className="overflow-hidden rounded-2xl border bg-background">
+      <ComposerFrame flat onFiles={(f) => void files.add(f)}>
         <FromRow mailboxes={props.mailboxes} value={m.mailboxId} onChange={m.changeMailbox} />
-        <RecipientField
-          label="To:"
-          labelWidth={LABEL}
-          value={m.to}
+        <Recipients
+          to={m.to}
+          cc={m.cc}
+          bcc={m.bcc}
+          showCopies={m.showCopies}
+          onShowCopies={() => m.setShowCopies(true)}
           autoFocus
-          onChange={m.setTo}
-          end={
-            !m.showCopies && (
-              <Button
-                intent="plain"
-                size="sm"
-                className="-me-2 shrink-0 text-muted-foreground hover:text-foreground"
-                onPress={() => m.setShowCopies(true)}
-              >
-                Cc / Bcc
-              </Button>
-            )
-          }
+          onChange={(next) => {
+            if (next.to) m.setTo(next.to);
+            if (next.cc) m.setCc(next.cc);
+            if (next.bcc) m.setBcc(next.bcc);
+          }}
         />
-        {m.showCopies && (
-          <>
-            <RecipientField label="Cc:" labelWidth={LABEL} value={m.cc} onChange={m.setCc} />
-            <RecipientField label="Bcc:" labelWidth={LABEL} value={m.bcc} onChange={m.setBcc} />
-          </>
-        )}
-        <div data-composer-head className={ROW}>
-          <span className={`${LABEL} shrink-0 text-sm text-muted-foreground`}>Subject:</span>
+        <div
+          data-composer-head
+          className="flex min-h-(--composer-row) items-center border-b px-[var(--composer-x,--spacing(3))]"
+        >
           <Input
             plain
             size="sm"
             aria-label="Subject"
+            placeholder="Subject"
             value={m.subject}
             onChange={(event) => m.setSubject(event.target.value)}
           />
@@ -150,10 +126,9 @@ function ComposeCard(props: {
           onImages={(images) => files.add(images, { inline: true })}
           onFiles={(picked) => void files.add(picked)}
           onSend={m.send}
-          fill
         />
         <ComposerFiles files={files.files} onRemove={files.remove} />
-        <div className="flex items-center justify-between gap-2 px-(--composer-x) pt-1 pb-4">
+        <div className="flex items-center justify-between gap-2 px-[var(--composer-x,--spacing(3))] pt-1 pb-3">
           <div className="flex items-center gap-0.5 rounded-full border p-0.5">
             <AttachButton onFiles={(f) => void files.add(f)} />
             <IconAction
@@ -212,59 +187,5 @@ function IconAction(props: {
       </Button>
       <Tooltip>{props.label}</Tooltip>
     </TooltipTrigger>
-  );
-}
-
-const PILL =
-  "rounded-full [--btn-bg:color-mix(in_oklab,var(--color-primary)_10%,transparent)] [--btn-overlay:color-mix(in_oklab,var(--color-primary)_16%,transparent)] [--btn-foreground:var(--color-primary)] [--btn-icon:var(--color-primary)]";
-
-function FromRow(props: {
-  mailboxes: { id: string; address: string }[];
-  value: string;
-  onChange: (id: string) => void;
-}) {
-  const yours = useYourMailboxes();
-  const labelOf = (id: string) => yours.find((box) => box.id === id)?.label;
-  const address = props.mailboxes.find((m) => m.id === props.value)?.address;
-  return (
-    <div data-composer-head className={ROW}>
-      <span className={`${LABEL} shrink-0 text-sm text-muted-foreground`}>From:</span>
-      {props.mailboxes.length > 1 ? (
-        <MenuTrigger>
-          <Button
-            intent="plain"
-            size="sm"
-            aria-label={`From ${address}`}
-            className={`min-w-0 ${PILL}`}
-          >
-            <span className="truncate">{address}</span>
-            <IconChevronDown />
-          </Button>
-          <Menu
-            placement="bottom start"
-            selectionMode="single"
-            selectedKeys={[props.value]}
-            onSelectionChange={(keys) => {
-              const next = [...keys][0];
-              if (typeof next === "string") props.onChange(next);
-            }}
-          >
-            {props.mailboxes.map((m) => (
-              <MenuItem key={m.id} id={m.id} textValue={m.address}>
-                <IconMail data-slot="icon" />
-                <MenuLabel>{m.address}</MenuLabel>
-                {labelOf(m.id) && <MenuDescription>{labelOf(m.id)}</MenuDescription>}
-              </MenuItem>
-            ))}
-          </Menu>
-        </MenuTrigger>
-      ) : (
-        <span
-          className={`inline-flex h-7 min-w-0 items-center px-2.5 text-sm ${PILL} bg-primary/10 text-primary`}
-        >
-          <span className="truncate">{address}</span>
-        </span>
-      )}
-    </div>
   );
 }
