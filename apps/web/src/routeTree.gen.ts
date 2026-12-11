@@ -35,10 +35,8 @@ import { Route as AuthedWorkspaceFilesTrashRouteImport } from "./routes/_authed/
 import { Route as AuthedWorkspaceMailAllRouteImport } from "./routes/_authed/$workspace/mail/all";
 import { Route as AuthedWorkspaceMailArchiveRouteImport } from "./routes/_authed/$workspace/mail/archive";
 import { Route as AuthedWorkspaceMailComposeRouteImport } from "./routes/_authed/$workspace/mail/compose";
-import { Route as AuthedWorkspaceMailDoneRouteImport } from "./routes/_authed/$workspace/mail/done";
 import { Route as AuthedWorkspaceMailDraftsRouteImport } from "./routes/_authed/$workspace/mail/drafts";
 import { Route as AuthedWorkspaceMailInboxRouteImport } from "./routes/_authed/$workspace/mail/inbox";
-import { Route as AuthedWorkspaceMailLaterRouteImport } from "./routes/_authed/$workspace/mail/later";
 import { Route as AuthedWorkspaceMailSearchRouteImport } from "./routes/_authed/$workspace/mail/search";
 import { Route as AuthedWorkspaceMailSentRouteImport } from "./routes/_authed/$workspace/mail/sent";
 import { Route as AuthedWorkspaceMailSpamRouteImport } from "./routes/_authed/$workspace/mail/spam";
@@ -56,10 +54,8 @@ import { Route as AuthedWorkspaceFilesSharedIndexRouteImport } from "./routes/_a
 import { Route as AuthedWorkspaceFilesSharedFolderIdRouteImport } from "./routes/_authed/$workspace/files/shared.$folderId";
 import { Route as AuthedWorkspaceMailAllThreadIdRouteImport } from "./routes/_authed/$workspace/mail/all.$threadId";
 import { Route as AuthedWorkspaceMailArchiveThreadIdRouteImport } from "./routes/_authed/$workspace/mail/archive.$threadId";
-import { Route as AuthedWorkspaceMailDoneThreadIdRouteImport } from "./routes/_authed/$workspace/mail/done.$threadId";
 import { Route as AuthedWorkspaceMailDraftsThreadIdRouteImport } from "./routes/_authed/$workspace/mail/drafts.$threadId";
 import { Route as AuthedWorkspaceMailInboxThreadIdRouteImport } from "./routes/_authed/$workspace/mail/inbox.$threadId";
-import { Route as AuthedWorkspaceMailLaterThreadIdRouteImport } from "./routes/_authed/$workspace/mail/later.$threadId";
 import { Route as AuthedWorkspaceMailSearchThreadIdRouteImport } from "./routes/_authed/$workspace/mail/search.$threadId";
 import { Route as AuthedWorkspaceMailSentThreadIdRouteImport } from "./routes/_authed/$workspace/mail/sent.$threadId";
 import { Route as AuthedWorkspaceMailSpamThreadIdRouteImport } from "./routes/_authed/$workspace/mail/spam.$threadId";
@@ -212,11 +208,6 @@ const AuthedWorkspaceMailComposeRoute =
     path: "/mail/compose",
     getParentRoute: () => AuthedWorkspaceRoute,
   } as any);
-const AuthedWorkspaceMailDoneRoute = AuthedWorkspaceMailDoneRouteImport.update({
-  id: "/mail/done",
-  path: "/mail/done",
-  getParentRoute: () => AuthedWorkspaceRoute,
-} as any);
 const AuthedWorkspaceMailDraftsRoute =
   AuthedWorkspaceMailDraftsRouteImport.update({
     id: "/mail/drafts",
@@ -227,12 +218,6 @@ const AuthedWorkspaceMailInboxRoute =
   AuthedWorkspaceMailInboxRouteImport.update({
     id: "/mail/inbox",
     path: "/mail/inbox",
-    getParentRoute: () => AuthedWorkspaceRoute,
-  } as any);
-const AuthedWorkspaceMailLaterRoute =
-  AuthedWorkspaceMailLaterRouteImport.update({
-    id: "/mail/later",
-    path: "/mail/later",
     getParentRoute: () => AuthedWorkspaceRoute,
   } as any);
 const AuthedWorkspaceMailSearchRoute =
@@ -335,12 +320,6 @@ const AuthedWorkspaceMailArchiveThreadIdRoute =
     path: "/$threadId",
     getParentRoute: () => AuthedWorkspaceMailArchiveRoute,
   } as any);
-const AuthedWorkspaceMailDoneThreadIdRoute =
-  AuthedWorkspaceMailDoneThreadIdRouteImport.update({
-    id: "/$threadId",
-    path: "/$threadId",
-    getParentRoute: () => AuthedWorkspaceMailDoneRoute,
-  } as any);
 const AuthedWorkspaceMailDraftsThreadIdRoute =
   AuthedWorkspaceMailDraftsThreadIdRouteImport.update({
     id: "/$threadId",
@@ -352,12 +331,6 @@ const AuthedWorkspaceMailInboxThreadIdRoute =
     id: "/$threadId",
     path: "/$threadId",
     getParentRoute: () => AuthedWorkspaceMailInboxRoute,
-  } as any);
-const AuthedWorkspaceMailLaterThreadIdRoute =
-  AuthedWorkspaceMailLaterThreadIdRouteImport.update({
-    id: "/$threadId",
-    path: "/$threadId",
-    getParentRoute: () => AuthedWorkspaceMailLaterRoute,
   } as any);
 const AuthedWorkspaceMailSearchThreadIdRoute =
   AuthedWorkspaceMailSearchThreadIdRouteImport.update({
@@ -451,10 +424,8 @@ export interface FileRoutesByFullPath {
   "/$workspace/mail/all": typeof AuthedWorkspaceMailAllRouteWithChildren;
   "/$workspace/mail/archive": typeof AuthedWorkspaceMailArchiveRouteWithChildren;
   "/$workspace/mail/compose": typeof AuthedWorkspaceMailComposeRoute;
-  "/$workspace/mail/done": typeof AuthedWorkspaceMailDoneRouteWithChildren;
   "/$workspace/mail/drafts": typeof AuthedWorkspaceMailDraftsRouteWithChildren;
   "/$workspace/mail/inbox": typeof AuthedWorkspaceMailInboxRouteWithChildren;
-  "/$workspace/mail/later": typeof AuthedWorkspaceMailLaterRouteWithChildren;
   "/$workspace/mail/search": typeof AuthedWorkspaceMailSearchRouteWithChildren;
   "/$workspace/mail/sent": typeof AuthedWorkspaceMailSentRouteWithChildren;
   "/$workspace/mail/spam": typeof AuthedWorkspaceMailSpamRouteWithChildren;
@@ -471,10 +442,8 @@ export interface FileRoutesByFullPath {
   "/$workspace/files/shared/$folderId": typeof AuthedWorkspaceFilesSharedFolderIdRoute;
   "/$workspace/mail/all/$threadId": typeof AuthedWorkspaceMailAllThreadIdRoute;
   "/$workspace/mail/archive/$threadId": typeof AuthedWorkspaceMailArchiveThreadIdRoute;
-  "/$workspace/mail/done/$threadId": typeof AuthedWorkspaceMailDoneThreadIdRoute;
   "/$workspace/mail/drafts/$threadId": typeof AuthedWorkspaceMailDraftsThreadIdRoute;
   "/$workspace/mail/inbox/$threadId": typeof AuthedWorkspaceMailInboxThreadIdRoute;
-  "/$workspace/mail/later/$threadId": typeof AuthedWorkspaceMailLaterThreadIdRoute;
   "/$workspace/mail/search/$threadId": typeof AuthedWorkspaceMailSearchThreadIdRoute;
   "/$workspace/mail/sent/$threadId": typeof AuthedWorkspaceMailSentThreadIdRoute;
   "/$workspace/mail/spam/$threadId": typeof AuthedWorkspaceMailSpamThreadIdRoute;
@@ -513,10 +482,8 @@ export interface FileRoutesByTo {
   "/$workspace/mail/all": typeof AuthedWorkspaceMailAllRouteWithChildren;
   "/$workspace/mail/archive": typeof AuthedWorkspaceMailArchiveRouteWithChildren;
   "/$workspace/mail/compose": typeof AuthedWorkspaceMailComposeRoute;
-  "/$workspace/mail/done": typeof AuthedWorkspaceMailDoneRouteWithChildren;
   "/$workspace/mail/drafts": typeof AuthedWorkspaceMailDraftsRouteWithChildren;
   "/$workspace/mail/inbox": typeof AuthedWorkspaceMailInboxRouteWithChildren;
-  "/$workspace/mail/later": typeof AuthedWorkspaceMailLaterRouteWithChildren;
   "/$workspace/mail/search": typeof AuthedWorkspaceMailSearchRouteWithChildren;
   "/$workspace/mail/sent": typeof AuthedWorkspaceMailSentRouteWithChildren;
   "/$workspace/mail/spam": typeof AuthedWorkspaceMailSpamRouteWithChildren;
@@ -533,10 +500,8 @@ export interface FileRoutesByTo {
   "/$workspace/files/shared/$folderId": typeof AuthedWorkspaceFilesSharedFolderIdRoute;
   "/$workspace/mail/all/$threadId": typeof AuthedWorkspaceMailAllThreadIdRoute;
   "/$workspace/mail/archive/$threadId": typeof AuthedWorkspaceMailArchiveThreadIdRoute;
-  "/$workspace/mail/done/$threadId": typeof AuthedWorkspaceMailDoneThreadIdRoute;
   "/$workspace/mail/drafts/$threadId": typeof AuthedWorkspaceMailDraftsThreadIdRoute;
   "/$workspace/mail/inbox/$threadId": typeof AuthedWorkspaceMailInboxThreadIdRoute;
-  "/$workspace/mail/later/$threadId": typeof AuthedWorkspaceMailLaterThreadIdRoute;
   "/$workspace/mail/search/$threadId": typeof AuthedWorkspaceMailSearchThreadIdRoute;
   "/$workspace/mail/sent/$threadId": typeof AuthedWorkspaceMailSentThreadIdRoute;
   "/$workspace/mail/spam/$threadId": typeof AuthedWorkspaceMailSpamThreadIdRoute;
@@ -578,10 +543,8 @@ export interface FileRoutesById {
   "/_authed/$workspace/mail/all": typeof AuthedWorkspaceMailAllRouteWithChildren;
   "/_authed/$workspace/mail/archive": typeof AuthedWorkspaceMailArchiveRouteWithChildren;
   "/_authed/$workspace/mail/compose": typeof AuthedWorkspaceMailComposeRoute;
-  "/_authed/$workspace/mail/done": typeof AuthedWorkspaceMailDoneRouteWithChildren;
   "/_authed/$workspace/mail/drafts": typeof AuthedWorkspaceMailDraftsRouteWithChildren;
   "/_authed/$workspace/mail/inbox": typeof AuthedWorkspaceMailInboxRouteWithChildren;
-  "/_authed/$workspace/mail/later": typeof AuthedWorkspaceMailLaterRouteWithChildren;
   "/_authed/$workspace/mail/search": typeof AuthedWorkspaceMailSearchRouteWithChildren;
   "/_authed/$workspace/mail/sent": typeof AuthedWorkspaceMailSentRouteWithChildren;
   "/_authed/$workspace/mail/spam": typeof AuthedWorkspaceMailSpamRouteWithChildren;
@@ -598,10 +561,8 @@ export interface FileRoutesById {
   "/_authed/$workspace/files/shared/$folderId": typeof AuthedWorkspaceFilesSharedFolderIdRoute;
   "/_authed/$workspace/mail/all/$threadId": typeof AuthedWorkspaceMailAllThreadIdRoute;
   "/_authed/$workspace/mail/archive/$threadId": typeof AuthedWorkspaceMailArchiveThreadIdRoute;
-  "/_authed/$workspace/mail/done/$threadId": typeof AuthedWorkspaceMailDoneThreadIdRoute;
   "/_authed/$workspace/mail/drafts/$threadId": typeof AuthedWorkspaceMailDraftsThreadIdRoute;
   "/_authed/$workspace/mail/inbox/$threadId": typeof AuthedWorkspaceMailInboxThreadIdRoute;
-  "/_authed/$workspace/mail/later/$threadId": typeof AuthedWorkspaceMailLaterThreadIdRoute;
   "/_authed/$workspace/mail/search/$threadId": typeof AuthedWorkspaceMailSearchThreadIdRoute;
   "/_authed/$workspace/mail/sent/$threadId": typeof AuthedWorkspaceMailSentThreadIdRoute;
   "/_authed/$workspace/mail/spam/$threadId": typeof AuthedWorkspaceMailSpamThreadIdRoute;
@@ -643,10 +604,8 @@ export interface FileRouteTypes {
     | "/$workspace/mail/all"
     | "/$workspace/mail/archive"
     | "/$workspace/mail/compose"
-    | "/$workspace/mail/done"
     | "/$workspace/mail/drafts"
     | "/$workspace/mail/inbox"
-    | "/$workspace/mail/later"
     | "/$workspace/mail/search"
     | "/$workspace/mail/sent"
     | "/$workspace/mail/spam"
@@ -663,10 +622,8 @@ export interface FileRouteTypes {
     | "/$workspace/files/shared/$folderId"
     | "/$workspace/mail/all/$threadId"
     | "/$workspace/mail/archive/$threadId"
-    | "/$workspace/mail/done/$threadId"
     | "/$workspace/mail/drafts/$threadId"
     | "/$workspace/mail/inbox/$threadId"
-    | "/$workspace/mail/later/$threadId"
     | "/$workspace/mail/search/$threadId"
     | "/$workspace/mail/sent/$threadId"
     | "/$workspace/mail/spam/$threadId"
@@ -705,10 +662,8 @@ export interface FileRouteTypes {
     | "/$workspace/mail/all"
     | "/$workspace/mail/archive"
     | "/$workspace/mail/compose"
-    | "/$workspace/mail/done"
     | "/$workspace/mail/drafts"
     | "/$workspace/mail/inbox"
-    | "/$workspace/mail/later"
     | "/$workspace/mail/search"
     | "/$workspace/mail/sent"
     | "/$workspace/mail/spam"
@@ -725,10 +680,8 @@ export interface FileRouteTypes {
     | "/$workspace/files/shared/$folderId"
     | "/$workspace/mail/all/$threadId"
     | "/$workspace/mail/archive/$threadId"
-    | "/$workspace/mail/done/$threadId"
     | "/$workspace/mail/drafts/$threadId"
     | "/$workspace/mail/inbox/$threadId"
-    | "/$workspace/mail/later/$threadId"
     | "/$workspace/mail/search/$threadId"
     | "/$workspace/mail/sent/$threadId"
     | "/$workspace/mail/spam/$threadId"
@@ -769,10 +722,8 @@ export interface FileRouteTypes {
     | "/_authed/$workspace/mail/all"
     | "/_authed/$workspace/mail/archive"
     | "/_authed/$workspace/mail/compose"
-    | "/_authed/$workspace/mail/done"
     | "/_authed/$workspace/mail/drafts"
     | "/_authed/$workspace/mail/inbox"
-    | "/_authed/$workspace/mail/later"
     | "/_authed/$workspace/mail/search"
     | "/_authed/$workspace/mail/sent"
     | "/_authed/$workspace/mail/spam"
@@ -789,10 +740,8 @@ export interface FileRouteTypes {
     | "/_authed/$workspace/files/shared/$folderId"
     | "/_authed/$workspace/mail/all/$threadId"
     | "/_authed/$workspace/mail/archive/$threadId"
-    | "/_authed/$workspace/mail/done/$threadId"
     | "/_authed/$workspace/mail/drafts/$threadId"
     | "/_authed/$workspace/mail/inbox/$threadId"
-    | "/_authed/$workspace/mail/later/$threadId"
     | "/_authed/$workspace/mail/search/$threadId"
     | "/_authed/$workspace/mail/sent/$threadId"
     | "/_authed/$workspace/mail/spam/$threadId"
@@ -1001,13 +950,6 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthedWorkspaceMailComposeRouteImport;
       parentRoute: typeof AuthedWorkspaceRoute;
     };
-    "/_authed/$workspace/mail/done": {
-      id: "/_authed/$workspace/mail/done";
-      path: "/mail/done";
-      fullPath: "/$workspace/mail/done";
-      preLoaderRoute: typeof AuthedWorkspaceMailDoneRouteImport;
-      parentRoute: typeof AuthedWorkspaceRoute;
-    };
     "/_authed/$workspace/mail/drafts": {
       id: "/_authed/$workspace/mail/drafts";
       path: "/mail/drafts";
@@ -1020,13 +962,6 @@ declare module "@tanstack/react-router" {
       path: "/mail/inbox";
       fullPath: "/$workspace/mail/inbox";
       preLoaderRoute: typeof AuthedWorkspaceMailInboxRouteImport;
-      parentRoute: typeof AuthedWorkspaceRoute;
-    };
-    "/_authed/$workspace/mail/later": {
-      id: "/_authed/$workspace/mail/later";
-      path: "/mail/later";
-      fullPath: "/$workspace/mail/later";
-      preLoaderRoute: typeof AuthedWorkspaceMailLaterRouteImport;
       parentRoute: typeof AuthedWorkspaceRoute;
     };
     "/_authed/$workspace/mail/search": {
@@ -1148,13 +1083,6 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthedWorkspaceMailArchiveThreadIdRouteImport;
       parentRoute: typeof AuthedWorkspaceMailArchiveRoute;
     };
-    "/_authed/$workspace/mail/done/$threadId": {
-      id: "/_authed/$workspace/mail/done/$threadId";
-      path: "/$threadId";
-      fullPath: "/$workspace/mail/done/$threadId";
-      preLoaderRoute: typeof AuthedWorkspaceMailDoneThreadIdRouteImport;
-      parentRoute: typeof AuthedWorkspaceMailDoneRoute;
-    };
     "/_authed/$workspace/mail/drafts/$threadId": {
       id: "/_authed/$workspace/mail/drafts/$threadId";
       path: "/$threadId";
@@ -1168,13 +1096,6 @@ declare module "@tanstack/react-router" {
       fullPath: "/$workspace/mail/inbox/$threadId";
       preLoaderRoute: typeof AuthedWorkspaceMailInboxThreadIdRouteImport;
       parentRoute: typeof AuthedWorkspaceMailInboxRoute;
-    };
-    "/_authed/$workspace/mail/later/$threadId": {
-      id: "/_authed/$workspace/mail/later/$threadId";
-      path: "/$threadId";
-      fullPath: "/$workspace/mail/later/$threadId";
-      preLoaderRoute: typeof AuthedWorkspaceMailLaterThreadIdRouteImport;
-      parentRoute: typeof AuthedWorkspaceMailLaterRoute;
     };
     "/_authed/$workspace/mail/search/$threadId": {
       id: "/_authed/$workspace/mail/search/$threadId";
@@ -1303,20 +1224,6 @@ const AuthedWorkspaceMailArchiveRouteWithChildren =
     AuthedWorkspaceMailArchiveRouteChildren,
   );
 
-interface AuthedWorkspaceMailDoneRouteChildren {
-  AuthedWorkspaceMailDoneThreadIdRoute: typeof AuthedWorkspaceMailDoneThreadIdRoute;
-}
-
-const AuthedWorkspaceMailDoneRouteChildren: AuthedWorkspaceMailDoneRouteChildren =
-  {
-    AuthedWorkspaceMailDoneThreadIdRoute: AuthedWorkspaceMailDoneThreadIdRoute,
-  };
-
-const AuthedWorkspaceMailDoneRouteWithChildren =
-  AuthedWorkspaceMailDoneRoute._addFileChildren(
-    AuthedWorkspaceMailDoneRouteChildren,
-  );
-
 interface AuthedWorkspaceMailDraftsRouteChildren {
   AuthedWorkspaceMailDraftsThreadIdRoute: typeof AuthedWorkspaceMailDraftsThreadIdRoute;
 }
@@ -1345,21 +1252,6 @@ const AuthedWorkspaceMailInboxRouteChildren: AuthedWorkspaceMailInboxRouteChildr
 const AuthedWorkspaceMailInboxRouteWithChildren =
   AuthedWorkspaceMailInboxRoute._addFileChildren(
     AuthedWorkspaceMailInboxRouteChildren,
-  );
-
-interface AuthedWorkspaceMailLaterRouteChildren {
-  AuthedWorkspaceMailLaterThreadIdRoute: typeof AuthedWorkspaceMailLaterThreadIdRoute;
-}
-
-const AuthedWorkspaceMailLaterRouteChildren: AuthedWorkspaceMailLaterRouteChildren =
-  {
-    AuthedWorkspaceMailLaterThreadIdRoute:
-      AuthedWorkspaceMailLaterThreadIdRoute,
-  };
-
-const AuthedWorkspaceMailLaterRouteWithChildren =
-  AuthedWorkspaceMailLaterRoute._addFileChildren(
-    AuthedWorkspaceMailLaterRouteChildren,
   );
 
 interface AuthedWorkspaceMailSearchRouteChildren {
@@ -1434,10 +1326,8 @@ interface AuthedWorkspaceRouteChildren {
   AuthedWorkspaceMailAllRoute: typeof AuthedWorkspaceMailAllRouteWithChildren;
   AuthedWorkspaceMailArchiveRoute: typeof AuthedWorkspaceMailArchiveRouteWithChildren;
   AuthedWorkspaceMailComposeRoute: typeof AuthedWorkspaceMailComposeRoute;
-  AuthedWorkspaceMailDoneRoute: typeof AuthedWorkspaceMailDoneRouteWithChildren;
   AuthedWorkspaceMailDraftsRoute: typeof AuthedWorkspaceMailDraftsRouteWithChildren;
   AuthedWorkspaceMailInboxRoute: typeof AuthedWorkspaceMailInboxRouteWithChildren;
-  AuthedWorkspaceMailLaterRoute: typeof AuthedWorkspaceMailLaterRouteWithChildren;
   AuthedWorkspaceMailSearchRoute: typeof AuthedWorkspaceMailSearchRouteWithChildren;
   AuthedWorkspaceMailSentRoute: typeof AuthedWorkspaceMailSentRouteWithChildren;
   AuthedWorkspaceMailSpamRoute: typeof AuthedWorkspaceMailSpamRouteWithChildren;
@@ -1473,10 +1363,8 @@ const AuthedWorkspaceRouteChildren: AuthedWorkspaceRouteChildren = {
   AuthedWorkspaceMailAllRoute: AuthedWorkspaceMailAllRouteWithChildren,
   AuthedWorkspaceMailArchiveRoute: AuthedWorkspaceMailArchiveRouteWithChildren,
   AuthedWorkspaceMailComposeRoute: AuthedWorkspaceMailComposeRoute,
-  AuthedWorkspaceMailDoneRoute: AuthedWorkspaceMailDoneRouteWithChildren,
   AuthedWorkspaceMailDraftsRoute: AuthedWorkspaceMailDraftsRouteWithChildren,
   AuthedWorkspaceMailInboxRoute: AuthedWorkspaceMailInboxRouteWithChildren,
-  AuthedWorkspaceMailLaterRoute: AuthedWorkspaceMailLaterRouteWithChildren,
   AuthedWorkspaceMailSearchRoute: AuthedWorkspaceMailSearchRouteWithChildren,
   AuthedWorkspaceMailSentRoute: AuthedWorkspaceMailSentRouteWithChildren,
   AuthedWorkspaceMailSpamRoute: AuthedWorkspaceMailSpamRouteWithChildren,

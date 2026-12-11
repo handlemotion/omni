@@ -37,8 +37,6 @@ const documentSchema = z.object({
     last_message_at: z.string(),
     unread: z.boolean(),
     lane: z.string().nullable(),
-    later: z.boolean(),
-    done: z.boolean(),
     archived: z.boolean(),
     truncated: z.boolean(),
     messages: z.array(
@@ -199,8 +197,6 @@ async function read(context: ToolContext, input: z.infer<typeof inputSchema>) {
         last_message_at: thread.lastMessageAt.toISOString(),
         unread: !thread.read,
         lane: laneOf(thread),
-        later: thread.later,
-        done: thread.done,
         archived: thread.archived,
         truncated: cut.has(index),
         messages: thread.messages.map((m) => ({

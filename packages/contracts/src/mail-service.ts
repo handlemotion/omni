@@ -139,8 +139,9 @@ export const messageTargetSchema = z.object({
 });
 
 /**
- * `done`: the flag carries Done to a Google account, where Gmail's read is Wok's Done. There the mail service runs only these, and drops a plain read or unread: Wok's read
- * state is not Gmail's, whatever a Worker from before that rule still queues.
+ * `done`: the flag may reach a Google account. There the mail service runs only these and drops
+ * a plain read or unread, which a Worker from before Gmail's read was Wok's read still queues.
+ * The Worker now sets it on every read change it makes on a Google account.
  */
 export const flagTargetSchema = messageTargetSchema.extend({ done: z.literal(true).optional() });
 

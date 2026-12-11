@@ -30,7 +30,6 @@ const outputSchema = z.object({
       status: z.string(),
       inbox: z.number(),
       unread: z.number(),
-      later: z.number(),
       lanes: laneCounts.describe("Inbox threads per triage lane."),
     }),
   ),
@@ -70,7 +69,7 @@ export function registerInbox(server: McpServer, context: ToolContext) {
     {
       title: "Inbox overview",
       description:
-        "Start here. Returns the person's workspaces and inboxes with counts (inbox, unread, Later, triage lanes), the inbox threads that need them most (needs reply first, then unsure, then unread) with snippets, and unread notifications. Use `search` to find other threads and `fetch` to read them.",
+        "Start here. Returns the person's workspaces and inboxes with counts (inbox, unread, triage lanes), the inbox threads that need them most (needs reply first, then unsure, then unread) with snippets, and unread notifications. Use `search` to find other threads and `fetch` to read them.",
       inputSchema,
       outputSchema,
       annotations: {
@@ -150,7 +149,6 @@ async function overview(context: ToolContext, input: z.infer<typeof inputSchema>
           status: m.status,
           inbox: c?.inbox ?? 0,
           unread: c?.unread ?? 0,
-          later: c?.later ?? 0,
           lanes: {
             needs_reply: c?.lanes.needs_reply ?? 0,
             unsure: c?.lanes.unsure ?? 0,

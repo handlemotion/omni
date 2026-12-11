@@ -91,14 +91,7 @@ test("a thread row's right-click opens its actions, and Move to trash takes it o
   await row.click({ button: "right" });
   const menu = page.getByRole("menu", { name: "Thread actions" });
   await menu.waitFor();
-  expect(await names(menu)).toEqual([
-    "Reply",
-    "Forward",
-    "Done",
-    "Later",
-    "Mark read",
-    "Move to trash",
-  ]);
+  expect(await names(menu)).toEqual(["Reply", "Forward", "Label", "Mark read", "Move to trash"]);
   await menu.getByRole("menuitem", { name: "Move to trash" }).click();
   await row.waitFor({ state: "hidden" });
 });

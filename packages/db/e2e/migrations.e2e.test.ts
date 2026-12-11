@@ -94,6 +94,8 @@ test("migrations apply to an empty database and a second run is a no-op", async 
       "sla_policies",
       "tags",
       "thread_tags",
+      "labels",
+      "thread_labels",
       "uploads",
       "storage_comments",
       "storage_contents",

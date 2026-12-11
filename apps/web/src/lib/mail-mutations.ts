@@ -61,63 +61,59 @@ export const markReadMutation = (client: QueryClient) =>
     onSettled: () => void client.invalidateQueries({ queryKey: keys.counts() }),
   });
 
-/** `later: true` moves it into Later (clears done); `false` puts it back in the Inbox. */
-export const laterMutation = (client: QueryClient) =>
-  mutationOptions({
-    mutationKey: [...keys.mail(), "later"],
-    retry,
-    scope,
-    mutationFn: ({ threadId, later, key }: Keyed & { threadId: string; later: boolean }) => {
-      const route = api.threads[":id"].later;
-      const request = { param: { id: threadId }, header: header(key) };
-      return call(later ? route.$post(request) : route.$delete(request));
-    },
-    ...optimistic(client, ({ threadId, later }: Keyed & { threadId: string; later: boolean }) => ({
-      threadId,
-      patch: { later, ...(later ? { done: false } : {}) },
-      leaves: (view) => leavesView(later ? "later" : "unlater", view),
-    })),
-  });
-
 /**
- * Done through `through`: the thread's `lastMessageAt` as shown. Leaves the Inbox and Later for
- * this member only. A newer message brings it back; if one arrived after `through`, the server
- * answers `done: false` and the refetch puts the thread back.
+ * Files the thread under an AI label (its lane) as the member's choice. Taking an AI label off
+ * files it as `fyi`, which no label shows.
  */
-export const doneMutation = (client: QueryClient) =>
+export const threadLaneMutation = (client: QueryClient) =>
   mutationOptions({
-    mutationKey: [...keys.mail(), "done"],
+    mutationKey: [...keys.mail(), "lane"],
     retry,
     scope,
-    mutationFn: ({ threadId, through, key }: Keyed & { threadId: string; through: string }) =>
+    mutationFn: ({ threadId, lane, key }: ThreadLaneVariables) =>
       call(
-        api.threads[":id"].done.$post({
+        api.threads[":id"].lane.$put({
           param: { id: threadId },
           header: header(key),
-          json: { through },
+          json: { lane },
         }),
       ),
-    ...optimistic(client, ({ threadId }: Keyed & { threadId: string; through: string }) => ({
+    ...optimistic(client, ({ threadId, lane }: ThreadLaneVariables) => ({
       threadId,
-      patch: { done: true, later: false },
-      leaves: (view) => leavesView("done", view),
+      patch: { lane, triage: lane, triageSource: "person" },
+    })),
+    onSettled: () => void client.invalidateQueries({ queryKey: keys.counts() }),
+  });
+
+export interface ThreadLaneVariables extends Keyed {
+  threadId: string;
+  lane: "needs_reply" | "waiting_on_them" | "fyi" | "noise";
+}
+
+/** Puts one of the member's labels on the thread (`on`) or takes it off. */
+export const threadLabelMutation = (client: QueryClient) =>
+  mutationOptions({
+    mutationKey: [...keys.mail(), "label"],
+    retry,
+    scope,
+    mutationFn: ({ threadId, labelId, on, key }: ThreadLabelVariables) => {
+      const route = api.threads[":id"].labels[":labelId"];
+      const request = { param: { id: threadId, labelId }, header: header(key) };
+      return call(on ? route.$put(request) : route.$delete(request));
+    },
+    ...optimistic(client, ({ threadId, labels }: ThreadLabelVariables) => ({
+      threadId,
+      patch: { labels },
     })),
   });
 
-/** Not done: back in the Inbox. */
-export const undoneMutation = (client: QueryClient) =>
-  mutationOptions({
-    mutationKey: [...keys.mail(), "undone"],
-    retry,
-    scope,
-    mutationFn: ({ threadId, key }: Keyed & { threadId: string }) =>
-      call(api.threads[":id"].done.$delete({ param: { id: threadId }, header: header(key) })),
-    ...optimistic(client, ({ threadId }: Keyed & { threadId: string }) => ({
-      threadId,
-      patch: { done: false },
-      leaves: (view) => leavesView("undone", view),
-    })),
-  });
+export interface ThreadLabelVariables extends Keyed {
+  threadId: string;
+  labelId: string;
+  on: boolean;
+  /** The thread's labels once this applies, for the rows before the server answers. */
+  labels: string[];
+}
 
 /** Moves every copy of the thread to the mailbox's Trash; it leaves the Inbox for everyone. */
 export const trashMutation = (client: QueryClient) =>

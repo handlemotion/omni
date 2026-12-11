@@ -29,3 +29,69 @@ export interface ThreadLaneResponse {
   triage: ThreadLane;
   changed: boolean;
 }
+
+/** The colours a label can take. The web draws each from its own palette. */
+export const LABEL_COLORS = [
+  "gray",
+  "red",
+  "orange",
+  "yellow",
+  "green",
+  "teal",
+  "blue",
+  "purple",
+  "pink",
+] as const;
+
+export type LabelColor = (typeof LABEL_COLORS)[number];
+
+/**
+ * The AI labels: triage files a thread under one by its lane (`threads.triage`), and a person can
+ * re-sort it with `PUT /api/threads/:id/lane`. Each one's id is its lane.
+ */
+export const AI_LABELS = [
+  { id: "needs_reply", name: "Needs reply", color: "red" },
+  { id: "waiting_on_them", name: "Awaiting reply", color: "blue" },
+] as const satisfies readonly { id: ThreadLane; name: string; color: LabelColor }[];
+
+/** A label as the API answers it: an AI label (`kind: "ai"`) or one the member made. */
+export interface MailLabel {
+  id: string;
+  name: string;
+  color: LabelColor;
+  parentId: string | null;
+  kind: "ai" | "custom";
+}
+
+/** `GET /api/labels`: the AI labels first, then the member's own, each parent before its children. */
+export interface LabelsResponse {
+  labels: MailLabel[];
+}
+
+const labelName = z.string().trim().min(1).max(60);
+
+/**
+ * `POST /api/labels`: makes a label, or answers the one with the same name under the same parent
+ * (ignoring case), so a retry makes nothing new. `parentId` must be a top-level label. 201 with
+ * `{ label }` when made, 200 when it already existed.
+ */
+export const labelCreateBodySchema = z.object({
+  name: labelName,
+  color: z.enum(LABEL_COLORS).optional(),
+  parentId: z.string().min(1).max(64).nullable().optional(),
+});
+
+export type LabelCreateBody = z.infer<typeof labelCreateBodySchema>;
+
+/** `PATCH /api/labels/:id`: renames, recolours or moves one of the member's labels. 409 on a clash. */
+export const labelUpdateBodySchema = labelCreateBodySchema.partial();
+
+export type LabelUpdateBody = z.infer<typeof labelUpdateBodySchema>;
+
+/**
+ * `PUT /api/threads/:id/labels/:labelId` adds one of the member's labels to a thread they can see,
+ * `DELETE` takes it off. Both are absolute, so a retry is safe. 404 when either is not theirs.
+ */
+export interface ThreadLabelResponse {
+  labels: string[];
+}

@@ -3,22 +3,23 @@ import type { ReactNode, RefObject } from "react";
 import { requestCompose } from "@/components/compose/composer-state";
 import {
   IconCheck,
-  IconClock3,
   IconForward,
-  IconInbox,
   IconMail,
   IconMailOpen,
   IconReply,
+  IconTag,
   IconTrash,
 } from "@/components/icons/central";
+import { labelDotIcon } from "@/components/inbox/label-chip";
 import { contextMenuProps, type ContextMenuEntry } from "@/components/ui/context-menu";
+import { useLabels } from "@/hooks/use-labels.ts";
 import {
-  useMarkDone,
   useMarkRead,
-  useMarkUndone,
-  useMoveToLater,
   useMoveToTrash,
+  useSetThreadLabel,
+  useSetThreadLane,
 } from "@/hooks/use-mail-actions.ts";
+import type { MailLabel } from "@/lib/types.ts";
 import type { ThreadListActions } from "@/hooks/use-thread-list-shortcuts.ts";
 import type { ListRow } from "./thread-list.tsx";
 
@@ -38,21 +39,22 @@ export function RowMenu(props: {
   children: ReactNode;
 }) {
   const run = useRowActions(props.href, props.actions);
+  const labels = useLabels().data ?? [];
+  const labelItems = (row: ListRow) =>
+    labels.map((label) => {
+      const on = label.kind === "ai" ? row.lane === label.id : !!row.labels?.includes(label.id);
+      return {
+        icon: on ? IconCheck : labelDotIcon(label.color),
+        label: label.name,
+        onAction: () => run.label(row, label, on),
+      };
+    });
   const entries = (row: ListRow) =>
     [
       { icon: IconReply, label: "Reply", onAction: () => run.compose(row.id, "reply") },
       { icon: IconForward, label: "Forward", onAction: () => run.compose(row.id, "forward") },
       "separator",
-      row.triage && {
-        icon: row.triage.done ? IconInbox : IconCheck,
-        label: row.triage.done ? "Not done" : "Done",
-        onAction: () => run.done(row),
-      },
-      row.triage && {
-        icon: row.triage.later ? IconInbox : IconClock3,
-        label: row.triage.later ? "Back to inbox" : "Later",
-        onAction: () => run.later(row),
-      },
+      row.labels && { icon: IconTag, label: "Label", items: labelItems(row) },
       {
         icon: row.unread ? IconMailOpen : IconMail,
         label: row.unread ? "Mark read" : "Mark unread",
@@ -80,23 +82,25 @@ function useRowActions(
 ) {
   const navigate = useNavigate();
   const markRead = useMarkRead();
-  const markDone = useMarkDone();
-  const markUndone = useMarkUndone();
-  const moveToLater = useMoveToLater();
+  const setLabel = useSetThreadLabel();
+  const setLane = useSetThreadLane();
   const moveToTrash = useMoveToTrash();
   return {
     compose: (id: string, kind: "reply" | "forward") => {
       requestCompose({ threadId: id, kind });
       void navigate({ href: href(id) });
     },
-    done: ({ id, triage }: ListRow) => {
-      if (actions.current) return actions.current.done(id);
-      if (triage?.done) markUndone.mutate({ threadId: id });
-      else if (triage) markDone.mutate({ threadId: id, through: triage.lastMessageAt });
-    },
-    later: ({ id, triage }: ListRow) => {
-      if (actions.current) return actions.current.later(id);
-      moveToLater.mutate({ threadId: id, later: !triage?.later });
+    label: ({ id, labels = [] }: ListRow, label: MailLabel, on: boolean) => {
+      if (label.kind === "ai") {
+        const lane = on ? "fyi" : (label.id as "needs_reply" | "waiting_on_them");
+        return setLane.mutate({ threadId: id, lane });
+      }
+      setLabel.mutate({
+        threadId: id,
+        labelId: label.id,
+        on: !on,
+        labels: on ? labels.filter((l) => l !== label.id) : [...labels, label.id],
+      });
     },
     read: ({ id, unread }: ListRow) => {
       if (actions.current) return actions.current.read(id);

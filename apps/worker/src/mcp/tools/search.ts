@@ -1,5 +1,14 @@
 import type { McpServer } from "@modelcontextprotocol/server";
-import { LANES, THREAD_VIEWS, type ThreadFilters } from "@omni/db";
+import { LANES, type ThreadFilters, type ThreadView } from "@omni/db";
+
+const MCP_VIEWS = [
+  "inbox",
+  "archive",
+  "all",
+  "sent",
+  "trash",
+  "spam",
+] as const satisfies readonly ThreadView[];
 import { z } from "zod";
 import { smartSearch } from "../../search.ts";
 import { laneOf, personSchema, result, threadSummary, threadUrl, toolError } from "../format.ts";
@@ -38,9 +47,9 @@ const inputSchema = z.object({
   mailbox: z.string().optional().describe("One inbox: its id or address."),
   workspace: z.string().min(1).optional().describe("One workspace id."),
   view: z
-    .enum(THREAD_VIEWS)
+    .enum(MCP_VIEWS)
     .optional()
-    .describe("Without a query only. inbox (default), later, done, archive or all."),
+    .describe("Without a query only. inbox (default), archive, all, sent, trash or spam."),
   lane: z.enum(LANES).optional().describe("Without a query only. A triage lane."),
   unread: z.boolean().optional().describe("Without a query only. Only unread threads."),
   status: z

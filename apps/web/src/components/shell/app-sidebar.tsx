@@ -1,9 +1,6 @@
 import { useLocation, useSearch } from "@tanstack/react-router";
 import { lazy, type ReactNode } from "react";
 import {
-  IconBubbleDotsFilled,
-  IconBubbleFilled,
-  IconClockFilled,
   IconDraftFilled,
   IconInboxFilled,
   IconMailFilled,
@@ -11,6 +8,7 @@ import {
   IconTrashFilled,
   IconTriangleAlertFilled,
 } from "@/components/icons/central";
+import { MailLabelsNav } from "@/components/inbox/mail-labels-nav";
 import { MailboxSwitcher } from "./mailbox-switcher";
 import { MailNavMenu } from "./mail-nav-menu";
 import { ModuleNav } from "./module-nav";
@@ -51,7 +49,6 @@ interface NavItem {
   href?: string;
   current?: { path: string; lane?: string; exact?: boolean };
   unread?: boolean;
-  lane?: "needs_reply" | "waiting_on_them";
 }
 
 const mail: NavItem[] = [
@@ -61,26 +58,6 @@ const mail: NavItem[] = [
     href: "/mail/inbox",
     current: { path: "/mail/inbox" },
     unread: true,
-  },
-  {
-    label: "Later",
-    icon: <IconClockFilled className="size-icon" />,
-    href: "/mail/later",
-    current: { path: "/mail/later" },
-  },
-  {
-    label: "Needs reply",
-    icon: <IconBubbleFilled className="size-icon" />,
-    href: "/mail/inbox?lane=needs_reply",
-    current: { path: "/mail/inbox", lane: "needs_reply" },
-    lane: "needs_reply",
-  },
-  {
-    label: "Awaiting reply",
-    icon: <IconBubbleDotsFilled className="size-icon" />,
-    href: "/mail/inbox?lane=waiting_on_them",
-    current: { path: "/mail/inbox", lane: "waiting_on_them" },
-    lane: "waiting_on_them",
   },
 ];
 
@@ -160,6 +137,7 @@ function MailNav({ mailbox }: { mailbox: string | undefined }) {
         <MailItems mailbox={mailbox} />
       </SidebarSection>
       <Group label="Folders" items={folders} mailbox={mailbox} />
+      <MailLabelsNav mailbox={mailbox} />
     </MailNavMenu>
   );
 }
@@ -203,7 +181,6 @@ function Items({ items, mailbox }: { items: NavItem[]; mailbox: string | undefin
           {item.icon}
           <SidebarLabel>{item.label}</SidebarLabel>
           {item.unread && !isCollapsed && <UnreadCount mailbox={mailbox} />}
-          {item.lane && !isCollapsed && <LaneCount lane={item.lane} mailbox={mailbox} />}
         </>
       )}
     </SidebarItem>
@@ -217,19 +194,4 @@ function UnreadCount({ mailbox }: { mailbox: string | undefined }) {
     .reduce((sum, c) => sum + c.unread, 0);
   if (!unread) return null;
   return <CountBadge count={unread} className="ms-auto -me-px" />;
-}
-
-function LaneCount({
-  lane,
-  mailbox,
-}: {
-  lane: NonNullable<NavItem["lane"]>;
-  mailbox: string | undefined;
-}) {
-  const counts = useCounts().data?.counts ?? [];
-  const total = counts
-    .filter((c) => !mailbox || c.mailboxId === mailbox)
-    .reduce((sum, c) => sum + c.lanes[lane], 0);
-  if (!total) return null;
-  return <span className="ms-auto -me-px text-xs text-muted-foreground tabular-nums">{total}</span>;
 }

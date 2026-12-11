@@ -93,95 +93,25 @@ async function sharedInbox(slug: string) {
   };
 }
 
-test("Later takes a thread out of that member's Inbox with no time attached, until they move it back", async () => {
-  const { threadId, ana, bea } = await sharedInbox("later");
-  expect(await view(ana, "inbox")).toEqual([threadId]);
-
-  const moved = await action(ana, "POST", `/threads/${threadId}/later`);
-  expect(moved).toMatchObject({ status: 200, body: { state: { done: false, later: true } } });
-  const row = (await (await api("/threads?view=later", ana)).json()) as {
-    threads: { deferredUntil: string | null }[];
-  };
-  expect(row.threads[0]?.deferredUntil).toBe("9999-12-31T00:00:00.000Z");
-  expect(await view(ana, "inbox")).toEqual([]);
-  expect(await view(ana, "later")).toEqual([threadId]);
-  expect(await view(ana, "queue")).toEqual([threadId]);
-  expect(await counts(ana)).toEqual([{ inbox: 0, later: 1 }]);
-  expect(await view(bea, "inbox")).toEqual([threadId]);
-  expect(await view(bea, "later")).toEqual([]);
-
-  const back = await action(ana, "DELETE", `/threads/${threadId}/later`);
-  expect(back).toMatchObject({ status: 200, body: { state: { later: false } } });
-  expect(await view(ana, "inbox")).toEqual([threadId]);
-  expect(await view(ana, "later")).toEqual([]);
-  expect(await counts(ana)).toEqual([{ inbox: 1, later: 0 }]);
-});
-
-test("done leaves Inbox and Later but stays in All mail, for the member who marked it only", async () => {
-  const { threadId, sentAt, ana, bea, anaId } = await sharedInbox("done");
-  await action(ana, "POST", `/threads/${threadId}/later`);
-  expect(await view(ana, "later")).toEqual([threadId]);
-
+test("a thread an older app marked done or moved to Later stays in the Inbox and its counts", async () => {
+  const { threadId, sentAt, ana, bea } = await sharedInbox("legacy-done");
   const done = await action(ana, "POST", `/threads/${threadId}/done`, {
     through: sentAt.toISOString(),
   });
-  expect(done).toMatchObject({
-    status: 200,
-    body: { state: { done: true, later: false } },
-  });
-  expect(await view(ana, "inbox")).toEqual([]);
-  expect(await view(ana, "later")).toEqual([]);
-  expect(await view(ana, "done")).toEqual([threadId]);
-  expect(await view(ana, "all")).toEqual([threadId]);
-  expect(await counts(ana)).toEqual([{ inbox: 0, later: 0 }]);
+  expect(done).toMatchObject({ status: 200, body: { state: { done: true } } });
+  expect(await view(ana, "inbox")).toEqual([threadId]);
+  expect(await counts(ana)).toEqual([{ inbox: 1, later: 0 }]);
 
+  const later = await action(ana, "POST", `/threads/${threadId}/later`);
+  expect(later).toMatchObject({ status: 200, body: { state: { later: true } } });
+  expect(await view(ana, "inbox")).toEqual([threadId]);
   expect(await view(bea, "inbox")).toEqual([threadId]);
-  expect(await view(bea, "done")).toEqual([]);
-  const outbox = await database.db
-    .select()
-    .from(schema.mailActions)
-    .where(eq(schema.mailActions.memberId, anaId));
-  expect(outbox).toEqual([]);
+  expect(await counts(ana)).toEqual([{ inbox: 1, later: 1 }]);
   const [thread] = await database.db
     .select({ archived: schema.threads.archived })
     .from(schema.threads)
     .where(eq(schema.threads.id, threadId));
   expect(thread?.archived).toBe(false);
-
-  const undone = await action(ana, "DELETE", `/threads/${threadId}/done`);
-  expect(undone).toMatchObject({ status: 200, body: { state: { done: false } } });
-  expect(await view(ana, "inbox")).toEqual([threadId]);
-  expect(await view(ana, "done")).toEqual([]);
-});
-
-test("a new message on a done thread brings it back; done on a stale view does not hide it", async () => {
-  const { box, threadId, sentAt, ana } = await sharedInbox("reopen");
-  await action(ana, "POST", `/threads/${threadId}/done`, { through: sentAt.toISOString() });
-  expect(await view(ana, "inbox")).toEqual([]);
-
-  const replyAt = new Date(sentAt.getTime() + 60_000);
-  await seedMessage(database.db, box, {
-    subject: "Re: Quote",
-    fromAddress: "luis@client.test",
-    uid: 2,
-    threadId,
-    sentAt: replyAt,
-  });
-  expect(await view(ana, "inbox")).toEqual([threadId]);
-  expect(await view(ana, "done")).toEqual([]);
-
-  const stale = await action(ana, "POST", `/threads/${threadId}/done`, {
-    through: sentAt.toISOString(),
-  });
-  expect(stale).toMatchObject({ status: 200, body: { state: { done: false } } });
-  expect(await view(ana, "inbox")).toEqual([threadId]);
-
-  const current = { through: replyAt.toISOString() };
-  const first = await action(ana, "POST", `/threads/${threadId}/done`, current);
-  const retried = await action(ana, "POST", `/threads/${threadId}/done`, current);
-  expect(first.body).toEqual(retried.body);
-  expect(first.body.state.done).toBe(true);
-  expect(await view(ana, "inbox")).toEqual([]);
 });
 
 test("triage actions need an idempotency key and a thread the member can see", async () => {
@@ -231,16 +161,16 @@ test("triage actions need an idempotency key and a thread the member can see", a
   ).toEqual([]);
 });
 
-test("on a Google account Done marks the mail read in Gmail and never moves it; reading in Wok stays in Wok", async () => {
+test("on a Google account reading in Wok reaches Gmail's read, once per change, and never moves mail", async () => {
   const { db } = database;
-  const org = await createOrg(db, "gmail-done");
+  const org = await createOrg(db, "gmail-read");
   await createMailbox(db, org.id, SYSTEM_MAIL_FROM);
-  const box = await createMailbox(db, org.id, "ana@gmail-done.test", "personal");
+  const box = await createMailbox(db, org.id, "ana@gmail-read.test", "personal");
   await db
     .update(schema.mailboxes)
     .set({ provider: "gmail" })
     .where(eq(schema.mailboxes.id, box.id));
-  const member = await createMember(db, org.id, "ana@gmail-done.test");
+  const member = await createMember(db, org.id, "ana@gmail-read.test");
   await grant(db, org.id, box.id, member.id);
   const first = await seedMessage(db, box, {
     subject: "Quote",
@@ -248,47 +178,37 @@ test("on a Google account Done marks the mail read in Gmail and never moves it; 
     uid: 1,
     sentAt: new Date("2026-11-01T09:00:00Z"),
   });
-  const newest = new Date("2026-11-02T09:00:00Z");
   await seedMessage(db, box, {
     subject: "Re: Quote",
     fromAddress: "luis@client.test",
     uid: 2,
     threadId: first.threadId,
-    sentAt: newest,
+    sentAt: new Date("2026-11-02T09:00:00Z"),
   });
-  const ana = await signIn(worker, db, "ana@gmail-done.test");
+  const ana = await signIn(worker, db, "ana@gmail-read.test");
   const queued = () =>
     db
       .select({ kind: schema.mailActions.kind, payload: schema.mailActions.payload })
       .from(schema.mailActions)
       .where(eq(schema.mailActions.mailboxId, box.id))
       .orderBy(schema.mailActions.createdAt);
-
-  const read = await api(`/threads/${first.threadId}/state`, ana, {
-    method: "PATCH",
-    body: JSON.stringify({ read: true }),
-  });
-  expect(read.status).toBe(200);
-  expect(await queued()).toEqual([]);
-
-  const done = () =>
-    api(`/threads/${first.threadId}/done`, ana, {
-      method: "POST",
-      headers: { "idempotency-key": "gmail-done-1" },
-      body: JSON.stringify({ through: newest.toISOString() }),
+  const mark = (read: boolean, key: string) =>
+    api(`/threads/${first.threadId}/state`, ana, {
+      method: "PATCH",
+      headers: { "idempotency-key": key },
+      body: JSON.stringify({ read }),
     });
-  expect((await done()).status).toBe(200);
-  expect((await done()).status).toBe(200);
+
+  expect((await mark(true, "gmail-read-1")).status).toBe(200);
+  expect((await mark(true, "gmail-read-1")).status).toBe(200);
   expect(await queued()).toMatchObject([
     { kind: "mark_read", payload: { folder: "INBOX", uids: [1, 2], done: true } },
   ]);
 
-  const undone = await action(ana, "DELETE", `/threads/${first.threadId}/done`);
-  expect(undone).toMatchObject({ status: 200, body: { state: { done: false } } });
-  expect((await queued()).slice(1)).toMatchObject([
-    { kind: "mark_unread", payload: { folder: "INBOX", uids: [2], done: true } },
+  expect((await mark(false, "gmail-read-2")).status).toBe(200);
+  expect(await queued()).toMatchObject([
+    { kind: "mark_read", payload: { done: true } },
+    { kind: "mark_unread", payload: { folder: "INBOX", uids: [1, 2], done: true } },
   ]);
-  expect((await queued()).every((a) => a.kind === "mark_read" || a.kind === "mark_unread")).toBe(
-    true,
-  );
+  expect(await view(ana, "inbox")).toEqual([first.threadId]);
 });

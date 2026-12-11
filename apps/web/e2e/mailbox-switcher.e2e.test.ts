@@ -239,7 +239,7 @@ test("sidebar links keep the mailbox the switcher shows", async () => {
   await page.getByRole("menuitem", { name: /support@keep/ }).click();
   await page.waitForURL((url) => url.searchParams.get("mailbox") === boxes.support.id);
   for (const [name, path] of [
-    ["Later", "/mail/later"],
+    ["Sent", "/mail/sent"],
     ["All mail", "/mail/all"],
     ["Inbox", "/mail/inbox"],
   ] as const) {
@@ -254,17 +254,17 @@ test("switching mailbox keeps the list on screen", async () => {
   const { email, boxes } = await ana("stay");
   const page = await openSwitcher(email);
   await page.keyboard.press("Escape");
-  await page.getByRole("link", { name: "Later", exact: true }).click();
-  await page.waitForURL((url) => place(url) === "/mail/later");
+  await page.getByRole("link", { name: "All mail", exact: true }).click();
+  await page.waitForURL((url) => place(url) === "/mail/all");
   await page.getByRole("button", { name: /^Switch mailbox/ }).click();
   await page.getByRole("menuitem", { name: /support@stay/ }).click();
   await page.waitForURL((url) => url.searchParams.get("mailbox") === boxes.support.id);
-  expect(place(page.url())).toBe("/mail/later");
+  expect(place(page.url())).toBe("/mail/all");
 
   await page.getByRole("button", { name: /^Switch mailbox/ }).click();
   await page.getByRole("menuitem", { name: /All mailboxes/ }).click();
   await page.waitForURL((url) => !url.searchParams.has("mailbox"));
-  expect(place(page.url())).toBe("/mail/later");
+  expect(place(page.url())).toBe("/mail/all");
 });
 
 test("switching workspace keeps the module; switching module keeps the workspace", async () => {
@@ -282,7 +282,7 @@ test("switching workspace keeps the module; switching module keeps the workspace
   await openModule(page, "Drive");
   await page.waitForURL((url) => place(url) === "/files");
   expect(await active()).toBe(before);
-  expect(await page.getByRole("link", { name: "Later", exact: true }).count()).toBe(0);
+  expect(await page.getByRole("link", { name: "Sent", exact: true }).count()).toBe(0);
 
   await page.getByRole("link", { name: "Recents", exact: true }).click();
   await page.waitForURL((url) => place(url) === "/files/recents");

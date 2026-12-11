@@ -645,6 +645,13 @@
       "when": 1796312768245,
       "tag": "0091_lively_proteus",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1797016672522,
+      "tag": "0092_lively_white_queen",
+      "breakpoints": true
     }
   ]
 }

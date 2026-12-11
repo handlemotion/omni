@@ -55,8 +55,10 @@ export interface ListRow {
   date?: string | undefined;
   /** Messages in the thread, shown after the subject when there is more than one. */
   count?: number | undefined;
-  /** Your own Done and Later on the thread, where the row's menu offers them. */
-  triage?: { done: boolean; later: boolean; lastMessageAt: string } | undefined;
+  /** The thread's AI label (its lane, when triage was sure), shown as a pill before the subject. */
+  lane?: string | null | undefined;
+  /** Your own labels on the thread, by id: pills, and ticked in the row's Label menu. */
+  labels?: string[] | undefined;
 }
 
 interface ListProps {
@@ -72,7 +74,7 @@ interface ListProps {
   grouped?: boolean;
 }
 
-/** One view's threads (inbox, later, all mail...), loading more as it scrolls. */
+/** One view's threads (inbox, a label, all mail...), loading more as it scrolls. */
 export function ThreadList(props: ListProps & { filter: ThreadFilter }) {
   const {
     threads,
@@ -84,7 +86,11 @@ export function ThreadList(props: ListProps & { filter: ThreadFilter }) {
     isSuccess,
     refetch,
   } = useThreads(props.filter);
-  const rows = useMemo(() => threads.map(toRow), [threads]);
+  const { lane, label } = props.filter;
+  const rows = useMemo(
+    () => threads.map((thread) => withoutShown(toRow(thread), lane, label)),
+    [threads, lane, label],
+  );
   const loadMore = useMemo(
     () => (hasNextPage ? () => void fetchNextPage() : undefined),
     [hasNextPage, fetchNextPage],
@@ -131,10 +137,17 @@ const toRow = (thread: ThreadSummary) => {
     unread: thread.unread,
     date: thread.lastMessageAt,
     count: thread.messageCount,
-    triage: { done: thread.done, later: thread.later, lastMessageAt: thread.lastMessageAt },
+    lane: thread.lane,
+    labels: thread.labels,
   };
   return result;
 };
+
+function withoutShown(row: ListRow, lane: string | undefined, label: string | undefined) {
+  if (lane && row.lane === lane) row.lane = null;
+  if (label) row.labels = row.labels?.filter((id) => id !== label);
+  return row;
+}
 
 export function List(
   props: ListProps & {

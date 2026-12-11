@@ -31,7 +31,6 @@ function Search() {
           subject: hit.subject,
           snippet: hit.snippet,
           unread: hit.unread,
-          triage: { done: false, later: false, lastMessageAt: hit.lastMessageAt },
         };
         return result;
       }),

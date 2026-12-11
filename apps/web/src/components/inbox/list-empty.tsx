@@ -8,11 +8,6 @@ import { useWorkspaceSlug } from "@/hooks/use-workspaces.ts";
 
 const VIEW_TEXT: Record<ThreadView, { title: string; description?: string }> = {
   inbox: { title: "Inbox zero", description: "You're all caught up. New mail lands here." },
-  later: { title: "Nothing for later" },
-  done: {
-    title: "Nothing done yet",
-    description: "Threads you mark done move here, out of your Inbox.",
-  },
   archive: { title: "Nothing archived", description: "Threads you archive are kept here." },
   all: {
     title: "No mail yet",
@@ -34,10 +29,10 @@ const LANE_TEXT: Partial<Record<string, { title: string; description: string }>>
   },
 };
 
+const LABEL_TEXT: { title: string; description?: string } = { title: "Nothing with this label" };
+
 const VIEW_PATH = {
   inbox: "/$workspace/mail/inbox",
-  later: "/$workspace/mail/later",
-  done: "/$workspace/mail/done",
   archive: "/$workspace/mail/archive",
   all: "/$workspace/mail/all",
   sent: "/$workspace/mail/sent",
@@ -45,14 +40,16 @@ const VIEW_PATH = {
   spam: "/$workspace/mail/spam",
 } as const satisfies Record<ThreadView, string>;
 
-/** An empty thread list (Inbox, Later, Done, Archive, All mail). */
+/** An empty thread list (Inbox, a label, Archive, All mail). */
 export function ThreadListEmpty(props: { filter: ThreadFilter }) {
   const navigate = useNavigate();
   const workspace = useWorkspaceSlug();
   const openCompose = useOpenCompose();
-  const { view, mailbox, lane } = props.filter;
-  const text = (view === "inbox" && lane && LANE_TEXT[lane]) || VIEW_TEXT[view];
-  const filtered = !!(mailbox || lane);
+  const { view, mailbox, lane, label } = props.filter;
+  const text = label
+    ? LABEL_TEXT
+    : (view === "inbox" && lane && LANE_TEXT[lane]) || VIEW_TEXT[view];
+  const filtered = !!(mailbox || lane || label);
   const clear = () => void navigate({ to: VIEW_PATH[view], params: { workspace }, search: {} });
   const next =
     view === "all"

@@ -46,8 +46,9 @@ function written({ orgId, mailboxId, ...state }: StateRow) {
 
 /**
  * Read or unread for this member. On a personal mailbox it also syncs the IMAP \Seen flag; a
- * shared mailbox never changes it (spec: "Sync rules"), and neither does a Google account, where
- * \Seen means Done. Null when the member cannot see the thread.
+ * shared mailbox never changes it (spec: "Sync rules"). On a Google account the flag carries
+ * `done`, which is how the mail service lets a read change reach Gmail. Null when the member
+ * cannot see the thread.
  */
 export async function markRead(writer: ThreadWriter, threadId: string, read: boolean, key: string) {
   const row = await forMember(writer.db, writer.memberId).setThreadState(threadId, { read });
@@ -55,8 +56,14 @@ export async function markRead(writer: ThreadWriter, threadId: string, read: boo
   const { state, where } = written(row);
   const found = await threadActionTargets(writer.db, writer.memberId, threadId);
   const actionIds =
-    found?.mailboxKind === "personal" && found.mailboxProvider !== "gmail"
-      ? await enqueueFlag(writer, found, read ? "mark_read" : "mark_unread", key)
+    found?.mailboxKind === "personal"
+      ? await enqueueFlag(
+          writer,
+          found,
+          read ? "mark_read" : "mark_unread",
+          key,
+          found.mailboxProvider === "gmail" || undefined,
+        )
       : [];
   return { state, actionIds, where };
 }
@@ -84,7 +91,8 @@ function enqueueFlag(
 export type TriagePatch = Parameters<ReturnType<typeof forMember>["setThreadState"]>[1];
 
 /**
- * Done and Later for this member: Postgres only, except on a Google
+ * The old Done and Later, kept only for iOS builds that still offer them: nothing on the web sets
+ * them and the Inbox ignores them. Postgres only, except on a Google
  * account, where Done is Gmail's read. There, a thread that is now done has every
  * copy marked read, and one taken out of Done (or put in Later) has its newest message marked
  * unread, which is what keeps it out of Done when Gmail is synced again. Reconciliation sees
