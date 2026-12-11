@@ -303,6 +303,11 @@ primitives, and add no text.
     wide by default and can be resized by its edge's grip, as every other column; a click on the
     grip puts it back.
   - The **teammates** (Talk) sit in each page's header before its actions.
+  - Mail's sidebar opens with **Compose**, which opens new mail on its own page in Mail
+    (`/<workspace>/mail/compose`, as `c` and the list's Compose do): a muted "New email" title over
+    one card of rows (From as a pill that picks the address, To with Cc / Bcc on demand, Subject),
+    the body with the signature, and a toolbar (attach, discard, spelling; Send at the end). Send
+    and Discard leave the page; an undone send opens it again. Replies and forwards stay in the thread.
 - On a phone the sidebar is the sheet it was, with the workspace switcher (and so the modules) in
   its top row.
 - `⌘[` / `⌘]` (`Alt+←` / `Alt+→` on Windows) go back and forward; `⌘,` opens Settings; `⌘N`

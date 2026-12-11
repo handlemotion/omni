@@ -26,7 +26,6 @@ import {
   useHandoff,
   useRenderCannedReply,
   useReplyFromMailboxes,
-  useSendNew,
   useSignature,
   type CannedReply,
   type ComposerFile,
@@ -37,6 +36,8 @@ import { AttachButton, ComposerFiles } from "./composer-files.tsx";
 import { useComposerState, type ReplyKind } from "./composer-state.tsx";
 import { RecipientField } from "./recipient-field.tsx";
 import { Toolbar } from "./toolbar.tsx";
+import { useNewMessage } from "./use-new-message.ts";
+import { hasWords, sendable, startingContent } from "./compose-body.ts";
 import { offerUndoSend } from "./undo-send.ts";
 import { copyText } from "@/hooks/use-clipboard.ts";
 import { BodyEditor, type BodyContent, type BodyHandle } from "./body-editor.tsx";
@@ -49,21 +50,6 @@ import {
   wireHtml,
 } from "./body-html.ts";
 
-const SIG_SEPARATOR = "-- \n";
-
-const startingBody = (signature: string | null) =>
-  signature ? `\n\n${SIG_SEPARATOR}${signature}` : "";
-
-function hasWords(text: string, signature: string | null) {
-  const own = signature ? text.replace(`${SIG_SEPARATOR}${signature}`, "") : text;
-  return own.trim().length > 0;
-}
-
-const startingContent = (signature: string | null) => {
-  const text = startingBody(signature);
-  return { text, html: textToHtml(text) } satisfies BodyContent;
-};
-
 const savedBody = (saved: Draft) =>
   ({
     text: saved.bodyText,
@@ -74,11 +60,6 @@ const savedBody = (saved: Draft) =>
         )
       : textToHtml(saved.bodyText),
   }) satisfies BodyContent;
-
-const sendable = (files: ComposerFile[], html: string) =>
-  carriedFiles(files, html).flatMap((f) =>
-    f.status === "ready" && f.attachment ? [f.attachment] : [],
-  );
 
 const asDraftAddresses = (list: string[]) => list.map((address) => ({ name: null, address }));
 type DraftFile = { uploadId: string } | { attachmentId: string };
@@ -638,126 +619,22 @@ function NewMessage(props: {
   onSent?: (() => void) | undefined;
   onUndone?: ((draft: NewMessageDraft) => boolean) | undefined;
 }) {
-  const restored = props.restored;
-  const [mailboxId, setMailboxId] = useState(props.mailboxId);
-  const { signature, isLoading: signatureLoading } = useSignature(mailboxId);
-  const files = useComposerFiles(mailboxId);
-  const resetFiles = files.reset;
-  const sendNew = useSendNew();
-  const cancelSend = useCancelSend();
-  const [to, setTo] = useState<string[]>(
-    restored?.to ?? (props.initial.to ? props.initial.to.split(/[,;\s]+/).filter(Boolean) : []),
-  );
-  const [cc, setCc] = useState<string[]>(restored?.cc ?? []);
-  const [bcc, setBcc] = useState<string[]>(restored?.bcc ?? []);
-  const [showCopies, setShowCopies] = useState(!!(restored?.cc.length || restored?.bcc.length));
-  const [subject, setSubject] = useState(restored?.subject ?? props.initial.subject ?? "");
-  const [text, setText] = useState(restored?.text ?? "");
-  const [html, setHtml] = useState(restored ? (restored.html ?? textToHtml(restored.text)) : "");
-  const setBody = (next: BodyContent) => {
-    setText(next.text);
-    setHtml(next.html);
-  };
-  const textarea = useRef<BodyHandle>(null);
-  const started = useRef(false);
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    if (started.current || signatureLoading) return;
-    started.current = true;
-    setReady(true);
-    if (restored) return resetFiles(restored.files);
-    setBody(startingContent(signature));
-  }, [signature, signatureLoading, restored, resetFiles]);
-
-  const canSend = !files.busy && to.length > 0 && !sendNew.isPending;
-  const send = () => {
-    if (!canSend) return;
-    const before = {
-      to,
-      cc,
-      bcc,
-      subject,
-      text,
-      html: uploadedImages(html, files.files),
-      files: files.files,
-    };
-    const restore = () => {
-      setTo(before.to);
-      setCc(before.cc);
-      setBcc(before.bcc);
-      setSubject(before.subject);
-      setBody(before);
-      files.reset(before.files);
-    };
-    sendNew.mutate(
-      {
-        mailboxId,
-        to,
-        cc,
-        bcc,
-        subject,
-        text,
-        html: wireHtml(html, files.files),
-        attachments: sendable(files.files, html),
-      },
-      {
-        onSuccess: (queued) => {
-          const { onSent, onUndone } = props;
-          if (onSent) {
-            onSent();
-            offerUndoSend(queued, async () => {
-              const stopped = await cancelSend(queued.actionId);
-              if (stopped && !onUndone?.({ mailboxId, ...before })) {
-                void copyText(before.text, "Message");
-                appToast.message("Send stopped", { description: "Its text is on your clipboard." });
-              }
-              return stopped;
-            });
-            return;
-          }
-          setTo([]);
-          setCc([]);
-          setBcc([]);
-          setSubject("");
-          setBody(startingContent(signature));
-          files.reset();
-          offerUndoSend(queued, async () => {
-            const stopped = await cancelSend(queued.actionId);
-            if (stopped) restore();
-            return stopped;
-          });
-        },
-        onError: (error) => appToast.error(error.message),
-      },
-    );
-  };
-
+  const m = useNewMessage(props);
+  const { files } = m;
   return (
     <ComposerFrame flat={!props.island} fill onFiles={(f) => void files.add(f)}>
-      <FromRow
-        mailboxes={props.mailboxes}
-        value={mailboxId}
-        onChange={(next) => {
-          if (files.files.length) {
-            for (const file of files.files) files.remove(file.id);
-            appToast.message("Attachments removed", {
-              description: "Attach them again to send from this address.",
-            });
-          }
-          setMailboxId(next);
-        }}
-      />
+      <FromRow mailboxes={props.mailboxes} value={m.mailboxId} onChange={m.changeMailbox} />
       <Recipients
-        to={to}
-        cc={cc}
-        bcc={bcc}
-        showCopies={showCopies}
-        onShowCopies={() => setShowCopies(true)}
+        to={m.to}
+        cc={m.cc}
+        bcc={m.bcc}
+        showCopies={m.showCopies}
+        onShowCopies={() => m.setShowCopies(true)}
         autoFocus
         onChange={(next) => {
-          if (next.to) setTo(next.to);
-          if (next.cc) setCc(next.cc);
-          if (next.bcc) setBcc(next.bcc);
+          if (next.to) m.setTo(next.to);
+          if (next.cc) m.setCc(next.cc);
+          if (next.bcc) m.setBcc(next.bcc);
         }}
       />
       <div
@@ -769,27 +646,27 @@ function NewMessage(props: {
           size="sm"
           aria-label="Subject"
           placeholder="Subject"
-          value={subject}
-          onChange={(event) => setSubject(event.target.value)}
+          value={m.subject}
+          onChange={(event) => m.setSubject(event.target.value)}
         />
       </div>
       <BodyEditor
-        ref={textarea}
+        ref={m.textarea}
         label="Message"
-        readOnly={!ready}
-        value={html}
-        onChange={setBody}
+        readOnly={!m.ready}
+        value={m.html}
+        onChange={m.setBody}
         onImages={(images) => files.add(images, { inline: true })}
         onFiles={(picked) => void files.add(picked)}
-        onSend={send}
+        onSend={m.send}
         fill
       />
       <ComposerFiles files={files.files} onRemove={files.remove} />
       <Toolbar
         start={<AttachButton onFiles={(f) => void files.add(f)} />}
-        canSend={canSend}
-        isPending={sendNew.isPending}
-        onSend={send}
+        canSend={m.canSend}
+        isPending={m.isPending}
+        onSend={m.send}
       />
     </ComposerFrame>
   );
@@ -815,7 +692,8 @@ function SubjectRow(props: { mode: Mode; source: Message | undefined }) {
   );
 }
 
-function FromRow(props: {
+/** The sending address, a menu when there is more than one. */
+export function FromRow(props: {
   mailboxes: { id: string; address: string }[];
   value: string;
   onChange: (id: string) => void;
@@ -865,7 +743,8 @@ function FromRow(props: {
   );
 }
 
-function ComposerFrame(props: {
+/** The composer's drop zone: files dropped or pasted anywhere on it attach. */
+export function ComposerFrame(props: {
   onFiles: (files: File[]) => void;
   flat?: boolean | undefined;
   row?: boolean | undefined;
@@ -925,7 +804,8 @@ function focusBody(event: React.MouseEvent<HTMLElement>) {
   selection?.collapseToEnd();
 }
 
-function Recipients(props: {
+/** To, then Cc and Bcc once asked for. */
+export function Recipients(props: {
   to: string[];
   cc: string[];
   bcc: string[];

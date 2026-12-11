@@ -9,6 +9,7 @@ import {
   IconTriangleAlertFilled,
 } from "@/components/icons/central";
 import { MailLabelsNav } from "@/components/inbox/mail-labels-nav";
+import { ComposeButton } from "./compose-button";
 import { MailNavMenu } from "./mail-nav-menu";
 import { ModuleNav } from "./module-nav";
 import { RailSidebar } from "./module-rail";
@@ -132,6 +133,7 @@ function MailNav() {
   return (
     <MailNavMenu>
       <SidebarSection>
+        <ComposeButton />
         <MailItems mailbox={undefined} />
       </SidebarSection>
       <Group label="Folders" items={folders} mailbox={undefined} />

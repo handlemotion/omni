@@ -73,6 +73,7 @@ export { IconLock } from "central-icons-outlined/IconLock";
 export { IconBell } from "central-icons-outlined/IconBell";
 export { IconNoteText as IconNote } from "central-icons-outlined/IconNoteText";
 export { IconArrowUp } from "central-icons-outlined/IconArrowUp";
+export { IconPageCheck as IconSpellcheck } from "central-icons-outlined/IconPageCheck";
 export { IconAt } from "central-icons-outlined/IconAt";
 export { IconBubbleText as IconComment } from "central-icons-outlined/IconBubbleText";
 export { IconArrowShareLeft as IconReply } from "central-icons-outlined/IconArrowShareLeft";
@@ -133,6 +134,7 @@ export { IconClock3OClock as IconClock3Filled } from "central-icons-filled/IconC
 export { IconBubble2 as IconBubbleFilled } from "central-icons-filled/IconBubble2";
 export { IconBubbleDots as IconBubbleDotsFilled } from "central-icons-filled/IconBubbleDots";
 export { IconPencilLine as IconDraftFilled } from "central-icons-filled/IconPencilLine";
+export { IconPencil as IconComposeFilled } from "central-icons-filled/IconPencil";
 export { IconPaperPlane as IconSendFilled } from "central-icons-filled/IconPaperPlane";
 export { IconTrashCanSimple as IconTrashFilled } from "central-icons-filled/IconTrashCanSimple";
 export { IconExclamationTriangle as IconTriangleAlertFilled } from "central-icons-filled/IconExclamationTriangle";

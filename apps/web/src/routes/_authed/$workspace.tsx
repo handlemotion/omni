@@ -7,7 +7,7 @@ import {
   useRouter,
 } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { ComposeDialog } from "../../components/compose/compose-pane.tsx";
+import { ComposeLauncher } from "../../components/compose/compose-pane.tsx";
 import { ModuleBoundary } from "../../components/errors/error-boundary.tsx";
 import { ListSweepProvider } from "../../components/inbox/list-sweep.tsx";
 import { SettingsNav } from "../../components/settings/settings-nav.tsx";
@@ -146,7 +146,7 @@ function Shell() {
           <TalkWindow />
           <TalkArrival meId={member.id} />
           <OfflineNotice />
-          <ComposeDialog />
+          <ComposeLauncher />
         </ResizableSidebarProvider>
       </ModulePlacesProvider>
     </RecorderProvider>
