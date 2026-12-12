@@ -46,7 +46,19 @@ export const useAccountPages: () => PageDefinition[] = () => {
             style={{ "--avatar-size": "15px" } as CSSProperties}
           />
         ),
-        terms: ["profile", "name", "picture", "log out", "sign out", "switch account"],
+        terms: [
+          "profile",
+          "name",
+          "picture",
+          "log out",
+          "sign out",
+          "switch account",
+          "appearance",
+          "theme",
+          "light",
+          "dark",
+          "system",
+        ],
       },
       {
         id: "security",

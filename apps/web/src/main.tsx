@@ -7,6 +7,7 @@ import { askApi } from "./lib/connectivity.ts";
 import { desktop, routeLinks, routeTitleBarDrags } from "./lib/desktop.ts";
 import { reloadForUpdate } from "./lib/failure.ts";
 import { easeStickies } from "./lib/eased-sticky.ts";
+import { startTheme } from "./lib/color-scheme.ts";
 import { createQueryClient } from "./lib/query-client.ts";
 import { resetSession } from "./lib/session.ts";
 import { dropStartupResponses } from "./lib/startup-fetch.ts";
@@ -16,6 +17,7 @@ import "./styles.css";
 
 initErrorReporting();
 routeTitleBarDrags();
+startTheme();
 if (desktop.translucent) document.documentElement.dataset.translucent = "";
 easeStickies();
 

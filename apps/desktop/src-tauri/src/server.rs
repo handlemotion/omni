@@ -33,6 +33,7 @@ const REMOTE_PERMISSIONS: &[&str] = &[
     "core:window:allow-close",
     "core:window:allow-set-decorations",
     "core:window:allow-set-badge-count",
+    "core:window:allow-set-theme",
     "core:window:allow-set-overlay-icon",
     "core:image:allow-new",
     "core:resources:allow-close",
