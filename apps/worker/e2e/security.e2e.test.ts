@@ -117,7 +117,9 @@ describe("security headers", () => {
       expect(policy.get("frame-src")).toBe(
         "'self' https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com",
       );
-      expect(policy.get("connect-src")).toBe("'self' https://api.stripe.com");
+      expect(policy.get("connect-src")).toBe(
+        "'self' https://api.stripe.com https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io",
+      );
       expect(page.headers.get("referrer-policy")).toBe("same-origin");
       expect(page.headers.get("cross-origin-opener-policy")).toBe("same-origin");
     }

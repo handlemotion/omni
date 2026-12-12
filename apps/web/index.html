@@ -9,20 +9,7 @@
     <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="color-scheme" content="light dark" />
-    <script>
-      /* The saved Appearance choice (light, dark; none means the system's), set before the first
-         paint. Keep in step with lib/color-scheme.ts. */
-      (function () {
-        var saved = null;
-        try {
-          saved = localStorage.getItem("theme");
-        } catch (e) {}
-        var dark =
-          saved === "dark" ||
-          (saved !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
-        document.documentElement.dataset.theme = dark ? "dark" : "light";
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
     <meta name="theme-color" content="#fdfdfd" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#1c1c1c" media="(prefers-color-scheme: dark)" />
     <!-- Startup: what every signed-in screen asks for first starts with the page, alongside the
