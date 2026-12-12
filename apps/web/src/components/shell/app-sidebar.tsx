@@ -3,7 +3,6 @@ import { lazy, type ReactNode } from "react";
 import {
   IconDraftFilled,
   IconInboxFilled,
-  IconMailFilled,
   IconSendFilled,
   IconTrashFilled,
   IconTriangleAlertFilled,
@@ -58,15 +57,6 @@ const mail: NavItem[] = [
     href: "/mail/inbox",
     current: { path: "/mail/inbox" },
     unread: true,
-  },
-];
-
-const folders: NavItem[] = [
-  {
-    label: "All mail",
-    icon: <IconMailFilled className="size-icon" />,
-    href: "/mail/all",
-    current: { path: "/mail/all" },
   },
   {
     label: "Drafts",
@@ -134,23 +124,10 @@ function MailNav() {
     <MailNavMenu>
       <SidebarSection>
         <ComposeButton />
-        <MailItems mailbox={undefined} />
+        <Items items={mail} mailbox={undefined} />
       </SidebarSection>
-      <Group label="Folders" items={folders} mailbox={undefined} />
       <MailLabelsNav />
     </MailNavMenu>
-  );
-}
-
-function MailItems({ mailbox }: { mailbox: string | undefined }) {
-  return <Items items={mail} mailbox={mailbox} />;
-}
-
-function Group(props: { label: string; items: NavItem[]; mailbox: string | undefined }) {
-  return (
-    <SidebarSection label={props.label}>
-      <Items items={props.items} mailbox={props.mailbox} />
-    </SidebarSection>
   );
 }
 

@@ -159,7 +159,7 @@ export function placeInWorkspace(pathname: string) {
   return `/${pathname.split("/").slice(2).join("/")}`;
 }
 
-const LISTS = ["/mail/inbox", "/mail/archive", "/mail/all"];
+const LISTS = ["/mail/inbox", "/mail/archive"];
 const FILE_PLACES = [
   "/files/home",
   "/files/recents",

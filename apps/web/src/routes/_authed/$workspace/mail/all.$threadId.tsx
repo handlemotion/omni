@@ -1,11 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { threadQuery } from "../../../../lib/mail-queries.ts";
-import { Conversation } from "../../../../components/conversation/conversation.tsx";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authed/$workspace/mail/all/$threadId")({
-  loader: ({ context, params }) =>
-    void context.queryClient.prefetchQuery(threadQuery(params.threadId)),
-  component: function AllMailThread() {
-    return <Conversation threadId={Route.useParams().threadId} />;
+  beforeLoad: ({ params }) => {
+    throw redirect({
+      to: "/$workspace/mail/inbox/$threadId",
+      params: { workspace: params.workspace, threadId: params.threadId },
+    });
   },
 });

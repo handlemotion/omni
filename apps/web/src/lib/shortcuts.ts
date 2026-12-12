@@ -62,7 +62,6 @@ export const SHORTCUTS = {
   },
   undo: { label: "Undo", group: "General", keys: [["z"]], command: true },
   goInbox: { label: "Inbox", group: "Go to", keys: [["g", "i"]], command: true },
-  goAll: { label: "All mail", group: "Go to", keys: [["g", "a"]], command: true },
   goDrive: { label: "Drive", group: "Go to", keys: [["g", "f"]], command: true },
   compose: {
     label: "Compose",
