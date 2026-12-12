@@ -1,4 +1,5 @@
 import type { Api } from "@omni/client";
+import type { ListFilters } from "./thread-filters.ts";
 import type { InferRequestType, InferResponseType } from "hono/client";
 
 type ThreadListQuery = InferRequestType<Api["threads"]["$get"]>["query"];
@@ -23,7 +24,7 @@ type NoneMissing<Missing extends never> = Missing;
 export type LanesListed = NoneMissing<Exclude<Lane, (typeof LANES)[number]>>;
 
 /** What a thread list shows, always from every mailbox the member can see. */
-export interface ThreadFilter {
+export interface ThreadFilter extends ListFilters {
   view: ThreadView;
   /** An AI label (a triage lane). */
   lane?: Lane | undefined;

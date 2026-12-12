@@ -71,6 +71,13 @@ export const threadsQuery = (filter: ThreadFilter) =>
                 view: filter.view,
                 ...(filter.lane ? { lane: filter.lane } : {}),
                 ...(filter.label ? { label: filter.label } : {}),
+                ...(filter.labels?.length ? { labels: filter.labels.join(",") } : {}),
+                ...(filter.from?.length ? { senders: filter.from.join(",") } : {}),
+                ...(filter.mailboxes?.length ? { mailboxIds: filter.mailboxes.join(",") } : {}),
+                ...(filter.unread ? { unread: "true" as const } : {}),
+                ...(filter.attachments ? { hasAttachments: "true" as const } : {}),
+                ...(filter.after ? { after: filter.after } : {}),
+                ...(filter.before ? { until: filter.before } : {}),
                 ...(pageParam ? { cursor: pageParam } : {}),
                 limit: String(pageParam ? OLDER_PAGE_SIZE : FIRST_PAGE_SIZE),
               },
@@ -81,6 +88,16 @@ export const threadsQuery = (filter: ThreadFilter) =>
       ),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.nextCursor,
+  });
+
+/** Who has written to the member, for the filter's sender search; `q` narrows by name or address. */
+export const sendersQuery = (q: string) =>
+  queryOptions({
+    queryKey: [...keys.threadLists(), "senders", q] as const,
+    queryFn: ({ signal }) =>
+      call(api.threads.senders.$get({ query: q ? { q } : {} }, { init: { signal } })),
+    select: (data) => data.senders,
+    staleTime: 60_000,
   });
 
 /**

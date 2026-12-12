@@ -162,9 +162,7 @@ function MenuPanel({ seed, onClose }: { seed?: SearchSeed | undefined; onClose: 
   };
   const openThread = (threadId: string) => {
     onClose();
-    const inInbox = inbox.some((thread) => thread.id === threadId);
-    const to = inInbox ? "/$workspace/mail/inbox/$threadId" : "/$workspace/mail/all/$threadId";
-    void navigate({ to, params: { workspace, threadId } });
+    void navigate({ to: "/$workspace/mail/inbox/$threadId", params: { workspace, threadId } });
   };
   const openNode = (node: FileHit) => {
     onClose();

@@ -4,9 +4,10 @@
 
 @plugin "tailwindcss-react-aria-components";
 
-/* Dark follows the system's appearance (the macOS app's window too), so it needs no script and
-   never flashes light first. Tokens below get their dark values in the same media query. */
-@custom-variant dark (@media (prefers-color-scheme: dark));
+/* Dark is `data-theme="dark"` on <html>: the Appearance choice, or the system's appearance when it
+   is "system" (lib/color-scheme.ts; index.html sets it before the first paint, so there is no
+   flash). Tokens below get their dark values under the same attribute. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /* Design tokens. Raw values live here and nowhere else; DESIGN.md says how to use them. */
 :root {
@@ -84,7 +85,9 @@
   /* A hover on the material: a wash of the foreground, so it reads on the system's material too. */
   --shell-hover: color-mix(in oklab, var(--foreground) 5%, transparent);
   /* The page card's edge against the material. */
-  --card-edge: color-mix(in oklab, var(--foreground) 8%, transparent);
+  /* Light: white on the tinted ground already separates the islands, so no edge. Dark gets its
+     edge back below. */
+  --card-edge: transparent;
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary-subtle);
   --sidebar-primary-foreground: var(--primary);
@@ -191,42 +194,41 @@
    Raised things get lighter, not shadowed: the material darkest, the page's card a step up,
    menus and popovers a step above that. Text and accents are tuned for these grounds (body text
    and `primary` clear 4.5:1 on the card, as in light). */
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --background: #302923;
-    --surface: #362e28;
-    --foreground: #ededed;
-    --muted-foreground: #b0a69e;
-    --subtle-foreground: #a29890;
-    --border: #453b34;
-    --accent: #443a32;
-    --hover: color-mix(in oklab, var(--foreground) 5%, transparent);
-    --primary: #4b93f5;
-    --scrim: oklch(0 0 0 / 45%);
-    --shadow-ink: 0 0 0;
-    --well: #232323;
-    --well-hover: #2b2b2b;
-    --hairline-line: #3a3a3a;
-    --shadow-button: inset 0 1px 0 rgb(255 255 255 / 0.06);
-    --shadow-overlay:
-      0 1px 2px -1px rgb(var(--shadow-ink) / 0.3), 0 6px 10px -6px rgb(var(--shadow-ink) / 0.45);
-    --secondary: #2a2a2a;
-    --muted: #3a3a3a;
-    --overlay: #3c332c;
-    --tooltip: #3a3a3a;
-    --tooltip-foreground: #f2f2f2;
-    --shell: #29221c;
-    --shell-hover: color-mix(in oklab, var(--foreground) 7%, transparent);
-    --folder-shine: color-mix(in oklab, white 10%, transparent);
-    --danger-subtle: oklch(0.637 0.237 25.331 / 0.2);
-    --danger-subtle-foreground: oklch(0.74 0.16 22);
-    --success-subtle: oklch(0.696 0.17 162.48 / 0.18);
-    --success-subtle-foreground: oklch(0.78 0.13 163);
-    --warning-subtle-foreground: oklch(0.85 0.15 84);
-    --info-subtle: oklch(0.685 0.169 237.323 / 0.2);
-    --info-subtle-foreground: oklch(0.78 0.12 240);
-  }
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --card-edge: color-mix(in oklab, var(--foreground) 8%, transparent);
+  --background: #302923;
+  --surface: #362e28;
+  --foreground: #ededed;
+  --muted-foreground: #b0a69e;
+  --subtle-foreground: #a29890;
+  --border: #453b34;
+  --accent: #443a32;
+  --hover: color-mix(in oklab, var(--foreground) 5%, transparent);
+  --primary: #4b93f5;
+  --scrim: oklch(0 0 0 / 45%);
+  --shadow-ink: 0 0 0;
+  --well: #232323;
+  --well-hover: #2b2b2b;
+  --hairline-line: #3a3a3a;
+  --shadow-button: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --shadow-overlay:
+    0 1px 2px -1px rgb(var(--shadow-ink) / 0.3), 0 6px 10px -6px rgb(var(--shadow-ink) / 0.45);
+  --secondary: #2a2a2a;
+  --muted: #3a3a3a;
+  --overlay: #3c332c;
+  --tooltip: #3a3a3a;
+  --tooltip-foreground: #f2f2f2;
+  --shell: #29221c;
+  --shell-hover: color-mix(in oklab, var(--foreground) 7%, transparent);
+  --folder-shine: color-mix(in oklab, white 10%, transparent);
+  --danger-subtle: oklch(0.637 0.237 25.331 / 0.2);
+  --danger-subtle-foreground: oklch(0.74 0.16 22);
+  --success-subtle: oklch(0.696 0.17 162.48 / 0.18);
+  --success-subtle-foreground: oklch(0.78 0.13 163);
+  --warning-subtle-foreground: oklch(0.85 0.15 84);
+  --info-subtle: oklch(0.685 0.169 237.323 / 0.2);
+  --info-subtle-foreground: oklch(0.78 0.12 240);
 }
 
 @theme inline {
@@ -404,11 +406,9 @@
     --shell: transparent;
     background-color: transparent;
   }
-  @media (prefers-color-scheme: dark) {
-    html[data-translucent],
-    html[data-translucent] body {
-      --shell: rgb(33 26 21 / 74%);
-    }
+  html[data-theme="dark"][data-translucent],
+  html[data-theme="dark"][data-translucent] body {
+    --shell: rgb(33 26 21 / 74%);
   }
 }
 
@@ -436,7 +436,7 @@
    multiplies on a light page and screens on a dark one, so it never turns the tile black. */
 @utility mix-blend-tint {
   mix-blend-mode: multiply;
-  @media (prefers-color-scheme: dark) {
+  :where([data-theme="dark"]) & {
     mix-blend-mode: screen;
   }
 }

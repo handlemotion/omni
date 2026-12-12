@@ -1,4 +1,4 @@
-import { and, desc, eq, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import {
   folderRole,
   mailboxAccess,
@@ -59,6 +59,12 @@ export interface ListThreadsOptions {
   lane?: Lane;
   /** One of the member's own labels (`labels.id`). */
   label?: string;
+  /** Any of the member's own labels: a thread with at least one of them. */
+  labels?: string[];
+  /** Any of these mailboxes (`mailboxId` is the one-mailbox form). */
+  mailboxIds?: string[];
+  /** Threads holding a message from any of these addresses. */
+  senders?: string[];
   view?: ThreadView;
   before?: ThreadCursor;
   limit?: number;
@@ -119,14 +125,40 @@ function filterConditions(by: ThreadFilters) {
 }
 
 function threadListConditions(options: ListThreadsOptions, view: ThreadView) {
-  const { lane, label, before, unread, filters: by } = options;
+  const { lane, label, labels, mailboxIds, senders, before, unread, filters: by } = options;
   const filters: (SQL | undefined)[] = [
     eq(threads.mailboxId, mailboxAccess.mailboxId),
     eq(threads.orgId, members.organizationId),
     ...viewFilters[view],
   ];
   if (lane) filters.push(laneFilter(lane));
-  else if (view === "inbox" && !label) filters.push(heardFrom);
+  else if (view === "inbox" && !label && !labels?.length) filters.push(heardFrom);
+  if (mailboxIds?.length) filters.push(inArray(threads.mailboxId, mailboxIds));
+  if (labels?.length) {
+    const lanes = labels.filter((id): id is Lane => (LANES as readonly string[]).includes(id));
+    const own = labels.filter((id) => !lanes.includes(id as Lane));
+    const anyOf = [
+      ...lanes.map(laneFilter),
+      ...(own.length
+        ? [
+            sql`exists (select 1 from ${threadLabels} tl where tl.thread_id = ${threads.id} and tl.label_id in (${sql.join(
+              own.map((id) => sql`${id}`),
+              sql`, `,
+            )}) and tl.member_id = ${mailboxAccess.memberId})`,
+          ]
+        : []),
+    ];
+    filters.push(sql`(${sql.join(anyOf, sql` or `)})`);
+  }
+  if (senders?.length) {
+    const addresses = sql.join(
+      senders.map((address) => sql`${address.toLowerCase()}`),
+      sql`, `,
+    );
+    filters.push(
+      sql`${threads.id} in (select ms.thread_id from ${messages} ms where ms.mailbox_id = ${threads.mailboxId} and lower(ms.from_address) in (${addresses}))`,
+    );
+  }
   if (label) {
     filters.push(
       sql`exists (select 1 from ${threadLabels} tl where tl.thread_id = ${threads.id} and tl.label_id = ${label} and tl.member_id = ${mailboxAccess.memberId})`,
@@ -199,6 +231,29 @@ export function inboxViewQueries({
         )
         .orderBy(desc(page.lastMessageAt), desc(page.id));
       return rows.map((row) => ({ ...withLatest(row), unread: !row.read }));
+    },
+
+    async listSenders({ q, limit = 20 }: { q?: string; limit?: number } = {}) {
+      const address = sql<string>`lower(${messages.fromAddress})`;
+      const pattern = `%${(q ?? "").toLowerCase().replace(/[\\%_]/g, "\\$&")}%`;
+      return db
+        .select({
+          address,
+          name: sql<string | null>`max(${messages.fromName})`,
+          count: sql<number>`(count(*))::int`,
+        })
+        .from(messages)
+        .innerJoin(threads, eq(threads.id, messages.threadId))
+        .innerJoin(...threadGrant)
+        .innerJoin(...threadOrg)
+        .where(
+          q
+            ? sql`(${address} like ${pattern} or lower(coalesce(${messages.fromName}, '')) like ${pattern})`
+            : undefined,
+        )
+        .groupBy(address)
+        .orderBy(sql`count(*) desc`, address)
+        .limit(limit);
     },
 
     async counts() {

@@ -48,17 +48,48 @@ function reader(c: Context<AppEnv>) {
   return forMember(c.var.db, c.var.member.id);
 }
 
+const listParam = z
+  .string()
+  .transform((value) => value.split(",").filter(Boolean))
+  .pipe(z.array(z.string().min(1).max(320)).max(20))
+  .optional();
+
+const flag = z
+  .enum(["true"])
+  .transform(() => true)
+  .optional();
+
+const DAY_MS = 86_400_000;
+
 const listQuery = z.object({
   scope: scopeParam,
   mailboxId: z.string().min(1).optional(),
+  mailboxIds: listParam,
   lane: z.enum(LANES).optional(),
   label: z.string().min(1).max(64).optional(),
+  labels: listParam,
+  senders: listParam,
+  unread: flag,
+  hasAttachments: flag,
+  after: z.iso
+    .date()
+    .transform((day) => new Date(day))
+    .optional(),
+  until: z.iso
+    .date()
+    .transform((day) => new Date(new Date(day).getTime() + DAY_MS))
+    .optional(),
   view: z
     .enum([...THREAD_VIEWS, "queue"])
     .transform((view) => (view === "queue" ? "later" : view))
     .default("inbox"),
   cursor: cursorQuery,
   limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+
+const sendersQuery = z.object({
+  q: z.string().trim().max(200).optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
 });
 
 const searchQuery = z.object({
@@ -206,16 +237,22 @@ export const mail = new Hono<AppEnv>()
   })
 
   .get("/threads", zValidator("query", listQuery), async (c) => {
-    const { cursor, scope: _scope, ...query } = c.req.valid("query");
+    const { cursor, scope: _scope, after, until, hasAttachments, ...query } = c.req.valid("query");
     const threads = await reader(c).listThreads({
       ...query,
       before: cursor,
+      filters: { after, before: until, hasAttachments },
     });
     const last = threads.at(-1);
     return c.json({
       threads,
       nextCursor: last && threads.length === query.limit ? threadCursor(last) : null,
     });
+  })
+
+  .get("/threads/senders", zValidator("query", sendersQuery), async (c) => {
+    const { q, limit } = c.req.valid("query");
+    return c.json({ senders: await reader(c).listSenders({ q, limit }) });
   })
 
   .get("/threads/:id", async (c) => {

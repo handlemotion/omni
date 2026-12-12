@@ -36,6 +36,8 @@ import { keyLabel, SHORTCUT_IDS, SHORTCUTS, type ShortcutDefinition } from "@/li
 import { useRemoveProfilePicture, useUploadProfilePicture } from "@/hooks/use-pictures.ts";
 import { SettingsAddRow } from "./kit/settings-add-row";
 import { SettingsInputRow } from "./kit/settings-input-row";
+import { SettingsSelectRow } from "./kit/settings-select-row";
+import { setTheme, type ThemeChoice, useThemeChoice } from "@/lib/color-scheme.ts";
 import { useSettingsPendingChanges } from "./kit/use-settings-pending-changes";
 import { SettingsAvatarRow } from "./kit/settings-avatar-row";
 import {
@@ -126,6 +128,24 @@ export function NameInputRow(props: {
   );
 }
 
+const THEMES = [
+  { value: "system", label: "System" },
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+] as const satisfies readonly { value: ThemeChoice; label: string }[];
+
+function ThemeRow() {
+  return (
+    <SettingsSelectRow
+      id="settings-theme"
+      label="Theme"
+      options={THEMES}
+      value={useThemeChoice()}
+      onValueChange={setTheme}
+    />
+  );
+}
+
 export function ProfilePage() {
   const { user } = useMember();
   const signOut = useSignOut();
@@ -172,6 +192,12 @@ export function ProfilePage() {
               })
             }
           />
+        </SettingsGroup>
+      </SettingsSection>
+
+      <SettingsSection title="Appearance">
+        <SettingsGroup>
+          <ThemeRow />
         </SettingsGroup>
       </SettingsSection>
 
