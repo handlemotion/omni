@@ -11,6 +11,7 @@ import { DateHeader, RowBones, ThreadRow } from "@/components/inbox/thread-row";
 import { ListSweepSlot } from "@/components/inbox/list-sweep";
 import { OpenListContext } from "@/components/inbox/open-list";
 import { ReloadAction } from "@/components/inbox/list-header-actions";
+import { ThreadFilterButton, ThreadFilterChips } from "@/components/inbox/thread-filter";
 import { RowMenu } from "@/components/inbox/row-menu";
 import { EmptyState } from "@/components/empty/empty-state";
 import { ThreadListEmpty } from "@/components/inbox/list-empty";
@@ -67,6 +68,10 @@ interface ListProps {
   /** The open thread, beside the list. */
   children?: ReactNode;
   afterHeader?: ReactNode;
+  /** After the reload button in the header: the list's own controls (the thread list's Filter). */
+  headerActions?: ReactNode;
+  /** Under the header: what the list is narrowed by, as removable chips. */
+  filterBar?: ReactNode;
   /** Shown in place of the rows when there are none. */
   empty?: ReactNode;
   /** Rows under relative date headers (Today, Yesterday, ...), from each row's `date`. */
@@ -98,6 +103,8 @@ export function ThreadList(props: ListProps & { filter: ThreadFilter }) {
     <List
       grouped
       {...props}
+      headerActions={<ThreadFilterButton filter={props.filter} />}
+      filterBar={<ThreadFilterChips filter={props.filter} />}
       empty={
         props.empty ??
         (isError ? (
@@ -257,10 +264,12 @@ export function List(
                   <SearchButton />
                 </span>
                 <ReloadAction />
+                {props.headerActions}
               </PageBarActions>
             </div>
           </header>
 
+          {props.filterBar}
           {props.afterHeader}
 
           {props.loading ? (
