@@ -1,5 +1,6 @@
 import * as z from "zod/mini";
 import { catch as fallback } from "zod/mini";
+import { filterSearch } from "./thread-filters.ts";
 import { LANES } from "./types.ts";
 
 const optional = <T extends z.ZodMiniType>(schema: T) => fallback(z.optional(schema), undefined);
@@ -20,14 +21,14 @@ export const loginSearch = z.object({
   callback: optional(z.string()),
 });
 
-export const inboxSearch = z.object({
+export const inboxSearch = z.extend(filterSearch, {
   mailbox: optionalId,
   lane: optional(z.enum(LANES)),
   /** One of the member's own labels (`labels.id`). */
   label: optionalId,
 });
 
-export const listSearch = z.object({ mailbox: optionalId });
+export const listSearch = z.extend(filterSearch, { mailbox: optionalId });
 
 /** A Drive folder: the file open beside it (`file`), or the one whose comments are (`comments`). */
 export const filesSearch = z.object({

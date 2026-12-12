@@ -23,6 +23,13 @@ function normalize(filter: ThreadFilter) {
     view: filter.view,
     ...(filter.lane ? { lane: filter.lane } : {}),
     ...(filter.label ? { label: filter.label } : {}),
+    ...(filter.labels?.length ? { labels: filter.labels } : {}),
+    ...(filter.from?.length ? { from: filter.from } : {}),
+    ...(filter.mailboxes?.length ? { mailboxes: filter.mailboxes } : {}),
+    ...(filter.unread ? { unread: true } : {}),
+    ...(filter.attachments ? { attachments: true } : {}),
+    ...(filter.after ? { after: filter.after } : {}),
+    ...(filter.before ? { before: filter.before } : {}),
   } satisfies ThreadFilter;
 }
 

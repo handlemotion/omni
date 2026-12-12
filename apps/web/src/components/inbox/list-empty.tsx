@@ -3,6 +3,7 @@ import { EmptyState } from "@/components/empty/empty-state";
 import { openSearch } from "@/components/search/command-menu";
 import { Button } from "@/components/ui/button";
 import { useOpenCompose } from "@/hooks/use-compose-pane.ts";
+import { activeCount } from "@/lib/thread-filters.ts";
 import type { ThreadFilter, ThreadView } from "@/lib/types.ts";
 import { useWorkspaceSlug } from "@/hooks/use-workspaces.ts";
 
@@ -29,6 +30,8 @@ const LANE_TEXT: Partial<Record<string, { title: string; description: string }>>
   },
 };
 
+const FILTERED_TEXT: { title: string; description?: string } = { title: "Nothing matches" };
+
 const LABEL_TEXT: { title: string; description?: string } = { title: "Nothing with this label" };
 
 const VIEW_PATH = {
@@ -46,10 +49,12 @@ export function ThreadListEmpty(props: { filter: ThreadFilter }) {
   const workspace = useWorkspaceSlug();
   const openCompose = useOpenCompose();
   const { view, lane, label } = props.filter;
-  const text = label
-    ? LABEL_TEXT
-    : (view === "inbox" && lane && LANE_TEXT[lane]) || VIEW_TEXT[view];
-  const filtered = !!(lane || label);
+  const text = activeCount(props.filter)
+    ? FILTERED_TEXT
+    : label
+      ? LABEL_TEXT
+      : (view === "inbox" && lane && LANE_TEXT[lane]) || VIEW_TEXT[view];
+  const filtered = !!(lane || label || activeCount(props.filter));
   const clear = () => void navigate({ to: VIEW_PATH[view], params: { workspace }, search: {} });
   const next =
     view === "all"
