@@ -4,7 +4,7 @@ Nov 16, 2026 · Draft for review · Extends `docs/spec/v1.md`
 
 ## Summary
 
-Wok brings mail, files, pages, calendar and meetings together in one workspace, with one sign-in
+Wok brings mail, files, calendar and meetings together in one workspace, with one sign-in
 and one bill. Each tool is a **module**. Modules share a platform and connect through their
 public interfaces.
 

@@ -150,8 +150,7 @@ test("New Page opens an empty page, and blocks picked from / are saved as Markdo
   );
   const page = await own.newPage();
   await page.goto(new URL("/files", origin).toString());
-  await openSpace(page, "Studio", "pages");
-  await page.getByRole("main").getByRole("button", { name: "New Page", exact: true }).click();
+  await newPage(page, await openSpace(page));
   const body = page.locator("[contenteditable=true]");
   await body.waitFor({ timeout: 15_000 });
   await expect.poll(() => new URL(page.url()).pathname.split("/").filter(Boolean).length).toBe(5);
@@ -195,7 +194,7 @@ test("New Page opens an empty page, and blocks picked from / are saved as Markdo
   await own.close();
 });
 
-test("Insert adds blocks where the page is being written, and the sidebar lists and ticks its to-dos, all saved as Markdown", async () => {
+test("Insert adds blocks where the page is being written, all saved as Markdown", async () => {
   const origin = String(worker.url);
   const cookie = await signInWithPersonalSpace(
     { url: new URL(origin) },
@@ -211,34 +210,46 @@ test("Insert adds blocks where the page is being written, and the sidebar lists 
   );
   const page = await own.newPage();
   await page.goto(new URL("/files", origin).toString());
-  await openSpace(page, "Studio", "pages");
-  await page.getByRole("main").getByRole("button", { name: "New Page", exact: true }).click();
+  await newPage(page, await openSpace(page));
   const body = page.locator("[contenteditable=true]");
   await body.waitFor({ timeout: 15_000 });
   const id = new URL(page.url()).pathname.split("/").at(-1) ?? "";
   const insert = page.getByRole("complementary", { name: "Insert" });
-  const sidebar = page.locator('[data-slot="sidebar"]');
 
   await body.focus();
   await page.keyboard.type("Intro");
   await insert.getByRole("row", { name: "Heading 1" }).click();
   await page.keyboard.type("Plan");
-  await sidebar.getByRole("link", { name: "Plan", exact: true }).waitFor();
   await insert.getByRole("row", { name: "To-do list" }).click();
   await page.keyboard.type("Ship it");
-
-  await sidebar.getByRole("radio", { name: "Tasks" }).click();
-  await sidebar.getByRole("checkbox", { name: "Complete Ship it" }).click({ force: true });
-  await expect.poll(() => body.locator('li[data-checked="true"]').count()).toBe(1);
   await expect
     .poll(
       () =>
         page.evaluate(async (at) => (await fetch(at)).text(), `/api/storage/files/${id}/content`),
       { timeout: 20_000 },
     )
-    .toMatch(/^Intro\n\n# Plan\n\n- \[x\] Ship it\n*$/);
+    .toMatch(/^Intro\n\n# Plan\n\n- \[ \] Ship it\n*$/);
   await own.close();
 });
+
+async function newPage(page: Page, teamspaceId: string) {
+  const id = await page.evaluate(async (space) => {
+    const post = async (path: string, body: object) =>
+      (await fetch(`/api/storage/${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      }).then((res) => res.json())) as { upload: { id: string }; node: { id: string } };
+    const { upload } = await post("uploads", {
+      teamspaceId: space,
+      name: "Untitled",
+      size: 0,
+      mimeType: "text/vnd.omni.doc",
+    });
+    return (await post(`uploads/${upload.id}/complete`, {})).node.id;
+  }, teamspaceId);
+  await page.goto(`${page.url().split("?")[0]}/${encodeURIComponent(id)}`);
+}
 
 const DOT_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",

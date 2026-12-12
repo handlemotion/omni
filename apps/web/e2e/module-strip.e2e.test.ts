@@ -79,7 +79,7 @@ async function openInbox(slug: string, options: { reducedMotion?: "reduce" } = {
   return page;
 }
 
-const LABELS = { mail: "Inbox", files: "Drive", pages: "Pages", calendar: "Calendar" } as const;
+const LABELS = { mail: "Inbox", files: "Drive", calendar: "Calendar" } as const;
 const shows = (page: Page, id: keyof typeof LABELS) => showsTab(page, LABELS[id]);
 const strip = (page: Page) => page.getByRole("navigation", { name: "Modules" });
 const navShown = (page: Page) =>
@@ -92,7 +92,6 @@ test("the strip opens each module in the tab in front and the sidebar swaps to i
   for (const [name, path, id] of [
     ["Drive", "/files", "files"],
     ["Calendar", "/calendar", "calendar"],
-    ["Pages", "/pages", "pages"],
     ["Mail", "/mail/inbox", "mail"],
   ] as const) {
     await openModule(page, name);
@@ -241,54 +240,18 @@ async function pageInFolder(page: Page, teamspaceId: string) {
   return { folder, page: made };
 }
 
-test("Pages opens Pages again after a page's trail led into its Drive folder", async () => {
-  const page = await openInbox("pages-trail");
+test("the retired Pages module has no launcher, and an old Pages link opens its place in Drive", async () => {
+  const page = await openInbox("pages-retired");
   await openModule(page, "Drive");
   const space = await openSpace(page);
   const filed = await pageInFolder(page, space);
   const { origin, slug } = await workspaceOf(page);
-  const pageAt = `/pages/t/${space}/${filed.page}`;
-  await page.goto(`${origin}/${slug}${pageAt}`);
-  await shows(page, "pages");
+  expect(await strip(page).getByRole("link", { name: "Pages", exact: true }).count()).toBe(0);
 
-  await page.getByRole("main").getByRole("link", { name: "Episodes", exact: true }).click();
-  await page.waitForURL((url) => place(url) === `/files/t/${space}/${filed.folder}`);
+  await page.goto(`${origin}/${slug}/pages/t/${space}/${filed.page}`);
+  await page.waitForURL((url) => place(url) === `/files/t/${space}/${filed.page}`);
   await shows(page, "files");
-
-  await openModule(page, "Pages");
-  await page.waitForURL((url) => place(url) === pageAt);
-  await shows(page, "pages");
-  expect(place(page.url())).toBe(pageAt);
-});
-
-test("a tab that kept a Drive folder as its Pages place opens Pages' home after one bounce", async () => {
-  const page = await openInbox("pages-stale");
-  await openModule(page, "Drive");
-  const space = await openSpace(page);
-  const filed = await pageInFolder(page, space);
-  const { slug } = await workspaceOf(page);
-  const stale = `/${slug}/pages/t/${space}/${filed.folder}`;
-  await page.evaluate(
-    ({ key, stale }) => {
-      const saved = JSON.parse(localStorage.getItem(key) ?? "null") as {
-        tabs: { places?: Record<string, string> }[];
-      };
-      for (const tab of saved.tabs) tab.places = { ...tab.places, pages: stale };
-      localStorage.setItem(key, JSON.stringify(saved));
-    },
-    { key: `omni:tabs:${slug}`, stale },
-  );
-  await page.reload();
-  await shows(page, "files");
-
-  await openModule(page, "Pages");
-  await page.waitForURL((url) => place(url) === `/files/t/${space}/${filed.folder}`);
-  await shows(page, "files");
-  const tile = strip(page).getByRole("link", { name: "Pages", exact: true });
-  await expect.poll(() => tile.getAttribute("href")).toBe(`/${slug}/pages`);
-  await openModule(page, "Pages");
-  await page.waitForURL((url) => place(url) === "/pages");
-  await shows(page, "pages");
+  await page.getByRole("main").getByRole("link", { name: "Episodes", exact: true }).waitFor();
 });
 
 async function freePort() {
@@ -301,7 +264,7 @@ async function freePort() {
 
 test("the retired Clients module has no launcher or routes", async () => {
   const page = await openInbox("retired-clients");
-  await strip(page).getByRole("link", { name: "Pages", exact: true }).waitFor();
+  await strip(page).getByRole("link", { name: "Drive", exact: true }).waitFor();
   expect(await strip(page).getByRole("link", { name: "Clients", exact: true }).count()).toBe(0);
   const oldRoute = page.url().replace(/\/mail\/inbox.*$/, "/crm/companies");
   await page.goto(oldRoute);

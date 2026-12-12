@@ -39,7 +39,7 @@ export const driveOf: (node: Pick<StorageNode, "space" | "teamspaceId">) => Driv
     : { space: node.space === "personal" ? "personal" : "shared" };
 
 /**
- * A node's place under a module's `root` (`/files`, `/pages`): its drive (`t/<space>`, `my`,
+ * A node's place under a module's `root` (`/files`): its drive (`t/<space>`, `my`,
  * `shared`), then the node.
  */
 export const libraryPath = (root: string, drive: DriveRoot, nodeId?: string) => {
@@ -69,14 +69,10 @@ export type StorageSpaceIcon = NonNullable<
 >;
 
 /** A folder's contents, folders first, then by name. The first page carries the folder itself. */
-export const storageListQuery = (place: StoragePlace, type?: "page" | "drive") =>
-  storageContentsQuery(place, keys.storageList(place, type), type);
+export const storageListQuery = (place: StoragePlace) =>
+  storageContentsQuery(place, keys.storageList(place));
 
-const storageContentsQuery = (
-  place: StoragePlace,
-  queryKey: ReturnType<typeof keys.storageList>,
-  type?: "page" | "drive",
-) =>
+const storageContentsQuery = (place: StoragePlace, queryKey: ReturnType<typeof keys.storageList>) =>
   infiniteQueryOptions({
     queryKey,
     queryFn: ({ pageParam, signal }) =>
@@ -85,7 +81,6 @@ const storageContentsQuery = (
           {
             query: {
               ...placeQuery(place),
-              ...(type ? { type } : {}),
               ...(pageParam ? { cursor: pageParam } : {}),
               limit: pageSize(pageParam),
             },

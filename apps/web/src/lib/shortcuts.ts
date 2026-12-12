@@ -12,7 +12,7 @@ const inDesktop = (...keys: KeySequence[]) =>
 const onWindows = desktop.platform === "windows";
 
 /**
- * Where a shortcut works: inside one module (`mail`, `files`, `pages`, …) or on the settings
+ * Where a shortcut works: inside one module (`mail`, `files`, …) or on the settings
  * pages. A shortcut with no place works everywhere (go-to, ⌘K, `?`). See `useShortcut`.
  */
 type ShortcutPlace = ModuleId | ShellPlace;
@@ -72,7 +72,6 @@ export const SHORTCUTS = {
     command: true,
   },
   newInDrive: { label: "New", group: "General", place: "files", keys: [["n"]] },
-  newInPages: { label: "New", group: "General", place: "pages", keys: [["n"]] },
   search: { label: "Search", group: "General", keys: [["/"]] },
   commandMenu: { label: "Search and commands", group: "General", keys: [["Mod+k"]] },
   help: { label: "Keyboard shortcuts", group: "General", keys: [["?"]], command: true },

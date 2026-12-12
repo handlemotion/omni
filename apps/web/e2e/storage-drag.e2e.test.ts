@@ -20,7 +20,6 @@ import {
 } from "../../worker/e2e/support.ts";
 import { openSpace } from "./spaces.ts";
 import { uploadFiles } from "./uploads.ts";
-import { openModule } from "./tabs.ts";
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
 let mailService: Awaited<ReturnType<typeof startMailServiceEndpoint>>;
@@ -51,7 +50,7 @@ afterAll(async () => {
   await database?.teardown();
 });
 
-test("files and folders move by dragging within Drive and filing them under Pages", async () => {
+test("files and folders move by dragging within Drive and filing them under a page", async () => {
   const page = await signedIn(`drag-${Date.now()}@gmail.test`, "/files");
   const teamspaceId = await openSpace(page);
   await page
@@ -98,11 +97,11 @@ test("files and folders move by dragging within Drive and filing them under Page
   expect(await names(page, { parent: photos })).toEqual(["dropped.txt", "sunset.png"]);
   await page.getByRole("row", { name: /Photos/ }).waitFor({ state: "detached" });
 
-  await openModule(page, "Pages");
   await page.getByRole("row", { name: /Projects/ }).click();
+  await page.waitForURL(new RegExp(`/files/t/${teamspaceId}/${projects}$`));
   const sketches = page.getByRole("row", { name: /Sketches/ });
   await sketches.click();
-  await page.waitForURL(new RegExp(`/pages/t/${teamspaceId}/${drafts}$`));
+  await page.waitForURL(new RegExp(`/files/t/${teamspaceId}/${drafts}$`));
   expect(await names(page, { parent: drafts })).toEqual([]);
 });
 

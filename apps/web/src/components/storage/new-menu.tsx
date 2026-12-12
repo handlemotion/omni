@@ -109,7 +109,7 @@ export function DriveNewMenu(props: { onNewSpace: () => void }) {
 }
 
 /** A sidebar's New row and its menu, opened by `shortcut`; each item runs by its letter too. */
-export function EntriesMenu(props: { shortcut: "newInDrive" | "newInPages"; groups: Entry[][] }) {
+export function EntriesMenu(props: { shortcut: "newInDrive"; groups: Entry[][] }) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   useShortcut(props.shortcut, () => setOpen(true));

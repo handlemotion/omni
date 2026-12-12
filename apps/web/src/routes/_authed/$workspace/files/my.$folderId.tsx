@@ -5,14 +5,8 @@ import { loadLibraryFolder } from "../../../../lib/storage-routes.ts";
 
 export const Route = createFileRoute("/_authed/$workspace/files/my/$folderId")({
   validateSearch: filesSearch,
-  loader: ({ context, params, location }) =>
-    loadLibraryFolder(context.queryClient, {
-      workspace: params.workspace,
-      folderId: params.folderId,
-      library: "files",
-      search: location.search,
-      type: "drive",
-    }),
+  loader: ({ context, params }) =>
+    loadLibraryFolder(context.queryClient, { folderId: params.folderId }),
   component: Folder,
 });
 

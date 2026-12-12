@@ -32,14 +32,13 @@ export interface StorageSearchFilter {
   teamOnly?: boolean;
   /** Only files of this type, and folders. */
   type?: string;
+  /** `pages`: only Wok pages. `drive` once left them out; it now finds everything. */
   library?: "drive" | "pages" | undefined;
 }
 
 const inLibrary = (library: StorageSearchFilter["library"]) => {
   const native = isPageMime(sql`n.mime_type`);
-  if (library === "pages") return sql`and ${native}`;
-  if (library === "drive") return sql`and not ${native}`;
-  return sql``;
+  return library === "pages" ? sql`and ${native}` : sql``;
 };
 
 function firstLiveMatches(drives: Drive[], pattern: string, filter: StorageSearchFilter) {
@@ -50,7 +49,7 @@ function firstLiveMatches(drives: Drive[], pattern: string, filter: StorageSearc
         and n.name ilike ${pattern} ${ofType} ${inLibrary(filter.library)}
       order by n.kind, sort_name, n.id offset 0
   ) c
-  where ${liveAncestors(sql`c.parent_id`, filter.library)}
+  where ${liveAncestors(sql`c.parent_id`)}
   order by c.kind, c.sort_name, c.id
   limit ${STORAGE_FIND_LIMIT}` satisfies SQL;
 }
@@ -81,7 +80,7 @@ export function findOperations(db: Db, door: Door) {
       const rows = (await db.execute(sql`
         select n.id from ${storageNodes} n
         where (${inDrives(reach, "n")}) and n.kind = 'file' and n.trashed_at is null
-          and not n.attached ${inLibrary(library)} and ${liveAncestors(sql`n.parent_id`, library)}
+          and not n.attached ${inLibrary(library)} and ${liveAncestors(sql`n.parent_id`)}
         order by n.updated_at desc, n.id desc
         limit ${Math.min(Math.max(1, limit), STORAGE_FIND_LIMIT)}`)) as unknown as { id: string }[];
       if (!rows.length) return [] satisfies StorageNode[];
@@ -101,10 +100,6 @@ export function findOperations(db: Db, door: Door) {
   };
 }
 
-function liveAncestors(parent: SQL, library: StorageSearchFilter["library"]) {
-  const hidden =
-    library === "drive"
-      ? sql`up.trashed_at is not null or ${isPageMime(sql`up.mime_type`)}`
-      : sql`up.trashed_at is not null`;
-  return sql`not ${hasAncestor(parent, hidden)}`;
+function liveAncestors(parent: SQL) {
+  return sql`not ${hasAncestor(parent, sql`up.trashed_at is not null`)}`;
 }

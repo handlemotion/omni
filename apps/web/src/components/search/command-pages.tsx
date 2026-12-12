@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { IconFolder, IconFileText, IconUserRound } from "@/components/icons/central";
+import { IconFolder, IconUserRound } from "@/components/icons/central";
 import {
   IconBubble,
   IconBubbleAnnotation,
@@ -61,7 +61,3 @@ export const drivePages: () => Page[] = () => {
     { id: "drive-trash", title: "Trash", icon: <IconTrash />, href: "/files/trash" },
   ];
 };
-
-export const WRITING_PAGES: Page[] = [
-  { id: "pages", title: "Pages", icon: <IconFileText />, href: "/pages" },
-];

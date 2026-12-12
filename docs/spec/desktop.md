@@ -289,7 +289,7 @@ primitives, and add no text.
   - The **sidebar**, always open (there is no toggle and no collapsed rail), holds only the shown
     module's own nav, which swaps at once, with no slide, when another module opens; a module's
     nav stays mounted once shown, so coming back finds it as it was. Each module keeps its own URL
-    under the workspace (`/<workspace>/mail/…`, `/files`, `/pages`, `/calendar`, `/meetings`).
+    under the workspace (`/<workspace>/mail/…`, `/files`, `/calendar`, `/meetings`).
     The **workspace switcher** is also the module switcher: its trigger names the workspace and
     the module shown, and its menu lists the workspaces, then the modules (each its flat
     two-tone mark and name, the one shown checked, Mail's with a dot while the Inbox has unread
