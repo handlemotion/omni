@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/handlemotion/omni/compare/desktop-v0.12.1...desktop-v0.13.0) (2026-12-12)
+
+
+### Features
+
+* **web:** Theme setting (System, Light, Dark); no island borders in light ([#205](https://github.com/handlemotion/omni/issues/205)) ([fe562b8](https://github.com/handlemotion/omni/commit/fe562b8294fd3bbe466a0c863a2af7987e88acac))
+
 ## [0.12.1](https://github.com/handlemotion/omni/compare/desktop-v0.12.0...desktop-v0.12.1) (2026-12-03)
 
 
