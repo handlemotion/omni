@@ -15,7 +15,7 @@ import {
   SYSTEM_MAIL_FROM,
   type TestDb,
 } from "../../worker/e2e/support.ts";
-import { openNotifications } from "./tabs.ts";
+import { moduleSwitcher, openNotifications } from "./tabs.ts";
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
 let db: TestDb;
@@ -93,7 +93,7 @@ async function twoInASpace(name: string) {
   await context.addCookies(cookiesOf(ben.cookie));
   const page: Page = await context.newPage();
   await page.goto(new URL(`/${org.slug}/mail/inbox`, worker.url).toString());
-  await page.getByRole("navigation", { name: "Modules" }).waitFor({ timeout: 30_000 });
+  await moduleSwitcher(page).waitFor({ timeout: 30_000 });
   return { ben: { ...ben, page }, ana, space };
 }
 

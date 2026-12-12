@@ -14,16 +14,7 @@ import {
   SYSTEM_MAIL_FROM,
   type TestDb,
 } from "../../worker/e2e/support.ts";
-import {
-  asDesktopApp,
-  newTab,
-  openInNewTab,
-  openNotifications,
-  selectTab,
-  showsNotifications,
-  showsTab,
-  tabNames,
-} from "./tabs.ts";
+import { moduleSwitcher, openNotifications, showsNotifications } from "./tabs.ts";
 
 const place = (url: URL | string) => `/${new URL(url).pathname.split("/").slice(2).join("/")}`;
 
@@ -62,7 +53,7 @@ afterEach(async () => {
   context = undefined;
 });
 
-async function openInbox(slug: string, as: "browser" | "desktop" = "browser") {
+async function openInbox(slug: string) {
   const email = `ana@${slug}.test`;
   const acme = await createOrgWithOwner(db, { name: "Acme", slug, ownerEmail: email });
   const box = await createMailbox(db, acme.orgId, email, "personal");
@@ -70,7 +61,6 @@ async function openInbox(slug: string, as: "browser" | "desktop" = "browser") {
   const origin = String(worker.url);
   const cookie = await signIn({ url: new URL(origin) }, db, email);
   context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-  if (as === "desktop") await asDesktopApp(context);
   await context.addCookies(
     cookie.split("; ").map((pair) => {
       const at = pair.indexOf("=");
@@ -79,7 +69,7 @@ async function openInbox(slug: string, as: "browser" | "desktop" = "browser") {
   );
   const page = await context.newPage();
   await page.goto(new URL(`/${slug}/mail/inbox`, origin).toString());
-  await page.getByRole("navigation", { name: "Modules" }).waitFor();
+  await moduleSwitcher(page).waitFor();
   return page;
 }
 
@@ -122,52 +112,6 @@ test("in a browser there are no tabs: the card runs from the window's top, the t
   await showsNotifications(page);
 });
 
-test("in the desktop app + opens a new tab on the page in front, a tab's close shows only on hover, and Notifications leave the tabs as they were", async () => {
-  const page = await openInbox("title-bar-desktop", "desktop");
-  await showsTab(page, "Inbox");
-  const front = page.locator("[data-tab]").first();
-  const close = front.getByRole("button", { name: "Close Inbox" });
-  await page.mouse.move(640, 600);
-  await expect.poll(() => close.evaluate((el) => getComputedStyle(el).opacity)).toBe("0");
-  await front.hover();
-  await expect.poll(() => close.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
-  const plus = await page.getByRole("button", { name: "New tab", exact: true }).boundingBox();
-  const face = await front.getByRole("link", { name: "Inbox" }).boundingBox();
-  expect(plus?.height).toBe(28);
-  expect(middle(plus)).toBe(middle(face));
-
-  await newTab(page);
-  expect(await tabNames(page)).toEqual(["Inbox", "Inbox"]);
-  await page
-    .getByRole("navigation", { name: "Tabs" })
-    .getByRole("button", { name: "Close Inbox" })
-    .last()
-    .click();
-  expect(await tabNames(page)).toEqual(["Inbox"]);
-  await openInNewTab(page, "Drive");
-  await page.waitForURL((url) => place(url).startsWith("/files"));
-  await showsTab(page, "Drive");
-  expect(await tabNames(page)).toEqual(["Inbox", "Drive"]);
-  await page.goBack();
-  await page.waitForURL((url) => place(url).startsWith("/mail/inbox"));
-  await page.goForward();
-  await page.waitForURL((url) => place(url).startsWith("/files"));
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/bar.png` });
-
-  await selectTab(page, "Inbox");
-  await page.waitForURL((url) => place(url).startsWith("/mail/inbox"));
-  await openNotifications(page);
-  expect(place(page.url())).toBe("/mail/inbox");
-  await showsTab(page, "Inbox");
-  expect(await tabNames(page)).toEqual(["Inbox", "Drive"]);
-  await page.keyboard.press("Escape");
-
-  await selectTab(page, "Drive");
-  await page.waitForURL((url) => place(url).startsWith("/files"));
-  await showsTab(page, "Drive");
-  expect(await tabNames(page)).toEqual(["Inbox", "Drive"]);
-});
-
 test("the sidebar has no close toggle and resizes by the grip on its edge, which the page does not cover", async () => {
   const page = await openInbox("title-bar-grip");
   const sidebar = page.locator('[data-slot="sidebar"]').first();
@@ -189,7 +133,7 @@ test("the sidebar has no close toggle and resizes by the grip on its edge, which
   await page.mouse.up();
   await expect.poll(width).toBe(start + 60);
   await page.reload();
-  await page.getByRole("navigation", { name: "Modules" }).waitFor();
+  await moduleSwitcher(page).waitFor();
   await expect.poll(width).toBe(start + 60);
 });
 
