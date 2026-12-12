@@ -186,11 +186,11 @@ test("the list fills the page until a thread opens beside it, and again once it 
   await page.waitForURL((url) => place(url) === "/mail/inbox");
   await expect.poll(async () => Math.abs(await gap())).toBeLessThan(2);
 
-  await page.getByRole("main").getByRole("button", { name: "Compose" }).click();
-  const dialog = page.getByRole("dialog", { name: "New email" });
-  await dialog.waitFor();
-  await page.keyboard.press("Escape");
-  await dialog.waitFor({ state: "detached" });
+  await page.getByRole("link", { name: "Compose" }).click();
+  const compose = page.getByRole("region", { name: "New email" });
+  await compose.waitFor();
+  await compose.getByRole("button", { name: "Discard" }).click();
+  await compose.waitFor({ state: "detached" });
 });
 
 test("switching workspace keeps the module; switching module keeps the workspace", async () => {
@@ -446,8 +446,8 @@ function watchSockets(page: Page, orgId: string) {
 }
 
 async function sendNewMail(page: Page, address: string) {
-  await page.getByRole("main").getByRole("button", { name: "Compose" }).click();
-  const dialog = page.getByRole("dialog", { name: "New email" });
+  await page.getByRole("link", { name: "Compose" }).click();
+  const dialog = page.getByRole("region", { name: "New email" });
   await dialog.getByRole("button", { name: /^From / }).click();
   await page
     .getByRole("menuitemradio", { name: address })
