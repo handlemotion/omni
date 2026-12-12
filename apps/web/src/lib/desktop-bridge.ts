@@ -16,6 +16,9 @@ import { onAction, sendNotification } from "@tauri-apps/plugin-notification";
 
 export const openOutside = (url: string) => openUrl(url);
 
+export const setWindowTheme = (theme: "light" | "dark" | null) =>
+  getCurrentWindow().setTheme(theme);
+
 export const setBadge = (count: number) =>
   getCurrentWindow().setBadgeCount(count > 0 ? count : undefined);
 

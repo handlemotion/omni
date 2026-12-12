@@ -27,6 +27,11 @@ export const desktop = {
   translucent:
     inShell && (window as { __OMNI_TRANSLUCENT__?: unknown }).__OMNI_TRANSLUCENT__ === true,
 
+  /** The window's own appearance (title bar, material): a scheme, or null to follow the system. */
+  setTheme(theme: "light" | "dark" | null) {
+    if (inShell) run("theme", (b) => b.setWindowTheme(theme));
+  },
+
   /** Opens `url` in the default browser (or mail app, for `mailto:`). */
   openOutside(url: string) {
     run("open", (b) => b.openOutside(url));
