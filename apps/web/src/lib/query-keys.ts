@@ -119,17 +119,13 @@ export const keys = {
   /** Another workspace's storage, for a change heard about a node there. */
   storageIn: (orgId: string) => inOrg(orgId, "storage"),
   /** One folder's contents: a space's root, or a folder by id. */
-  storageList: (
-    place: { space: string } | { teamspaceId: string } | { parentId: string },
-    type?: "page" | "drive",
-  ) => (type ? [...storage(), "list", type, place] : [...storage(), "list", place]),
+  storageList: (place: { space: string } | { teamspaceId: string } | { parentId: string }) =>
+    [...storage(), "list", place] as const,
   /** Every folder's contents. */
-  storagePages: (place?: { teamspaceId: string }) =>
-    [...storage(), "pages", ...(place ? [place] : [])] as const,
   storageLists: () => [...storage(), "list"] as const,
   storageTrash: () => [...storage(), "trash"] as const,
   /** Drive's Search for one query, and its filter when it has one. */
-  storageSearch: (q: string, filter?: { drive?: string; type?: string; library?: string }) =>
+  storageSearch: (q: string, filter?: { drive?: string; type?: string }) =>
     [...storage(), "search", q, ...(filter ? [filter] : [])] as const,
   storageUsage: () => [...storage(), "usage"] as const,
   /** Under `storageUsage`, so what refreshes usage refreshes the breakdown too. */
@@ -152,7 +148,7 @@ export const keys = {
   signing: (requestId: string) => [...storage(), "signing", requestId] as const,
   storageSharedWithMe: () => [...storage(), "shared-with-me"] as const,
   /** The files changed most recently in the member's drives. */
-  storageRecent: (library?: "drive" | "pages") => [...storage(), "recent", library] as const,
+  storageRecent: () => [...storage(), "recent"] as const,
   storageDrafts: () => [...storage(), "drafts"] as const,
   /** What a link opens: the shared node, or a folder inside it. */
   storageLink: (shareId: string, nodeId: string | undefined) =>

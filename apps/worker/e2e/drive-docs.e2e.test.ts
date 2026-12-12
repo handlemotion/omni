@@ -55,7 +55,7 @@ test("an agent writes a doc and edits it, only where its person may", async () =
   });
   if ("error" in made) throw new Error(made.error);
   expect(made.doc.title).toBe("Launch plan");
-  expect(made.doc.url).toBe(`${WEB_ORIGIN}/${acme.slug}/pages/t/${teamspaceId}/${made.doc.id}`);
+  expect(made.doc.url).toBe(`${WEB_ORIGIN}/${acme.slug}/files/t/${teamspaceId}/${made.doc.id}`);
   expect(await contentOf(ana, made.doc.id)).toBe(
     "# Launch plan\n\n- [ ] Book the venue\n- [ ] Send invites",
   );

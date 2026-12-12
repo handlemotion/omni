@@ -36,10 +36,10 @@ import { useWorkspaceSlug } from "@/hooks/use-workspaces.ts";
 import { COMMAND_IDS, keyLabel, SHORTCUTS, type ShortcutId } from "@/lib/shortcuts.ts";
 import type { FileHit } from "@/hooks/use-command-search.ts";
 import { workspaceHref } from "@/lib/workspaces.ts";
-import { WRITING_PAGES, drivePages, MAIL_PAGES, type Page } from "./command-pages";
+import { drivePages, MAIL_PAGES, type Page } from "./command-pages";
 import { RecordGroups, ResultBones } from "./command-results.tsx";
 
-export type Scope = "all" | "mail" | "files" | "pages" | "settings";
+export type Scope = "all" | "mail" | "files" | "settings";
 
 /**
  * What search opens holding: the words already searched, the mailbox they were scoped to, and
@@ -72,7 +72,6 @@ const SCOPES: { id: Scope; label: string }[] = [
   { id: "all", label: "All" },
   { id: "mail", label: "Mail" },
   { id: "files", label: "Drive" },
-  { id: "pages", label: "Pages" },
   { id: "settings", label: "Settings" },
 ];
 
@@ -119,7 +118,6 @@ function sections(scope: Scope, query: string) {
   return {
     mail: all || scope === "mail",
     files: all || scope === "files",
-    pages: all || scope === "pages",
     commands: all || scope === "mail",
     messages: (all && !!query) || scope === "mail",
     settings: (all && !!query) || scope === "settings",
@@ -137,10 +135,7 @@ function MenuPanel({ seed, onClose }: { seed?: SearchSeed | undefined; onClose: 
   const [q, setQ] = useState(seed?.q ?? "");
   const [scope, setScope] = useState<Scope>(seed?.scope ?? "all");
   useWarmCommandSearch();
-  const hits = useCommandSearch(
-    q,
-    scope === "pages" ? "pages" : scope === "files" ? "drive" : undefined,
-  );
+  const hits = useCommandSearch(q);
   const input = useRef<HTMLInputElement>(null);
   const query = q.trim();
   const show = sections(scope, query);
@@ -199,7 +194,6 @@ function MenuPanel({ seed, onClose }: { seed?: SearchSeed | undefined; onClose: 
         </CommandEmpty>
         {show.mail && <PageGroup heading="Mail" pages={MAIL_PAGES} onOpen={openPage} />}
         {show.files && <PageGroup heading="Drive" pages={drivePages()} onOpen={openPage} />}
-        {show.pages && <PageGroup heading="Pages" pages={WRITING_PAGES} onOpen={openPage} />}
         <RecordGroups
           show={show}
           query={query}

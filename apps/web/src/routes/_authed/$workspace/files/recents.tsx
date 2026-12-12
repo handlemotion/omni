@@ -7,7 +7,7 @@ import { storageSharedWithMeQuery } from "../../../../lib/storage-sharing.ts";
 export const Route = createFileRoute("/_authed/$workspace/files/recents")({
   validateSearch: listSearch,
   loader: ({ context }) => {
-    void context.queryClient.prefetchQuery(storageRecentQuery("drive"));
+    void context.queryClient.prefetchQuery(storageRecentQuery());
     void context.queryClient.prefetchInfiniteQuery(storageSharedWithMeQuery());
   },
   component: Recents,

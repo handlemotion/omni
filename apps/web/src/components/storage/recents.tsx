@@ -30,7 +30,7 @@ interface Item {
 const SHARED_PAGES = 5;
 
 function useItems() {
-  const recent = useQuery(storageRecentQuery("drive"));
+  const recent = useQuery(storageRecentQuery());
   const shared = useSharedWithMe();
   const pages = shared.data?.pages.length ?? 0;
   const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = shared;
@@ -47,7 +47,7 @@ function useItems() {
       url: storageFileUrl(node.id),
     }));
     const theirs: Item[] = shared.items.flatMap(({ node, shareId }) =>
-      shareId && !isOmniDoc(node.mimeType)
+      shareId
         ? [
             {
               node,

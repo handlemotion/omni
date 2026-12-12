@@ -316,7 +316,7 @@ export async function listChildren(
         siblings(drive, parentId),
         sql`${storageNodes.trashedAt} is null`,
         eq(storageNodes.attached, false),
-        page.type === "page" ? native : page.type === "drive" ? sql`not ${native}` : undefined,
+        page.type === "page" ? native : undefined,
         parentId === undefined
           ? sql`not ${hasAncestor(storageNodes.parentId, sql`up.trashed_at is not null or ${isPageMime(sql`up.mime_type`)}`)}`
           : undefined,

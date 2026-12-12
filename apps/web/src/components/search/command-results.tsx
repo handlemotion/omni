@@ -1,5 +1,4 @@
 import { fileType, type ThreadSummary } from "@omni/client";
-import { isOmniDoc } from "@omni/docs/file";
 import { Skeleton, SkeletonBox } from "skullet/react";
 import { IconEmail } from "@/components/icons/sidebar";
 import { FileGlyph } from "@/components/storage/file-glyph.tsx";
@@ -12,7 +11,7 @@ import { senderLabel } from "@/lib/threads.ts";
  * anywhere.
  */
 export function RecordGroups(props: {
-  show: { files: boolean; pages: boolean; messages: boolean };
+  show: { files: boolean; messages: boolean };
   query: string;
   hits: CommandHits;
   inbox: readonly ThreadSummary[];
@@ -23,19 +22,7 @@ export function RecordGroups(props: {
   const { show, hits } = props;
   return (
     <>
-      {show.files && (
-        <FileGroup
-          nodes={hits.files.filter((node) => !isOmniDoc(node.mimeType))}
-          onOpen={props.onNode}
-        />
-      )}
-      {show.pages && (
-        <FileGroup
-          heading="Pages"
-          nodes={hits.files.filter((node) => isOmniDoc(node.mimeType))}
-          onOpen={props.onNode}
-        />
-      )}
+      {show.files && <FileGroup nodes={hits.files} onOpen={props.onNode} />}
       {show.messages && (
         <MessageGroup
           heading={props.query ? "Mail" : "Inbox"}

@@ -28,7 +28,7 @@ const CARDS = "grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-x-3 ga
 /** Drive's home: the member's Favorites, then the files changed last in their spaces. */
 export function DriveHome() {
   const favorites = useFavorites();
-  const recent = useQuery(storageRecentQuery("drive"));
+  const recent = useQuery(storageRecentQuery());
   const latest = (recent.data ?? []).slice(0, RECENT_ON_HOME);
   const pending = favorites.isPending || recent.isPending;
   const failed = favorites.isError || recent.isError;
