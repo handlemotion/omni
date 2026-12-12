@@ -7,7 +7,7 @@ export const Route = createFileRoute("/_authed/$workspace/files/t/$teamspaceId/"
   validateSearch: filesSearch,
   loader: ({ context, params }) =>
     void context.queryClient.prefetchInfiniteQuery(
-      storageListQuery({ teamspaceId: params.teamspaceId }, "drive"),
+      storageListQuery({ teamspaceId: params.teamspaceId }),
     ),
   component: Teamspace,
 });

@@ -287,12 +287,7 @@ export function listingsFilling() {
   const filling = new Set<string>();
   for (const { target, touched } of batches) {
     if (target.shareId || target.replaces) continue;
-    for (const key of [
-      keys.storageList(target.place),
-      keys.storageList(target.place, "drive"),
-      keys.storageList(target.place, "page"),
-      ...touched,
-    ])
+    for (const key of [keys.storageList(target.place), ...touched])
       filling.add(JSON.stringify(key));
   }
   return filling;

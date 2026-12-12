@@ -1,12 +1,12 @@
 import type { Page } from "playwright-core";
 
-const LEGACY = new Set(["files", "pages", "mail", "calendar", "meetings", "settings", "inbox"]);
+const LEGACY = new Set(["files", "mail", "calendar", "meetings", "settings", "inbox"]);
 
 /**
  * Makes a private space in the workspace `page` is in (it must be on a page inside one), opens
  * it, and returns its id: where a test's files go, now that My files and Shared are retired.
  */
-export async function openSpace(page: Page, name = "Studio", view: "files" | "pages" = "files") {
+export async function openSpace(page: Page, name = "Studio") {
   await page.waitForURL((url) => {
     const [first = "", second] = url.pathname.split("/").filter(Boolean);
     return !!second && !LEGACY.has(first);
@@ -24,7 +24,7 @@ export async function openSpace(page: Page, name = "Studio", view: "files" | "pa
   if (made.status() !== 201) throw new Error(`space ${name}: ${made.status()}`);
   const { teamspace } = (await made.json()) as { teamspace: { id: string } };
   await page.goto(
-    `${origin}/${encodeURIComponent(slug)}/${view}/t/${encodeURIComponent(teamspace.id)}`,
+    `${origin}/${encodeURIComponent(slug)}/files/t/${encodeURIComponent(teamspace.id)}`,
   );
   return teamspace.id;
 }

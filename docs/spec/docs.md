@@ -2,7 +2,7 @@
 
 Nov 21, 2026 · Draft for review · Extends `docs/spec/v1.md` and `docs/spec/mcp.md` ("Docs")
 
-[Wok Pages](pages.md) specifies the Pages and Drive destinations and page attachments.
+[Wok pages in Drive](pages.md) specifies how pages and their attachments show in Drive.
 
 ## Summary
 

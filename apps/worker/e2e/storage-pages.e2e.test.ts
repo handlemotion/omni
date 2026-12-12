@@ -11,7 +11,7 @@ afterAll(() => stack?.stop());
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 
-test("only Wok pages occupy the page listing and a listed attachment is distinct from an inline image", async () => {
+test("only Wok pages occupy the page listing, Drive lists and finds pages with what is filed under them, and a listed attachment is distinct from an inline image", async () => {
   const org = await stack.company("Page attachments");
   const owner = await stack.member(org.id);
   const other = await stack.member(org.id);
@@ -39,6 +39,7 @@ test("only Wok pages occupy the page listing and a listed attachment is distinct
   expect((await list(`teamspace=${teamspaceId}`)).body.nodes).toHaveLength(3);
   expect((await list(`teamspace=${teamspaceId}&type=drive`)).body.nodes).toMatchObject([
     { name: "Archive" },
+    { id: page.id },
     { id: markdown.id },
   ]);
 
@@ -46,9 +47,9 @@ test("only Wok pages occupy the page listing and a listed attachment is distinct
   const { objects } = await bucket.list({ prefix: `orgs/${org.id}/pages/` });
   expect(objects.map(({ key }) => key)).toEqual([`orgs/${org.id}/pages/${page.id}`]);
   expect(await bucket.head(`orgs/${org.id}/${markdown.id}`)).toMatchObject({ size: 11 });
-  expect((await stack.api(owner.jar, "GET", "/search?q=launch&library=drive")).body.nodes).toEqual(
-    [],
-  );
+  expect(
+    (await stack.api(owner.jar, "GET", "/search?q=launch&library=drive")).body.nodes,
+  ).toMatchObject([{ id: page.id }]);
   expect(
     (await stack.api(owner.jar, "GET", "/search?q=launch&library=pages")).body.nodes,
   ).toMatchObject([{ id: page.id }]);
@@ -63,7 +64,9 @@ test("only Wok pages occupy the page listing and a listed attachment is distinct
       .status,
   ).toBe(200);
   expect(await (await pageIndex(owner.jar)).json()).toMatchObject({ nodes: [{ id: page.id }] });
-  expect((await list(`parent=${archive.body.node.id}&type=drive`)).body.nodes).toEqual([]);
+  expect((await list(`parent=${archive.body.node.id}&type=drive`)).body.nodes).toMatchObject([
+    { id: page.id },
+  ]);
   expect((await stack.api(owner.jar, "PATCH", `/nodes/${page.id}`, root)).status).toBe(200);
   const folder = await stack.api(owner.jar, "POST", "/folders", {
     parentId: page.id,
@@ -101,11 +104,11 @@ test("only Wok pages occupy the page listing and a listed attachment is distinct
   expect((await stack.api(other.jar, "GET", `/nodes?parent=${page.id}`)).status).toBe(404);
   expect((await list(`parent=${page.id}&type=drive`)).body).toMatchObject({
     folder: { inPages: true },
-    nodes: [],
+    nodes: [{ name: "References" }, { name: "reference.png" }],
   });
   expect(
     (await stack.api(owner.jar, "GET", "/search?q=reference&library=drive")).body.nodes,
-  ).toEqual([]);
+  ).toMatchObject([{ name: "References" }, { name: "reference.png" }]);
   expect((await stack.download(other.jar, id)).status).toBe(404);
   expect(
     (await stack.api(owner.jar, "POST", "/folders", { parentId: markdown.id, name: "No" })).status,

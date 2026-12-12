@@ -348,9 +348,6 @@ export function treeOperations(db: Db, door: Door) {
       if (!at) return NOT_FOUND satisfies ListResult;
       const guest = Boolean(at.access && at.access.role !== "member");
       const folder = at.access ? view(at.chain, at.access) : null;
-      if (page.type === "drive" && folder?.inPages) {
-        return { status: "ok", folder, nodes: [], nextCursor: null } satisfies ListResult;
-      }
       const { nodes, nextCursor } = await listChildren(db, at.drive, at.parentId, page, guest);
       return { status: "ok", folder, nodes, nextCursor } satisfies ListResult;
     },

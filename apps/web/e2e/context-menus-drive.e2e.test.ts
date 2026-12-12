@@ -134,7 +134,7 @@ test("a right-click on a file opens its own actions, and Move to trash from it t
 test("a page card's right-click offers its actions; a place with none shows no system menu", async () => {
   const person = await account(`ctx-side-${Date.now()}@gmail.test`);
   await person.nativePage("Clients");
-  const page = await person.page((await person.space()).replace("/files/", "/pages/"));
+  const page = await person.page(await person.space());
   const card = page.getByRole("row", { name: /Clients/ });
   await card.waitFor({ timeout: 30_000 });
 
@@ -143,11 +143,10 @@ test("a page card's right-click offers its actions; a place with none shows no s
   await menu.waitFor();
   expect(await menu.getByRole("menuitem").allInnerTexts()).toEqual(
     expect.arrayContaining([
-      "Open",
-      "New folder",
-      "New Page",
-      "Upload files",
-      "Share",
+      "Export as PDF",
+      "Move",
+      "Add to Favorites",
+      "Versions",
       "Move to trash",
     ]),
   );

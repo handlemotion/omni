@@ -17,11 +17,7 @@ export function SearchButton() {
         size="sq-sm"
         aria-label="Search"
         aria-keyshortcuts="/"
-        onPress={() =>
-          openSearch(
-            module === "files" || module === "pages" ? { q: "", scope: module } : undefined,
-          )
-        }
+        onPress={() => openSearch(module === "files" ? { q: "", scope: module } : undefined)}
       >
         <IconSearch />
       </Button>

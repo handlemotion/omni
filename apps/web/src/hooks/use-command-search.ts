@@ -1,5 +1,4 @@
-import { isOmniDoc } from "@omni/docs/file";
-import type { StorageListPage, ThreadSummary } from "@omni/client";
+import type { ThreadSummary } from "@omni/client";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { threadsQuery } from "../lib/mail-queries.ts";
@@ -24,12 +23,7 @@ export interface CommandHits {
   searching: boolean;
 }
 
-function cached<T>(
-  client: QueryClient,
-  prefix: readonly unknown[],
-  field: string,
-  driveOnly = false,
-) {
+function cached<T>(client: QueryClient, prefix: readonly unknown[], field: string) {
   const out: T[] = [];
   for (const query of client.getQueryCache().findAll({ queryKey: prefix })) {
     if (query.state.isInvalidated) continue;
@@ -38,8 +32,6 @@ function cached<T>(
       data && typeof data === "object" && "pages" in data && Array.isArray(data.pages)
         ? data.pages
         : [data];
-    const folder = (pages[0] as StorageListPage | undefined)?.folder;
-    if (driveOnly && folder?.inPages) continue;
     for (const page of pages) {
       const list =
         page && typeof page === "object" ? (page as Record<string, unknown>)[field] : null;
@@ -100,13 +92,13 @@ function split<T>(query: { data?: T | undefined; isPlaceholderData: boolean }, f
 }
 
 /** Records named like `text`: local ones at once, the server's merged in as they arrive. */
-export function useCommandSearch(text: string, library?: "drive" | "pages") {
+export function useCommandSearch(text: string) {
   const client = useQueryClient();
   const version = useCacheVersion(client);
   const needle = text.trim().toLowerCase();
   const settled = useDebouncedValue(needle, SERVER_DELAY_MS);
   const files = useQuery({
-    ...storageSearchQuery(settled, library ? { library } : undefined),
+    ...storageSearchQuery(settled),
     placeholderData: (prev) => prev,
   });
 
@@ -124,13 +116,12 @@ export function useCommandSearch(text: string, library?: "drive" | "pages") {
     return {
       files: pick(
         [
-          ...cached<StorageNode>(client, keys.storageLists(), "nodes", library === "drive"),
-          ...cached<StorageNode>(client, keys.storagePages(), "nodes"),
+          ...cached<StorageNode>(client, keys.storageLists(), "nodes"),
           ...cached<SharedItem>(client, keys.storageSharedWithMe(), "items").flatMap((item) =>
             item.shareId ? [{ ...item.node, shareId: item.shareId }] : [],
           ),
           ...(drive.stale?.nodes ?? []),
-        ].filter((node) => !library || (library === "pages") === isOmniDoc(node.mimeType)),
+        ],
         drive.found?.nodes,
         needle,
         (n) => n.name,
@@ -143,5 +134,5 @@ export function useCommandSearch(text: string, library?: "drive" | "pages") {
       ),
       searching: !fresh || files.isFetching,
     };
-  }, [version, client, needle, settled, files, library]) satisfies CommandHits;
+  }, [version, client, needle, settled, files]) satisfies CommandHits;
 }

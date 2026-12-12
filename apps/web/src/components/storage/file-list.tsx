@@ -34,7 +34,6 @@ import { FolderCrumbs } from "./folder-crumbs.tsx";
 import { FolderView, type FolderDialog } from "./folder-view.tsx";
 import { storageErrorToast } from "./storage-errors.ts";
 import { useFavoriteItem } from "./favorite-item.ts";
-import { useStorageLinks } from "@/hooks/use-storage-links.ts";
 import { downloadFile, downloadZip } from "@/lib/download.ts";
 import { isOmniDoc } from "@omni/docs/file";
 import type { DocExport } from "./editor/export-doc.ts";
@@ -50,15 +49,13 @@ const EMPTY = {
 export type Folder = { drive: DriveRoot; folderId?: string | undefined };
 
 /**
- * A folder's screen as a module shows it: its trail, its items (`type` narrows them: `drive`
- * without pages, `page` pages only), and, when the folder is a page, the page above its
- * attachments. A folder opens where `folderHref` says; a private draft's trail starts at
- * `draftsHref`; a page always opens in Pages. `allowNewPage` offers New Page; deleting the space
- * on screen goes to `home`.
+ * A folder's screen as Drive shows it: its trail, its items, and, when the folder is a page, the
+ * page above what is filed under it. A folder or a page opens where `folderHref` says; a private
+ * draft's trail starts at `draftsHref`. `allowNewPage` offers New Page; deleting the space on
+ * screen goes to `home`.
  */
 export function FolderScreen(
   props: Folder & {
-    type?: "page" | "drive";
     folderHref: (drive: DriveRoot, id?: string) => string;
     draftsHref: (draftsId: string) => string;
     allowNewPage?: boolean;
@@ -67,11 +64,10 @@ export function FolderScreen(
 ) {
   const { drive, folderId, folderHref: href } = props;
   const place = folderId ? { parentId: folderId } : drive;
-  const list = useStorageList(place, props.type ? { type: props.type } : {});
+  const list = useStorageList(place);
   const node = list.folder?.node;
   const native = node && isOmniDoc(node.mimeType) ? node : undefined;
   const navigate = useNavigate();
-  const links = useStorageLinks();
   const canTrash = useCanTrash();
   const menu = useRowMenu(canTrash);
   const path = list.folder?.path ?? [];
@@ -80,8 +76,8 @@ export function FolderScreen(
   const draft = "space" in drive && drive.space === "personal" ? path[0] : undefined;
   const openPage = useCallback(
     (page: StorageNode, replace = false) =>
-      void navigate({ href: links.page(driveOf(page), page.id), replace }),
-    [links, navigate],
+      void navigate({ href: href(driveOf(page), page.id), replace }),
+    [href, navigate],
   );
   return (
     <FolderView

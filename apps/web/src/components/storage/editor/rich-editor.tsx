@@ -55,6 +55,28 @@ const blocks = (live: boolean) => [
 
 const EXTENSIONS = blocks(false);
 
+const sameTitle = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+function useOpensWithHeading(editor: Editor, name: string) {
+  const [titled, setTitled] = useState(false);
+  useEffect(() => {
+    const check = () => {
+      const first = editor.state.doc.firstChild;
+      setTitled(
+        first?.type.name === "heading" &&
+          first.attrs.level === 1 &&
+          sameTitle(first.textContent, name),
+      );
+    };
+    check();
+    editor.on("transaction", check);
+    return () => {
+      editor.off("transaction", check);
+    };
+  }, [editor, name]);
+  return titled;
+}
+
 const liveExtensions = (doc: Y.Doc) => [
   ...blocks(true),
   Collaboration.configure({ document: doc }),
@@ -236,6 +258,7 @@ function Page(props: EditorProps & { doc: LiveDoc | null }) {
   useEffect(() => {
     editor.setEditable(editable);
   }, [editor, editable]);
+  const titled = useOpensWithHeading(editor, name);
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
@@ -243,7 +266,7 @@ function Page(props: EditorProps & { doc: LiveDoc | null }) {
         ref={setScroller}
         className="relative flex min-h-0 flex-1 flex-col overflow-auto overscroll-contain"
       >
-        {isOmniDoc(props.file.mimeType) && <h1 className="document-title">{name}</h1>}
+        {isOmniDoc(props.file.mimeType) && !titled && <h1 className="document-title">{name}</h1>}
         <EditorContent editor={editor} className={props.afterBody ? undefined : "flex-1"} />
         {props.afterBody && <div className="document-attachments">{props.afterBody}</div>}
         {doc && <CollaboratorFaces editor={editor} scroller={scroller} />}

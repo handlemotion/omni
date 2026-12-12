@@ -39,21 +39,16 @@ export function nodeUrl(webAppURL: string, found: ContextNode) {
 }
 
 /**
- * Where a node a member reaches in their own workspace opens: a page in Pages, a folder in Drive,
- * a file in its Drive folder with it open.
+ * Where a node a member reaches in their own workspace opens in Drive: a folder, or a page with
+ * what is filed under it, as its own place; a file in its folder with it open.
  */
 export function memberNodeUrl(webAppURL: string, slug: string, node: StorageNode) {
-  const at = (module: "files" | "pages") =>
-    `/${encodeURIComponent(slug)}/${module}/${
-      node.space === "teamspace" && node.teamspaceId
-        ? `t/${encodeURIComponent(node.teamspaceId)}`
-        : DRIVE_PATH[node.space === "personal" ? "personal" : "shared"]
-    }`;
-  if (isStoragePage(node.mimeType)) {
-    return new URL(`${at("pages")}/${encodeURIComponent(node.id)}`, webAppURL).toString();
-  }
-  const drive = at("files");
-  if (node.kind === "folder") {
+  const drive = `/${encodeURIComponent(slug)}/files/${
+    node.space === "teamspace" && node.teamspaceId
+      ? `t/${encodeURIComponent(node.teamspaceId)}`
+      : DRIVE_PATH[node.space === "personal" ? "personal" : "shared"]
+  }`;
+  if (node.kind === "folder" || isStoragePage(node.mimeType)) {
     return new URL(`${drive}/${encodeURIComponent(node.id)}`, webAppURL).toString();
   }
   const folder = node.parentId ? `/${encodeURIComponent(node.parentId)}` : "";

@@ -47,7 +47,7 @@ export function SidebarGroup(props: { teamspaceId: string; label: string }) {
 }
 
 function FolderRows(props: { teamspaceId: string }) {
-  const list = useStorageList({ teamspaceId: props.teamspaceId }, { type: "drive" });
+  const list = useStorageList({ teamspaceId: props.teamspaceId });
   const folders = list.nodes.filter((node) => node.kind === "folder");
   if (list.isPending) return <SidebarTreeBones depth={0} />;
   return folders.map((node) => <FolderRow key={node.id} node={node} />);

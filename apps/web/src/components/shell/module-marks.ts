@@ -1,7 +1,6 @@
 import type { ComponentType } from "react";
 import {
   IconCalendarFlat,
-  IconDocumentFlat,
   IconEnvelopeFlat,
   IconFolderFlat,
   IconMicrophoneFlat,
@@ -12,7 +11,6 @@ import type { ModuleId } from "@/lib/modules.ts";
 export const MODULE_MARKS: Record<ModuleId, ComponentType<{ className?: string }>> = {
   mail: IconEnvelopeFlat,
   files: IconFolderFlat,
-  pages: IconDocumentFlat,
   calendar: IconCalendarFlat,
   meetings: IconMicrophoneFlat,
 };

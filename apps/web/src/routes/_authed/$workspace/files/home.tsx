@@ -8,7 +8,7 @@ export const Route = createFileRoute("/_authed/$workspace/files/home")({
   validateSearch: listSearch,
   loader: ({ context }) => {
     void context.queryClient.prefetchQuery(storageFavoritesQuery());
-    void context.queryClient.prefetchQuery(storageRecentQuery("drive"));
+    void context.queryClient.prefetchQuery(storageRecentQuery());
   },
   component: DriveHome,
 });

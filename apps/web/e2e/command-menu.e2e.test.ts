@@ -11,7 +11,6 @@ import {
   startWorker,
   type TestDb,
 } from "../../worker/e2e/support.ts";
-import { openModule } from "./tabs.ts";
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
 let db: TestDb;
@@ -132,9 +131,9 @@ test("⌘K opens the command menu anywhere, finds a thread and marks it unread, 
     return [space, chow, native];
   });
   await page.goto(new URL(`/menu/pages/t/${spaceId}/${pageId}`, origin).toString());
+  await page.waitForURL(new RegExp(`/files/t/${spaceId}/${pageId}$`));
   await page.getByRole("row", { name: "Chow attachments" }).waitFor();
-  await openModule(page, "Drive");
-  await page.waitForURL(new RegExp(`/files/t/${spaceId}$`));
+  await page.goto(new URL(`/menu/files/t/${spaceId}`, origin).toString());
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await menu.getByRole("radio", { name: "Drive", checked: true }).waitFor();
   const searched = page.waitForResponse(
@@ -143,7 +142,7 @@ test("⌘K opens the command menu anywhere, finds a thread and marks it unread, 
   await page.keyboard.type("chow");
   await searched;
   await menu.getByRole("option", { name: "Chow Mein" }).waitFor();
-  expect(await menu.getByRole("option", { name: "Chow attachments" }).count()).toBe(0);
+  await menu.getByRole("option", { name: "Chow attachments" }).waitFor();
   const screenshot = process.env.COMMAND_MENU_SHOT;
   if (screenshot) {
     await menu.getByLabel("Searching", { exact: true }).waitFor({ state: "hidden" });

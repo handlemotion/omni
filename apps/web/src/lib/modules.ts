@@ -5,7 +5,6 @@
 export const MODULES = [
   { id: "mail", label: "Mail", root: "/mail", home: "/mail/inbox" },
   { id: "files", label: "Drive", root: "/files", home: "/files" },
-  { id: "pages", label: "Pages", root: "/pages", home: "/pages" },
   { id: "calendar", label: "Calendar", root: "/calendar", home: "/calendar" },
   { id: "meetings", label: "Meetings", root: "/meetings", home: "/meetings" },
 ] as const;

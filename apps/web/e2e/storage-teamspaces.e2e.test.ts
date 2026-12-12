@@ -16,7 +16,6 @@ import {
   type TestDb,
 } from "../../worker/e2e/support.ts";
 import { uploadFiles } from "./uploads.ts";
-import { openModule } from "./tabs.ts";
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
 let db: TestDb;
@@ -119,7 +118,7 @@ test("a member makes a private teamspace from the sidebar, files land in it, and
   await expect.poll(() => other.page.getByText("Browse spaces", { exact: true }).count()).toBe(0);
 });
 
-test("a page opens from its space and keeps uploads and folders under Attachments", async () => {
+test("a page shows in its space in Drive, opens there and keeps uploads and folders under Attachments", async () => {
   const org = await createOrg(db, "product-studio");
   await createMailbox(db, org.id, "hello@product-studio.test");
   const member = await createMember(db, org.id, `pages-${Date.now()}@studio.test`);
@@ -140,14 +139,13 @@ test("a page opens from its space and keeps uploads and folders under Attachment
   await create("Weekly Review");
   await api("POST", "/api/storage/folders", { ...root, name: "Archive" });
   await page.goto(new URL(`/${org.slug}/pages/t/${root.teamspaceId}`, page.url()).href);
-  await page.waitForURL(new RegExp(`/pages\\?space=${root.teamspaceId}$`));
-  const sidebar = page.locator('[data-slot="sidebar"]');
+  await page.waitForURL(new RegExp(`/files/t/${root.teamspaceId}$`));
   const card = page.getByRole("row", { name: /Launch Plan/ });
   await card.waitFor({ timeout: 45_000 });
   await page.getByRole("row", { name: /Weekly Review/ }).waitFor();
-  expect(await page.getByRole("row", { name: /Archive/ }).count()).toBe(0);
+  await page.getByRole("row", { name: /Archive/ }).waitFor();
   await card.click();
-  await page.waitForURL(new RegExp(`/pages/t/${root.teamspaceId}/${id}$`));
+  await page.waitForURL(new RegExp(`/files/t/${root.teamspaceId}/${id}$`));
   await page.getByRole("heading", { name: "Launch Plan", exact: true }).waitFor();
   const body = page.locator(".document-page");
   await body.click();
@@ -203,17 +201,6 @@ test("a page opens from its space and keeps uploads and folders under Attachment
       clip: { x: 0, y: 0, width: 1280, height: 565 },
     });
 
-  await sidebar.getByRole("radio", { name: "Attachments" }).click();
-  await sidebar.getByRole("link", { name: "Launch Assets", exact: true }).waitFor();
-  await sidebar.getByRole("link", { name: "Release checklist.txt", exact: true }).waitFor();
-  await inline.getByRole("row", { name: /Launch Assets/ }).waitFor();
-  await body.getByText(/The launch is scheduled/).waitFor();
-  if (SHOTS)
-    await page.screenshot({
-      path: `${SHOTS}/page-attachment-sidebar.png`,
-      clip: { x: 0, y: 0, width: 1280, height: 565 },
-    });
-
   await uploads.click();
   await page
     .getByRole("region", { name: "Release checklist.txt" })
@@ -234,9 +221,10 @@ test("a page opens from its space and keeps uploads and folders under Attachment
     await page.setViewportSize({ width: 1280, height: 800 });
   }
 
-  await openModule(page, "Drive");
+  await page.goto(new URL(`/${org.slug}/files/t/${root.teamspaceId}`, page.url()).href);
   await page.getByRole("row", { name: /Archive/ }).waitFor();
-  expect(await page.getByRole("row", { name: /Launch Plan|Release checklist/ }).count()).toBe(0);
+  await page.getByRole("row", { name: /Launch Plan/ }).waitFor();
+  expect(await page.getByRole("row", { name: /Release checklist/ }).count()).toBe(0);
   await uploadFiles(page, {
     name: "Readme.md",
     mimeType: "text/markdown",
@@ -249,7 +237,7 @@ test("a page opens from its space and keeps uploads and folders under Attachment
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/drive-markdown.png` });
 
   await page.goto(new URL(`/${org.slug}/files/t/${root.teamspaceId}/${id}`, page.url()).href);
-  await page.waitForURL(new RegExp(`/pages/t/${root.teamspaceId}/${id}$`));
+  await page.waitForURL(new RegExp(`/files/t/${root.teamspaceId}/${id}$`));
   await page.getByRole("heading", { name: "Launch Plan", exact: true }).waitFor();
   expect(await page.getByRole("row", { name: /Readme\.md/ }).count()).toBe(0);
 });
@@ -288,51 +276,6 @@ test("a folder shared out of a private space shows in the recipient's Recents", 
   expect(await page.getByRole("row", { name: /Board pack/ }).count()).toBe(1);
   await page.getByRole("row", { name: /Board pack/ }).click();
   await page.waitForURL(/\/s\/[^/?]+/);
-});
-
-test("the Pages home reads a space's pages only once its section nears the screen", async () => {
-  const org = await createOrg(db, "many-spaces");
-  await createMailbox(db, org.id, `hello-${Date.now()}@many-spaces.test`);
-  const ana = await createMember(db, org.id, `ana-${Date.now()}@many-spaces.test`);
-  const { page, api } = await signedIn(ana.id, org.id, org.slug);
-  const spaces = 80;
-  for (let i = 0; i < spaces; i++) {
-    const { teamspace } = await api("POST", "/api/storage/teamspaces", {
-      name: `Space ${String(i).padStart(2, "0")}`,
-    });
-    const { upload } = await api("POST", "/api/storage/uploads", {
-      teamspaceId: teamspace.id,
-      name: `Notes ${i}`,
-      size: 0,
-      mimeType: "text/vnd.omni.doc",
-    });
-    await api("POST", `/api/storage/uploads/${upload.id}/complete`);
-  }
-  const listed = (await api("GET", "/api/storage/teamspaces")) as {
-    teamspaces: { id: string; name: string }[];
-  };
-  const lastName = `Space ${spaces - 1}`;
-  const lastId = listed.teamspaces.find((space) => space.name === lastName)?.id;
-  const lastAsked = Promise.withResolvers<void>();
-  const asked = new Set<string>();
-  page.on("request", (request) => {
-    const teamspace = new URL(request.url()).pathname.match(/\/api\/pages\/spaces\/([^/]+)$/)?.[1];
-    if (!teamspace) return;
-    asked.add(teamspace);
-    if (teamspace === lastId) lastAsked.resolve();
-  });
-  await page.goto(new URL(`/${org.slug}/pages`, page.url()).href);
-  const last = page.getByRole("link", { name: lastName, exact: true });
-  await last.waitFor({ state: "attached", timeout: 30_000 });
-  await page.getByRole("row", { name: /Notes 0/ }).waitFor({ timeout: 30_000 });
-  await page.waitForLoadState("networkidle");
-  expect(lastId).toBeTruthy();
-  expect(asked.size).toBeGreaterThan(0);
-  expect(asked.size).toBeLessThan(spaces / 2);
-  expect(asked.has(lastId ?? "")).toBe(false);
-
-  await page.getByRole("region", { name: lastName, exact: true }).scrollIntoViewIfNeeded();
-  await lastAsked.promise;
 });
 
 test("a space's row deletes the space from its menu, and right-clicking a row selects no text", async () => {

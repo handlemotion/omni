@@ -35,9 +35,6 @@ const CalendarNav = lazy(() =>
 const MeetingsNav = lazy(() =>
   import("@/components/meetings/meetings-nav").then((m) => ({ default: m.MeetingsNav })),
 );
-const PagesNav = lazy(() =>
-  import("@/components/pages/pages-nav").then((m) => ({ default: m.PagesNav })),
-);
 const StorageNav = lazy(() =>
   import("@/components/storage/storage-nav").then((m) => ({ default: m.StorageNav })),
 );
@@ -94,7 +91,6 @@ export function AppSidebar() {
   const pages = {
     mail: <MailNav />,
     files: <StorageNav mailbox={mailbox} />,
-    pages: <PagesNav mailbox={mailbox} />,
     calendar: <CalendarNav />,
     meetings: <MeetingsNav />,
   };

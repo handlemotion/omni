@@ -51,7 +51,6 @@
           "apps/web/e2e/context-menus-mail.e2e.test.ts": 1,
           "apps/web/e2e/module-switcher.e2e.test.ts": 4,
           "apps/web/e2e/storage-browsing.e2e.test.ts": 5,
-          "apps/web/e2e/storage-teamspaces.e2e.test.ts": 1,
           "apps/web/e2e/storage-uploads.e2e.test.ts": 3,
           "apps/web/e2e/storage.e2e.test.ts": 6,
           "apps/web/e2e/talk.e2e.test.ts": 13,
