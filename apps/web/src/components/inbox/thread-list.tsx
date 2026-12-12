@@ -11,11 +11,9 @@ import { DateHeader, RowBones, ThreadRow } from "@/components/inbox/thread-row";
 import { ListSweepSlot } from "@/components/inbox/list-sweep";
 import { OpenListContext } from "@/components/inbox/open-list";
 import { ReloadAction } from "@/components/inbox/list-header-actions";
-import { ariaKeyShortcuts } from "@/lib/shortcuts.ts";
 import { RowMenu } from "@/components/inbox/row-menu";
 import { EmptyState } from "@/components/empty/empty-state";
 import { ThreadListEmpty } from "@/components/inbox/list-empty";
-import { IconPencil } from "@/components/icons/central";
 import { Button, PageBarActions } from "@/components/ui/button";
 import { PagePresence } from "@/components/talk/presence-stack";
 import { FluidHoverHighlight } from "@/components/ui/fluid-hover-highlight";
@@ -25,7 +23,6 @@ import { PageNav } from "@/components/shell/page-nav";
 import { useFluidHoverList } from "@/hooks/use-fluid-hover-list";
 import { ResizeGrip, useStoredWidth } from "@/components/ui/resize-grip";
 import { ShellPane } from "@/components/shell/shell-panel";
-import { useOpenCompose } from "@/hooks/use-compose-pane.ts";
 import { useFullScreen } from "@/hooks/use-full-screen.ts";
 import { useThreads } from "@/hooks/use-mail.ts";
 import { useToday } from "@/hooks/use-today.ts";
@@ -185,7 +182,6 @@ export function List(
   const closeHref = threadId
     ? location.pathname.slice(0, location.pathname.lastIndexOf("/")) + location.searchStr
     : undefined;
-  const openCompose = useOpenCompose();
   const detail = !!threadId;
   const hideList = fullScreen && detail;
   const listRef = useRef<HTMLElement>(null);
@@ -261,15 +257,6 @@ export function List(
                   <SearchButton />
                 </span>
                 <ReloadAction />
-                <Button
-                  intent="outline"
-                  size="sm"
-                  aria-keyshortcuts={ariaKeyShortcuts("compose")}
-                  onPress={openCompose}
-                >
-                  <IconPencil />
-                  Compose
-                </Button>
               </PageBarActions>
             </div>
           </header>

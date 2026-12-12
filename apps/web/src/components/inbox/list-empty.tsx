@@ -34,13 +34,13 @@ const LABEL_TEXT: { title: string; description?: string } = { title: "Nothing wi
 const VIEW_PATH = {
   inbox: "/$workspace/mail/inbox",
   archive: "/$workspace/mail/archive",
-  all: "/$workspace/mail/all",
+  all: "/$workspace/mail/inbox",
   sent: "/$workspace/mail/sent",
   trash: "/$workspace/mail/trash",
   spam: "/$workspace/mail/spam",
 } as const satisfies Record<ThreadView, string>;
 
-/** An empty thread list (Inbox, a label, Archive, All mail). */
+/** An empty thread list (Inbox, a label, Archive). */
 export function ThreadListEmpty(props: { filter: ThreadFilter }) {
   const navigate = useNavigate();
   const workspace = useWorkspaceSlug();
@@ -54,16 +54,8 @@ export function ThreadListEmpty(props: { filter: ThreadFilter }) {
   const next =
     view === "all"
       ? { label: "Compose", go: openCompose }
-      : view === "inbox" || view === "archive"
-        ? {
-            label: "All mail",
-            go: () =>
-              void navigate({
-                to: "/$workspace/mail/all",
-                params: { workspace },
-                search: {},
-              }),
-          }
+      : view === "inbox"
+        ? { label: "Compose", go: openCompose }
         : {
             label: "Go to Inbox",
             go: () =>
@@ -118,17 +110,7 @@ export function SearchEmpty(props: { q: string; mailbox?: string | undefined }) 
         >
           Search all inboxes
         </Button>
-      ) : (
-        <Button
-          size="sm"
-          intent="outline"
-          onPress={() =>
-            void navigate({ to: "/$workspace/mail/all", params: { workspace }, search: {} })
-          }
-        >
-          All mail
-        </Button>
-      )}
+      ) : null}
     </EmptyState>
   );
 }

@@ -253,7 +253,10 @@ function NotificationList({ unread }: { unread: boolean }) {
           params: { workspace, threadId },
           search: { mailbox: n.mailboxId },
         })
-      : router.navigate({ to: "/$workspace/mail/all/$threadId", params: { workspace, threadId } }));
+      : router.navigate({
+          to: "/$workspace/mail/inbox/$threadId",
+          params: { workspace, threadId },
+        }));
   };
 
   if (isPending) {

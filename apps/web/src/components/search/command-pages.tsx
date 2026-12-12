@@ -3,7 +3,6 @@ import { IconFolder, IconFileText, IconUserRound } from "@/components/icons/cent
 import {
   IconBubble,
   IconBubbleAnnotation,
-  IconEmail,
   IconInbox,
   IconPaperPlane,
   IconTrash,
@@ -35,7 +34,6 @@ export const MAIL_PAGES: Page[] = [
     icon: <IconBubbleAnnotation />,
     href: "/mail/inbox?lane=waiting_on_them",
   },
-  { id: "all", title: "All mail", icon: <IconEmail />, href: "/mail/all", shortcut: "goAll" },
   { id: "drafts", title: "Drafts", icon: <IconWrite />, href: "/mail/drafts" },
   { id: "sent", title: "Sent", icon: <IconPaperPlane />, href: "/mail/sent" },
   { id: "mail-trash", title: "Trash", icon: <IconTrash />, href: "/mail/trash" },
