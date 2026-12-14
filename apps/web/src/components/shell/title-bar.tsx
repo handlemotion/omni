@@ -1,5 +1,6 @@
 import { useLocation } from "@tanstack/react-router";
 import { cn } from "cn";
+import { ReloadAction } from "@/components/inbox/list-header-actions";
 import { SearchButton } from "@/components/search/search-trigger";
 import { useSidebar } from "@/components/ui/sidebar";
 import { isSettingsPath } from "@/hooks/use-settings.ts";
@@ -35,6 +36,7 @@ export function TitleBar() {
         </span>
       )}
       <SearchButton />
+      <ReloadAction />
       {desktop.isDesktop && <NavArrows />}
     </div>
   );

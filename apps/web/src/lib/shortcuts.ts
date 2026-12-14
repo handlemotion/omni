@@ -38,6 +38,7 @@ export const SHORTCUTS = {
   },
   open: { label: "Open thread", group: "Threads", place: "mail", keys: [["o"], ["Enter"]] },
   select: { label: "Select thread", group: "Threads", place: "mail", keys: [["x"]] },
+  readAll: { label: "Mark all as read", group: "Threads", place: "mail", keys: [["U"]] },
   read: {
     label: "Mark read or unread",
     group: "Threads",

@@ -10,7 +10,7 @@ import { Skeleton } from "skullet/react";
 import { DateHeader, RowBones, ThreadRow } from "@/components/inbox/thread-row";
 import { ListSweepSlot } from "@/components/inbox/list-sweep";
 import { OpenListContext } from "@/components/inbox/open-list";
-import { ReloadAction } from "@/components/inbox/list-header-actions";
+import { MarkAllReadAction, ReloadAction } from "@/components/inbox/list-header-actions";
 import { ThreadFilterButton, ThreadFilterChips } from "@/components/inbox/thread-filter";
 import { RowMenu } from "@/components/inbox/row-menu";
 import { EmptyState } from "@/components/empty/empty-state";
@@ -103,7 +103,12 @@ export function ThreadList(props: ListProps & { filter: ThreadFilter }) {
     <List
       grouped
       {...props}
-      headerActions={<ThreadFilterButton filter={props.filter} />}
+      headerActions={
+        <>
+          <MarkAllReadAction filter={props.filter} threads={threads} hasMore={!!hasNextPage} />
+          <ThreadFilterButton filter={props.filter} />
+        </>
+      }
       filterBar={<ThreadFilterChips filter={props.filter} />}
       empty={
         props.empty ??
@@ -264,8 +269,8 @@ export function List(
               <PageBarActions>
                 <span className="flex md:hidden">
                   <SearchButton />
+                  <ReloadAction />
                 </span>
-                <ReloadAction />
                 {props.headerActions}
               </PageBarActions>
             </div>

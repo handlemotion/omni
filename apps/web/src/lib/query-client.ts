@@ -26,7 +26,7 @@ declare module "@tanstack/react-query" {
       /** What did not happen, for the failure toast ("Couldn't mark as read"), from the variables. */
       failed?: (variables: never) => string;
       /** What the action does to the cache until it settles (see `ThreadEffect`). */
-      optimistic?: (variables: never) => ThreadEffect;
+      optimistic?: (variables: never) => ThreadEffect | ThreadEffect[];
     };
   }
 }

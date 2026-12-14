@@ -3,15 +3,20 @@ import { idempotencyHeader, retryUnreached } from "@omni/client";
 import { api, call } from "./api.ts";
 import {
   applyEffect,
+  holdQueries,
   invalidateThread,
+  pendingEffects,
   restoreFailed,
+  restoreQueries,
   snapshotThread,
   type Snapshot,
   type ThreadEffect,
 } from "./cache.ts";
+import { listQueryOf } from "./mail-queries.ts";
 import { addPending, updatePending } from "./pending.ts";
 import { keys } from "./query-keys.ts";
 import { leavesView } from "./threads.ts";
+import type { ThreadFilter } from "./types.ts";
 
 export interface Keyed {
   key: string;
@@ -145,6 +150,57 @@ export const trashMutation = (client: QueryClient) =>
       }),
       () => "Couldn't move to Trash",
     ),
+  });
+
+export interface ReadAllVariables extends Keyed {
+  /** The list being marked read: the Worker marks every unread thread it holds, loaded or not. */
+  filter: ThreadFilter;
+  /** The list's unread rows on screen now, shown read until the server answers. */
+  threadIds: string[];
+}
+
+const READ_ALL_ROUNDS = 10;
+
+const readAllEffect = ({ threadIds }: ReadAllVariables) =>
+  threadIds.map((threadId) => ({ threadId, patch: { read: true, unread: false } }));
+
+/**
+ * Marks every unread thread in the list read, in one request (a few for a very long list): the
+ * same write as Mark read, per thread, on the Worker. The rows on screen turn read at once and
+ * come back as they were if it fails.
+ */
+export const markAllReadMutation = (client: QueryClient) =>
+  mutationOptions({
+    mutationKey: [...keys.mail(), "read-all"],
+    meta: { optimistic: readAllEffect, failed: () => "Couldn't mark all as read" },
+    retry,
+    scope,
+    mutationFn: async ({ filter, key }: ReadAllVariables) => {
+      const threadIds: string[] = [];
+      for (let round = 0; round < READ_ALL_ROUNDS; round++) {
+        const page = await call(
+          api.threads.read.$post({ query: listQueryOf(filter), header: header(key) }),
+        );
+        threadIds.push(...page.threadIds);
+        if (!page.more) break;
+      }
+      return { threadIds };
+    },
+    onMutate: async (variables: ReadAllVariables) => {
+      const snapshot = await holdQueries(client, keys.threadLists());
+      for (const effect of readAllEffect(variables)) applyEffect(client, effect);
+      return { snapshot };
+    },
+    onError: (_error, variables, result) => {
+      restoreQueries(client, result?.snapshot);
+      for (const effect of pendingEffects(client, variables)) applyEffect(client, effect);
+    },
+    onSettled: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: keys.threadLists() }),
+        client.invalidateQueries({ queryKey: keys.counts() }),
+        client.invalidateQueries({ queryKey: [...keys.mail(), "thread"] }),
+      ]),
   });
 
 export interface ReplyVariables extends Keyed {

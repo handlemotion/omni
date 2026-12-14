@@ -74,7 +74,7 @@ export function pendingEffects(client: QueryClient, excluding?: unknown) {
     .flatMap((mutation) => {
       const effect = mutation.meta?.optimistic;
       const { variables } = mutation.state;
-      return effect && variables !== excluding ? [effect(variables as never)] : [];
+      return effect && variables !== excluding ? [effect(variables as never)].flat() : [];
     });
 }
 

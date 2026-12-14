@@ -68,6 +68,31 @@ export async function markRead(writer: ThreadWriter, threadId: string, read: boo
   return { state, actionIds, where };
 }
 
+/**
+ * Marks read the unread threads `unread()` lists, a page at a time, until none is left or `limit`
+ * are done: `markRead` for each, keyed per thread so a retry queues nothing new. `more` says
+ * unread ones may remain past `limit`.
+ */
+export async function markAllRead(
+  writer: ThreadWriter,
+  unread: () => Promise<{ id: string }[]>,
+  key: string,
+  limit = 500,
+) {
+  const marked: (NonNullable<Awaited<ReturnType<typeof markRead>>> & { threadId: string })[] = [];
+  const tried = new Set<string>();
+  while (marked.length < limit) {
+    const page = (await unread()).filter(({ id }) => !tried.has(id));
+    if (!page.length) return { marked, more: false };
+    for (const { id } of page) {
+      tried.add(id);
+      const done = await markRead(writer, id, true, `${key}:${id}`);
+      if (done) marked.push({ ...done, threadId: id });
+    }
+  }
+  return { marked, more: true };
+}
+
 type Found = NonNullable<Awaited<ReturnType<typeof threadActionTargets>>>;
 
 function enqueueFlag(

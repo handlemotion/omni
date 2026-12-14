@@ -24,6 +24,7 @@ import { attachmentResponse } from "./assets.ts";
 import {
   archiveThread,
   enqueuePerFolder as queuePerFolder,
+  markAllRead,
   markRead,
   setTriage,
   type ThreadWriter,
@@ -86,6 +87,8 @@ const listQuery = z.object({
   cursor: cursorQuery,
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
+
+const readAllQuery = listQuery.omit({ cursor: true, limit: true });
 
 const sendersQuery = z.object({
   q: z.string().trim().max(200).optional(),
@@ -311,6 +314,34 @@ export const mail = new Hono<AppEnv>()
       if (actionIds.length) pingLater(c);
       announceOwnState(c, marked.where, threadId);
       return c.json({ state, actionIds });
+    },
+  )
+
+  .post(
+    "/threads/read",
+    limitPerMember("actions"),
+    zValidator("header", idempotencyHeader),
+    zValidator("query", readAllQuery),
+    async (c) => {
+      const { scope: _scope, after, until, hasAttachments, ...query } = c.req.valid("query");
+      const filters = { after, before: until, hasAttachments };
+      const unread = () => reader(c).listThreads({ ...query, unread: true, limit: 100, filters });
+      const key = c.req.valid("header")["idempotency-key"];
+      const { marked, more } = await markAllRead(writerOf(c), unread, key);
+      if (marked.some(({ actionIds }) => actionIds.length)) pingLater(c);
+      const byMailbox = Map.groupBy(marked, ({ where }) => where.mailboxId);
+      for (const [mailboxId, rows] of byMailbox) {
+        const threadId = rows.map((row) => row.threadId);
+        c.executionCtx.waitUntil(
+          announceToMember(c.env, {
+            ...rows[0]!.where,
+            mailboxId,
+            memberId: c.var.member.id,
+            threadId,
+          }),
+        );
+      }
+      return c.json({ threadIds: marked.map(({ threadId }) => threadId), more });
     },
   )
 
