@@ -34,10 +34,9 @@ export function RailSidebar({ title, children }: { title?: string; children: Rea
 }
 
 export const SHELL_VARS =
-  "[--sidebar-accent:var(--background)] **:[--btn-overlay:var(--color-shell-hover)]! **:aria-expanded:[--btn-bg:var(--color-shell-hover)]!";
+  "[--sidebar-accent:var(--shell-current)] **:[--btn-overlay:var(--color-shell-hover)]! **:aria-expanded:[--btn-bg:var(--color-shell-hover)]!";
 
-const PANEL =
-  "gap-3 px-2 *:shrink-0 mt-[calc(var(--spacing-title-row)+6px+(var(--spacing-bar)-2rem)/2)]";
+const PANEL = "gap-3 px-2 *:shrink-0 mt-[calc(var(--spacing-bar)+1px+(var(--spacing-bar)-2rem)/2)]";
 
 function FootRow({ switcher }: { switcher: boolean }) {
   return (

@@ -10,7 +10,7 @@ import {
 import type { SettingsRowMenuItem } from "@/components/settings/kit/settings-row-menu";
 import { PageNav } from "@/components/shell/page-nav";
 import { Button, PageBarActions } from "@/components/ui/button";
-import { useInShellPanel } from "@/components/shell/shell-panel";
+import { BAR, useInShellPanel } from "@/components/shell/shell-panel";
 import { PresenceStack } from "@/components/talk/presence-stack";
 import {
   DescriptionDetails,
@@ -191,9 +191,7 @@ function PanelHeader(props: {
 }) {
   const { node, page, session, exports } = props;
   return (
-    <div
-      className={`flex h-bar shrink-0 items-center gap-3 ps-4 pe-2 ${page ? "" : "border-b"} ${props.inset}`}
-    >
+    <div className={`flex h-bar shrink-0 items-center gap-3 ps-4 pe-2 ${BAR} ${props.inset}`}>
       {props.fullScreen && props.shell && <PageNav />}
       <Title node={node} rename={props.rename} trail={page ? props.trail : undefined} />
       <div className="flex shrink-0 items-center gap-1.5">

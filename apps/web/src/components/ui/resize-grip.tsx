@@ -5,9 +5,9 @@ const CLICK_TOLERANCE_PX = 2;
 const KEY_STEP_PX = 16;
 
 /**
- * The resize grip for a column the caller lays out itself: a small pill floating just left of
- * the edge of its positioned parent, shown on hover, keyboard focus and drag, resizing the column
- * on its left. Dragging calls `onResize` with the new width; a click (a press that doesn't drag)
+ * The resize grip for a column the caller lays out itself: the hairline on the left edge of its
+ * positioned parent, which thickens and tints on hover, keyboard focus and drag, resizing the
+ * column on its left. Dragging calls `onResize` with the new width; a click (a press that doesn't drag)
  * calls `onReset`; the arrow keys step it by 16px.
  */
 export function ResizeGrip({
@@ -40,8 +40,8 @@ export function ResizeGrip({
       aria-label={label}
       data-resizing={resizing || undefined}
       className={cn(
-        "absolute inset-y-0 -left-4 z-10 m-0 h-auto w-5 cursor-ew-resize touch-none border-0 outline-none",
-        "before:absolute before:top-1/2 before:left-1.5 before:h-8 before:w-1 before:-translate-y-1/2 before:rounded-full before:bg-muted-foreground/50 before:opacity-0 before:transition-opacity before:duration-150 before:content-[''] motion-reduce:before:transition-none",
+        "absolute inset-y-0 -left-1 z-10 m-0 h-auto w-2 cursor-ew-resize touch-none border-0 outline-none",
+        "before:absolute before:inset-y-0 before:left-[3px] before:w-[3px] before:bg-muted-foreground/50 before:opacity-0 before:transition-opacity before:duration-150 before:content-[''] motion-reduce:before:transition-none",
         "hover:before:opacity-100 focus-visible:before:opacity-100 data-resizing:before:bg-muted-foreground data-resizing:before:opacity-100",
         className,
       )}

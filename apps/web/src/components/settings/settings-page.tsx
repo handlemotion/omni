@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { BAR } from "@/components/shell/shell-panel";
 import { Heading } from "@/components/ui/heading";
 import { PageNav } from "@/components/shell/page-nav";
 import type { SettingsPageId } from "@/hooks/use-settings.ts";
@@ -39,7 +40,7 @@ export function SettingsPage({ page }: { page: SettingsPageId }) {
 
   return (
     <section className="flex h-svh min-h-0 min-w-0 flex-col">
-      <header className={`flex h-bar shrink-0 items-center gap-2 border-b border-border px-4`}>
+      <header className={`flex h-bar shrink-0 items-center gap-2 px-4 ${BAR}`}>
         <PageNav />
         <Heading className="min-w-0 truncate text-md">{title}</Heading>
       </header>

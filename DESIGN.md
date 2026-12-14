@@ -39,12 +39,16 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   in both themes. Check a change in both themes.
 - **Background vs. surface.** `background` is the app canvas. `surface` is anything raised on it:
   cards, sidebars. Menus and popovers are solid `overlay` (white in light, a step above the card in dark).
-- **The shell is a material.** The title row, the sidebar and a page's right panel sit on the
-  window's material (`shell`: a light grey in a browser, the system's see-through sidebar
-  material in the macOS app); the page is a white card inset from the window's edges. On the
-  material, the current nav row and fields are white islands, and hovers use `shell-hover`,
-  never a solid grey. A page's right panel goes in `ShellPanel`
-  (`components/shell/shell-panel.tsx`), which moves it out of the card.
+- **The shell is flat.** The window is one rectangle: the sidebar, the page and a page's right
+  panel sit edge to edge, square, with no gaps, margins or shadows, parted only by 1px hairlines
+  in `border`. The sidebar and the bars sit on the window's material (`shell`: a light grey in a
+  browser, the system's see-through sidebar material in the macOS app); the page and a panel's
+  content are plain `background`. Every bar over a page or a panel (its title and actions) is
+  `BAR`: the material with a hairline under it, so the bars run as one line across the window.
+  The current nav row on the material is `shell-current` (white in light, a lighter warm step in
+  dark), hovers use `shell-hover`, never a solid grey. A page's right panel goes in `ShellPanel`
+  (`components/shell/shell-panel.tsx`); the hairline between it and the page is its resize grip.
+  Rows, cards, pills, buttons and inputs inside a surface keep their rounding.
 - **Tabs over the card, in the desktop app.** The desktop app has real tabs, as a browser does
   (`ShellTabs`, `components/shell/shell-tabs.tsx`): each tab is a place in the workspace, named
   and marked for the page it shows (a mail folder by its name, a module by its own), its close
@@ -58,12 +62,8 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   module's nav. The tab in front is the card's white with its hairline, top corners rounded as
   the card's, and flares at its foot curving into the card's edge; the first tab sits flush with
   the card, whose corner goes square under it.
-- **One top row.** In the desktop app everything above the card shares one line, 24px down (where
-  the macOS traffic lights sit): the sidebar's title row, the tabs, a right panel's title and
-  actions. The tabs and a right panel's header are a 44px bar 2px from the top (`title-row`,
-  46px), so the card and a right panel's island both start at its foot. In a browser the card
-  starts 6px down and the sidebar's title row centres on the card's header, level with the
-  page's title.
+- **One top row.** The sidebar's title row, the page's header and a right panel's header are 44px
+  bars at the window's top, level, their hairlines one line.
 - **Buttons in a page.** A page's own bars (a module's header, a panel's header) use bordered
   buttons (`outline`) or `primary`, icon-only ones included. A bare icon (`plain`, `ghost`) is
   for the outer shell and the rails only.

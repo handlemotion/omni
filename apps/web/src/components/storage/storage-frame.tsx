@@ -1,4 +1,5 @@
 import { PageBarActions } from "@/components/ui/button";
+import { BAR } from "@/components/shell/shell-panel";
 import type { ReactNode } from "react";
 import { PageNav } from "@/components/shell/page-nav";
 import { PagePresence } from "@/components/talk/presence-stack";
@@ -11,14 +12,10 @@ export function StorageFrame(props: {
   actions?: ReactNode;
   /** False outside the app shell (a shared link's page). */
   sidebar?: boolean;
-  /** A line under the header, for a page whose panes meet it (a record's details and tabs). */
-  bordered?: boolean;
   children: ReactNode;
 }) {
   const header = (toggle: ReactNode, inset: string, presence: ReactNode) => (
-    <header
-      className={`flex h-bar shrink-0 items-center gap-2 ps-4 pe-2 ${inset} ${props.bordered ? "border-b" : ""}`}
-    >
+    <header className={`flex h-bar shrink-0 items-center gap-2 ps-4 pe-2 ${inset} ${BAR}`}>
       {toggle}
       <div className="flex min-w-0 items-center">{props.title}</div>
       <span className="min-w-0 flex-1 truncate text-xs text-subtle-foreground">

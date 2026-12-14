@@ -23,7 +23,7 @@ import { Heading } from "@/components/ui/heading";
 import { PageNav } from "@/components/shell/page-nav";
 import { useFluidHoverList } from "@/hooks/use-fluid-hover-list";
 import { ResizeGrip, useStoredWidth } from "@/components/ui/resize-grip";
-import { ShellPane } from "@/components/shell/shell-panel";
+import { BAR, ShellPane } from "@/components/shell/shell-panel";
 import { useFullScreen } from "@/hooks/use-full-screen.ts";
 import { useThreads } from "@/hooks/use-mail.ts";
 import { useToday } from "@/hooks/use-today.ts";
@@ -246,7 +246,9 @@ export function List(
           ref={listRef}
           className={`relative flex flex-1 flex-col ${split ? "min-w-80" : "min-w-0"} ${hideList ? "hidden" : ""}`}
         >
-          <header className="@container/list-head flex h-bar shrink-0 items-center gap-2 ps-5.5 pe-2">
+          <header
+            className={`@container/list-head flex h-bar shrink-0 items-center gap-2 ps-5.5 pe-2 ${BAR}`}
+          >
             <PageNav />
             <Heading className="shrink-0 text-md whitespace-nowrap">{props.title}</Heading>
             <span className="min-w-0 flex-1 truncate text-xs text-subtle-foreground">
@@ -313,7 +315,6 @@ export function List(
         {threadId && props.children && (
           <ShellPane
             shell={split}
-            island={false}
             width={split ? reader.width : undefined}
             inPlace={`relative flex min-w-0 ${split ? "shrink" : "flex-1"}`}
             grip={

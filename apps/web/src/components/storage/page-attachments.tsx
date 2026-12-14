@@ -131,7 +131,6 @@ function PageAttachmentPane(props: {
   return (
     <ShellPane
       shell={props.shell}
-      island={!!node}
       width={node ? 448 : 288}
       inPlace="absolute inset-y-0 end-0 z-20 flex max-w-full border-s bg-background md:static md:z-auto md:shrink-0"
       onKeyDown={props.onKeyDown}
