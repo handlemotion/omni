@@ -3,6 +3,11 @@ pre-commit:
     - run: pnpm exec lint-staged
 
 # Types before a push, so CI is not the first to find a type error (about 8 s on a warm machine).
+# Install first, as CI does: a stale node_modules (a dependency added on main since the last
+# install, as in apps/ios) fails the typecheck with errors the change did not cause.
 pre-push:
   jobs:
-    - run: pnpm check-types
+    - name: install
+      run: pnpm install --frozen-lockfile --prefer-offline
+    - name: types
+      run: pnpm check-types
