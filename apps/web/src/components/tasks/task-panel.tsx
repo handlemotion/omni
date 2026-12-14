@@ -11,7 +11,7 @@ import {
   IconTrash,
 } from "@/components/icons/central";
 import { Button, PageBarActions } from "@/components/ui/button";
-import { useInShellPanel } from "@/components/shell/shell-panel";
+import { BAR, useInShellPanel } from "@/components/shell/shell-panel";
 import { Menu, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { useCalendarTask } from "@/hooks/use-calendar-tasks.ts";
 import type { CalendarTask, CalendarTaskChange } from "@/lib/calendar-tasks.ts";
@@ -181,7 +181,7 @@ function TaskBody(props: {
 
 function PanelHeader(props: { onClose: () => void; children?: React.ReactNode }) {
   return (
-    <div className="flex h-bar shrink-0 items-center gap-1.5 ps-4 pe-2">
+    <div className={`flex h-bar shrink-0 items-center gap-1.5 ps-4 pe-2 ${BAR}`}>
       <PageBarActions>
         <Button intent="outline" size="sq-sm" aria-label="Close task" onPress={props.onClose}>
           <IconChevronDoubleRight />

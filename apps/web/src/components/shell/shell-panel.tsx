@@ -21,8 +21,8 @@ export function ShellPanelProvider({ children }: { children: ReactNode }) {
 }
 
 /**
- * Where right panels land: beside the page's white card, on the window's material, as the
- * sidebar is. Place it after the card; empty, it takes no room.
+ * Where right panels land: beside the page, joined to it by a hairline. Place it after the page;
+ * empty, it takes no room.
  */
 export function ShellPanelSlot() {
   const context = use(SlotContext);
@@ -31,23 +31,14 @@ export function ShellPanelSlot() {
 
 const InPanel = createContext(false);
 
-/** True inside a right panel that sits on the material: its content goes on white islands. */
+/** True inside a right panel beside the page, joined to it by a hairline. */
 export const useInShellPanel = () => use(InPanel);
 
 /**
- * A white island on the material, for a right panel's content (an email, an event's details), as
- * the page's card is.
+ * A bar over a page or a panel (its title and actions): the window's material with a hairline
+ * under it, so the bars of the page and a right panel run as one line across the window.
  */
-export const PANEL_ISLAND = "rounded-xl border border-card-edge bg-background";
-
-/**
- * How far down a right panel starts, so its 44px header shares the top row's line: 7px, centring
- * it on the page's header in the card (6px down, past its 1px edge), level with the page's title.
- */
-export const PANEL_TOP = "md:pt-[7px]";
-
-/** Below a right panel's header, the same gap as `PANEL_TOP` above it, so its buttons sit centred. */
-export const PANEL_BAR_GAP = "md:mb-[7px]";
+export const BAR = "border-b bg-shell";
 
 const WIDE = "(min-width: 1024px)";
 const subscribeWide = (listener: () => void) => {
@@ -58,7 +49,7 @@ const subscribeWide = (listener: () => void) => {
 const useWide = () => useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches);
 
 /**
- * A page's right panel (an event, a record's details): outside the page's card, on the material,
+ * A page's right panel (an event, a record's details): beside the page in the shell,
  * past the phone breakpoint (`wide`: past `lg`, for a panel that stacks under the page below it);
  * in place on a phone or outside the shell.
  */
@@ -78,25 +69,23 @@ interface PaneProps {
   inPlace: string;
   /** False keeps it in place (full screen, a shared link's page). */
   shell?: boolean;
-  /** Content on one white island; false when the pane lays out its own islands. */
-  island?: boolean;
-  /** Its resize grip, given the classes that put it in the gap beside the page's card. */
+  /** Its resize grip, on the hairline between the pane and the page. */
   grip?: ((className?: string) => ReactNode) | undefined;
   onKeyDown?: (event: KeyboardEvent) => void;
   children: ReactNode;
 }
 
 /**
- * A pane that opens on the right of a page (a thread, a file, comments, attachments): on the
- * material beside the page's card, its content on a white island and its grip in the gap between
- * them (`ShellPanel`); in place when `shell` is false or on a phone.
+ * A pane that opens on the right of a page (a thread, a file, comments, attachments): beside the
+ * page, joined to it by a hairline that is also its grip (`ShellPanel`); in place when `shell`
+ * is false or on a phone.
  */
 export function ShellPane({ shell = true, ...props }: PaneProps) {
   const box = <PaneBox {...props} />;
   return shell ? <ShellPanel>{box}</ShellPanel> : box;
 }
 
-function PaneBox({ island = true, ...props }: Omit<PaneProps, "shell">) {
+function PaneBox(props: Omit<PaneProps, "shell">) {
   const inPanel = useInShellPanel();
   const style = props.width === undefined ? undefined : { width: props.width };
   if (!inPanel) {
@@ -111,16 +100,10 @@ function PaneBox({ island = true, ...props }: Omit<PaneProps, "shell">) {
     <div
       style={style}
       onKeyDown={props.onKeyDown}
-      className={`relative flex h-svh min-w-0 shrink-0 pe-1.5 pb-1.5 ${PANEL_TOP} **:[--btn-overlay:var(--color-shell-hover)]!`}
+      className="relative flex h-svh min-w-0 shrink-0 border-s bg-background"
     >
-      {props.grip?.("-left-[11px]")}
-      {island ? (
-        <div className={`flex min-w-0 flex-1 overflow-hidden ${PANEL_ISLAND}`}>
-          {props.children}
-        </div>
-      ) : (
-        props.children
-      )}
+      {props.grip?.()}
+      <div className="flex min-w-0 flex-1 overflow-hidden">{props.children}</div>
     </div>
   );
 }

@@ -6,12 +6,7 @@ import { useCalendarWrites } from "@/hooks/use-calendar.ts";
 import type { CalendarAnswer, CalendarEvent } from "@/lib/calendar.ts";
 import { ownEvent } from "./week-grid.tsx";
 import { TIME } from "@/lib/dates.ts";
-import {
-  PANEL_ISLAND,
-  PANEL_TOP,
-  ShellPanel,
-  useInShellPanel,
-} from "@/components/shell/shell-panel";
+import { BAR, ShellPanel, useInShellPanel } from "@/components/shell/shell-panel";
 
 const ANSWERS: { response: CalendarAnswer; label: string }[] = [
   { response: "accepted", label: "Yes" },
@@ -82,7 +77,7 @@ export function AnswerButtons({ event }: { event: CalendarEvent }) {
 
 /**
  * The selected event beside the grid, on the window's material: its title, then when, where, the
- * call, who and the notes on a white island, and under it the calendar and what the member can do.
+ * call, who and the notes at the top, and under it the calendar and what the member can do.
  */
 export function EventPanel(props: {
   event: CalendarEvent;
@@ -109,18 +104,16 @@ function EventAside(props: {
   return (
     <aside
       aria-label={event.title}
-      className={`flex h-svh w-80 shrink-0 flex-col border-l bg-background md:border-0 md:bg-transparent ${PANEL_TOP} **:[--btn-overlay:var(--color-shell-hover)]!`}
+      className={`flex h-svh w-80 shrink-0 flex-col bg-background ${inPanel ? "" : "border-l"}`}
     >
-      <div className="flex h-bar shrink-0 items-center gap-2 ps-4 pe-2">
+      <div className={`flex h-bar shrink-0 items-center gap-2 ps-4 pe-2 ${BAR}`}>
         <h2 className="min-w-0 flex-1 truncate text-md">{event.title || "(No title)"}</h2>
         <Button intent="outline" size="sq-sm" aria-label="Close" onPress={props.onClose}>
           <IconX />
         </Button>
       </div>
-      <div
-        className={`flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-4 ${inPanel ? "px-1.5 pe-3" : "px-4 pt-1"}`}
-      >
-        <div className={`flex flex-col gap-4 ${inPanel ? `${PANEL_ISLAND} p-4` : ""}`}>
+      <div className={`flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-4 px-4 pt-4`}>
+        <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1 text-sm">
             <span className="tabular-nums">{whenOf(event)}</span>
             {event.location && <span className="text-muted-foreground">{event.location}</span>}
@@ -145,12 +138,10 @@ function EventAside(props: {
           )}
         </div>
         {props.calendarAddress && (
-          <span className={`text-sm text-muted-foreground ${inPanel ? "px-2.5" : ""}`}>
-            {props.calendarAddress}
-          </span>
+          <span className="text-sm text-muted-foreground">{props.calendarAddress}</span>
         )}
         {ownEvent(event) && (
-          <div className={`mt-auto flex gap-1.5 ${inPanel ? "px-2.5" : ""}`}>
+          <div className="mt-auto flex gap-1.5">
             <Button size="sm" intent="outline" onPress={props.onEdit}>
               <IconPencil />
               Edit

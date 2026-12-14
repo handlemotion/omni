@@ -7,7 +7,7 @@ import { IconMaximize, IconMinimize, IconX } from "@/components/icons/central";
 import { Button, PageBarActions } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
 import { PageNav } from "@/components/shell/page-nav";
-import { PANEL_BAR_GAP, PANEL_ISLAND, useInShellPanel } from "@/components/shell/shell-panel";
+import { BAR, useInShellPanel } from "@/components/shell/shell-panel";
 import { MiddleTruncate } from "@/components/ui/middle-truncate";
 import { ShowMore } from "@/components/ui/show-more";
 import { Tooltip, TooltipTrigger } from "@/components/ui/tooltip";
@@ -75,7 +75,6 @@ export function Conversation({ threadId }: { threadId: string }) {
   if (!thread) return <ConversationPlaceholder fetchStatus={fetchStatus} error={error} />;
   const subject = threadSubject(thread) ?? "";
   const edge = inPanel || fullScreen ? "" : "border-s";
-  const frame = inPanel ? (single ? PANEL_ISLAND : "rounded-xl") : "";
 
   return (
     <section aria-label="Conversation" className={SECTION}>
@@ -89,7 +88,7 @@ export function Conversation({ threadId }: { threadId: string }) {
         <div
           ref={scroller}
           onScroll={onScroll}
-          className={`${SCROLLER} overflow-y-auto overscroll-none ${edge} ${frame}`}
+          className={`${SCROLLER} overflow-y-auto overscroll-none ${edge}`}
         >
           <Column single={single}>
             <Timeline
@@ -143,9 +142,7 @@ function Column({ single, children }: { single: boolean; children: ReactNode }) 
   const composer = useComposerState();
   const inPanel = useInShellPanel();
   const replying = !single && composer.email;
-  const look = single
-    ? `${PAGE} ${inPanel ? "pb-20" : ""}`
-    : `${COLUMN} ${inPanel ? "gap-1.5" : ""}`;
+  const look = single ? `${PAGE} ${inPanel ? "pb-20" : ""}` : COLUMN;
   return (
     <div className={`${look} ${replying || (single && inPanel) ? "" : "pb-20"}`}>{children}</div>
   );
@@ -183,7 +180,7 @@ function ConversationSkeleton() {
         className={SECTION}
         skeleton={
           <>
-            <div className="flex h-bar shrink-0 items-center gap-3 border-b px-4">
+            <div className={`flex h-bar shrink-0 items-center gap-3 px-4 ${BAR}`}>
               <span className="min-w-0 flex-1">
                 <SkeletonBox width="45%" height={14} />
               </span>
@@ -233,7 +230,6 @@ function Timeline(props: {
     setUnfolded(true);
     requestAnimationFrame(() => requestAnimationFrame(() => scrollToMessage(id)));
   };
-  const inPanel = useInShellPanel();
   const byHeader = new Map(messages.map((m) => [m.messageIdHeader, m]));
   const entries: { at: string; key: string; row?: boolean; node: ReactNode }[] = messages.map(
     (message) => ({
@@ -263,7 +259,7 @@ function Timeline(props: {
   const hidden = entries.length - head.length - tail.length;
 
   const render = (entry: (typeof entries)[number]) => (
-    <Entry key={entry.key} kind={flat ? "page" : entry.row ? (inPanel ? "island" : "row") : "line"}>
+    <Entry key={entry.key} kind={flat ? "page" : entry.row ? "row" : "line"}>
       {entry.node}
     </Entry>
   );
@@ -271,7 +267,7 @@ function Timeline(props: {
     <>
       {head.map(render)}
       {fold && (
-        <div className={flat ? undefined : `px-5 py-3 ${inPanel ? "" : "border-b"}`}>
+        <div className={flat ? undefined : "border-b px-5 py-3"}>
           <ShowMore isSelected={false} onChange={() => setUnfolded(true)}>
             {hidden} earlier
           </ShowMore>
@@ -285,7 +281,6 @@ function Timeline(props: {
 const ENTRY = {
   page: "-m-1.5 gap-3 p-1.5",
   row: "",
-  island: `overflow-hidden ${PANEL_ISLAND} *:last:border-b-0`,
   line: "gap-3 px-5 py-3",
 };
 
@@ -311,7 +306,7 @@ function Actions({ thread, subject }: { thread: Thread; subject: string }) {
 
   return (
     <div
-      className={`flex h-bar shrink-0 items-center gap-3 ps-4 pe-2 ${inPanel ? PANEL_BAR_GAP : "border-b"} ${fullScreen || inPanel ? "" : "border-s"}`}
+      className={`flex h-bar shrink-0 items-center gap-3 ps-4 pe-2 ${BAR} ${fullScreen || inPanel ? "" : "border-s"}`}
     >
       {fullScreen && <PageNav />}
       {fullScreen && (
