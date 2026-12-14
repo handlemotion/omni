@@ -118,7 +118,7 @@ export function restoreFailed(
  * Applies a patch to the thread in every cached list and in its detail.
  */
 export function patchThread(client: QueryClient, threadId: string, patch: ThreadPatch) {
-  client.setQueriesData<ThreadPages>({ queryKey: keys.threadLists() }, (data) =>
+  client.setQueriesData<ThreadPages>({ queryKey: keys.threadLists(), predicate: isList }, (data) =>
     mapRows(data, (row) => (row.id === threadId ? { ...row, ...patch } : row)),
   );
   client.setQueryData<Thread>(keys.thread(threadId), (thread) =>
@@ -132,7 +132,9 @@ export function removeFromLists(
   threadId: string,
   where: (filter: ThreadFilter) => boolean,
 ) {
-  for (const query of client.getQueryCache().findAll({ queryKey: keys.threadLists() })) {
+  for (const query of client
+    .getQueryCache()
+    .findAll({ queryKey: keys.threadLists(), predicate: isList })) {
     const filter = filterOf(query.queryKey);
     if (!filter || !where(filter)) continue;
     client.setQueryData<ThreadPages>(query.queryKey, (data) =>
@@ -153,8 +155,10 @@ export function invalidateThread(client: QueryClient, threadId: string) {
   ]);
 }
 
+const isList = (query: Query) => filterOf(query.queryKey) !== undefined;
+
 function mapPages(data: ThreadPages | undefined, fn: (page: ThreadPage) => ThreadPage) {
-  return data ? { ...data, pages: data.pages.map(fn) } : data;
+  return Array.isArray(data?.pages) ? { ...data, pages: data.pages.map(fn) } : data;
 }
 
 function mapRows(data: ThreadPages | undefined, fn: (row: ThreadSummary) => ThreadSummary) {
