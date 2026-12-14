@@ -117,6 +117,39 @@ export function failureMessage(failure: Failure) {
   }
 }
 
+function nextStep(failure: Failure) {
+  switch (failure.kind) {
+    case "offline":
+      return "You're offline. Try again once you're back online.";
+    case "unauthenticated":
+    case "stale_build":
+      return null;
+    case "permission":
+      return "You no longer have access to this inbox.";
+    case "not_found":
+      return "That email is no longer here.";
+    case "refused":
+      return sentence(failure.cause) ?? "Try again.";
+    case "rate_limit":
+      return "Too many changes at once. Try again in a minute.";
+    case "unavailable":
+      return "Wok can't reach your mail right now. Try again soon.";
+    case "server":
+      return "Try again. If it keeps failing, reload Wok.";
+    case "bug":
+      return "Reload Wok and try again.";
+  }
+}
+
+/**
+ * The toast for a mail action that failed: what did not happen (`what`, as the action's
+ * `meta.failed` says it), then what to do about it.
+ */
+export function actionFailureMessage(failure: Failure, what: string) {
+  const next = nextStep(failure);
+  return next === null ? null : `${what}. ${next}`;
+}
+
 const RELOADED_AT = "omni:reloaded-for-update";
 const RELOAD_WINDOW_MS = 60_000;
 

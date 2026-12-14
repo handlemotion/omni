@@ -20,8 +20,9 @@ import { queueThreadsChanged } from "./pending-mail-events.ts";
  *   folder means archived (out of the inbox: deleted or junked mail is not waiting for an answer).
  *   A thread with none of these (Sent only, another folder, or mid-move) keeps its state.
  * - Read, on personal mailboxes other than Google accounts: read when every copy has `\Seen`, for
- *   every member with access. Shared mailboxes keep read per person in Postgres and never look
- *   at `\Seen`.
+ *   every member with access, except one whose read or unread is still queued for the mail host
+ *   (its `\Seen` is older than that choice). Shared mailboxes keep read per person in Postgres
+ *   and never look at `\Seen`.
  * - Done, on Google accounts: Gmail's read is Wok's Done. Every copy `\Seen` means
  *   done (and read, and out of Later); otherwise a done thread is back in the Inbox, unread.
  *   Wok's own read state is not derived from Gmail: only `arrivedUnseen` (the first copy of a
@@ -57,6 +58,18 @@ export async function reconcileThreads(
     join ${threads} t on t.id = s.thread_id
     join ${mailboxes} mb on mb.id = t.mailbox_id and mb.kind = 'personal' and mb.provider <> 'gmail'
     join ${mailboxAccess} a on a.mailbox_id = t.mailbox_id
+    where not exists (
+      -- A read or unread the member set in Wok whose flag write has not reached the mail host
+      -- yet: the copies' \Seen predates it, so it must not undo it.
+      select 1 from ${mailActions} pa
+      join ${mailboxFolders} pf on pf.mailbox_id = pa.mailbox_id
+        and pf.path = pa.payload->>'folder' and pf.uidvalidity::text = pa.payload->>'uidValidity'
+      join ${messageLocations} pl on pl.folder_id = pf.id
+        and (pa.payload->'uids') @> jsonb_build_array(pl.imap_uid)
+      join ${messages} pm on pm.id = pl.message_id and pm.thread_id = t.id
+      where pa.org_id = t.org_id and pa.mailbox_id = t.mailbox_id and pa.member_id = a.member_id
+        and pa.status in ('pending', 'running') and pa.kind in ('mark_read', 'mark_unread')
+    )
     on conflict (thread_id, member_id) do update set read = excluded.read, updated_at = now()
     where ${threadState}.read is distinct from excluded.read
     returning thread_id as id, read, xmax = 0 as inserted`);

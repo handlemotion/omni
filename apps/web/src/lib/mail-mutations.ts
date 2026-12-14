@@ -26,9 +26,10 @@ const header = idempotencyHeader;
 function optimistic<V extends Keyed & { threadId: string }>(
   client: QueryClient,
   effect: (variables: V) => ThreadEffect,
+  failed: (variables: V) => string,
 ) {
   return {
-    meta: { optimistic: effect },
+    meta: { optimistic: effect, failed },
     onMutate: async (variables: V) => {
       const snapshot = await snapshotThread(client, variables.threadId);
       applyEffect(client, effect(variables));
@@ -54,10 +55,14 @@ export const markReadMutation = (client: QueryClient) =>
           json: { read },
         }),
       ),
-    ...optimistic(client, ({ threadId, read }: Keyed & { threadId: string; read: boolean }) => ({
-      threadId,
-      patch: { read, unread: !read },
-    })),
+    ...optimistic(
+      client,
+      ({ threadId, read }: Keyed & { threadId: string; read: boolean }) => ({
+        threadId,
+        patch: { read, unread: !read },
+      }),
+      ({ read }) => (read ? "Couldn't mark as read" : "Couldn't mark as unread"),
+    ),
     onSettled: () => void client.invalidateQueries({ queryKey: keys.counts() }),
   });
 
@@ -78,10 +83,14 @@ export const threadLaneMutation = (client: QueryClient) =>
           json: { lane },
         }),
       ),
-    ...optimistic(client, ({ threadId, lane }: ThreadLaneVariables) => ({
-      threadId,
-      patch: { lane, triage: lane, triageSource: "person" },
-    })),
+    ...optimistic(
+      client,
+      ({ threadId, lane }: ThreadLaneVariables) => ({
+        threadId,
+        patch: { lane, triage: lane, triageSource: "person" },
+      }),
+      () => "Couldn't change the label",
+    ),
     onSettled: () => void client.invalidateQueries({ queryKey: keys.counts() }),
   });
 
@@ -101,10 +110,14 @@ export const threadLabelMutation = (client: QueryClient) =>
       const request = { param: { id: threadId, labelId }, header: header(key) };
       return call(on ? route.$put(request) : route.$delete(request));
     },
-    ...optimistic(client, ({ threadId, labels }: ThreadLabelVariables) => ({
-      threadId,
-      patch: { labels },
-    })),
+    ...optimistic(
+      client,
+      ({ threadId, labels }: ThreadLabelVariables) => ({
+        threadId,
+        patch: { labels },
+      }),
+      ({ on }) => (on ? "Couldn't add the label" : "Couldn't remove the label"),
+    ),
   });
 
 export interface ThreadLabelVariables extends Keyed {
@@ -123,11 +136,15 @@ export const trashMutation = (client: QueryClient) =>
     scope,
     mutationFn: ({ threadId, key }: Keyed & { threadId: string }) =>
       call(api.threads[":id"].trash.$post({ param: { id: threadId }, header: header(key) })),
-    ...optimistic(client, ({ threadId }: Keyed & { threadId: string }) => ({
-      threadId,
-      patch: { archived: true },
-      leaves: (view) => leavesView("trash", view),
-    })),
+    ...optimistic(
+      client,
+      ({ threadId }: Keyed & { threadId: string }) => ({
+        threadId,
+        patch: { archived: true },
+        leaves: (view) => leavesView("trash", view),
+      }),
+      () => "Couldn't move to Trash",
+    ),
   });
 
 export interface ReplyVariables extends Keyed {

@@ -93,7 +93,7 @@ export const threadsQuery = (filter: ThreadFilter) =>
 /** Who has written to the member, for the filter's sender search; `q` narrows by name or address. */
 export const sendersQuery = (q: string) =>
   queryOptions({
-    queryKey: [...keys.threadLists(), "senders", q] as const,
+    queryKey: keys.senders(q),
     queryFn: ({ signal }) =>
       call(api.threads.senders.$get({ query: q ? { q } : {} }, { init: { signal } })),
     select: (data) => data.senders,

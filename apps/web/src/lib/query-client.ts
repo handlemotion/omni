@@ -6,7 +6,13 @@ import {
   type Mutation,
 } from "@tanstack/react-query";
 import type { ThreadEffect } from "./cache.ts";
-import { classify, failureMessage, reportFailure, type Failure } from "./failure.ts";
+import {
+  actionFailureMessage,
+  classify,
+  failureMessage,
+  reportFailure,
+  type Failure,
+} from "./failure.ts";
 import { keys } from "./query-keys.ts";
 
 declare module "@tanstack/react-query" {
@@ -17,6 +23,8 @@ declare module "@tanstack/react-query" {
        * an inline problem, a retry), so the default toast stays quiet.
        */
       handlesError?: boolean;
+      /** What did not happen, for the failure toast ("Couldn't mark as read"), from the variables. */
+      failed?: (variables: never) => string;
       /** What the action does to the cache until it settles (see `ThreadEffect`). */
       optimistic?: (variables: never) => ThreadEffect;
     };
@@ -48,13 +56,16 @@ export function createQueryClient(onSessionLost: () => void, showFailure: ShowFa
   };
   const onMutationError = (
     error: unknown,
-    _variables: unknown,
+    variables: unknown,
     _result: unknown,
     mutation: Mutation<unknown, unknown, unknown>,
   ) => {
     const failure = settle(error);
     if (!failure || mutation.meta?.handlesError) return;
-    const message = failureMessage(failure);
+    const failed = mutation.meta?.failed;
+    const message = failed
+      ? actionFailureMessage(failure, failed(variables as never))
+      : failureMessage(failure);
     if (message) showFailure(message, failure);
   };
   const client = new QueryClient({
