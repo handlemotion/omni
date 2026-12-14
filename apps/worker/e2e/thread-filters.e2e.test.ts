@@ -1,3 +1,5 @@
+import { schema } from "@omni/db";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import {
   createMailbox,
@@ -103,6 +105,36 @@ test("a list narrows on the server by senders, mailboxes, dates and unread, and 
 
   expect((await api(cookie, "PATCH", `/threads/${lunch}/state`, { read: true })).status).toBe(200);
   expect(await ids(cookie, "view=all&unread=true")).toEqual([invoice, news].toSorted());
+});
+
+test("Mark all as read marks what the filter lists and nothing else, and a retry queues no second flag write", async () => {
+  const { cookie, invoice, lunch, news, shared, personal } = await workspace("filters-read-all");
+  const readAll = (query: string, key: string) =>
+    fetch(new URL(`/api/threads/read?${query}`, worker.url), {
+      method: "POST",
+      headers: { cookie, "idempotency-key": key },
+    }).then(async (r) => ({ status: r.status, body: await r.json() }));
+
+  const shared1 = await readAll(
+    `view=all&mailboxIds=${shared.id}&senders=billing@vendor.test`,
+    "read-all-1",
+  );
+  expect(shared1).toEqual({ status: 200, body: { threadIds: [invoice], more: false } });
+  expect(await ids(cookie, "view=all&unread=true")).toEqual([lunch, news].toSorted());
+
+  const flags = () =>
+    database.db
+      .select({ kind: schema.mailActions.kind })
+      .from(schema.mailActions)
+      .where(eq(schema.mailActions.mailboxId, personal.id));
+  const all = await readAll("view=all", "read-all-2");
+  expect(all.body.threadIds.toSorted()).toEqual([lunch, news].toSorted());
+  expect(await ids(cookie, "view=all&unread=true")).toEqual([]);
+  expect(await flags()).toEqual([{ kind: "mark_read" }]);
+
+  await api(cookie, "PATCH", `/threads/${news}/state`, { read: false });
+  expect((await readAll("view=all", "read-all-2")).body.threadIds).toEqual([news]);
+  expect((await flags()).filter((a) => a.kind === "mark_read")).toHaveLength(1);
 });
 
 test("any of several labels lists a thread once, and labels are the member's own", async () => {

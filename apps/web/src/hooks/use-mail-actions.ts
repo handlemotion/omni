@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef } from "react";
 import {
+  markAllReadMutation,
   markReadMutation,
   replyMutation,
   threadLabelMutation,
@@ -15,6 +16,11 @@ import { useKeyedMutation } from "./keyed-mutation.ts";
 /** `mutate({ threadId, read })`. On a shared mailbox, read state is yours alone. */
 export function useMarkRead() {
   return useKeyedMutation(markReadMutation(useQueryClient()));
+}
+
+/** `mutate({ filter, threadIds })`: every unread thread in the list, read; `threadIds` show it at once. */
+export function useMarkAllRead() {
+  return useKeyedMutation(markAllReadMutation(useQueryClient()));
 }
 
 /** `mutate({ threadId, lane })`: files the thread under an AI label (`fyi` takes it off). */

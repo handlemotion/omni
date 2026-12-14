@@ -57,13 +57,13 @@ export async function fanOut(
  */
 export async function announceToMember(
   env: Env,
-  input: { orgId: string; memberId: string; mailboxId: string; threadId: string },
+  input: { orgId: string; memberId: string; mailboxId: string; threadId: string | string[] },
 ) {
   const stub = realtimeOf(env, input.orgId);
   await stub.broadcast([input.memberId], {
     type: "changed",
     mailboxId: input.mailboxId,
-    threadIds: [input.threadId],
+    threadIds: typeof input.threadId === "string" ? [input.threadId] : input.threadId,
   });
 }
 

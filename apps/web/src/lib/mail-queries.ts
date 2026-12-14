@@ -52,6 +52,20 @@ export const countsQuery = () =>
     queryFn: ({ signal }) => call(api.counts.$get({ query: {} }, { init: { signal } })),
   });
 
+/** A list's filter as the Worker's list query: the same for listing it and for marking it read. */
+export const listQueryOf = (filter: ThreadFilter) => ({
+  view: filter.view,
+  ...(filter.lane ? { lane: filter.lane } : {}),
+  ...(filter.label ? { label: filter.label } : {}),
+  ...(filter.labels?.length ? { labels: filter.labels.join(",") } : {}),
+  ...(filter.from?.length ? { senders: filter.from.join(",") } : {}),
+  ...(filter.mailboxes?.length ? { mailboxIds: filter.mailboxes.join(",") } : {}),
+  ...(filter.unread ? { unread: "true" as const } : {}),
+  ...(filter.attachments ? { hasAttachments: "true" as const } : {}),
+  ...(filter.after ? { after: filter.after } : {}),
+  ...(filter.before ? { until: filter.before } : {}),
+});
+
 /**
  * One thread list, newest first, paged by an opaque cursor kept in the cache (not the URL).
  * Without a mailbox it is "All mailboxes": every mailbox of the active workspace the member can
@@ -68,16 +82,7 @@ export const threadsQuery = (filter: ThreadFilter) =>
           api.threads.$get(
             {
               query: {
-                view: filter.view,
-                ...(filter.lane ? { lane: filter.lane } : {}),
-                ...(filter.label ? { label: filter.label } : {}),
-                ...(filter.labels?.length ? { labels: filter.labels.join(",") } : {}),
-                ...(filter.from?.length ? { senders: filter.from.join(",") } : {}),
-                ...(filter.mailboxes?.length ? { mailboxIds: filter.mailboxes.join(",") } : {}),
-                ...(filter.unread ? { unread: "true" as const } : {}),
-                ...(filter.attachments ? { hasAttachments: "true" as const } : {}),
-                ...(filter.after ? { after: filter.after } : {}),
-                ...(filter.before ? { until: filter.before } : {}),
+                ...listQueryOf(filter),
                 ...(pageParam ? { cursor: pageParam } : {}),
                 limit: String(pageParam ? OLDER_PAGE_SIZE : FIRST_PAGE_SIZE),
               },

@@ -134,6 +134,35 @@ test("a Mark read the server refuses says what failed and what to do, and the ro
   await page.getByRole("row", { name: /Quarterly numbers/ }).waitFor({ state: "detached" });
 });
 
+test("Mark all as read in the list header reads every unread row in one request, stays read after a reload, and is then off", async () => {
+  const { page, own } = await inbox("read-all");
+  await seedMessage(db, own, {
+    subject: "Webhook delivery issues",
+    fromAddress: "a@b.test",
+    text: "x",
+    uid: 2,
+  });
+  await page.reload();
+  const button = page.getByRole("button", { name: "Mark all as read" });
+  await page.getByRole("row", { name: /Webhook delivery issues/ }).waitFor();
+  expect(await page.getByLabel("Unread").count()).toBe(2);
+
+  const requests: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() !== "GET") requests.push(`${r.method()} ${new URL(r.url()).pathname}`);
+  });
+  const saved = page.waitForResponse((r) => r.url().includes("/api/threads/read") && r.ok());
+  await button.click();
+  await (await saved).finished();
+  expect(requests).toEqual(["POST /api/threads/read"]);
+  await page.getByLabel("Unread").first().waitFor({ state: "detached" });
+
+  await page.reload();
+  await page.getByRole("row", { name: /Webhook delivery issues/ }).waitFor();
+  expect(await page.getByLabel("Unread").count()).toBe(0);
+  expect(await button.isDisabled()).toBe(true);
+});
+
 async function freePort() {
   const server = createServer();
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));

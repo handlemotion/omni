@@ -147,6 +147,24 @@ test("on a phone, where the title bar is hidden, the mail list header still open
   await page.getByRole("dialog", { name: "Search and commands" }).waitFor();
 });
 
+test("Reload sits in the sidebar's top row beside search and fetches the list again; on a phone it stays in the list header", async () => {
+  const page = await openInbox("title-bar-reload");
+  const reload = page.getByRole("button", { name: "Reload", exact: true });
+  expect(await reload.count()).toBe(1);
+  const search = await page.getByRole("button", { name: "Search", exact: true }).boundingBox();
+  const box = await reload.boundingBox();
+  if (!search || !box) throw new Error("no title bar buttons");
+  expect(Math.abs(box.y - search.y)).toBeLessThan(2);
+  expect(box.x).toBeGreaterThan(search.x);
+  const refetched = page.waitForResponse((r) => r.url().includes("/api/threads?") && r.ok());
+  await reload.click();
+  await refetched;
+
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.getByRole("button", { name: "Resize sidebar" }).waitFor({ state: "detached" });
+  expect(await reload.count()).toBe(1);
+});
+
 async function freePort() {
   const server = createServer();
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
