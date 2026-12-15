@@ -43,11 +43,14 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   panel sit edge to edge, square, with no gaps, margins or shadows, parted only by 1px hairlines
   in `border`. The sidebar and the bars sit on the window's material (`shell`: a light grey in a
   browser, the system's see-through sidebar material in the macOS app); the page and a panel's
-  content are plain `background`. Every bar over a page or a panel (its title and actions) is
-  `BAR`: the material with a hairline under it, so the bars run as one line across the window.
+  content are plain `background`. A page's own title row (the mail list's, Drive's, Calendar's,
+  Settings') is plain `background` too, with no line under it, so the page reads as one surface
+  from its title down. Only the sidebar's title row and a right panel's header (an open email's,
+  a file's, an event's) are `BAR`: the material with a hairline under it.
   The current nav row on the material is `shell-current` (white in light, a lighter warm step in
   dark), hovers use `shell-hover`, never a solid grey. A page's right panel goes in `ShellPanel`
-  (`components/shell/shell-panel.tsx`); the hairline between it and the page is its resize grip.
+  (`components/shell/shell-panel.tsx`). A column's resize grip (`ResizeGrip`) is a small pill
+  centred on the hairline beside it, shown on hover, focus and drag; the hairline never changes.
   Rows, cards, pills, buttons and inputs inside a surface keep their rounding.
 - **Tabs over the card, in the desktop app.** The desktop app has real tabs, as a browser does
   (`ShellTabs`, `components/shell/shell-tabs.tsx`): each tab is a place in the workspace, named
@@ -62,8 +65,8 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   module's nav. The tab in front is the card's white with its hairline, top corners rounded as
   the card's, and flares at its foot curving into the card's edge; the first tab sits flush with
   the card, whose corner goes square under it.
-- **One top row.** The sidebar's title row, the page's header and a right panel's header are 44px
-  bars at the window's top, level, their hairlines one line.
+- **One top row.** The sidebar's title row, the page's header and a right panel's header are 40px
+  bars at the window's top (`bar`), level.
 - **Buttons in a page.** A page's own bars (a module's header, a panel's header) use bordered
   buttons (`outline`) or `primary`, icon-only ones included. A bare icon (`plain`, `ghost`) is
   for the outer shell and the rails only.
