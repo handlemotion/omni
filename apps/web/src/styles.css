@@ -81,7 +81,7 @@
   /* The window's material around the page's white card: the title row, the sidebar and right
      panels sit on it. In a browser a light grey; in the macOS app the window is see-through
      (`[data-translucent]`, below) and the system's sidebar material shows through instead. */
-  --shell: #f1f1f0;
+  --shell: #f7f7f6;
   /* A hover on the material: a wash of the foreground, so it reads on the system's material too. */
   --shell-hover: color-mix(in oklab, var(--foreground) 5%, transparent);
   /* The current row on the material (the sidebar's page, a strip's shown view): a step lighter
