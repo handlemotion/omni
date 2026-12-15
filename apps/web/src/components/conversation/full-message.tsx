@@ -1,8 +1,10 @@
 import { BLOCKED_SRC_ATTR } from "@omni/mail-core/blocked-src";
 import { useEffect, useRef, useState } from "react";
 import { routeFrameContextMenu } from "@/components/ui/context-menu";
+import { useDarkScheme } from "@/lib/color-scheme.ts";
 import { routeFrameLinks } from "@/lib/desktop.ts";
 import { MESSAGE_FRAME_SANDBOX } from "@/lib/message-html.ts";
+import { applyMessageScheme, type MessageScheme } from "@/lib/message-scheme.ts";
 import { messageHtmlUrl } from "@/lib/urls.ts";
 
 const MAX_REFITS = 12;
@@ -18,6 +20,15 @@ function applyFrameDefaults(frame: HTMLIFrameElement) {
   doc.head.prepend(style);
 }
 
+function frameClass(scheme: MessageScheme | undefined, dark: boolean, flat: boolean | undefined) {
+  const ground = scheme === "light" || !scheme ? "bg-paper" : "";
+  const hidden = scheme ? "" : "invisible";
+  if (flat) return `block w-full rounded-xl ${ground} ${hidden}`;
+  if (scheme === "themed") return `mr-5 mb-4 ml-17 block w-[calc(100%-5.5rem)] ${hidden}`;
+  if (dark) return `mx-4 mb-4 block w-[calc(100%-2rem)] rounded-xl ${ground} ${hidden}`;
+  return `block w-full ${ground} ${hidden}`;
+}
+
 function loadRemoteImages(frame: HTMLIFrameElement | null) {
   for (const img of frame?.contentDocument?.querySelectorAll(`img[${BLOCKED_SRC_ATTR}]`) ?? []) {
     img.setAttribute("src", img.getAttribute(BLOCKED_SRC_ATTR) ?? "");
@@ -30,7 +41,8 @@ function loadRemoteImages(frame: HTMLIFrameElement | null) {
  * so its images can send the session cookie (see `messageHtmlUrl`), which also lets this page
  * read the document's height and swap in its remote images, through the image proxy, as it opens.
  * The frame grows to fit its content, so the conversation scrolls as one page instead
- * of a box inside a box. It stays on white `paper` in the dark theme: senders draw for a light page.
+ * of a box inside a box. In the dark theme it takes the theme only when that keeps every line
+ * readable (`applyMessageScheme`); otherwise it is a light sheet, as the sender drew it.
  */
 export function FullMessage(props: {
   threadId: string;
@@ -41,6 +53,10 @@ export function FullMessage(props: {
   const { threadId, messageId } = props;
   const ref = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState<number>();
+  const [scheme, setScheme] = useState<MessageScheme>();
+  const dark = useDarkScheme();
+  const darkRef = useRef(dark);
+  const loaded = useRef(false);
 
   useEffect(() => {
     const frame = ref.current;
@@ -58,6 +74,8 @@ export function FullMessage(props: {
     const onLoad = () => {
       loadRemoteImages(frame);
       applyFrameDefaults(frame);
+      loaded.current = true;
+      setScheme(applyMessageScheme(frame, darkRef.current));
       unroute();
       unroute = routeFrameContextMenu(frame);
       unrouteLinks();
@@ -80,14 +98,23 @@ export function FullMessage(props: {
     };
   }, []);
 
+  useEffect(() => {
+    darkRef.current = dark;
+    if (loaded.current && ref.current) setScheme(applyMessageScheme(ref.current, dark));
+  }, [dark]);
+
   return (
     <iframe
       ref={ref}
       title="Full message"
       src={messageHtmlUrl(threadId, messageId)}
       sandbox={MESSAGE_FRAME_SANDBOX}
-      style={{ height: height ?? 160, colorScheme: "light" }}
-      className={`block w-full bg-paper ${props.flat ? "rounded-xl" : ""}`}
+      data-scheme={scheme}
+      style={{
+        height: height ?? 160,
+        colorScheme: scheme === "light" || !scheme ? "light" : "dark",
+      }}
+      className={frameClass(scheme, dark, props.flat)}
     />
   );
 }

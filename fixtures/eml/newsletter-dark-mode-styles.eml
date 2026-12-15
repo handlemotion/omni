@@ -1,0 +1,35 @@
+From: Field Notes <hello@fieldnotes.example.com>
+To: dev@example.com
+Subject: Field Notes #48: Quiet interfaces
+Date: Thu, 10 Dec 2026 07:00:00 +0000
+Message-ID: <issue-48@fieldnotes.example.com>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<!doctype html>
+<html><head><meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<style>
+body { margin: 0; background: #ffffff; color: #1f2937; font-family: Georgia, serif; }
+.wrap { background: #ffffff; }
+.card { background: #f3f4f6; border-radius: 12px; padding: 20px; }
+h1 { color: #111827; font-size: 28px; }
+a { color: #2563eb; }
+.foot { color: #6b7280; font-size: 13px; }
+@media (prefers-color-scheme: dark) {
+  body, .wrap { background: #111827 !important; color: #e5e7eb !important; }
+  .card { background: #1f2937 !important; }
+  h1 { color: #f9fafb !important; }
+  a { color: #93c5fd !important; }
+  .foot { color: #9ca3af !important; }
+}
+</style></head>
+<body>
+<table role="presentation" width="100%" class="wrap" cellpadding="0" cellspacing="0"><tr><td style="padding:24px">
+<h1>Quiet interfaces</h1>
+<p>This week: why the best tools fade into the background, and three small habits that keep an interface calm as it grows.</p>
+<div class="card"><p style="margin:0">Featured: <a href="https://fieldnotes.example.com/48/quiet">The case for fewer borders</a>. Hairlines, spacing and tone do most of the work.</p></div>
+<p>Also in this issue: a reading list on typography for dense screens.</p>
+<p class="foot">You get Field Notes because you subscribed at fieldnotes.example.com. <a href="https://fieldnotes.example.com/unsubscribe">Unsubscribe</a>.<img src="https://t.fieldnotes.example.com/open.gif?id=8841" width="1" height="1" alt="" style="display:block;border:0;width:1px;height:1px"></p>
+</td></tr></table>
+</body></html>

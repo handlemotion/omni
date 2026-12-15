@@ -1,0 +1,17 @@
+From: Marco Bellini <marco@bellini.example.com>
+To: dev@example.com
+Subject: Dinner on Saturday?
+Date: Wed, 09 Dec 2026 19:12:00 +0000
+Message-ID: <dinner-55@bellini.example.com>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<html><head><meta charset="utf-8"></head><body>
+<div dir="ltr"><div>Hi Sam,</div><div><br></div>
+<div>We're doing dinner at ours on Saturday around 8. Giulia is making her lasagne, so come hungry.</div>
+<div><br></div>
+<div>The address is on the <a href="https://maps.example.com/place/bellini">map here</a>. Let me know if you can make it.</div>
+<div><br></div>
+<blockquote style="margin:0 0 0 0.8ex;border-left:1px solid rgb(204,204,204);padding-left:1ex">Also bring the board game from last time!</blockquote>
+<div><br></div><div>Marco</div><img src="https://mail.bellini.example.com/open.gif?id=8841" width="1" height="1" alt="" style="display:block;border:0;width:1px;height:1px"></div>
+</body></html>
