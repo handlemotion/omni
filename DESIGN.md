@@ -50,7 +50,7 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   The current nav row on the material is `shell-current` (white in light, a lighter warm step in
   dark), hovers use `shell-hover`, never a solid grey. A page's right panel goes in `ShellPanel`
   (`components/shell/shell-panel.tsx`). A column's resize grip (`ResizeGrip`) is a small pill
-  centred on the hairline beside it, shown on hover, focus and drag; the hairline never changes.
+  floating just left of the hairline beside it, shown on hover, focus and drag; the hairline never changes.
   Rows, cards, pills, buttons and inputs inside a surface keep their rounding.
 - **Tabs over the card, in the desktop app.** The desktop app has real tabs, as a browser does
   (`ShellTabs`, `components/shell/shell-tabs.tsx`): each tab is a place in the workspace, named
