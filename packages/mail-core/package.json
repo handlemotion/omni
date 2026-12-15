@@ -24,7 +24,8 @@
     "./business-hours": "./src/business-hours.ts",
     "./folder-sync": "./src/folder-sync.ts",
     "./mailbox-provisioning": "./src/mailbox-provisioning.ts",
-    "./calendar": "./src/calendar/index.ts"
+    "./calendar": "./src/calendar/index.ts",
+    "./scheme": "./src/scheme.ts"
   },
   "scripts": {
     "test": "vitest run --passWithNoTests",

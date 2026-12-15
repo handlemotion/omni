@@ -1,0 +1,17 @@
+From: Harbour Yoga <studio@harbour.example.com>
+To: dev@example.com
+Subject: Your class schedule for next week
+Date: Sun, 06 Dec 2026 09:00:00 +0000
+Message-ID: <sched-77@harbour.example.com>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<html><head><meta charset="utf-8"></head>
+<body bgcolor="#fdf6e3">
+<table role="presentation" width="100%" cellpadding="16" cellspacing="0"><tr><td>
+<h2>Next week at Harbour</h2>
+<p>Monday 07:00 Vinyasa with Tom<br>Wednesday 18:30 Yin with Aiko<br>Saturday 10:00 Open studio</p>
+<p>Book through the <a href="https://harbour.example.com/book">studio page</a>. See you on the mat.</p>
+<img src="https://t.harbour.example.com/open.gif?id=8841" width="1" height="1" alt="" style="display:block;border:0;width:1px;height:1px">
+</td></tr></table>
+</body></html>

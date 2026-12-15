@@ -1,0 +1,49 @@
+From: Rides <noreply@rides.example.com>
+To: dev@example.com
+Subject: Your Friday morning trip with Rides
+Date: Fri, 11 Dec 2026 08:42:00 +0000
+Message-ID: <receipt-8841@rides.example.com>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<!doctype html>
+<html><head><meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<style>
+body { margin: 0; padding: 0; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.total { font-size: 28px; font-weight: 700; }
+@media (prefers-color-scheme: dark) {
+  .dark-bg { background-color: #000000 !important; }
+  .dark-notice { background-color: #0b1d33 !important; }
+  .dark-muted { color: #d6d6d6 !important; }
+}
+</style></head>
+<body bgcolor="#ffffff" style="margin:0;padding:0;background-color:#ffffff">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="dark-bg" bgcolor="#ffffff">
+<tr><td align="center">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" class="dark-bg" bgcolor="#ffffff" style="max-width:600px;width:100%">
+<tr><td bgcolor="#000000" style="background-color:#000000;padding:32px 24px;color:#ffffff">
+<div style="font-size:14px;letter-spacing:0.5px;color:#ffffff">Rides</div>
+<div style="font-size:32px;line-height:38px;font-weight:700;padding-top:24px;color:#ffffff">Thanks for riding, Sam</div>
+<div style="font-size:16px;padding-top:8px;color:#ffffff">We hope you enjoyed your ride this morning.</div>
+</td></tr>
+<tr><td class="dark-bg" style="padding:24px;color:#000000">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr><td class="total" style="color:#000000;padding-bottom:16px;border-bottom:1px solid #e2e2e2">Total</td><td class="total" align="right" style="color:#000000;padding-bottom:16px;border-bottom:1px solid #e2e2e2">€8.15</td></tr>
+<tr><td style="color:#000000;font-size:16px;padding-top:16px">Trip fare</td><td align="right" style="color:#000000;font-size:16px;padding-top:16px">€7.40</td></tr>
+<tr><td style="color:#000000;font-size:16px;padding-top:8px">Wait Time</td><td align="right" style="color:#000000;font-size:16px;padding-top:8px">€0.75</td></tr>
+</table>
+</td></tr>
+<tr><td style="padding:0 24px 24px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr><td class="dark-notice" bgcolor="#eaf2fe" style="background-color:#eaf2fe;border-radius:8px;padding:16px;color:#000000;font-size:14px;line-height:20px">
+Your fare includes a wait time fee because the driver waited at the pickup point for more than two minutes.
+</td></tr></table>
+</td></tr>
+<tr><td class="dark-bg dark-muted" style="padding:0 24px 32px;color:#545454;font-size:13px;line-height:18px">
+Payments are processed by Rides Payments B.V. Visit the Help section in the app for questions about this trip. <img src="https://t.rides.example.com/open.gif?id=8841" width="1" height="1" alt="" style="display:block;border:0;width:1px;height:1px">
+</td></tr>
+</table>
+</td></tr></table>
+</body></html>
