@@ -75,6 +75,7 @@ export const SHORTCUTS = {
   search: { label: "Search", group: "General", keys: [["/"]] },
   commandMenu: { label: "Search and commands", group: "General", keys: [["Mod+k"]] },
   help: { label: "Keyboard shortcuts", group: "General", keys: [["?"]], command: true },
+  theme: { label: "Switch theme", group: "General", keys: [["t"]], command: true },
   settings: { label: "Settings", group: "General", keys: [...inDesktop(["Mod+,"]), ["Mod+."]] },
   back: {
     label: "Back",
