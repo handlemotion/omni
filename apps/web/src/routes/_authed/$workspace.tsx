@@ -28,6 +28,7 @@ import {
 } from "../../components/shell/sidebar-resize.tsx";
 import { ShellPanelProvider, ShellPanelSlot } from "../../components/shell/shell-panel.tsx";
 import { SidebarInset } from "../../components/ui/sidebar.tsx";
+import { resolveTheme, savedTheme, setTheme } from "../../lib/color-scheme.ts";
 import { isSettingsPath, rememberAppHref, useToggleSettings } from "../../hooks/use-settings.ts";
 import { useShortcut } from "../../hooks/use-shortcuts.ts";
 import { ModulePlacesProvider } from "../../hooks/use-module-places.tsx";
@@ -119,6 +120,7 @@ function Shell() {
   useWarmWorkspaces();
   const settings = useSettingsLocation();
   useShortcut("settings", useToggleSettings());
+  useShortcut("theme", () => setTheme(resolveTheme(savedTheme()) === "dark" ? "light" : "dark"));
   return (
     <RecorderProvider>
       <ModulePlacesProvider>
