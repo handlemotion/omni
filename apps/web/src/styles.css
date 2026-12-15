@@ -200,7 +200,12 @@ html[data-theme="dark"] {
   --foreground: #ededed;
   --muted-foreground: #b0a69e;
   --subtle-foreground: #a29890;
-  --border: #453b34;
+  /* Hairlines between panels and under bars: a step above the grounds they part, felt rather than
+     seen. Fields keep a firmer edge (`input`), as they must read as something to type in. */
+  --border: #3b322b;
+  --input: #453b34;
+  /* The calendar's grid is content, not a panel's edge: it keeps the firmer line. */
+  --calendar-line: color-mix(in oklab, var(--input) 55%, transparent);
   --accent: #443a32;
   --hover: color-mix(in oklab, var(--foreground) 5%, transparent);
   --primary: #4b93f5;
@@ -261,7 +266,7 @@ html[data-theme="dark"] {
 
   --spacing-icon: 15px;
   --spacing-sidebar: 300px;
-  --spacing-bar: 44px;
+  --spacing-bar: 40px;
 
   --color-background: var(--background);
   --color-scrim: var(--scrim);

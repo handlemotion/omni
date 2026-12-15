@@ -96,10 +96,10 @@ fn chrome<'a, R: Runtime, M: Manager<R>>(
         .title_bar_style(tauri::TitleBarStyle::Overlay)
         .hidden_title(true)
         // The buttons' centre lands about 2.25pt above `y` and the red one's edge at `x` (measured
-        // on 0.10.0's (15, 24): centre 21.75pt down, edge 15pt in). 26.5 centres them on the
-        // workspace switcher (24.25pt down in the 48px title row), leaving the 14pt buttons 17pt
-        // from the top, so x 17 leaves the same 17pt on the left.
-        .traffic_light_position(tauri::LogicalPosition::new(17.0, 26.5))
+        // on 0.10.0's (15, 24): centre 21.75pt down, edge 15pt in). 22.25 centres them on the 40px
+        // title row (20pt down, `--spacing-bar`), level with its icons, leaving the 12pt lights
+        // 14pt from the top, so x 14 leaves the same 14pt on the left.
+        .traffic_light_position(tauri::LogicalPosition::new(14.0, 22.25))
         .transparent(true)
         .effects(tauri::utils::config::WindowEffectsConfig {
             effects: vec![tauri::window::Effect::Sidebar],

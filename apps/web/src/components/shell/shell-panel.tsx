@@ -35,8 +35,8 @@ const InPanel = createContext(false);
 export const useInShellPanel = () => use(InPanel);
 
 /**
- * A bar over a page or a panel (its title and actions): the window's material with a hairline
- * under it, so the bars of the page and a right panel run as one line across the window.
+ * A right panel's header (an open email's, a file's, an event's): the window's material with a
+ * hairline under it. A page's own title row is plain, with no line.
  */
 export const BAR = "border-b bg-shell";
 
