@@ -83,7 +83,7 @@ pub fn create<R: Runtime>(app: &App<R>) -> tauri::Result<()> {
 const TRANSLUCENT_SCRIPT: &str = "window.__OMNI_TRANSLUCENT__ = true;";
 
 /// The window chrome (docs/spec/desktop.md, "Window"). macOS: the title bar overlays the page,
-/// no title, traffic lights on the web title bar's centre line, and the window see-through over
+/// no title, traffic lights in their native position, and the window see-through over
 /// the system's sidebar material, kept active while another window has focus so it stays see-through
 /// rather than turning flat grey. Windows starts with the native
 /// frame; a web app that draws minimize, maximize and close takes it off (`set_decorations`), and
@@ -95,11 +95,6 @@ fn chrome<'a, R: Runtime, M: Manager<R>>(
     let builder = builder
         .title_bar_style(tauri::TitleBarStyle::Overlay)
         .hidden_title(true)
-        // The buttons' centre lands about 2.25pt above `y` and the red one's edge at `x` (measured
-        // on 0.10.0's (15, 24): centre 21.75pt down, edge 15pt in). 22.25 centres them on the 40px
-        // title row (20pt down, `--spacing-bar`), level with its icons, leaving the 12pt lights
-        // 14pt from the top, so x 14 leaves the same 14pt on the left.
-        .traffic_light_position(tauri::LogicalPosition::new(14.0, 22.25))
         .transparent(true)
         .effects(tauri::utils::config::WindowEffectsConfig {
             effects: vec![tauri::window::Effect::Sidebar],
