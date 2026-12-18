@@ -45,8 +45,9 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   browser, the system's see-through sidebar material in the macOS app); the page and a panel's
   content are plain `background`. A page's own title row (the mail list's, Drive's, Calendar's,
   Settings') is plain `background` too, with no line under it, so the page reads as one surface
-  from its title down. Only the sidebar's title row and a right panel's header (an open email's,
-  a file's, an event's) are `BAR`: the material with a hairline under it.
+  from its title down. The sidebar's title row sits on `shell` with no line under it. Only a right
+  panel's header (an open email's, a file's, an event's) is `BAR`: the opaque `bar` grey with a
+  hairline under it (opaque so it stays grey even when the macOS window is translucent).
   The current nav row on the material is `shell-current` (white in light, a lighter warm step in
   dark), hovers use `shell-hover`, never a solid grey. A page's right panel goes in `ShellPanel`
   (`components/shell/shell-panel.tsx`). A column's resize grip (`ResizeGrip`) is a small pill
@@ -65,7 +66,7 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   module's nav. The tab in front is the card's white with its hairline, top corners rounded as
   the card's, and flares at its foot curving into the card's edge; the first tab sits flush with
   the card, whose corner goes square under it.
-- **One top row.** The sidebar's title row, the page's header and a right panel's header are 40px
+- **One top row.** The sidebar's title row, the page's header and a right panel's header are 44px
   bars at the window's top (`bar`), level.
 - **Buttons in a page.** A page's own bars (a module's header, a panel's header) use bordered
   buttons (`outline`) or `primary`, icon-only ones included. A bare icon (`plain`, `ghost`) is

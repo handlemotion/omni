@@ -35,10 +35,11 @@ const InPanel = createContext(false);
 export const useInShellPanel = () => use(InPanel);
 
 /**
- * A right panel's header (an open email's, a file's, an event's): the window's material with a
- * hairline under it. A page's own title row is plain, with no line.
+ * A right panel's header (an open email's, a file's, an event's): the opaque grey bar surface
+ * (`bg-bar`, never transparent under `data-translucent`) with a hairline under it. A page's own
+ * title row is plain, with no line.
  */
-export const BAR = "border-b bg-shell";
+export const BAR = "border-b bg-bar";
 
 const WIDE = "(min-width: 1024px)";
 const subscribeWide = (listener: () => void) => {
