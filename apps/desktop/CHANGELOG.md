@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.13.0](https://github.com/handlemotion/omni/compare/desktop-v0.12.1...desktop-v0.13.0) (2026-12-18)
+
+
+### Features
+
+* **web:** Theme setting (System, Light, Dark); no island borders in light ([#205](https://github.com/handlemotion/omni/issues/205)) ([fe562b8](https://github.com/handlemotion/omni/commit/fe562b8294fd3bbe466a0c863a2af7987e88acac))
+
+
+### Fixes
+
+* **web:** pill resize handles, plain page title rows, softer dark hairlines, 40px rails ([#218](https://github.com/handlemotion/omni/issues/218)) ([b028d55](https://github.com/handlemotion/omni/commit/b028d55309d51387ad5c551b659fc8068877d1c8))
+* **web:** restore 44px bars, native traffic lights, borderless sidebar rail, and opaque panel bar ([#223](https://github.com/handlemotion/omni/issues/223)) ([c4e2d6a](https://github.com/handlemotion/omni/commit/c4e2d6aa4cafeba69f1e1cc060e8d1c714764aa0))
+
 ## [0.12.1](https://github.com/handlemotion/omni/compare/desktop-v0.12.0...desktop-v0.12.1) (2026-12-03)
 
 
