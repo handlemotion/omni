@@ -1,5 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { bookingSlots, bookingWindow, isBookable, type BookingRules } from "./booking.ts";
+import {
+  bookingSlots,
+  bookingWindow,
+  freeSlots,
+  isBookable,
+  type BookingRules,
+} from "./booking.ts";
 
 const MADRID: BookingRules = {
   timeZone: "Europe/Madrid",
@@ -126,5 +132,46 @@ describe("bookingSlots", () => {
     expect(isBookable(MADRID, [], MONDAY_0600_MADRID, new Date("2026-11-28T09:00:00Z"))).toBe(
       false,
     );
+  });
+});
+
+describe("freeSlots", () => {
+  const morning = {
+    timeZone: "Europe/Madrid",
+    weekdays: [1, 2, 3, 4, 5],
+    startMinute: 9 * 60,
+    endMinute: 12 * 60,
+    durationMinutes: 60,
+    stepMinutes: 30,
+    from: MONDAY_0600_MADRID,
+    to: new Date("2026-11-24T00:00:00Z"),
+  };
+
+  test("an hour after a half-hour meeting is offered at the half hour, not the next hour", () => {
+    const busy = [
+      { start: new Date("2026-11-23T08:00:00Z"), end: new Date("2026-11-23T08:30:00Z") },
+    ];
+    expect(iso(freeSlots(morning, busy))).toEqual([
+      "2026-11-23T08:30:00.000Z",
+      "2026-11-23T09:00:00.000Z",
+      "2026-11-23T09:30:00.000Z",
+      "2026-11-23T10:00:00.000Z",
+    ]);
+  });
+
+  test("nothing starts before `from` or runs past `to`", () => {
+    const slots = freeSlots(
+      {
+        ...morning,
+        from: new Date("2026-11-23T08:15:00Z"),
+        to: new Date("2026-11-23T10:45:00Z"),
+      },
+      [],
+    );
+    expect(iso(slots)).toEqual([
+      "2026-11-23T08:30:00.000Z",
+      "2026-11-23T09:00:00.000Z",
+      "2026-11-23T09:30:00.000Z",
+    ]);
   });
 });

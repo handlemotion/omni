@@ -499,6 +499,30 @@ the server's instructions say to treat them as data.
 - Writes are audited as `mcp.meetings_decide`, `mcp.meetings_rename_speaker` and
   `mcp.meetings_share`, under the `actions` rate limit; searches under `search`.
 
+### Calendar: `calendar_events`, `calendar_find_times`
+
+The calendar (`docs/spec/calendar.md`), read only. Both need `calendar:read` and read through the
+user's calendar door (`forUser(userId, scope).calendar`), so an agent sees the events of exactly
+the inboxes the person can open, in the workspaces the grant reaches. Nothing books, answers or
+sends: those reach people outside Wok and stay with a person in the app.
+
+- **Events.** `calendar_events { after?, before?, query?, people?, inbox?, time_zone?, workspace?,
+  limit? }`: events overlapping the window (default now to 7 days on, at most 62 days), soonest
+  first, cancelled ones left out, a series expanded. `query` matches words in the title or place,
+  `people` the organizer or an attendee by address, domain or part of a name. Each event carries
+  its time in UTC and as `YYYY-MM-DD HH:MM` in `time_zone` (default UTC), its people and answers,
+  the inbox's own answer, the video link, the description (cut at 1,500 characters), its
+  `source`, the thread it came in (`thread_id`, for `fetch`) and a `url` to its day.
+- **Free times.** `calendar_find_times { duration_minutes, time_zone, after?, before?, day_start?,
+  day_end?, weekdays?, inboxes?, step_minutes?, workspace?, limit? }`: up to 10 starts, soonest
+  first, inside working hours in `time_zone` (default 09:00 to 17:00, Monday to Friday; Wok keeps
+  no hours per person), every `step_minutes` (default 30, or the length when shorter) from the
+  day's opening, where every checked calendar is free. Busy events count, ones the inbox declined
+  do not. It checks the person's own inboxes, or the `inboxes` named (a teammate's or a shared
+  inbox they can open), and answers the slots with `text` by day, ready to paste. Under the
+  `search` rate limit. The slots come from `freeSlots` in `@omni/mail-core`, which booking
+  links use too.
+
 ### `report_feedback`: agents tell us what broke
 
 `readOnlyHint: false`, `destructiveHint: false`, `idempotentHint: false`. Scope `mail:read`, the
@@ -559,7 +583,7 @@ additive.
   `http://localhost/*` and `http://127.0.0.1/*` on any port (Claude Code),
   `https://chatgpt.com/connector_platform_oauth_redirect`.
 
-**Scopes.** `mail:read`, `mail:triage`, `mail:draft`, `drive:read` and `drive:write` (Drive, docs and canvases), `meetings:read` and `meetings:write` (recorded meetings), plus `openid`, `email`, `profile` and
+**Scopes.** `mail:read`, `mail:triage`, `mail:draft`, `drive:read` and `drive:write` (Drive, docs and canvases), `meetings:read` and `meetings:write` (recorded meetings), `calendar:read` (the calendar), plus `openid`, `email`, `profile` and
 `offline_access` (offered, never challenged). Consent lists the scopes the client asked for;
 Claude and ChatGPT ask for every advertised scope. A tool that needs a scope the token lacks answers HTTP 403 `error=
 "insufficient_scope"` naming every scope it needs, so the client can step up.

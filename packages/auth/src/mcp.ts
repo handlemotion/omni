@@ -24,6 +24,9 @@ export const MEETINGS_READ_SCOPE = "meetings:read";
  */
 export const MEETINGS_WRITE_SCOPE = "meetings:write";
 
+/** Read the calendar: `calendar_events`, `calendar_find_times`. Never sends or books. */
+export const CALENDAR_READ_SCOPE = "calendar:read";
+
 /**
  * Sync Storage with the desktop app's Finder folder. Only the first-party Wok
  * Desktop client holds it: it is not among the scopes a registered agent may ask for.
@@ -48,6 +51,7 @@ export const MCP_SCOPES = [
   DRIVE_WRITE_SCOPE,
   MEETINGS_READ_SCOPE,
   MEETINGS_WRITE_SCOPE,
+  CALENDAR_READ_SCOPE,
 ] as const;
 
 /** The access-token claim naming the one workspace a grant reaches; absent for every workspace. */
