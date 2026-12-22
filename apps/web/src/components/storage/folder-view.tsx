@@ -199,7 +199,7 @@ export function FolderView(props: {
   return (
     <div
       ref={rowRef}
-      className={`relative flex min-h-0 min-w-0 ${shell ? "h-svh" : "flex-1"} ${resizing ? "cursor-ew-resize select-none" : ""}`}
+      className={`relative flex min-h-0 min-w-0 ${shell ? "h-[var(--shell-height,100svh)]" : "flex-1"} ${resizing ? "cursor-ew-resize select-none" : ""}`}
     >
       {props.page && (
         <PageWithAttachments

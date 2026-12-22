@@ -203,7 +203,7 @@ export function CalendarPage(props: { date?: string; view?: CalendarView; task?:
   );
 
   return (
-    <div className="flex h-svh min-h-0 min-w-0">
+    <div className="flex h-[var(--shell-height,100svh)] min-h-0 min-w-0">
       <div className="flex min-w-0 flex-1 flex-col">
         <StorageFrame
           title={<CalendarCrumbs view={view} anchor={here} onView={(next) => go({ view: next })} />}

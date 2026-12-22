@@ -8,36 +8,40 @@ import { desktop } from "@/lib/desktop.ts";
 import { SHELL_VARS } from "./module-rail";
 import { WorkspaceSwitcher } from "./module-switcher";
 import { NavArrows } from "./nav-arrows";
+import { NotificationsButton } from "./notifications";
+import { useWindowControls } from "./window-controls";
 
 /**
- * The sidebar's top row, on the window's material (not on a phone), level with the page's header,
- * with no bottom border. In the desktop app: past the traffic lights, search, then back and
- * forward. In a browser, which has its own back and forward and no traffic lights: the workspace
- * switcher (which is also the module switcher) where the lights would sit (but in settings, whose
- * nav has its own), and search at the row's end.
+ * The window's top row, on the grey material across its whole width (not on a phone): past the
+ * traffic lights, the workspace switcher (also the module switcher; settings' nav has its own),
+ * then back and forward in the desktop app; at the far end search, reload and Notifications,
+ * which open as a drawer (and on Windows, room for the window controls past them).
  */
 export function TitleBar() {
   const { isMobile } = useSidebar();
+  const controls = useWindowControls();
   const settings = useLocation({ select: (location) => isSettingsPath(location.pathname) });
   if (isMobile) return null;
   return (
     <div
       className={cn(
-        "fixed start-0 z-35 flex items-center justify-end gap-0.5 pe-2",
-        "top-0 h-bar",
+        "fixed inset-x-0 top-0 z-35 flex h-bar items-center gap-0.5 bg-shell",
         SHELL_VARS,
-        "w-(--sidebar-width)",
-        desktop.platform === "mac" ? "ps-[88px]" : "ps-2",
+        controls ? "pe-36.5" : "pe-2",
+        desktop.platform === "mac" ? "ps-[88px]" : "ps-2.5",
       )}
     >
-      {!desktop.isDesktop && !settings && (
-        <span className="me-auto flex min-w-0">
+      {!settings && (
+        <span className="flex min-w-0">
           <WorkspaceSwitcher chevron />
         </span>
       )}
-      <SearchButton />
-      <ReloadAction />
       {desktop.isDesktop && <NavArrows />}
+      <span className="ms-auto flex items-center gap-0.5">
+        <SearchButton />
+        <ReloadAction />
+        <NotificationsButton />
+      </span>
     </div>
   );
 }

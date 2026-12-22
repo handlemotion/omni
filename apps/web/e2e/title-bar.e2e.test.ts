@@ -80,19 +80,34 @@ const middle = (box: { y: number; height: number } | null) => {
   return box.y + box.height / 2;
 };
 
-test("in a browser there are no tabs: the card runs from the window's top, the title bar (workspace switcher and search, no back and forward) is level with the page's title, and Notifications open as a drawer from the sidebar's foot", async () => {
+test("in a browser there are no tabs: a grey title bar holds the workspace switcher, search and Notifications (a drawer), a module rail runs down the left, and the white island starts under the bar", async () => {
   const page = await openInbox("title-bar");
   expect(await page.getByRole("navigation", { name: "Tabs" }).count()).toBe(0);
   expect(await page.getByRole("button", { name: /^(Previous|Next) page$/ }).count()).toBe(0);
-  const card = await page.locator('[data-slot="sidebar-inset"]').boundingBox();
-  expect(card?.y).toBe(6);
   const switcher = page.getByRole("button", { name: /^Switch workspace, currently Acme/ });
   expect(await switcher.count()).toBe(1);
   const at = await switcher.boundingBox();
   if (!at) throw new Error("no workspace switcher");
-  const title = await page.getByRole("heading", { name: "Inbox", exact: true }).boundingBox();
-  expect(middle(at)).toBe(middle(title));
   expect(at.x).toBeLessThan(16);
+  const card = await page.locator('[data-slot="sidebar-inset"]').boundingBox();
+  if (!card) throw new Error("no page");
+  expect(card.y).toBeGreaterThanOrEqual(at.y + at.height);
+  const nav = await page.locator('[data-slot="sidebar"]').first().boundingBox();
+  expect(nav?.y).toBe(card.y - 1);
+
+  const rail = page.getByRole("navigation", { name: "Modules" });
+  const tiles = rail.getByRole("link");
+  expect(
+    await tiles.evaluateAll((links) => links.map((l) => l.getAttribute("aria-label"))),
+  ).toEqual(["Mail", "Drive", "Calendar", "Settings"]);
+  const railBox = await rail.boundingBox();
+  if (!railBox || !nav) throw new Error("no rail");
+  expect(railBox.x + railBox.width).toBeLessThanOrEqual(nav.x);
+  await rail.getByRole("link", { name: "Calendar" }).click();
+  await page.waitForURL((url) => place(url) === "/calendar");
+  expect(await rail.locator('[aria-current="page"]').getAttribute("aria-label")).toBe("Calendar");
+  await rail.getByRole("link", { name: "Mail" }).click();
+  await page.waitForURL((url) => place(url).startsWith("/mail/inbox"));
 
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await page.getByRole("dialog", { name: "Search and commands" }).waitFor();
@@ -100,7 +115,8 @@ test("in a browser there are no tabs: the card runs from the window's top, the t
 
   const bell = await page.getByRole("button", { name: /^Notifications/ }).boundingBox();
   if (!bell) throw new Error("no notifications button");
-  expect(bell.y).toBeGreaterThan(700);
+  expect(Math.abs(middle(bell) - middle(at))).toBeLessThan(2);
+  expect(bell.x).toBeGreaterThan(card.x + card.width / 2);
   await openNotifications(page);
   expect(place(page.url())).toBe("/mail/inbox");
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/notifications.png` });
@@ -147,7 +163,7 @@ test("on a phone, where the title bar is hidden, the mail list header still open
   await page.getByRole("dialog", { name: "Search and commands" }).waitFor();
 });
 
-test("Reload sits in the sidebar's top row beside search and fetches the list again; on a phone it stays in the list header", async () => {
+test("Reload sits in the title bar beside search and fetches the list again; on a phone it stays in the list header", async () => {
   const page = await openInbox("title-bar-reload");
   const reload = page.getByRole("button", { name: "Reload", exact: true });
   expect(await reload.count()).toBe(1);

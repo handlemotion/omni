@@ -26,7 +26,9 @@ export function ShellPanelProvider({ children }: { children: ReactNode }) {
  */
 export function ShellPanelSlot() {
   const context = use(SlotContext);
-  return <div ref={context?.setSlot} className="hidden shrink-0 empty:hidden md:flex" />;
+  return (
+    <div ref={context?.setSlot} className="hidden shrink-0 empty:hidden md:flex md:border-t" />
+  );
 }
 
 const InPanel = createContext(false);
@@ -101,7 +103,7 @@ function PaneBox(props: Omit<PaneProps, "shell">) {
     <div
       style={style}
       onKeyDown={props.onKeyDown}
-      className="relative flex h-svh min-w-0 shrink-0 border-s bg-background"
+      className="relative flex h-[var(--shell-height,100svh)] min-w-0 shrink-0 border-s bg-background"
     >
       {props.grip?.()}
       <div className="flex min-w-0 flex-1 overflow-hidden">{props.children}</div>

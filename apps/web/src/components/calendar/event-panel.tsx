@@ -104,7 +104,7 @@ function EventAside(props: {
   return (
     <aside
       aria-label={event.title}
-      className={`flex h-svh w-80 shrink-0 flex-col bg-background ${inPanel ? "" : "border-l"}`}
+      className={`flex h-[var(--shell-height,100svh)] w-80 shrink-0 flex-col bg-background ${inPanel ? "" : "border-l"}`}
     >
       <div className={`flex h-bar shrink-0 items-center gap-2 ps-4 pe-2 ${BAR}`}>
         <h2 className="min-w-0 flex-1 truncate text-md">{event.title || "(No title)"}</h2>
