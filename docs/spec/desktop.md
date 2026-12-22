@@ -273,32 +273,34 @@ is loaded by dynamic import, so the browser bundle does not carry it). These are
 `apps/web`, asked for by the founder; they follow `DESIGN.md`, use existing `components/ui`
 primitives, and add no text.
 
-- **The shell** (every viewport wider than a phone, in the browser too): a very subtle grey
-  window (`--shell`, #fafafa) holding the white content: the nav panel and the page, the panel's
-  top corner rounded, with light hairlines.
-  - A **title row** over the sidebar, 44px: past the traffic lights, search (it opens the command
-    menu, as `/` and `⌘K` do; there is no search field in the page headers, except a search icon
-    in the mail list header on a phone, where the title row is hidden), then back and forward
-    arrows (disabled at either end of the window's history). The whole row is a drag region
-    except its controls. In a browser, which has its own back and forward and no traffic lights,
-    the row has no arrows: the workspace switcher sits where the lights would (but in Settings,
-    whose nav has its own), and search at the row's end.
-  - No tabs: the desktop app and a browser draw the same shell. The page's white card runs from
-    the window's top, inset as at its foot, and the title row centres on the card's header, level
-    with the page's title; a right panel's title and actions share that line.
+- **The shell** (every viewport wider than a phone, in the browser too): a grey window
+  (`--shell`) whose title bar and module rail frame a white island holding the nav and the
+  page, the island's top-left corner rounded, with light hairlines.
+  - A **title bar** across the whole window, 44px, on the grey: past the traffic lights, the
+    workspace switcher (but in Settings, whose nav has its own), then back and forward arrows in
+    the desktop app (disabled at either end of the window's history; a browser has its own); at
+    the row's far end search (it opens the command menu, as `/` and `⌘K` do; there is no
+    search field in the page headers, except a search icon in the mail list header on a phone,
+    where the title bar is hidden), reload and **Notifications**. The whole row is a drag region
+    except its controls.
+  - A **module rail** down the left, on the grey under the title bar: one tile per module (Mail,
+    Drive, Calendar, and Meetings where it is on), each its flat two-tone mark, the shown one on
+    a white tile, Settings at its foot. A module opens on the page this window last showed there,
+    else its home.
+  - A **white island** right of the rail and under the title bar, its top-left corner rounded,
+    holding the nav, the page and a right panel, parted by hairlines. No tabs: the desktop app
+    and a browser draw the same shell. The page's header is the island's first row; a right
+    panel's title and actions share that line.
   - The **sidebar**, always open (there is no toggle and no collapsed rail), holds only the shown
     module's own nav, which swaps at once, with no slide, when another module opens; a module's
     nav stays mounted once shown, so coming back finds it as it was. Each module keeps its own URL
     under the workspace (`/<workspace>/mail/…`, `/files`, `/calendar`, `/meetings`).
-    The **workspace switcher** is also the module switcher: its trigger names the workspace and
-    the module shown, and its menu lists the workspaces, then the modules (each its flat
-    two-tone mark and name, the one shown checked, Mail's with a dot while the Inbox has unread
-    mail and another module is shown). A module opens on the page this window last showed there,
-    else its home. The desktop app and a browser differ only in where the switcher sits: at the
-    sidebar's foot in the desktop app, in the title row in a browser. Its menu also holds account, workspace and connection
-    settings, so there is no separate settings button; in a browser it is in the title row), and
-    opposite it **Notifications**: the inbox glyph with the unread count, opening a drawer that
-    slides in from the window's right edge over the page (Escape or a press outside closes it).
+    The **workspace switcher** is also a module switcher: its trigger names the workspace and
+    the module shown, and its menu lists the workspaces, then the modules (each its mark and
+    name, the one shown checked, Mail's with a dot while the Inbox has unread mail and another
+    module is shown), and account, workspace and connection settings. **Notifications** is the
+    inbox glyph with the unread count, opening a drawer that slides in from the window's right
+    edge over the page (Escape or a press outside closes it).
     An old link to `/<workspace>/notifications` opens the Inbox with the drawer open. It is 260px
     wide by default and can be resized by its edge's grip, as every other column; a click on the
     grip puts it back.

@@ -230,7 +230,7 @@ export function List(
   );
 
   return (
-    <div className="flex h-svh min-h-0 flex-col">
+    <div className="flex h-[var(--shell-height,100svh)] min-h-0 flex-col">
       {props.shortcuts && (
         <ListShortcuts
           {...props.shortcuts}

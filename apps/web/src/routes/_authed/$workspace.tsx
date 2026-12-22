@@ -12,6 +12,7 @@ import { ModuleBoundary } from "../../components/errors/error-boundary.tsx";
 import { ListSweepProvider } from "../../components/inbox/list-sweep.tsx";
 import { SettingsNav } from "../../components/settings/settings-nav.tsx";
 import { AppSidebar } from "../../components/shell/app-sidebar.tsx";
+import { ModuleRail } from "../../components/shell/module-rail.tsx";
 import { DriveDragProvider } from "../../components/storage/drive-drag.tsx";
 import { TitleBar } from "../../components/shell/title-bar.tsx";
 import { TalkArrival } from "../../components/talk/talk-arrival.tsx";
@@ -124,15 +125,16 @@ function Shell() {
   return (
     <RecorderProvider>
       <ModulePlacesProvider>
-        <ResizableSidebarProvider className="h-svh overflow-hidden bg-shell">
+        <ResizableSidebarProvider className={SHELL}>
           <ShellPanelProvider>
             <ListSweepProvider>
               <DriveDragProvider>
+                <ModuleRail />
                 {settings ? <SettingsNav /> : <AppSidebar />}
                 <NotificationsPanel />
                 <CommandMenu />
                 <SidebarResizeGrip />
-                <div className="flex min-w-0 flex-1 flex-col">
+                <div className="flex min-w-0 flex-1 flex-col md:border-t">
                   <SidebarInset className={CARD}>
                     <ModuleBoundary>
                       <Outlet />
@@ -154,6 +156,9 @@ function Shell() {
     </RecorderProvider>
   );
 }
+
+const SHELL =
+  "h-svh overflow-hidden bg-shell [--shell-height:100svh] md:pt-bar md:[--shell-height:calc(100svh-var(--spacing-bar))]";
 
 const CARD = "min-h-0 min-w-0 md:overflow-hidden md:border-s";
 

@@ -30,7 +30,7 @@ export function StorageFrame(props: {
   );
   return (
     <section
-      className={`relative flex min-h-0 min-w-0 flex-col ${props.sidebar === false ? "flex-1" : "h-svh"}`}
+      className={`relative flex min-h-0 min-w-0 flex-col ${props.sidebar === false ? "flex-1" : "h-[var(--shell-height,100svh)]"}`}
     >
       {props.sidebar === false ? header(null, "", null) : <ShellHeader header={header} />}
       {props.children}

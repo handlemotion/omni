@@ -39,35 +39,27 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   in both themes. Check a change in both themes.
 - **Background vs. surface.** `background` is the app canvas. `surface` is anything raised on it:
   cards, sidebars. Menus and popovers are solid `overlay` (white in light, a step above the card in dark).
-- **The shell is flat.** The window is one rectangle: the sidebar, the page and a page's right
-  panel sit edge to edge, square, with no gaps, margins or shadows, parted only by 1px hairlines
-  in `border`. The sidebar and the bars sit on the window's material (`shell`: a light grey in a
-  browser, the system's see-through sidebar material in the macOS app); the page and a panel's
-  content are plain `background`. A page's own title row (the mail list's, Drive's, Calendar's,
-  Settings') is plain `background` too, with no line under it, so the page reads as one surface
-  from its title down. The sidebar's title row sits on `shell` with no line under it. Only a right
-  panel's header (an open email's, a file's, an event's) is `BAR`: the opaque `bar` grey with a
-  hairline under it (opaque so it stays grey even when the macOS window is translucent).
-  The current nav row on the material is `shell-current` (white in light, a lighter warm step in
-  dark), hovers use `shell-hover`, never a solid grey. A page's right panel goes in `ShellPanel`
+- **The shell is a grey frame around a white island.** A 44px title bar runs across the
+  window's top and a module rail down its left, both on the window's material (`shell`: a light
+  grey in a browser, the system's see-through sidebar material in the macOS app). Under the bar
+  and right of the rail, one white island (`background`) holds the module's nav, the page and a
+  page's right panel, edge to edge and parted only by 1px hairlines in `border`; its top-left
+  corner is rounded and a hairline runs along its top. The title bar holds the workspace
+  switcher, then search, reload and Notifications (a drawer from the window's right edge). The
+  rail holds one tile per module, its own mark, the shown one on a white tile, and Settings at
+  its foot (`ModuleRail`, `components/shell/module-rail.tsx`). Hovers and the current tile on
+  the material use `shell-hover` and `shell-current`; rows inside the island use the
+  sidebar's own accent. A page fills the island's height (`--shell-height`), never `h-svh`.
+  A page's own title row (the mail list's, Drive's, Calendar's, Settings') is plain
+  `background` with no line under it. Only a right panel's header (an open email's, a file's,
+  an event's) is `BAR`: the opaque `bar` grey with a hairline under it (opaque so it stays
+  grey even when the macOS window is translucent). A page's right panel goes in `ShellPanel`
   (`components/shell/shell-panel.tsx`). A column's resize grip (`ResizeGrip`) is a small pill
-  floating just left of the hairline beside it, shown on hover, focus and drag; the hairline never changes.
-  Rows, cards, pills, buttons and inputs inside a surface keep their rounding.
-- **Tabs over the card, in the desktop app.** The desktop app has real tabs, as a browser does
-  (`ShellTabs`, `components/shell/shell-tabs.tsx`): each tab is a place in the workspace, named
-  and marked for the page it shows (a mail folder by its name, a module by its own), its close
-  button shown only on hover, then a smaller + opening a new tab on the page in front, and the
-  teammates at the row's far end. In a browser, which has tabs of its own, there is no tab row:
-  the card runs from the window's top, inset as at its foot, and the teammates sit in each page's
-  header before its actions (`PagePresence`). Notifications are a drawer from the window's right
-  edge, opened by the inbox button at the sidebar's foot. The sidebar's first row is the module strip
-  (`ModuleStrip`, `components/shell/module-strip.tsx`): a filled glyph per module on one track,
-  the shown one a white island, as the Pages sidebar draws its views; under it, the shown
-  module's nav. The tab in front is the card's white with its hairline, top corners rounded as
-  the card's, and flares at its foot curving into the card's edge; the first tab sits flush with
-  the card, whose corner goes square under it.
-- **One top row.** The sidebar's title row, the page's header and a right panel's header are 44px
-  bars at the window's top (`bar`), level.
+  floating just left of the hairline beside it, shown on hover, focus and drag; the hairline
+  never changes. Rows, cards, pills, buttons and inputs inside a surface keep their rounding.
+  The desktop app and a browser draw the same shell, with no tab row.
+- **One top row.** The title bar is 44px; under it, the island's first row (the nav's first
+  item, the page's header and a right panel's header) is level.
 - **Buttons in a page.** A page's own bars (a module's header, a panel's header) use bordered
   buttons (`outline`) or `primary`, icon-only ones included. A bare icon (`plain`, `ghost`) is
   for the outer shell and the rails only.

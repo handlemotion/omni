@@ -104,9 +104,11 @@ test("a module opens where it last was", async () => {
   const page = await openInbox("places");
   await page.getByRole("link", { name: "Sent", exact: true }).click();
   await page.waitForURL((url) => place(url) === "/mail/sent");
+  await page.locator('[aria-current="page"]', { hasText: "Sent" }).waitFor();
   await openModule(page, "Drive");
   await page.getByRole("link", { name: "Recents", exact: true }).click();
   await page.waitForURL((url) => place(url) === "/files/recents");
+  await page.locator('[aria-current="page"]', { hasText: "Recents" }).waitFor();
 
   await openModule(page, "Mail");
   await page.waitForURL((url) => place(url) === "/mail/sent");

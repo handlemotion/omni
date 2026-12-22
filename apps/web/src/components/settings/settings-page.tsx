@@ -38,7 +38,7 @@ export function SettingsPage({ page }: { page: SettingsPageId }) {
   const title = current.id === "profile" ? "Profile" : current.title;
 
   return (
-    <section className="flex h-svh min-h-0 min-w-0 flex-col">
+    <section className="flex h-[var(--shell-height,100svh)] min-h-0 min-w-0 flex-col">
       <header className={`flex h-bar shrink-0 items-center gap-2 px-4`}>
         <PageNav />
         <Heading className="min-w-0 truncate text-md">{title}</Heading>
