@@ -169,3 +169,34 @@ export async function ensureFirstPartyOAuthClient(db: Db, client: FirstPartyOAut
       .onConflictDoNothing();
   });
 }
+
+/**
+ * Lets an agent's client registered before a scope existed ask for it. Clients register with the
+ * scopes offered then, and Better Auth refuses any scope a client did not register with, so when
+ * Wok adds a scope every older client's sign-in fails as it asks for all the advertised ones. A
+ * client whose saved scopes are all among `offered` (an agent's, not a first-party client's) gets
+ * the rest of `offered`. It widens no grant: the person still consents to each scope. Run again,
+ * it changes nothing. True when it widened the client.
+ */
+export async function widenAgentClientScopes(db: Db, clientId: string, offered: readonly string[]) {
+  const all = sql`array[${sql.join(
+    offered.map((scope) => sql`${scope}`),
+    sql`, `,
+  )}]::text[]`;
+  const widened = await db
+    .update(oauthClients)
+    .set({
+      scopes: sql`array(select distinct unnest(${oauthClients.scopes} || ${all}) order by 1)`,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(oauthClients.clientId, clientId),
+        sql`${oauthClients.skipConsent} is not true`,
+        sql`${oauthClients.scopes} <@ ${all}`,
+        sql`not (${oauthClients.scopes} @> ${all})`,
+      ),
+    )
+    .returning({ id: oauthClients.id });
+  return widened.length > 0;
+}

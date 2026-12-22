@@ -1,5 +1,7 @@
-import { chooseOAuthWorkspace } from "@omni/db";
+import { AGENT_CLIENT_SCOPES } from "@omni/auth";
+import { chooseOAuthWorkspace, widenAgentClientScopes } from "@omni/db";
 import { Hono } from "hono";
+import { createMiddleware } from "hono/factory";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 import type { AppEnv } from "../context.ts";
@@ -11,6 +13,21 @@ function isSignatureParam(key: string) {
 
 const workspaceBody = z.object({
   workspace: z.string().min(1).nullable(),
+});
+
+/**
+ * Before an agent's authorize request reaches Better Auth: a client registered before one of the
+ * scopes it now asks for existed gets it, so adding a scope never breaks older connections.
+ */
+export const widenAgentClient = createMiddleware<AppEnv>(async (c, next) => {
+  const query = new URL(c.req.url).searchParams;
+  const clientId = query.get("client_id");
+  const asked = query.get("scope")?.split(" ").filter(Boolean) ?? [];
+  const offered = new Set<string>(AGENT_CLIENT_SCOPES);
+  if (clientId && asked.length && asked.every((scope) => offered.has(scope))) {
+    await widenAgentClientScopes(c.var.db, clientId, AGENT_CLIENT_SCOPES);
+  }
+  await next();
 });
 
 export const oauth = new Hono<AppEnv>()

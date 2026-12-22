@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Client } from "@modelcontextprotocol/client";
 import { schema } from "@omni/db";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { startCalendarStack, type CalendarStack, type Person } from "./calendar-support.ts";
 import { connectAgent } from "./mcp-support.ts";
@@ -104,6 +105,34 @@ async function invited() {
 const KICKOFF_WEEK = { after: "2026-11-23T00:00:00Z", before: "2026-11-30T00:00:00Z" };
 
 describe("calendar_events", () => {
+  test("a connection registered before calendar:read existed still signs in asking for it, and reads the calendar", async () => {
+    const { rodrigo } = await invited();
+    const beforeCalendar = [
+      "openid",
+      "profile",
+      "email",
+      "offline_access",
+      "mail:read",
+      "mail:triage",
+      "mail:draft",
+      "drive:read",
+      "drive:write",
+      "meetings:read",
+      "meetings:write",
+    ];
+    const agent = await connectAgent(stack.worker.url, rodrigo.jar, {
+      scope: READ,
+      registered: async (clientId) => {
+        await stack.db
+          .update(schema.oauthClients)
+          .set({ scopes: beforeCalendar })
+          .where(eq(schema.oauthClients.clientId, clientId));
+      },
+    });
+    const found = await call(agent, "calendar_events", KICKOFF_WEEK);
+    expect(found.events.map((e: any) => e.title)).toEqual(["Acme × Studio: kickoff"]);
+  });
+
   test("an invitation that came by mail reaches the agent with its people, its thread and its local time", async () => {
     const { rodrigo, address, threadId } = await invited();
     const agent = await agentOf(rodrigo);
