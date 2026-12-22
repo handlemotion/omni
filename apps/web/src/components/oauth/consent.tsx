@@ -2,6 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import {
   IconArrowRotateClockwise,
+  IconCalendar,
   IconFolder,
   IconInbox,
   IconKey,
@@ -34,6 +35,7 @@ const SCOPE_LINES: { scopes: string[]; icon: Icon; label: string }[] = [
   { scopes: ["mail:draft"], icon: IconPencil, label: "Write drafts for you to send" },
   { scopes: ["drive:read"], icon: IconFolder, label: "Read your files" },
   { scopes: ["drive:write"], icon: IconFolder, label: "Write and edit docs" },
+  { scopes: ["calendar:read"], icon: IconCalendar, label: "See your calendar" },
   {
     scopes: ["offline_access"],
     icon: IconArrowRotateClockwise,

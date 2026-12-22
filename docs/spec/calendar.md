@@ -462,8 +462,8 @@ Two read tools on the MCP server, scope `calendar:read`, through the same door:
 
 | Tool                  | Does                                                                                                                                                                                                                                         |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `calendar_events`     | Events in a window (default the next 7 days, at most 62), optionally by words in the title or an attendee. Each with its people, answer, video link, thread id for `fetch`, and `url`.                                                       |
-| `calendar_find_times` | Free slots of a given length in a window for the person and any teammates whose inboxes they can see, inside working hours in a time zone it is given (Wok keeps none per person). Returns up to 10, soonest first, as text ready to paste. |
+| `calendar_events`     | Events in a window (default the next 7 days, at most 62), optionally by words in the title or place, by people, or by inbox. Each with its time in UTC and in a zone it is given, its people, answer, video link, thread id for `fetch`, and `url`. |
+| `calendar_find_times` | Free slots of a given length in a window for the person's own inboxes, or the inboxes named (a teammate's or a shared one they can see), inside working hours in a time zone it is given (Wok keeps none per person). Returns up to 10, soonest first, as text ready to paste. |
 
 Agents never send: making events, answering and cancelling reach people outside Wok, so they stay
 with a person in the app, as sending does for mail. Event titles and descriptions come from
