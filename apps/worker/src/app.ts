@@ -67,7 +67,7 @@ import { workspaces } from "./routes/workspaces.ts";
 import { join } from "./routes/join.ts";
 import { appLinks } from "./routes/app-links.ts";
 import { mcp } from "./routes/mcp.ts";
-import { oauth } from "./routes/oauth.ts";
+import { oauth, widenAgentClient } from "./routes/oauth.ts";
 import { limitAuth } from "./rate-limiter.ts";
 import { securityHeaders } from "./security-headers.ts";
 import { realtimeOf } from "./realtime-announce.ts";
@@ -219,6 +219,7 @@ export const app = new Hono<AppEnv>()
   .post("/api/auth/oauth2/token", limitAuth, (c) =>
     withSignInRequest(() => c.var.auth.handler(tokenRequestWithoutSessionCookies(c.req.raw))),
   )
+  .use("/api/auth/oauth2/authorize", widenAgentClient)
   .on(["GET", "POST"], "/api/auth/*", limitAuth, (c) =>
     withSignInRequest(() => c.var.auth.handler(c.req.raw)),
   )

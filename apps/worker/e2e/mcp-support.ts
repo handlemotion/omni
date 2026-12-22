@@ -19,7 +19,13 @@ async function step(response: Response) {
 export async function connectAgent(
   workerUrl: string | URL,
   jar: CookieJar,
-  options: { scope: string; workspace?: string | null; authURL?: string },
+  options: {
+    scope: string;
+    workspace?: string | null;
+    authURL?: string;
+    /** Runs once the client is registered, before it signs in. */
+    registered?: (clientId: string) => Promise<void>;
+  },
 ) {
   const resource = `${options.authURL ?? BASE}/mcp`;
   const at = (path: string) => new URL(path, workerUrl);
@@ -42,6 +48,7 @@ export async function connectAgent(
     }),
   });
   const clientId = ((await registered.json()) as { client_id: string }).client_id;
+  await options.registered?.(clientId);
   const verifier = randomBytes(32).toString("base64url");
   const authorize = at("/api/auth/oauth2/authorize");
   authorize.search = new URLSearchParams({

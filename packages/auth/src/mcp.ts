@@ -54,6 +54,15 @@ export const MCP_SCOPES = [
   CALENDAR_READ_SCOPE,
 ] as const;
 
+/** The scopes an agent's client registers with, and may always ask for. */
+export const AGENT_CLIENT_SCOPES = [
+  "openid",
+  "profile",
+  "email",
+  "offline_access",
+  ...MCP_SCOPES,
+] as const;
+
 /** The access-token claim naming the one workspace a grant reaches; absent for every workspace. */
 export const WORKSPACE_CLAIM = "omni_workspace";
 
@@ -112,13 +121,7 @@ export function mcpPlugins(env: McpAuthEnv) {
       allowDynamicClientRegistration: true,
       allowUnauthenticatedClientRegistration: true,
       clientRegistrationDefaultApplicationType: "infer",
-      clientRegistrationDefaultScopes: [
-        "openid",
-        "profile",
-        "email",
-        "offline_access",
-        ...MCP_SCOPES,
-      ],
+      clientRegistrationDefaultScopes: [...AGENT_CLIENT_SCOPES],
       postLogin: {
         page: new URL("/oauth/consent", env.webAppURL ?? env.baseURL).toString(),
         shouldRedirect: () => false,

@@ -579,6 +579,11 @@ additive.
 - **Dynamic Client Registration stays on** for every other client (MCP Inspector, Cursor and
   most tools still use it), with `application_type` required and redirect URIs limited to HTTPS
   or loopback. It is deprecated in the spec, not removed, and we drop it once clients have moved.
+- **New scopes reach old clients.** A client saves the scopes offered when it registered, and
+  Better Auth refuses any other, while clients ask for every advertised scope: adding a scope
+  would break every older connection's sign-in. So before an authorize request reaches Better
+  Auth, an agent's client (not a first-party one) whose saved scopes are all agent scopes gets
+  the rest of them (`widenAgentClientScopes`). It widens no grant: the person consents per scope.
 - Redirect URIs to accept: `https://claude.ai/api/mcp/auth_callback`, loopback
   `http://localhost/*` and `http://127.0.0.1/*` on any port (Claude Code),
   `https://chatgpt.com/connector_platform_oauth_redirect`.
