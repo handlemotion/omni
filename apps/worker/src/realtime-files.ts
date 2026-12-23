@@ -87,7 +87,7 @@ export function insiders(ctx: DurableObjectState, tag?: string) {
 
 /**
  * Who hears that a drive changed: the app and sync sockets of whoever reaches the teamspace
- * (`reaching`), everyone for Shared, the owner's app and sync sockets for My files.
+ * (`reaching`), everyone's for Shared, the owner's for My files. Watch sockets never do.
  */
 export function driveAudience(
   ctx: DurableObjectState,
@@ -100,7 +100,9 @@ export function driveAudience(
       return reaching.has(memberOfTag(tag));
     });
   }
-  if (ownerMemberId === null) return insiders(ctx);
+  if (ownerMemberId === null) {
+    return insiders(ctx).filter((socket) => !isWatchTag(ctx.getTags(socket)[0] ?? ""));
+  }
   return [...insiders(ctx, ownerMemberId), ...insiders(ctx, syncTag(ownerMemberId))];
 }
 
