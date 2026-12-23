@@ -7,6 +7,7 @@ import {
 } from "@omni/contracts";
 import {
   applyInboundMessage,
+  markNotified,
   newArrivals,
   recordCustomer,
   resolveDiscarded,
@@ -180,10 +181,13 @@ async function applyCreated(delivery: Delivery, created: Created[]) {
   if (queuedActions > 0) {
     c.executionCtx.waitUntil(pingMailService({ config, log, requestId: c.var.requestId }));
   }
-  if (created.length) {
-    const arrived = await newArrivals(db, landed);
-    const changed = threadsByMailbox(created.map((e) => [e.mailboxId, [e.threadId]]));
-    await fanOut(c.env, db, config, changed, { push: fresh, arrived });
+  if (!created.length) return;
+  const arrived = await newArrivals(db, landed);
+  const changed = threadsByMailbox(created.map((e) => [e.mailboxId, [e.threadId]]));
+  for (const [mailboxId, threadIds] of changed) {
+    await fanOut(c.env, db, config, new Map([[mailboxId, threadIds]]), { push: fresh, arrived });
+    const told = created.filter((e) => e.mailboxId === mailboxId).map((e) => e.messageId);
+    await markNotified(db, told);
   }
 }
 

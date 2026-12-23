@@ -1,5 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { request } from "node:http";
+import { schema } from "@omni/db";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import {
   pushFrame,
@@ -500,6 +502,63 @@ test("a watch socket hears new mail once, never backlog or its own sends, and le
 
   expect((await postMailEvents(worker, body)).status).toBe(202);
   await app.next(4);
+  expect(watch.received).toHaveLength(1);
+
+  app.socket.close();
+  watch.socket.close();
+});
+
+test("new mail whose first delivery failed after ingest is still announced, once, when the event is retried", async () => {
+  const { db } = database;
+  const org = await createOrg(db, "retried");
+  await createMailbox(db, org.id, SYSTEM_MAIL_FROM);
+  const ana = await createMember(db, org.id, "ana@retried.test");
+  const box = await createMailbox(db, org.id, "ana@retried.test", "personal");
+  await grant(db, org.id, box.id, ana.id);
+  const mail = await seedMessage(db, box, {
+    subject: "Lunch?",
+    fromAddress: "bea@client.test",
+    uid: 1,
+  });
+  await db
+    .update(schema.messages)
+    .set({ notifyPending: true })
+    .where(eq(schema.messages.id, mail.messageId));
+  const cookie = await signIn(worker, db, "ana@retried.test");
+  const watch = await connect(cookie, { org: org.id, watch: "1" });
+  const body = {
+    events: [
+      {
+        type: "message.created" as const,
+        folderRole: "inbox" as const,
+        orgId: org.id,
+        mailboxId: box.id,
+        threadId: mail.threadId,
+        messageId: mail.messageId,
+      },
+    ],
+  };
+  const row = async () =>
+    (await db.select().from(schema.messages).where(eq(schema.messages.id, mail.messageId)))[0];
+
+  await db.execute(sql`alter table mailbox_access rename to mailbox_access_gone`);
+  try {
+    expect((await postMailEvents(worker, body)).status).toBe(500);
+  } finally {
+    await db.execute(sql`alter table mailbox_access_gone rename to mailbox_access`);
+  }
+  expect((await row())?.workflowAppliedAt).not.toBeNull();
+  expect(watch.received).toEqual([]);
+
+  expect((await postMailEvents(worker, body)).status).toBe(202);
+  expect(await watch.next(1)).toEqual([
+    { type: "mail.arrived", mailboxId: box.id, threadIds: [mail.threadId] },
+  ]);
+  expect((await row())?.notifyPending).toBe(false);
+
+  const app = await connect(cookie);
+  expect((await postMailEvents(worker, body)).status).toBe(202);
+  await app.next(2);
   expect(watch.received).toHaveLength(1);
 
   app.socket.close();

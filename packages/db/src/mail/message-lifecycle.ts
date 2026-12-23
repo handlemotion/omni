@@ -116,7 +116,7 @@ export async function pendingNotifications(db: Db, limit: number) {
   return rows.map(({ role, ...row }) => ({ ...row, folderRole: role ?? ("sent" as const) }));
 }
 
-/** The Worker accepted `message.created` for these messages. */
+/** The Worker announced these messages, or accepted their `message.created`. */
 export async function markNotified(db: Db, messageIds: string[]) {
   if (messageIds.length === 0) return;
   await db
