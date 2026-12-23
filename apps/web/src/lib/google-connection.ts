@@ -1,6 +1,7 @@
 import { ApiError } from "@omni/client";
 import { mutationOptions, queryOptions, type QueryClient } from "@tanstack/react-query";
 import { api, call } from "./api.ts";
+import { withWorkspace } from "./current-workspace.ts";
 import { desktop } from "./desktop.ts";
 import { keys } from "./query-keys.ts";
 
@@ -27,11 +28,11 @@ export async function startGoogleConnect(from: GoogleReturn, hint?: string) {
   if (hint) url.searchParams.set("hint", hint);
   url.searchParams.set("place", "address");
   if (!desktop.isDesktop) {
-    window.location.assign(url.toString());
+    window.location.assign(withWorkspace(url.toString()));
     return;
   }
   url.searchParams.set("desktop", "1");
-  const response = await fetch(url, { credentials: "same-origin" });
+  const response = await fetch(withWorkspace(url.toString()), { credentials: "same-origin" });
   if (!response.ok) throw new ApiError(response.status, "could not start Google");
   const { url: consent } = (await response.json()) as { url: string };
   desktop.openOutside(consent);

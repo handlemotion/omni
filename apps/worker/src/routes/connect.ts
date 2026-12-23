@@ -10,7 +10,7 @@ import { Hono, type Context } from "hono";
 import { deleteCookie, getSignedCookie, setSignedCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
 import { z } from "zod";
-import type { AppEnv } from "../context.ts";
+import { findMember, type AppEnv } from "../context.ts";
 import { apiError, notFound } from "../errors.ts";
 import { callMailService, MailServiceError } from "../mail-service.ts";
 import { limitPerMember } from "../rate-limiter.ts";
@@ -39,6 +39,7 @@ const googleFlow = z.object({
   state: z.string(),
   verifier: z.string(),
   memberId: z.string(),
+  orgId: z.string().optional(),
   back: z.enum(["onboarding", "settings"]).catch("settings"),
 }) satisfies z.ZodType<{ back: Return }>;
 
@@ -60,6 +61,18 @@ function backToApp(c: Context<AppEnv>, back: Return, outcome: Record<string, str
 
 async function challengeFor(verifier: string) {
   return toBase64Url(await sha256(verifier));
+}
+
+async function resolveCallbackMember(
+  c: Context<AppEnv>,
+  flow: z.infer<typeof googleFlow> | null,
+  state: string | undefined,
+) {
+  if (!flow?.state || !state || flow.state !== state) return null;
+  const member = flow.orgId
+    ? await findMember(c.var.db, c.var.user.id, flow.orgId, c.var.user.scopeOrgId)
+    : c.var.member;
+  return member && flow.memberId === member.id ? member : null;
 }
 
 function googleMailboxes(c: Context<AppEnv>) {
@@ -107,7 +120,13 @@ export const connect = new Hono<AppEnv>()
     await setSignedCookie(
       c,
       COOKIE,
-      JSON.stringify({ state, verifier, memberId: c.var.member.id, back }),
+      JSON.stringify({
+        state,
+        verifier,
+        memberId: c.var.member.id,
+        orgId: c.var.member.orgId,
+        back,
+      }),
       c.var.config.auth.secret,
       {
         path: COOKIE_PATH,
@@ -141,10 +160,11 @@ export const connect = new Hono<AppEnv>()
     const flow = readFlow(raw);
     const { code, state, error } = c.req.query();
     const back = flow?.back ?? "settings";
-    if (!flow?.state || !state || flow.state !== state || flow.memberId !== c.var.member.id) {
+    const member = await resolveCallbackMember(c, flow, state);
+    if (!member) {
       return backToApp(c, back, { google: "error", reason: "expired" });
     }
-    if (error || !code || !flow.verifier) {
+    if (error || !code || !flow?.verifier) {
       return backToApp(c, back, {
         google: "error",
         reason: error === "access_denied" ? "denied" : "failed",
@@ -155,8 +175,8 @@ export const connect = new Hono<AppEnv>()
         c.var,
         GOOGLE_CONNECT_PATH,
         {
-          orgId: c.var.member.orgId,
-          memberId: c.var.member.id,
+          orgId: member.orgId,
+          memberId: member.id,
           userId: c.var.user.id,
           ...(c.var.user.scopeOrgId ? { scopeOrgId: c.var.user.scopeOrgId } : {}),
           ...(c.var.config.auth.billing ? { planCaps: true } : {}),
@@ -166,9 +186,9 @@ export const connect = new Hono<AppEnv>()
         },
         googleConnectResultSchema,
       );
-      const landed = connected.orgId ?? c.var.member.orgId;
-      if (landed === c.var.member.orgId) {
-        await advanceOrgSetup(c.var.db, c.var.member.orgId, "mailboxes_created");
+      const landed = connected.orgId ?? member.orgId;
+      if (landed === member.orgId) {
+        await advanceOrgSetup(c.var.db, member.orgId, "mailboxes_created");
       }
       return backToApp(c, back, {
         google: "connected",
