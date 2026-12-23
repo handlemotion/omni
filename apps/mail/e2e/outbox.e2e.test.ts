@@ -699,4 +699,38 @@ describe("OutboxExecutor against GreenMail", () => {
     expect((await actionRow(db, row.id)).status).toBe("done");
     await waitFor(async () => (await stored(db, box.id, "INBOX"))[0]?.flags.includes("\\Seen"));
   });
+
+  it("defers a run() call when the mailbox queue is busy past the start deadline", async () => {
+    const seeded = await seedMailbox(db);
+    const { box } = seeded;
+    const store = new PgMailStore({ db, objects, links });
+    const connection = new MailboxConnection(box, {
+      store,
+      logger,
+      runStartTimeoutMs: 100,
+    });
+    connections.push(connection);
+    await connection.start();
+
+    const release = Promise.withResolvers<void>();
+    const entered = Promise.withResolvers<void>();
+    const first = connection.run(async () => {
+      entered.resolve();
+      await release.promise;
+      return "first";
+    });
+    await entered.promise;
+
+    let secondRan = false;
+    await expect(
+      connection.run(async () => {
+        secondRan = true;
+        return "second";
+      }),
+    ).rejects.toThrow("is busy");
+
+    release.resolve();
+    await expect(first).resolves.toBe("first");
+    expect(secondRan).toBe(false);
+  });
 });

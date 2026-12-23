@@ -50,6 +50,8 @@ export interface ConnectionOptions extends Partial<FetchLimits> {
    * and emits `gave_up`. More than one, so a mail host's brief auth outage does not need a restart.
    */
   maxAuthFailures?: number;
+  /** Maximum time `run()` waits in the queue before rejecting with `MailboxUnavailableError`. */
+  runStartTimeoutMs?: number;
 }
 
 type Events = {
@@ -94,6 +96,7 @@ export class MailboxConnection extends EventEmitter<Events> {
   private readonly socketTimeoutMs: number;
   private readonly gate: Semaphore.Semaphore;
   private readonly maxAuthFailures: number;
+  private readonly runStartTimeoutMs: number;
 
   private client: ImapFlow | null = null;
   private capabilities: Capabilities | null = null;
@@ -125,6 +128,7 @@ export class MailboxConnection extends EventEmitter<Events> {
     this.socketTimeoutMs = options.socketTimeoutMs ?? 90_000;
     this.gate = options.gate ?? Semaphore.makeUnsafe(1);
     this.maxAuthFailures = options.maxAuthFailures ?? 3;
+    this.runStartTimeoutMs = options.runStartTimeoutMs ?? 15_000;
   }
 
   get connected() {
@@ -232,16 +236,38 @@ export class MailboxConnection extends EventEmitter<Events> {
         new MailboxUnavailableError(`mailbox ${this.mailbox.id} is not ready`),
       ) satisfies Promise<T>;
     }
-    return this.enqueue(() => {
-      const client = this.requireClient();
-      return task({
-        client,
-        capabilities: this.capabilities as Capabilities,
-        folder: (role) => this.folders.find((f) => f.role === role),
-        folders: () => this.folders,
-        ensureFolder: (role, path) => this.ensureFolder(role, path),
-        syncFolder: (path) => this.syncFolderNow(path),
-      });
+    let abandoned = false;
+    let started = false;
+    return new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        if (started) return;
+        abandoned = true;
+        reject(new MailboxUnavailableError(`mailbox ${this.mailbox.id} is busy`));
+      }, this.runStartTimeoutMs);
+      timer.unref?.();
+      this.enqueue(() => {
+        if (abandoned) return Promise.resolve(undefined as T);
+        started = true;
+        clearTimeout(timer);
+        const client = this.requireClient();
+        return task({
+          client,
+          capabilities: this.capabilities as Capabilities,
+          folder: (role) => this.folders.find((f) => f.role === role),
+          folders: () => this.folders,
+          ensureFolder: (role, path) => this.ensureFolder(role, path),
+          syncFolder: (path) => this.syncFolderNow(path),
+        });
+      }).then(
+        (value) => {
+          clearTimeout(timer);
+          if (!abandoned) resolve(value);
+        },
+        (error: unknown) => {
+          clearTimeout(timer);
+          if (!abandoned) reject(error);
+        },
+      );
     }) satisfies Promise<T>;
   }
 
