@@ -182,7 +182,9 @@ function Column({ single, children }: { single: boolean; children: ReactNode }) 
   const replying = !single && composer.email;
   const look = single ? `${PAGE} ${inPanel ? "pb-20" : ""}` : COLUMN;
   return (
-    <div className={`${look} ${replying || (single && inPanel) ? "" : "pb-20"}`}>{children}</div>
+    <div className={`${look} ${replying ? "pb-6" : single && inPanel ? "" : "pb-20"}`}>
+      {children}
+    </div>
   );
 }
 
@@ -290,7 +292,7 @@ function Timeline(props: { thread: Thread; messages: Message[]; flat?: boolean }
             onShow={show}
             footer={
               replyTargetId === message.id ? (
-                <div className="px-4 pb-4">
+                <div className="px-4 pt-3 pb-5">
                   <ReplyComposer thread={thread} inline />
                 </div>
               ) : undefined
