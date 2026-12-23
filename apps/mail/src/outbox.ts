@@ -56,7 +56,8 @@ export interface OutboxOptions {
 
 /**
  * Carries out `mail_actions` rows on IMAP and SMTP. Each action is safe to execute twice: a send
- * has a Message-ID derived from its idempotency key, and we look for it in Sent before sending.
+ * has a Message-ID derived from its idempotency key, and every attempt after the first looks for it
+ * in Sent before sending.
  */
 export class OutboxExecutor {
   private readonly options: Required<
@@ -245,7 +246,8 @@ export class OutboxExecutor {
     const messageId =
       action.payload.messageId ?? deterministicMessageId(action.idempotencyKey, mailbox.address);
     const delivered = this.smtpAccepted(action);
-    if (delivered && (await this.filedInSent(connection, messageId))) return;
+    const mayHaveLeft = delivered || action.attempts > 1;
+    if (mayHaveLeft && (await this.filedInSent(connection, messageId))) return;
     let files: SendFile[];
     try {
       files = await this.sendFiles(mailbox.id, action.payload);
