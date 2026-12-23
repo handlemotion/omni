@@ -141,6 +141,7 @@ export async function startService(config: Config, log: Logger) {
     actions: new PgActionSource({
       db,
       onFailed: deliverPending,
+      onDone: deliverPending,
     }),
     logger: log,
     syncIntervalMs: config.SYNC_INTERVAL_MS,

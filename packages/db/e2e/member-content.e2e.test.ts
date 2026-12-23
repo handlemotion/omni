@@ -7,6 +7,7 @@ import {
   memberSignatures,
   memberUpload,
   setSignature,
+  takeExpiredUploads,
 } from "../src/mail/compose.ts";
 import {
   createCannedReply,
@@ -26,7 +27,7 @@ import {
   memberSendByKey,
   saveDraft,
 } from "../src/mail/drafts.ts";
-import { customers, threads } from "../src/schema/index.ts";
+import { customers, threads, uploads } from "../src/schema/index.ts";
 import { createThread, enqueueAction } from "../src/mail/writers.ts";
 import { createMailbox, createMember, createOrg, createTestDatabase, grant } from "./support.ts";
 
@@ -177,4 +178,30 @@ describe("drafts and sends", () => {
     expect((await getDraft(db, ana, draft.id))?.bodyText).toBe("Hi");
     expect((await memberSendByKey(db, ana, send.idempotencyKey))?.id).toBe(send.id);
   });
+});
+
+test("expired uploads whose objects could not be deleted stay listed for the next run", async () => {
+  const id = crypto.randomUUID();
+  await db.insert(uploads).values({
+    id,
+    orgId: orgAId,
+    mailboxId: supportId,
+    filename: "a.txt",
+    mimeType: "text/plain",
+    size: 1,
+    r2Key: `expired/${id}`,
+    expiresAt: new Date(Date.now() - 60_000),
+  });
+  const kept = () => db.$count(uploads, eq(uploads.id, id));
+
+  await expect(
+    takeExpiredUploads(db, () => Promise.reject(new Error("storage is down"))),
+  ).rejects.toThrow("storage is down");
+  expect(await kept()).toBe(1);
+
+  const keys: string[] = [];
+  const removed = await takeExpiredUploads(db, async (batch) => void keys.push(...batch));
+  expect(removed).toBe(1);
+  expect(keys).toEqual([`expired/${id}`]);
+  expect(await kept()).toBe(0);
 });

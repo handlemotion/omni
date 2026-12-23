@@ -1,4 +1,4 @@
-import { and, desc, eq, exists, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, exists, inArray, isNull, not, sql } from "drizzle-orm";
 import type { Db } from "../client.ts";
 import { memberMailbox } from "./compose.ts";
 import { undoHandoff } from "./handoff.ts";
@@ -24,9 +24,12 @@ export async function undoSendSeconds(db: Db, memberId: string) {
   return row?.seconds ?? 5;
 }
 
+const carriedBySend = () =>
+  sql<boolean>`exists (select 1 from ${mailActions} where ${mailActions.mailboxId} = ${uploads.mailboxId} and ${mailActions.kind} = 'send' and ${mailActions.status} <> 'done' and ${mailActions.payload}->'attachments' @> jsonb_build_array(jsonb_build_object('uploadId', ${uploads.id}::text)))`;
+
 /**
  * Cancels the member's own send if the mail service has not claimed it: deletes the outbox row
- * and frees its uploads for another send. A hand-off's send also puts its shared
+ * and frees its uploads for another send, but for those another unfinished send carries. A hand-off's send also puts its shared
  * conversation back, in the same transaction (`handoff`: what changed there). Returns the
  * payload so the composer can be restored, `"too_late"` once it is claimed or done, or null when
  * there is no such send of theirs.
@@ -70,7 +73,7 @@ export async function cancelSend(db: Db, memberId: string, actionId: string) {
           usedAt: null,
           expiresAt: sql`greatest(${uploads.expiresAt}, now() + interval '1 day')`,
         })
-        .where(inArray(uploads.id, uploadIds));
+        .where(and(inArray(uploads.id, uploadIds), not(carriedBySend())));
     }
     const handoff = payload.handoffThreadId
       ? await undoHandoff(tx, { threadId: payload.handoffThreadId, actionId, memberId })

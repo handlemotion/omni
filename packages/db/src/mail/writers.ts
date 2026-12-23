@@ -3,6 +3,7 @@ import { and, desc, eq, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
 import type { Db } from "../client.ts";
 import type { ActionPayload, MailActionKind } from "@omni/contracts";
 import { attachments, mailActions, mailboxFolders, messages, threads } from "../schema/index.ts";
+import { queueMailEvents } from "./pending-mail-events.ts";
 import { addParticipants } from "./thread-participants.ts";
 
 type NewMessage = Omit<
@@ -228,12 +229,26 @@ export async function claimActions(db: Db, options: { limit?: number; leaseMs?: 
     .returning();
 }
 
-/** Marks a claimed action done. Returns false if it was not running (e.g. lease lost). */
+/**
+ * Marks a claimed action done and queues `action.succeeded` for the member who asked for it, in
+ * one transaction. Returns false if it was not running (e.g. lease lost).
+ */
 export async function completeAction(db: Db, id: string) {
-  const rows = await db
-    .update(mailActions)
-    .set({ status: "done", completedAt: sql`now()`, lockedAt: null, lastError: null })
-    .where(and(eq(mailActions.id, id), eq(mailActions.status, "running")))
-    .returning({ id: mailActions.id });
-  return rows.length > 0;
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(mailActions)
+      .set({ status: "done", completedAt: sql`now()`, lockedAt: null, lastError: null })
+      .where(and(eq(mailActions.id, id), eq(mailActions.status, "running")))
+      .returning({
+        actionId: mailActions.id,
+        orgId: mailActions.orgId,
+        mailboxId: mailActions.mailboxId,
+        memberId: mailActions.memberId,
+        kind: mailActions.kind,
+      });
+    if (!row) return false;
+    const { memberId, ...action } = row;
+    if (memberId) await queueMailEvents(tx, [{ type: "action.succeeded", ...action, memberId }]);
+    return true;
+  });
 }

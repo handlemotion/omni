@@ -413,14 +413,15 @@ describe("mail service end to end", () => {
     const sent = await stored(db, box.id, "Sent");
     expect(sent.map((r) => r.messageIdHeader)).toEqual([messageId]);
     expect((await messageRows(db, box.id)).map((r) => r.messageIdHeader)).toEqual([messageId]);
-    await heard(() => received.length >= 2);
+    await heard(() => received.length >= 3);
     await deliver(box.address, "after the send");
     await heard(() =>
       received.some((e) => e.type === "message.created" && e.folderRole === "inbox"),
     );
-    expect(received).toHaveLength(3);
+    expect(received).toHaveLength(4);
     expect(received).toEqual(
       expect.arrayContaining([
+        expect.objectContaining({ type: "action.succeeded", actionId: action.id }),
         expect.objectContaining({ folderRole: "sent", messageId: sent[0]?.messageId }),
         expect.objectContaining({ type: "threads.changed", threadIds: [sent[0]?.threadId] }),
         expect.objectContaining({ type: "message.created", folderRole: "inbox" }),
@@ -535,6 +536,18 @@ describe("what the app learns about its own actions", () => {
 
     await waitFor(async () => (await actionRow(db, send.id)).status === "done", 10_000);
     expect((await stored(db, box.id, "Sent")).map((r) => r.messageIdHeader)).toEqual([chosen]);
+
+    await heard(() => received.some((e) => e.type === "action.succeeded"));
+    expect(received.filter((e) => e.type === "action.succeeded")).toEqual([
+      {
+        type: "action.succeeded",
+        orgId: seeded.orgId,
+        mailboxId: box.id,
+        actionId: send.id,
+        memberId: seeded.ownerId,
+        kind: "send",
+      },
+    ]);
 
     await heard(() => received.some((e) => e.type === "action.failed"));
     expect((await actionRow(db, stale.id)).status).toBe("failed");

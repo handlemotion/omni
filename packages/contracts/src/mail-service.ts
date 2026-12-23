@@ -112,24 +112,6 @@ export const threadsChangedEventSchema = z.object({
   threadIds: eventThreadIds,
 });
 
-export const mailEventSchema = z.discriminatedUnion("type", [
-  messageCreatedEventSchema,
-  actionFailedEventSchema,
-  messagesPrunedEventSchema,
-  threadsMergedEventSchema,
-  threadsDiscardedEventSchema,
-  threadsChangedEventSchema,
-]);
-
-export const MAX_EVENTS_PER_REQUEST = 100;
-
-export const mailEventsBodySchema = z.object({
-  events: z.array(mailEventSchema).min(1).max(MAX_EVENTS_PER_REQUEST),
-});
-
-export type MailEvent = z.infer<typeof mailEventSchema>;
-export type MailEventsBody = z.infer<typeof mailEventsBodySchema>;
-
 /** UIDs mean nothing without their folder's UIDVALIDITY; a mismatch fails the action. */
 export const messageTargetSchema = z.object({
   folder: z.string().min(1),
@@ -230,6 +212,37 @@ export const MAIL_ACTION_KINDS = Object.keys(actionPayloadSchemas) as [
   MailActionKind,
   ...MailActionKind[],
 ];
+
+/**
+ * An outbox action a member asked for finished: the send went out, the move landed. The Worker
+ * tells that member, so their app stops asking. At least once; receivers key on `actionId`.
+ */
+export const actionSucceededEventSchema = z.object({
+  type: z.literal("action.succeeded"),
+  ...mailboxScope,
+  actionId: z.string().min(1),
+  memberId: z.string().min(1),
+  kind: z.enum(MAIL_ACTION_KINDS),
+});
+
+export const mailEventSchema = z.discriminatedUnion("type", [
+  messageCreatedEventSchema,
+  actionFailedEventSchema,
+  actionSucceededEventSchema,
+  messagesPrunedEventSchema,
+  threadsMergedEventSchema,
+  threadsDiscardedEventSchema,
+  threadsChangedEventSchema,
+]);
+
+export const MAX_EVENTS_PER_REQUEST = 100;
+
+export const mailEventsBodySchema = z.object({
+  events: z.array(mailEventSchema).min(1).max(MAX_EVENTS_PER_REQUEST),
+});
+
+export type MailEvent = z.infer<typeof mailEventSchema>;
+export type MailEventsBody = z.infer<typeof mailEventsBodySchema>;
 export type MessageTarget = z.infer<typeof messageTargetSchema>;
 export type SendPayload = z.infer<typeof sendPayloadSchema>;
 export type ForwardCopyPayload = z.infer<typeof forwardCopyPayloadSchema>;

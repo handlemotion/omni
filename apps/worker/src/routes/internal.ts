@@ -23,7 +23,12 @@ import type { Logger } from "../log.ts";
 import { modules } from "../modules.ts";
 import { pingMailService } from "../mail-service.ts";
 import type { AiJob } from "../queue.ts";
-import { announceMerges, fanOut, notifyFailedActions } from "../realtime-announce.ts";
+import {
+  announceMerges,
+  fanOut,
+  notifyFailedActions,
+  notifySucceededActions,
+} from "../realtime-announce.ts";
 
 const QUEUE_BATCH_MAX = 100;
 
@@ -227,6 +232,7 @@ async function deliver(delivery: Delivery, events: MailEvent[]) {
   }
   const discarded = ofType(events, "threads.discarded");
   if (discarded.length) await resolveDiscardedThreads(delivery, discarded);
+  await notifySucceededActions(c.env, ofType(events, "action.succeeded"));
   await notifyFailedActions(c.env, ofType(events, "action.failed"));
 }
 

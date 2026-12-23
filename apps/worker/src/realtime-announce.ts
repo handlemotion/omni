@@ -1,3 +1,4 @@
+import type { MailActionKind } from "@omni/contracts";
 import { mailboxAudience, membersAccepting, type Db, type NotificationKind } from "@omni/db";
 import { openDb } from "./db.ts";
 import type { Config } from "./env.ts";
@@ -157,6 +158,23 @@ export async function withdrawNotifications(
   if (input.memberIds.length === 0) return;
   const stub = realtimeOf(env, input.orgId);
   await stub.broadcast(input.memberIds, { type: "notification.removed", threadId: input.threadId });
+}
+
+/** Tells each member whose action finished, on their org's realtime object. */
+export async function notifySucceededActions(
+  env: Env,
+  done: {
+    orgId: string;
+    mailboxId: string;
+    memberId: string;
+    actionId: string;
+    kind: MailActionKind;
+  }[],
+) {
+  for (const { orgId, mailboxId, memberId, actionId, kind } of done) {
+    const stub = realtimeOf(env, orgId);
+    await stub.broadcast([memberId], { type: "action.succeeded", mailboxId, actionId, kind });
+  }
 }
 
 /** Tells each member whose action failed for good, on their org's realtime object. */
