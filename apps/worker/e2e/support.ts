@@ -14,9 +14,9 @@ import {
 } from "@omni/db";
 import { MAIL_EVENTS_PATH, type MailEventsBody } from "@omni/contracts";
 import { eq, sql } from "drizzle-orm";
-import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
 import { createTestHarness, unstable_startWorker } from "wrangler";
+import { createMigratedDatabase } from "../../../packages/db/e2e/template.ts";
 import { prebuiltWorkerDir } from "./global-setup.ts";
 
 export const HMAC_SECRET = "e2e-hmac-secret-e2e-hmac-secret-e2e-hmac";
@@ -42,7 +42,6 @@ export function pushFrame<T>(into: T[], data: unknown) {
 }
 
 const root = join(import.meta.dirname, "..");
-const migrationsFolder = join(import.meta.dirname, "../../../packages/db/migrations");
 
 function adminUrl() {
   const url = process.env.DATABASE_URL;
@@ -57,11 +56,10 @@ function adminUrl() {
 export async function createTestDatabase() {
   const name = `omni_e2e_${randomUUID().replaceAll("-", "").slice(0, 16)}`;
   const admin = postgres(adminUrl(), { max: 1, onnotice: () => {} });
-  await admin.unsafe(`create database ${name}`);
+  await createMigratedDatabase(admin, adminUrl(), name);
   const url = new URL(adminUrl());
   url.pathname = `/${name}`;
   const { db, close } = createDb(url.toString(), { onnotice: () => {} });
-  await migrate(db, { migrationsFolder });
   return {
     db,
     url: url.toString(),

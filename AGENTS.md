@@ -38,6 +38,14 @@ it and wins where they differ. Explicit user instructions override every file he
 - `pnpm test`: affected unit suites. `pnpm test:e2e`: e2e suites against the local stack, which
   `pnpm stack:up` starts (Postgres `localhost:54329`, GreenMail IMAP `3143` / SMTP `3025`). One
   file: `pnpm --filter <pkg> test:e2e e2e/<file>`.
+- Keep each local command under a minute. While you work, run one test (`test:e2e e2e/<file> -t
+  "<name>"`) and lint only the files you changed (`pnpm exec oxlint <files>`); run the full checks
+  once, before the push. `test:e2e` builds the web app and the Worker itself when their source
+  changed, so never build first. Give each command a timeout of about two minutes and run them one
+  at a time, not chained in one long script.
+- When something is slow, check `uptime` before you retry. A load average well above the core count
+  means another program has the machine: say which, don't rerun, and leave the wider suites to CI
+  (the `full-e2e` label).
 - `pnpm stack:serve` serves the real Worker and built web app on `:8787`, detached, once
   `/health` answers; `pnpm stack:serve:stop` stops it. Use it instead of `cmd &`.
 - `pnpm ios:dev` runs the iOS dev build in the booted Simulator (`--device` for a plugged-in
