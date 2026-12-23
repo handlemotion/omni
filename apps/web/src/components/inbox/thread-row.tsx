@@ -38,7 +38,7 @@ export function ThreadRow({
   const sender = thread.sender;
   const tone = thread.unread ? "text-foreground" : "text-muted-foreground";
   const hover = useHoverIntent(thread.id);
-  const labels = rowLabels(useLabels().data, thread);
+  const labels = rowLabels(useLabels().data, thread).filter((l) => l.id !== thread.listLabel);
   return (
     <GridListItem
       id={thread.id}

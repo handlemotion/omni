@@ -307,7 +307,13 @@ primitives, and add no text.
     wide by default and can be resized by its edge's grip, as every other column; a click on the
     grip puts it back.
   - The **teammates** (Talk) sit in each page's header before its actions.
-  - Mail's sidebar opens with **Compose**, which opens new mail on its own page in Mail
+  - Each module's nav opens with the module's name, but Calendar's, which opens with its month.
+    Mail's groups its rows: Compose, Search and Inbox, then Other (Drafts, Sent, Spam and Trash),
+    then Labels.
+  - An open email takes just over half the room beside the nav (550 to 800px) until it is
+    resized. Its header closes it, steps to the previous and next email, marks it unread, labels
+    it, fills the screen with it and moves it to Trash, over the subject and its labels.
+  - Mail's sidebar has **Compose** first, which opens new mail on its own page in Mail
     (`/<workspace>/mail/compose`, as `c` and the list's Compose do): a muted "New email" title over
     one card of rows (From as a pill that picks the address, To with Cc / Bcc on demand, Subject),
     the body with the signature, and a toolbar (attach, discard, spelling; Send at the end). Send

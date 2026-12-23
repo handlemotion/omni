@@ -10,7 +10,11 @@ export function LabelDot(props: { color: LabelColor; className?: string | undefi
       data-slot="icon"
       className={`flex size-icon shrink-0 items-center justify-center ${props.className ?? ""}`}
     >
-      <span className={`size-2 rounded-full ${LABEL_PALETTE[props.color].dot}`} />
+      <span
+        className={`grid size-3.5 place-items-center rounded-full ${LABEL_PALETTE[props.color].pill}`}
+      >
+        <span className={`size-1.5 rounded-full ${LABEL_PALETTE[props.color].dot}`} />
+      </span>
     </span>
   );
 }

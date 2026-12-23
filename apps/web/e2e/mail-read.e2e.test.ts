@@ -117,6 +117,36 @@ test("after the Filter menu has loaded its senders, Mark read reaches the server
   ).toBe(0);
 });
 
+test("Move to trash in an open email's header moves that email alone, not the checked ones, and opens the next", async () => {
+  const { page, own } = await inbox("header-trash");
+  for (const [uid, subject] of [
+    [2, "Venue options"],
+    [3, "Signed contract"],
+  ] as const) {
+    await seedMessage(db, own, { subject, fromAddress: "x@y.test", text: "Hello.", uid });
+  }
+  await page.reload();
+  const row = (name: RegExp) => page.getByRole("row", { name });
+  await row(/Signed contract/).waitFor();
+  const open = page.getByRole("region", { name: "Conversation" });
+  await row(/Venue options/).click();
+  await open.getByRole("heading", { name: "Venue options" }).waitFor();
+  await row(/Quarterly numbers/).focus();
+  await page.keyboard.press("x");
+  await row(/Venue options/).focus();
+  await page.keyboard.press("x");
+  await page.getByText("2 selected").waitFor();
+
+  const saved = page.waitForResponse((r) => r.request().method() === "POST" && r.ok());
+  await open.getByRole("button", { name: "Move to trash" }).click();
+  await saved;
+  await row(/Venue options/).waitFor({ state: "detached" });
+  expect(await row(/Quarterly numbers/).count()).toBe(1);
+  await expect
+    .poll(() => open.getByRole("heading", { level: 2 }).textContent())
+    .not.toBe("Venue options");
+});
+
 test("a Mark read the server refuses says what failed and what to do, and the row is not shown read", async () => {
   const { page, own, memberId } = await inbox("read-refused");
   await db

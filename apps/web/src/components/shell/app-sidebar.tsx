@@ -1,12 +1,14 @@
 import { useLocation, useSearch } from "@tanstack/react-router";
 import { lazy, type ReactNode } from "react";
 import {
+  IconCircleAlert,
   IconDraft,
   IconInbox,
+  IconSearch,
   IconSend,
   IconTrash,
-  IconTriangleAlert,
 } from "@/components/icons/central";
+import { openSearch } from "@/components/search/command-menu.tsx";
 import { MailLabelsNav } from "@/components/inbox/mail-labels-nav";
 import { ComposeButton } from "./compose-button";
 import { MailNavMenu } from "./mail-nav-menu";
@@ -47,7 +49,7 @@ interface NavItem {
   unread?: boolean;
 }
 
-const mail: NavItem[] = [
+const inbox: NavItem[] = [
   {
     label: "Inbox",
     icon: <IconInbox className="size-icon" />,
@@ -55,6 +57,9 @@ const mail: NavItem[] = [
     current: { path: "/mail/inbox" },
     unread: true,
   },
+];
+
+const other: NavItem[] = [
   {
     label: "Drafts",
     icon: <IconDraft className="size-icon" />,
@@ -68,16 +73,16 @@ const mail: NavItem[] = [
     current: { path: "/mail/sent" },
   },
   {
+    label: "Spam",
+    icon: <IconCircleAlert className="size-icon" />,
+    href: "/mail/spam",
+    current: { path: "/mail/spam" },
+  },
+  {
     label: "Trash",
     icon: <IconTrash className="size-icon" />,
     href: "/mail/trash",
     current: { path: "/mail/trash" },
-  },
-  {
-    label: "Spam",
-    icon: <IconTriangleAlert className="size-icon" />,
-    href: "/mail/spam",
-    current: { path: "/mail/spam" },
   },
 ];
 
@@ -120,7 +125,18 @@ function MailNav() {
     <MailNavMenu>
       <SidebarSection>
         <ComposeButton />
-        <Items items={mail} mailbox={undefined} />
+        <SidebarItem
+          onPress={() => openSearch({ q: "", scope: "mail" })}
+          aria-label="Search mail"
+          tooltip="Search"
+        >
+          <IconSearch className="size-icon" />
+          <SidebarLabel>Search</SidebarLabel>
+        </SidebarItem>
+        <Items items={inbox} mailbox={undefined} />
+      </SidebarSection>
+      <SidebarSection label="Other">
+        <Items items={other} mailbox={undefined} />
       </SidebarSection>
       <MailLabelsNav />
     </MailNavMenu>

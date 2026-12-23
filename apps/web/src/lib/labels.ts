@@ -49,12 +49,13 @@ export const LABEL_PALETTE = {
 
 export const LABEL_COLORS = Object.keys(LABEL_PALETTE) as LabelColor[];
 
+type Labelled = { lane?: string | null | undefined; labels?: readonly string[] | undefined };
+
+/** Whether the thread carries `label`: an AI label is its lane, one of yours is in `labels`. */
+export const isLabelled = (row: Labelled, label: MailLabel) =>
+  label.kind === "ai" ? row.lane === label.id : !!row.labels?.includes(label.id);
+
 /** The labels a row shows, in sidebar order: its AI label (from its lane), then its own ones. */
-export function rowLabels(
-  all: MailLabel[] | undefined,
-  row: { lane?: string | null | undefined; labels?: readonly string[] | undefined },
-) {
-  if (!all) return [];
-  const on = new Set(row.labels ?? []);
-  return all.filter((label) => (label.kind === "ai" ? label.id === row.lane : on.has(label.id)));
+export function rowLabels(all: MailLabel[] | undefined, row: Labelled) {
+  return (all ?? []).filter((label) => isLabelled(row, label));
 }

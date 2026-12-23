@@ -1,5 +1,5 @@
 import { useLocation } from "@tanstack/react-router";
-import { IconPencil } from "@/components/icons/central";
+import { IconCompose } from "@/components/icons/central";
 import { SidebarItem, SidebarLabel } from "@/components/ui/sidebar";
 import { useComposeHref } from "@/components/compose/compose-pane";
 import { ariaKeyShortcuts } from "@/lib/shortcuts.ts";
@@ -15,7 +15,7 @@ export function ComposeButton() {
       tooltip="Compose"
       aria-keyshortcuts={ariaKeyShortcuts("compose")}
     >
-      <IconPencil className="size-icon" />
+      <IconCompose className="size-icon" />
       <SidebarLabel>Compose</SidebarLabel>
     </SidebarItem>
   );

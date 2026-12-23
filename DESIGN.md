@@ -59,6 +59,11 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   The desktop app and a browser draw the same shell, with no tab row.
 - **One top row.** The title bar is 44px; under it, the island's first row (the nav's first
   item, the page's header and a right panel's header) is level.
+- **A module's nav opens with its name**, as plain text level with the page's title. Calendar's
+  opens with its month instead, and on a phone the switcher names the module.
+- **An open email's header is two rows over one hairline.** The bar: close, previous and next on
+  the left, what to do with the thread on the right. Under it, the subject in full (two lines at
+  most) and the thread's labels. It stays put while the messages scroll.
 - **Buttons in a page.** A page's own bars (a module's header, a panel's header) use bordered
   buttons (`outline`) or `primary`, icon-only ones included. A bare icon (`plain`, `ghost`) is
   for the outer shell and the rails only.
