@@ -426,4 +426,49 @@ describe("where a connected account goes", () => {
       await placeForAddress(db, { userId, address: "fay@gmail.com", scopeOrgId: fay.org.id }),
     ).toMatchObject({ ok: false, reason: "outside_scope" });
   });
+
+  test("connecting from a tab in a second workspace lands in that workspace, not the session's active one", async () => {
+    const { db } = database;
+    const gus = await signedInMember("gus@two-workspaces.test");
+    const [row] = await db
+      .select({ userId: schema.members.userId })
+      .from(schema.members)
+      .where(eq(schema.members.id, gus.member.id));
+    const secondOrg = await createOrg(db, "second-ws");
+    const [secondMember] = await db
+      .insert(schema.members)
+      .values({
+        id: crypto.randomUUID(),
+        organizationId: secondOrg.id,
+        userId: row!.userId,
+        role: "owner",
+        createdAt: new Date(),
+      })
+      .returning();
+
+    const startRes = await api(
+      `/connect/google/start?workspace=${encodeURIComponent(secondOrg.id)}`,
+      gus.session,
+    );
+    expect(startRes.status).toBe(302);
+    const consent = new URL(startRes.headers.get("location")!);
+    const flow = startRes.headers
+      .getSetCookie()
+      .map((c) => c.split(";")[0]!)
+      .find((c) => c.startsWith("omni_google_connect="));
+    expect(flow).toBeDefined();
+
+    const before = mailService.requests.length;
+    const landed = await callback(`${gus.session}; ${flow}`, {
+      code: "saving-code",
+      state: consent.searchParams.get("state")!,
+    });
+    expect(Object.fromEntries(landed.searchParams)).toMatchObject({ google: "connected" });
+    const [request] = (await mailService.waitFor(before + 1)).slice(before);
+    expect(JSON.parse(request!.body)).toMatchObject({
+      orgId: secondOrg.id,
+      memberId: secondMember!.id,
+      userId: row!.userId,
+    });
+  });
 });
