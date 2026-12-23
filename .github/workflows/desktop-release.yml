@@ -124,7 +124,7 @@ jobs:
             exit 0
           fi
           gh release upload "$TAG" --clobber \
-            "apps/desktop/target/universal-apple-darwin/release/bundle/dmg/Omni_${TAG#desktop-v}_universal.dmg"
+            "apps/desktop/target/universal-apple-darwin/release/bundle/dmg/Wok_${TAG#desktop-v}_universal.dmg"
 
       - name: Clean up
         if: always()

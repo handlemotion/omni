@@ -90,8 +90,9 @@
         display: none;
       }
       #loading svg {
-        width: 56px;
-        height: 56px;
+        width: 48px;
+        height: 48px;
+        color: #d4d4d4;
         opacity: 0;
         animation: loading-in 300ms ease-out 400ms forwards;
       }
@@ -152,21 +153,10 @@
       <button type="button" id="close" aria-label="Close">&#xE8BB;</button>
     </div>
     <div id="loading" aria-hidden="true">
-      <svg viewBox="0 0 32 32">
-        <rect width="32" height="32" rx="7" fill="#0d3eef" />
-        <g
-          transform="translate(16 16) scale(0.95) translate(-14 -14)"
-          fill="none"
-          stroke="#fff"
-          stroke-width="2.3"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path
-            d="M14 23.625V14M14 14V9.1875C14 6.52963 11.8454 4.375 9.1875 4.375C6.52963 4.375 4.375 6.52963 4.375 9.1875C4.375 11.8454 6.52963 14 9.1875 14H14ZM14 14H23.3333"
-          />
-          <path d="M19.5417 9.91667L23.625 14L19.5417 18.0833" />
-        </g>
+      <svg viewBox="0 0 200 200" fill="currentColor">
+        <path
+          d="M180 40c0-22.091-35.817-40-80-40S20 17.909 20 40c0 11.947 10.475 22.67 27.084 30C30.474 77.33 20 88.053 20 100s10.475 22.671 27.084 30C30.474 137.329 20 148.053 20 160c0 22.091 35.817 40 80 40s80-17.909 80-40c0-11.947-10.475-22.671-27.084-30C169.525 122.671 180 111.947 180 100s-10.475-22.67-27.084-30C169.525 62.67 180 51.947 180 40"
+        />
       </svg>
     </div>
     <form id="picker" hidden>

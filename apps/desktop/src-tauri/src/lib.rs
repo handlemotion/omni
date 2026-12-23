@@ -39,6 +39,9 @@ pub fn run() {
         )
         .plugin(
             tauri_plugin_autostart::Builder::new()
+                // The login item's key, not shown: installs from before the app was named Wok
+                // hold it under this name, so another would lose the person's choice.
+                .app_name("Omni")
                 .args([window::HIDDEN_ARG])
                 .build(),
         )

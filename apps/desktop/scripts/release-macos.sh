@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds, signs, notarizes and publishes a macOS release of Omni (docs/spec/desktop.md, "Build,
+# Builds, signs, notarizes and publishes a macOS release of Wok (docs/spec/desktop.md, "Build,
 # signing, release"). Runs on a Mac, from a clean checkout of a commit on main: the `Desktop release`
 # workflow's macOS runner, or a person's Mac. Installed apps find it at
 # <OMNI_DESKTOP_ORIGIN>/desktop/latest.json within six hours and install it on their own.
@@ -45,6 +45,8 @@ for file in "$OMNI_APP_PROFILE" "$OMNI_EXTENSION_PROFILE" "$APPLE_API_KEY_PATH" 
 done
 
 version="$(node -p "require('$desktop/src-tauri/tauri.conf.json').version")"
+# Tauri names the app, its archive and the disk image after this.
+product="$(node -p "require('$desktop/src-tauri/tauri.conf.json').productName")"
 tag="desktop-v$version"
 
 # A release is a commit main holds, and each version ships once: the tag may already exist only on
@@ -69,7 +71,7 @@ if [[ $publish == 1 ]]; then
   fi
 fi
 
-echo "release: building Omni $version"
+echo "release: building $product $version"
 rustup target add aarch64-apple-darwin x86_64-apple-darwin >/dev/null
 
 # Read at build time: the updater's public key (compiled in; a build without it never updates),
@@ -95,9 +97,9 @@ config="$(node -e '
 (cd "$desktop" && pnpm tauri build --target universal-apple-darwin --bundles app,dmg --config "$config")
 
 out="$desktop/target/universal-apple-darwin/release/bundle"
-app="$out/macos/Omni.app"
-archive="$out/macos/Omni.app.tar.gz"
-dmg="$out/dmg/Omni_${version}_universal.dmg"
+app="$out/macos/$product.app"
+archive="$out/macos/$product.app.tar.gz"
+dmg="$out/dmg/${product}_${version}_universal.dmg"
 
 # Tauri notarized and stapled the app; the disk image people download is signed and notarized too.
 codesign --force --timestamp --sign "$APPLE_SIGNING_IDENTITY" "$dmg"
@@ -110,7 +112,7 @@ spctl --assess --type execute "$app"
 spctl --assess --type open --context context:primary-signature "$dmg"
 xcrun stapler validate "$app"
 xcrun stapler validate "$dmg"
-echo "release: Omni $version is signed and notarized"
+echo "release: $product $version is signed and notarized"
 
 if [[ $publish == 0 ]]; then
   echo "$app"
@@ -122,8 +124,8 @@ put() {
   (cd "$repo/apps/worker" && pnpm exec wrangler r2 object put "$bucket/$1" --remote \
     --file "$2" --content-type "$3" ${4:+--content-disposition "$4"})
 }
-put "releases/$version/Omni.app.tar.gz" "$archive" application/gzip
-put "releases/$version/Omni_${version}_universal.dmg" "$dmg" application/x-apple-diskimage
+put "releases/$version/$product.app.tar.gz" "$archive" application/gzip
+put "releases/$version/${product}_${version}_universal.dmg" "$dmg" application/x-apple-diskimage
 put "download/macos.dmg" "$dmg" application/x-apple-diskimage \
   "attachment; filename=\"$(basename "$dmg")\""
 
@@ -138,7 +140,7 @@ node -e '
     pub_date: new Date().toISOString(),
     platforms: { "darwin-aarch64": platform, "darwin-x86_64": platform },
   }, null, 2));
-' "$version" "$origin/desktop/releases/$version/Omni.app.tar.gz" "$(cat "$archive.sig")" >"$manifest"
+' "$version" "$origin/desktop/releases/$version/$product.app.tar.gz" "$(cat "$archive.sig")" >"$manifest"
 put latest.json "$manifest" application/json
 rm -f "$manifest"
 
@@ -152,4 +154,4 @@ if [[ $tagged == 0 ]]; then
   git -C "$repo" tag "$tag"
   git -C "$repo" push -q origin "$tag"
 fi
-echo "release: Omni $version is live at $origin/desktop/latest.json ($tag)"
+echo "release: $product $version is live at $origin/desktop/latest.json ($tag)"

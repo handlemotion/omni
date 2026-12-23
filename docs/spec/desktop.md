@@ -333,7 +333,9 @@ primitives, and add no text.
   the app; associated domains on the app if passkeys are proven. Universal binary.
 - **Windows.** Windows 10 and 11, x64 (Windows on Arm runs it emulated). A per-user NSIS
   installer (`tauri.windows.conf.json`): no administrator prompt, so updates install silently;
-  the WebView2 bootstrapper embedded for machines without it; `Omni.exe`; the installer stops on
+  the WebView2 bootstrapper embedded for machines without it; `Omni.exe`, and `Omni` as the
+  Windows `productName`, since NSIS keys the install by it and a new name would install a second
+  app beside the first; the installer stops on
   anything older than Windows 10 (`src-tauri/windows/installer-hooks.nsh`). Signed with Azure
   Trusted Signing through `signCommand` once its account is set up; until then unsigned, and
   SmartScreen warns on first download. The web app draws the window's controls ("Window"); the unread count is the taskbar button's overlay icon, which the page
@@ -350,7 +352,7 @@ primitives, and add no text.
   with the updater key, uploads it to the R2 bucket behind the Worker (`DESKTOP_BUCKET`), writes
   `/desktop/latest.json` last, checks the live feed and tags `desktop-v<version>`. The Worker
   serves `/desktop/latest.json`, `/desktop/windows/latest.json`, `/desktop/download/:platform`
-  (`macos`, `windows`, downloading under the release's own name, `Omni_<version>_universal.dmg`
+  (`macos`, `windows`, downloading under the release's own name, `Wok_<version>_universal.dmg`
   or `Omni_<version>_x64-setup.exe`) and `/desktop/releases/*` from it,
   so a self-hoster publishes to their own. Every key is a file on that Mac, or a secret of the
   Doppler `prd_github` secret (synced to the GitHub environment `production`) written to a file for the job.
