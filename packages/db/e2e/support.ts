@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { sql } from "drizzle-orm";
-import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
 import { createDb } from "../src/client.ts";
 import { readDatabaseUrl } from "../src/env.ts";
+import { createMigratedDatabase } from "./template.ts";
 import { mailboxAccess, mailboxes, members, organizations, users } from "../src/schema/index.ts";
 
 export const migrationsFolder = join(import.meta.dirname, "../migrations");
@@ -12,10 +12,14 @@ export const migrationsFolder = join(import.meta.dirname, "../migrations");
 const adminUrl = () => readDatabaseUrl(join(import.meta.dirname, ".."));
 
 /** Creates an empty database and returns its URL plus a function that drops it. */
-export async function createEmptyDatabase() {
+export function createEmptyDatabase() {
+  return createDatabase((admin, name) => admin.unsafe(`create database ${name}`));
+}
+
+async function createDatabase(create: (admin: postgres.Sql, name: string) => Promise<unknown>) {
   const name = `omni_e2e_${randomUUID().replaceAll("-", "").slice(0, 16)}`;
   const admin = postgres(adminUrl(), { max: 1, onnotice: () => {} });
-  await admin.unsafe(`create database ${name}`);
+  await create(admin, name);
   const url = new URL(adminUrl());
   url.pathname = `/${name}`;
   return {
@@ -29,15 +33,16 @@ export async function createEmptyDatabase() {
 
 /** A migrated database for one test file. Call `teardown` in `afterAll`. */
 export async function createTestDatabase() {
-  const empty = await createEmptyDatabase();
-  const { db, close } = createDb(empty.url, { onnotice: () => {} });
-  await migrate(db, { migrationsFolder });
+  const { url, drop } = await createDatabase((admin, name) =>
+    createMigratedDatabase(admin, adminUrl(), name),
+  );
+  const { db, close } = createDb(url, { onnotice: () => {} });
   return {
     db,
-    url: empty.url,
+    url,
     teardown: async () => {
       await close();
-      await empty.drop();
+      await drop();
     },
   };
 }

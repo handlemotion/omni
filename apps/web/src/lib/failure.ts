@@ -1,6 +1,7 @@
 import { ApiError } from "@omni/client";
 import * as Sentry from "@sentry/browser";
 import { onlineManager } from "@tanstack/react-query";
+import { askApi } from "./connectivity.ts";
 
 type FailureKind =
   | "stale_build"
@@ -150,28 +151,60 @@ export function actionFailureMessage(failure: Failure, what: string) {
   return next === null ? null : `${what}. ${next}`;
 }
 
-const RELOADED_AT = "omni:reloaded-for-update";
+const RELOADS = "omni:reloads-for-update";
 const RELOAD_WINDOW_MS = 60_000;
+const RELOAD_WAITS_MS = [0, 2_000, 4_000, 8_000, 15_000, 15_000, 15_000, 30_000, 30_000];
 
 let reloading = false;
 
+function recentReloads() {
+  const [at, count] = (sessionStorage.getItem(RELOADS) ?? "").split(" ").map(Number);
+  return at && count && Date.now() - at < RELOAD_WINDOW_MS ? count : 0;
+}
+
+function nextReloadWait() {
+  if (reloading) return 0;
+  if (!onlineManager.isOnline()) return null;
+  try {
+    return RELOAD_WAITS_MS[recentReloads()] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function reload() {
+  if (reloading) return;
+  sessionStorage.setItem(RELOADS, `${Date.now()} ${recentReloads() + 1}`);
+  reloading = true;
+  window.location.reload();
+}
+
 /**
  * Reloads once to pick up the deployed build. False when it reloaded within the last minute, so
- * the caller shows the error page instead of looping, and when offline, where a reload would
+ * a page that still works is not reloaded again and again, and when offline, where a reload would
  * land on the browser's own error page.
  */
 export function reloadForUpdate() {
-  if (!onlineManager.isOnline()) return false;
-  try {
-    const last = Number(sessionStorage.getItem(RELOADED_AT) ?? 0);
-    if (Date.now() - last < RELOAD_WINDOW_MS) return false;
-    sessionStorage.setItem(RELOADED_AT, String(Date.now()));
-  } catch {
-    return false;
-  }
-  reloading = true;
-  window.location.reload();
+  if (nextReloadWait() !== 0) return false;
+  reload();
   return true;
+}
+
+/** Whether `waitForUpdate` would still reload for this failure. */
+export function canWaitForUpdate(failure: Failure) {
+  return failure.kind === "stale_build" && nextReloadWait() !== null;
+}
+
+/**
+ * For a screen whose file is missing. For about a minute after a deploy, some requests still
+ * reach the previous build, which lacks the new files. Reloads after a wait that grows each time,
+ * about two minutes in all; `giveUp` runs when the API stops answering. Returns the cancel.
+ */
+export function waitForUpdate(giveUp: () => void) {
+  const timer = setTimeout(() => {
+    void askApi().then((answers) => (answers ? reload() : giveUp()));
+  }, nextReloadWait() ?? 0);
+  return () => clearTimeout(timer);
 }
 
 /**

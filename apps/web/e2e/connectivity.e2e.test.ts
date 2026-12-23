@@ -71,7 +71,11 @@ afterEach(async () => {
   connections = [];
 });
 
-async function openApp(email: string, path: string) {
+async function openApp(
+  email: string,
+  path: string,
+  prepare?: (tab: BrowserContext) => Promise<void>,
+) {
   if (!worker) throw new Error("the Worker is not running");
   const cookie = await signIn({ url: new URL(origin) }, db, email);
   const tab = await browser.newContext();
@@ -82,6 +86,7 @@ async function openApp(email: string, path: string) {
       return { name: pair.slice(0, at), value: pair.slice(at + 1), url: origin };
     }),
   );
+  await prepare?.(tab);
   const page = await tab.newPage();
   await page.goto(new URL(path, origin).toString());
   return { page, tab } satisfies { page: Page; tab: BrowserContext };
@@ -347,6 +352,41 @@ test("launched with the API unreachable it shows the offline screen, then the in
   await page.getByText("Waiting").first().waitFor({ timeout: 30_000 });
   await expect.poll(() => page.getByText("You're offline").count()).toBe(0);
 });
+
+test.each([
+  { file: "screen", pattern: /\/assets\/inbox-[^/]+\.js$/, times: 4 },
+  { file: "entry", pattern: /\/assets\/index-[^/]+\.js$/, times: 2 },
+])(
+  "a $file file the deploy has not spread yet is waited for, never shown as an error",
+  async ({ file, pattern, times }) => {
+    const slug = `mid-deploy-${file}`;
+    const org = await createOrg(db, slug);
+    await createMailbox(db, org.id, SYSTEM_MAIL_FROM);
+    const ana = await createMember(db, org.id, `ana@${slug}.test`);
+    const box = await createMailbox(db, org.id, `ana@${slug}.test`, "personal");
+    await grant(db, org.id, box.id, ana.id);
+    await seedMessage(db, box, { subject: "Deployed", fromAddress: "pm@client.test", uid: 1 });
+
+    let missing = times;
+    const { page } = await openApp(`ana@${slug}.test`, "/inbox", async (tab) => {
+      await tab.route(pattern, (route) => {
+        if (missing === 0) return route.continue();
+        missing -= 1;
+        return route.fulfill({ status: 404, contentType: "text/plain", body: "Not found" });
+      });
+      await tab.addInitScript(() => {
+        new MutationObserver(() => {
+          if (document.getElementById("root")?.textContent?.includes("Something went wrong")) {
+            sessionStorage.setItem("saw-error", "1");
+          }
+        }).observe(document, { childList: true, subtree: true });
+      });
+    });
+    await page.getByText("Deployed").first().waitFor();
+    expect(missing).toBe(0);
+    expect(await page.evaluate(() => sessionStorage.getItem("saw-error"))).toBeNull();
+  },
+);
 
 async function freePort() {
   const server = createServer();

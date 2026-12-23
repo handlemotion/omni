@@ -5,11 +5,19 @@ import { EmptyState } from "@/components/empty/empty-state";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Link } from "@/components/ui/link";
 import { useConnectivity } from "@/hooks/use-connectivity.ts";
-import { classify } from "@/lib/failure.ts";
+import { Loader } from "@/components/ui/loader";
+import { canWaitForUpdate, classify, waitForUpdate, type Failure } from "@/lib/failure.ts";
 
 export function ErrorScreen(props: { error: unknown; reset: () => void }) {
   const failure = useMemo(() => classify(props.error), [props.error]);
   const retry = useRetry(props.reset);
+  if (useUpdateWait(failure)) {
+    return (
+      <div className="grid flex-1 place-items-center">
+        <Loader aria-label="Loading" />
+      </div>
+    );
+  }
   switch (failure.kind) {
     case "not_found":
       return <NotFoundState />;
@@ -31,6 +39,14 @@ export function ErrorScreen(props: { error: unknown; reset: () => void }) {
         </EmptyState>
       );
   }
+}
+
+function useUpdateWait(failure: Failure) {
+  const [waiting, setWaiting] = useState(() => canWaitForUpdate(failure));
+  useEffect(() => {
+    if (waiting) return waitForUpdate(() => setWaiting(false));
+  }, [waiting]);
+  return waiting;
 }
 
 export function NotFoundState() {

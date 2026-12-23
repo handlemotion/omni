@@ -10,6 +10,9 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="color-scheme" content="light dark" />
     <script src="/theme-init.js"></script>
+    <!-- Loads the page again, after a wait, when the app's own script or stylesheet is missing: a
+         deploy takes a moment to reach every server, and without them nothing of the app runs. -->
+    <script src="/start-retry.js"></script>
     <meta name="theme-color" content="#fdfdfd" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#1c1c1c" media="(prefers-color-scheme: dark)" />
     <!-- Startup: what every signed-in screen asks for first starts with the page, alongside the

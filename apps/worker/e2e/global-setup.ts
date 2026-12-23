@@ -25,7 +25,7 @@ function fingerprint() {
       for (const entry of readdirSync(path).toSorted())
         if (!skip.has(entry)) walk(join(path, entry));
     } else {
-      hash.update(`${relative(repoRoot, path)}:${stat.size}:${stat.mtimeMs}\n`);
+      hash.update(`${relative(repoRoot, path)}:${stat.size}\n`).update(readFileSync(path));
     }
   };
   for (const input of inputs) walk(join(repoRoot, input));
