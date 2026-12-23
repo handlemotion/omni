@@ -162,6 +162,48 @@ test("a socket that comes back is sent what its member missed while away, in ord
   for (const s of [back, again]) await s.close();
 });
 
+test("a teammate's change to a shared drive reaches a member's app, never their watch socket, live or replayed", async () => {
+  const { db } = database;
+  const org = await createOrg(db, "drivewatch");
+  await createMailbox(db, org.id, SYSTEM_MAIL_FROM);
+  const ana = await createMember(db, org.id, "ana@drivewatch.test");
+  await createMember(db, org.id, "bea@drivewatch.test");
+  const box = await createMailbox(db, org.id, "ana@drivewatch.test", "personal");
+  await grant(db, org.id, box.id, ana.id);
+  const mail = await seedMessage(db, box, { subject: "Hi", fromAddress: "x@c.test", uid: 1 });
+  const anaCookie = await signIn(worker, db, "ana@drivewatch.test");
+  const beaCookie = await signIn(worker, db, "bea@drivewatch.test");
+  const app = await connect(anaCookie);
+  const watching = { org: org.id, watch: "1" };
+  const watch = await connect(anaCookie, watching);
+
+  const made = await folder(beaCookie, "shared", "Team");
+  expect(await app.until((frame) => frame.type === "storage.changed")).toMatchObject({
+    space: "shared",
+    parentIds: [null, made.id],
+  });
+  const arrived = await postMailEvents(worker, {
+    events: [
+      {
+        type: "message.created",
+        folderRole: "inbox",
+        orgId: org.id,
+        mailboxId: box.id,
+        threadId: mail.threadId,
+        messageId: mail.messageId,
+      },
+    ],
+  });
+  expect(arrived.status).toBe(202);
+  await watch.until((frame) => frame.type === "mail.arrived");
+  expect(watch.frames.map((frame) => frame.type)).toEqual(["sync", "mail.arrived"]);
+
+  const back = await connect(anaCookie, { ...watching, ...since(watch.sync) });
+  expect(back.sync.resumed).toBe(true);
+  expect(back.replayed().map((frame) => frame.type)).toEqual(["mail.arrived"]);
+  for (const s of [app, watch, back]) await s.close();
+});
+
 test("a cursor the log cannot vouch for replays nothing and says the app must refetch", async () => {
   const { db } = database;
   const org = await createOrg(db, "replay-stale");

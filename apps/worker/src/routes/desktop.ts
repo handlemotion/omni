@@ -4,12 +4,12 @@ import type { AppEnv } from "../context.ts";
 const INSTALLERS: Record<string, { key: string; fallbackName: string; type: string }> = {
   macos: {
     key: "download/macos.dmg",
-    fallbackName: "Omni.dmg",
+    fallbackName: "Wok.dmg",
     type: "application/x-apple-diskimage",
   },
   windows: {
     key: "download/windows.exe",
-    fallbackName: "Omni-Setup.exe",
+    fallbackName: "Wok-Setup.exe",
     type: "application/vnd.microsoft.portable-executable",
   },
 };

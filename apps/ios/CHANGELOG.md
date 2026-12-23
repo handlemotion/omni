@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/handlemotion/omni/compare/ios-v0.11.1...ios-v0.12.0) (2026-12-23)
+
+
+### Features
+
+* **web:** adopt blue 3-row brand icon across apps and polish thread spacing ([#237](https://github.com/handlemotion/omni/issues/237)) ([5caec75](https://github.com/handlemotion/omni/commit/5caec75aa0ebc2622f50c5d2474a9f9473dd8e5a))
+
 ## [0.11.1](https://github.com/handlemotion/omni/compare/ios-v0.11.0...ios-v0.11.1) (2026-12-05)
 
 

@@ -6,7 +6,8 @@ const PRUNE_EVERY = 256;
 export const MAX_REPLAY = 500;
 
 /**
- * A recipient tag every socket of the workspace (not outsiders) hears: a Shared drive changed.
+ * A recipient tag every app and sync socket of the workspace (not outsiders) hears: a Shared drive
+ * changed.
  * Never a member id, which are uuids.
  */
 export const EVERYONE = "*";
@@ -147,11 +148,12 @@ export function logOf(ctx: DurableObjectState) {
 
 /**
  * The tags a socket hears, from its own: an app socket its member and, on a `team` one, Talk's;
- * a sync or watch socket its own tag. All of them hear `EVERYONE`.
+ * a sync socket its own tag. Both hear `EVERYONE`; a watch socket hears its own tag alone.
  */
 export function tagsHeard(socketTags: string[]) {
   const [own] = socketTags;
   if (!own) return [];
+  if (isWatchTag(own)) return [own];
   const team = socketTags.includes(TEAM) ? [TEAM, teamOf(own)] : [];
   return [own, EVERYONE, ...team];
 }
