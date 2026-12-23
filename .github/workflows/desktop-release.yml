@@ -22,8 +22,9 @@ on:
         description: "The desktop-vX.Y.Z tag to build and publish"
         required: true
 
+# One release at a time: two at once could leave the older one on the update feed.
 concurrency:
-  group: desktop-release-${{ inputs.tag }}
+  group: desktop-release
   cancel-in-progress: false
 
 permissions:
