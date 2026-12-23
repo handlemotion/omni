@@ -101,7 +101,7 @@ test("in a shared inbox, Reply or Forward on an earlier message brings the compo
   const org = await createOrgWithOwner(db, { name: "Acme", slug: "reopen", ownerEmail: email });
   const box = await createMailbox(db, org.orgId, "team@reopen.test", "shared");
   await grant(db, org.orgId, box.id, org.memberId);
-  const long = "A long paragraph about the project schedule. ".repeat(40);
+  const long = "A long paragraph about the project schedule. ".repeat(80);
   let threadId: string | undefined;
   for (let uid = 1; uid <= 5; uid++) {
     const seeded = await seedMessage(db, box, {

@@ -260,7 +260,7 @@ test("a thread from another workspace, opened by link, moves to its workspace an
   const page = await openInbox(email);
   await page.keyboard.press("Escape");
   await page.goto(new URL(`/inbox/${betaHello.threadId}`, String(worker.url)).toString());
-  await page.getByText("Hello from Beta").first().waitFor();
+  await page.getByRole("heading", { name: "Hello from Beta" }).waitFor();
   await page.getByRole("button", { name: "Switch workspace, currently Beta" }).waitFor();
   expect(new URL(page.url()).pathname).toBe(`/${beta.slug}/mail/inbox/${betaHello.threadId}`);
   expect(await page.getByRole("row").filter({ hasText: "Acme" }).count()).toBe(0);
@@ -356,7 +356,7 @@ test("a reply from another workspace that fails after its socket closed shows as
   const betaSockets = watchSockets(page, beta.orgId);
 
   await page.goto(new URL(`/inbox/${betaHello.threadId}`, String(worker.url)).toString());
-  await page.getByText("Hello from Beta").first().waitFor();
+  await page.getByRole("heading", { name: "Hello from Beta" }).waitFor();
   await page.getByRole("button", { name: "Switch workspace, currently Beta" }).waitFor();
   await page.getByRole("button", { name: "Reply", exact: true }).last().click();
   await page.getByRole("textbox", { name: "Reply" }).fill("On my way");
