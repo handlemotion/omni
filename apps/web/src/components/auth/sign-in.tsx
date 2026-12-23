@@ -126,7 +126,7 @@ export function SignIn({ redirect, callback }: { redirect?: string; callback?: s
       <Button
         intent="outline"
         size="lg"
-        className="relative h-11 rounded-full"
+        className="relative h-11 rounded-full shadow-none"
         isDisabled={!methods.data?.google}
         isPending={google.isPending}
         onPress={() => google.mutate({ redirect, callback })}
@@ -136,7 +136,12 @@ export function SignIn({ redirect, callback }: { redirect?: string; callback?: s
         </Lead>
         Continue with Google
       </Button>
-      <Button intent="outline" size="lg" className="relative h-11 rounded-full" isDisabled>
+      <Button
+        intent="outline"
+        size="lg"
+        className="relative h-11 rounded-full shadow-none"
+        isDisabled
+      >
         <Lead>
           <Microsoft aria-hidden className="size-4" />
         </Lead>
@@ -146,7 +151,7 @@ export function SignIn({ redirect, callback }: { redirect?: string; callback?: s
         <Button
           intent="outline"
           size="lg"
-          className="relative h-11 rounded-full"
+          className="relative h-11 rounded-full shadow-none"
           isPending={passkey.isPending}
           onPress={() => passkey.mutate(undefined, { onSuccess: finishSignIn })}
         >
@@ -159,7 +164,7 @@ export function SignIn({ redirect, callback }: { redirect?: string; callback?: s
       <Button
         intent="outline"
         size="lg"
-        className="relative h-11 rounded-full"
+        className="relative h-11 rounded-full shadow-none"
         onPress={() => setStep({ kind: "email" })}
       >
         <Lead>
@@ -360,7 +365,13 @@ function Layout(props: {
 
 function BackPill({ children, onPress }: { children: ReactNode; onPress: () => void }) {
   return (
-    <Button intent="outline" size="sm" isCircle className="gap-1 ps-2.5" onPress={onPress}>
+    <Button
+      intent="outline"
+      size="sm"
+      isCircle
+      className="gap-1 ps-2.5 shadow-none"
+      onPress={onPress}
+    >
       <IconChevronLeft className="size-4" />
       {children}
     </Button>
