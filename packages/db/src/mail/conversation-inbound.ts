@@ -141,11 +141,20 @@ async function applyOurMessage(
   return result;
 }
 
+async function stillUnannounced(tx: Tx, messageId: string) {
+  const [row] = await tx
+    .select({ pending: messages.notifyPending })
+    .from(messages)
+    .where(eq(messages.id, messageId));
+  return row?.pending ?? false;
+}
+
 /**
  * The `message.created` ingest for one message: a customer's message reopens the conversation
  * (unless automated), our own (from the inbox's address, or filed in Sent) is an agent reply.
  * Each message is applied once (`messages.workflow_applied_at`), so a redelivered event cannot
- * apply an old message over newer state. A Sent copy older than the customer's latest message is
+ * apply an old message over newer state. `fresh` stays true until the message is announced
+ * (`markNotified`), so a retry after a failed delivery still tells people about it. A Sent copy older than the customer's latest message is
  * history, not a reply to it, and leaves the status alone.
  */
 export async function applyInboundMessage(
@@ -164,7 +173,7 @@ export async function applyInboundMessage(
         automated: messages.automated,
         sentAt: messages.sentAt,
       });
-    if (!claimed) return { applied: false, fresh: false };
+    if (!claimed) return { applied: false, fresh: await stillUnannounced(tx, input.messageId) };
     const locked = await lockSharedConversation(tx, claimed.threadId, null);
     if (!locked.ok) return { applied: false, fresh: true };
     const { row } = locked;
