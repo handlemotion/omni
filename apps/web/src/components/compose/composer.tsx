@@ -159,41 +159,36 @@ function recipientsFor(kind: ReplyKind, thread: Thread, source: Message | undefi
  * address with your name; they show in the thread at once and can be undone while they wait in
  * the outbox. From one of your own mailboxes instead, a reply hands the conversation off to you.
  */
-export function ReplyComposer({ thread, row }: { thread: Thread; row?: boolean }) {
+export function ReplyComposer({ thread, inline }: { thread: Thread; inline?: boolean }) {
   const state = useComposerState();
   const showing = state.email;
   const key = `${thread.id}:${state.forwardId ? `forward:${state.forwardId}` : `reply:${state.replyToId ?? ""}`}:${state.generation}`;
   const box = useRef<HTMLDivElement>(null);
   const forwarding = !!state.forwardId;
   useEffect(() => {
-    if (!row || !showing) return;
+    if (!inline || !showing) return;
     const target = box.current?.querySelector<HTMLElement>(
       forwarding ? "input[data-autofocus]" : "[data-composer-body]",
     );
     box.current?.scrollIntoView({ block: "nearest" });
     target?.focus({ preventScroll: true });
-  }, [row, showing, forwarding, key, state.asked]);
+  }, [inline, showing, forwarding, key, state.asked]);
   if (!state.email) return null;
   return (
-    <div ref={box} hidden={!showing} className={row ? "relative" : "relative px-4 pb-4"}>
-      {row && <div aria-hidden className="h-6 border-b bg-secondary/30" />}
-      <ModeComposer
-        row={row}
-        key={key}
-        thread={thread}
-        mode={state.forwardId ? "forward" : "reply"}
-        sourceId={state.forwardId ?? state.replyToId}
-      />
+    <div ref={box} hidden={!showing} className={inline ? "relative" : "relative px-4 pb-4"}>
+      <div className="overflow-hidden rounded-2xl border bg-background">
+        <ModeComposer
+          key={key}
+          thread={thread}
+          mode={state.forwardId ? "forward" : "reply"}
+          sourceId={state.forwardId ?? state.replyToId}
+        />
+      </div>
     </div>
   );
 }
 
-function ModeComposer(props: {
-  thread: Thread;
-  mode: Mode;
-  sourceId: string | undefined;
-  row?: boolean | undefined;
-}) {
+function ModeComposer(props: { thread: Thread; mode: Mode; sourceId: string | undefined }) {
   const { thread, mode } = props;
   const state = useComposerState();
   const latest = thread.messages.at(-1);
@@ -464,7 +459,7 @@ function ModeComposer(props: {
   };
 
   return (
-    <ComposerFrame flat={props.row} row={props.row} onFiles={(f) => void files.add(f)}>
+    <ComposerFrame flat onFiles={(f) => void files.add(f)}>
       <FromRow
         mailboxes={mode === "reply" ? fromOptions : fromOptions.slice(0, 1)}
         value={handingOff ? fromId : thread.mailboxId}

@@ -3,7 +3,9 @@ import type { FetchStatus } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Skeleton, SkeletonBox } from "skullet/react";
+import { IconArrowDown } from "@/components/icons/central";
 import { BAR, useInShellPanel } from "@/components/shell/shell-panel";
+import { Button } from "@/components/ui/button";
 import { ShowMore } from "@/components/ui/show-more";
 import { usePrefetchNeighbours } from "@/components/inbox/open-list";
 import { OfflineState } from "@/components/errors/error-screen";
@@ -18,7 +20,7 @@ import { ComposerProvider, useComposerState } from "../compose/composer-state.ts
 import { FloatingCopyCode } from "../compose/floating-actions.tsx";
 import { ConversationHeader } from "./conversation-header.tsx";
 import { FloatingPager, useReaderView } from "./email-view.tsx";
-import { AddedLine, MessageItem, PendingItem, scrollToMessage } from "./message.tsx";
+import { AddedLine, MessageItem, PendingItem, messageAnchor, scrollToMessage } from "./message.tsx";
 
 const FOLD_OVER = 12;
 const KEEP_FIRST = 1;
@@ -51,28 +53,43 @@ export function Conversation({ threadId }: { threadId: string }) {
   const reader = useReaderView(threadId, thread, isSingleEmail(thread, pending.length));
   const single = reader.view === "email";
   const atBottom = useRef(true);
+  const [isAtBottom, setIsAtBottom] = useState(true);
+  const [activeIndex, setActiveIndex] = useState(0);
 
-  const toEnd = () =>
-    scroller.current?.scrollTo({ top: single ? 0 : scroller.current.scrollHeight });
+  const toEnd = (behavior: ScrollBehavior = "auto") =>
+    scroller.current?.scrollTo({ top: single ? 0 : scroller.current.scrollHeight, behavior });
   useLayoutEffect(() => {
     atBottom.current = true;
+    setIsAtBottom(true);
+    setActiveIndex(Math.max(0, (thread?.messages.length ?? 1) - 1));
     toEnd();
   }, [threadId, reader.view, single ? reader.email?.id : undefined]);
   useLayoutEffect(() => {
-    if (atBottom.current) toEnd();
+    if (atBottom.current) {
+      toEnd();
+      setActiveIndex(Math.max(0, (thread?.messages.length ?? 1) - 1));
+    }
   }, [thread?.messages.length, pending.length]);
   const onScroll = () => {
     const el = scroller.current;
-    if (el) atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    if (!el) return;
+    const bottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    atBottom.current = bottom;
+    setIsAtBottom(bottom);
+    if (!single && thread && thread.messages.length > 1) {
+      setActiveIndex(visibleMessageIndex(el, thread.messages, bottom));
+    }
   };
 
   if (!thread) return <ConversationPlaceholder fetchStatus={fetchStatus} error={error} />;
   const subject = threadSubject(thread) ?? "";
   const edge = inPanel || fullScreen ? "" : "border-s";
+  const total = thread.messages.length;
+  const current = single ? reader.index + 1 : Math.min(activeIndex, Math.max(0, total - 1)) + 1;
 
   return (
     <section aria-label="Conversation" className={SECTION}>
-      <ConversationHeader thread={thread} subject={subject} />
+      <ConversationHeader thread={thread} subject={subject} position={{ current, total }} />
       <ComposerProvider
         key={threadId}
         threadId={threadId}
@@ -85,40 +102,67 @@ export function Conversation({ threadId }: { threadId: string }) {
           className={`${SCROLLER} overflow-y-auto overscroll-none ${edge}`}
         >
           <Column single={single}>
-            <Timeline
-              key={threadId}
-              threadId={threadId}
-              mailboxAddress={thread.mailboxAddress}
-              messages={reader.shown}
-              flat={single}
-            />
+            <Timeline key={threadId} thread={thread} messages={reader.shown} flat={single} />
             {pending.map((send) => (
               <PendingItem key={send.key} send={send} />
             ))}
           </Column>
-          <Foot thread={thread} reader={single ? reader : undefined} />
+          <Foot
+            thread={thread}
+            reader={single ? reader : undefined}
+            showLatest={!single && !isAtBottom}
+            onScrollToLatest={() => toEnd("smooth")}
+          />
         </div>
       </ComposerProvider>
     </section>
   );
 }
 
+function visibleMessageIndex(el: HTMLDivElement, messages: readonly Message[], atBottom: boolean) {
+  if (atBottom) return messages.length - 1;
+  const cutoff = el.getBoundingClientRect().top + 80;
+  let current = 0;
+  for (const [i, message] of messages.entries()) {
+    const node = document.getElementById(messageAnchor(message.id));
+    if (!node) continue;
+    if (node.getBoundingClientRect().top <= cutoff) current = i;
+    else break;
+  }
+  return current;
+}
+
 function Foot({
   thread,
   reader,
+  showLatest,
+  onScrollToLatest,
 }: {
   thread: Thread;
   reader: { index: number; email: Message | undefined; move: (step: number) => void } | undefined;
+  showLatest: boolean;
+  onScrollToLatest: () => void;
 }) {
-  const composer = useComposerState();
-  const inFlow = !reader && composer.email;
   return (
-    <div className={`${inFlow ? "" : "sticky bottom-0"} w-full shrink-0`}>
+    <div className="pointer-events-none sticky bottom-0 w-full shrink-0 *:pointer-events-auto">
+      {showLatest && (
+        <div className="pointer-events-none flex justify-center pb-4">
+          <Button
+            intent="plain"
+            isCircle
+            onPress={onScrollToLatest}
+            className="pointer-events-auto h-8 gap-1.5 border border-background bg-secondary px-3.5 text-sm font-normal text-foreground shadow-none hover:bg-well-hover"
+          >
+            <span>Latest</span>
+            <IconArrowDown className="size-3.5" />
+          </Button>
+        </div>
+      )}
       {reader && (
         <FloatingPager index={reader.index} count={thread.messages.length} onMove={reader.move} />
       )}
       <FloatingCopyCode thread={thread} messageId={reader?.email?.id} />
-      <ReplyComposer thread={thread} row={!reader} />
+      {reader && <ReplyComposer thread={thread} />}
     </div>
   );
 }
@@ -182,7 +226,7 @@ function ConversationSkeleton() {
                   </span>
                 ))}
               </div>
-              <div className="px-4 pt-2 pb-4">
+              <div className="ps-3.5 pe-4 pt-2 pb-4">
                 <SkeletonBox width="55%" height={21} />
               </div>
             </div>
@@ -215,19 +259,19 @@ function MessageBones({ width }: { width: string }) {
   );
 }
 
-function Timeline(props: {
-  threadId: string;
-  mailboxAddress: string;
-  messages: Message[];
-  flat?: boolean;
-}) {
-  const { threadId, mailboxAddress, messages, flat } = props;
+function Timeline(props: { thread: Thread; messages: Message[]; flat?: boolean }) {
+  const { thread, messages, flat } = props;
+  const composer = useComposerState();
   const [unfolded, setUnfolded] = useState(false);
   const show = (id: string) => {
     if (scrollToMessage(id)) return;
     setUnfolded(true);
     requestAnimationFrame(() => requestAnimationFrame(() => scrollToMessage(id)));
   };
+  const replyTargetId =
+    !flat && composer.email
+      ? (composer.forwardId ?? composer.replyToId ?? messages.at(-1)?.id)
+      : undefined;
   const byHeader = new Map(messages.map((m) => [m.messageIdHeader, m]));
   const entries: { at: string; key: string; row?: boolean; node: ReactNode }[] = messages.map(
     (message) => ({
@@ -238,12 +282,19 @@ function Timeline(props: {
         <>
           <AddedLine message={message} />
           <MessageItem
-            threadId={threadId}
+            threadId={thread.id}
             message={message}
-            self={mailboxAddress}
+            self={thread.mailboxAddress}
             flat={flat}
             repliedTo={message.inReplyTo ? byHeader.get(message.inReplyTo) : undefined}
             onShow={show}
+            footer={
+              replyTargetId === message.id ? (
+                <div className="px-4 pb-4">
+                  <ReplyComposer thread={thread} inline />
+                </div>
+              ) : undefined
+            }
           />
         </>
       ),
@@ -251,7 +302,12 @@ function Timeline(props: {
   );
   entries.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 
-  const fold = !unfolded && entries.length > FOLD_OVER;
+  const targetFolded =
+    !!replyTargetId &&
+    entries.length > FOLD_OVER &&
+    !entries.slice(0, KEEP_FIRST).some((e) => e.key === replyTargetId) &&
+    !entries.slice(-KEEP_LAST).some((e) => e.key === replyTargetId);
+  const fold = !unfolded && !targetFolded && entries.length > FOLD_OVER;
   const head = fold ? entries.slice(0, KEEP_FIRST) : entries;
   const tail = fold ? entries.slice(-KEEP_LAST) : [];
   const hidden = entries.length - head.length - tail.length;

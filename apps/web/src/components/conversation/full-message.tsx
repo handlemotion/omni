@@ -13,7 +13,8 @@ const RUNAWAY_STEPS = 3;
 const FRAME_DEFAULTS =
   'html{padding:16px}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}';
 
-const FRAME_FIT = "html,body{height:auto!important;overflow-y:hidden!important}";
+const FRAME_FIT =
+  "html,body{height:auto!important;min-height:0!important;overflow-y:hidden!important}body{display:flow-root}";
 
 function applyFrameDefaults(frame: HTMLIFrameElement) {
   const doc = frame.contentDocument;
@@ -76,8 +77,14 @@ export function FullMessage(props: {
     let repeats = 0;
     const fit = () => {
       const doc = frame.contentDocument;
-      if (!doc?.documentElement) return;
-      const next = doc.documentElement.scrollHeight;
+      if (!doc?.documentElement || !doc.body) return;
+      const style = doc.defaultView?.getComputedStyle(doc.documentElement);
+      const padY =
+        (Number.parseFloat(style?.paddingTop ?? "0") || 0) +
+        (Number.parseFloat(style?.paddingBottom ?? "0") || 0);
+      const next = Math.ceil(
+        Math.max(doc.documentElement.getBoundingClientRect().height, doc.body.scrollHeight + padY),
+      );
       const grew = next - last;
       repeats = grew > 0 && grew === step ? repeats + 1 : 0;
       step = grew;
