@@ -7,10 +7,11 @@ name: Release
 #   apps/desktop  @omni/desktop: package.json and src-tauri/tauri.conf.json   tag desktop-vX.Y.Z
 #   apps/ios      @omni/ios: package.json, read by app.config.ts              tag ios-vX.Y.Z
 #
-# Nothing ships until someone merges that pull request. Merging it tags each raised app and makes
-# its GitHub release, and the matching job below builds and publishes it: the desktop app to the
-# update feed (desktop-release.yml), the iOS app to TestFlight (ios-release.yml). The web app,
-# Worker and mail service deploy on every merge to main and carry no version.
+# Nothing ships until someone merges that pull request. Merging it tags each raised app (the desktop
+# app also gets a GitHub release, for its installers), and the matching job below builds and
+# publishes it: the desktop app to the update feed (desktop-release.yml), the iOS app to TestFlight
+# (ios-release.yml). The web app, Worker and mail service deploy on every merge to main and carry
+# no version.
 #
 # RELEASE_PLEASE_TOKEN (optional, a fine-grained token with contents and pull requests write):
 # pull requests and tags made with the default token start no workflows, so without it `Checks`
@@ -49,6 +50,17 @@ jobs:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+      # The iOS app ships through TestFlight, so its GitHub release would hold nothing. The tag
+      # stays: the build checks it out and release-please finds the last version by it. Not
+      # release-please's `skip-github-release`, which would also skip the tag and the iOS job.
+      - name: Remove the iOS GitHub release
+        if: steps.release.outputs['apps/ios--release_created'] == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs['apps/ios--tag_name'] }}
+        run: gh release delete "$TAG" --yes --repo "$GITHUB_REPOSITORY"
 
   desktop:
     name: Desktop

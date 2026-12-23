@@ -36,7 +36,7 @@ test("a published release is what the updater and the installer link get", async
     .DESKTOP_BUCKET;
   const manifest = JSON.stringify({ version: "0.1.0", platforms: {} });
   await bucket.put("latest.json", manifest);
-  await bucket.put("releases/0.1.0/Omni.app.tar.gz", "archive");
+  await bucket.put("releases/0.1.0/Wok.app.tar.gz", "archive");
   await bucket.put("download/macos.dmg", "dmg");
 
   const feed = await fetch(new URL("/desktop/latest.json", worker.url));
@@ -44,11 +44,11 @@ test("a published release is what the updater and the installer link get", async
   expect(feed.headers.get("cache-control")).toBe("public, max-age=60");
   expect(await feed.text()).toBe(manifest);
 
-  const archive = await fetch(new URL("/desktop/releases/0.1.0/Omni.app.tar.gz", worker.url));
+  const archive = await fetch(new URL("/desktop/releases/0.1.0/Wok.app.tar.gz", worker.url));
   expect(await archive.text()).toBe("archive");
 
   const dmg = await fetch(new URL("/desktop/download/macos", worker.url));
-  expect(dmg.headers.get("content-disposition")).toBe('attachment; filename="Omni.dmg"');
+  expect(dmg.headers.get("content-disposition")).toBe('attachment; filename="Wok.dmg"');
   expect(await dmg.text()).toBe("dmg");
 
   const exe = await fetch(new URL("/desktop/download/windows", worker.url));
@@ -79,7 +79,7 @@ test("Windows has its own feed and installer, apart from the Mac's", async () =>
   expect(await setup.text()).toBe("setup");
 
   const exe = await fetch(new URL("/desktop/download/windows", worker.url));
-  expect(exe.headers.get("content-disposition")).toBe('attachment; filename="Omni-Setup.exe"');
+  expect(exe.headers.get("content-disposition")).toBe('attachment; filename="Wok-Setup.exe"');
   expect(await exe.text()).toBe("exe");
 });
 
@@ -89,12 +89,12 @@ test("the installer link downloads under its release's own name", async () => {
   const named = (filename: string) => ({
     httpMetadata: { contentDisposition: `attachment; filename="${filename}"` },
   });
-  await bucket.put("download/macos.dmg", "dmg", named("Omni_0.5.0_universal.dmg"));
+  await bucket.put("download/macos.dmg", "dmg", named("Wok_0.5.0_universal.dmg"));
   await bucket.put("download/windows.exe", "exe", named("Omni_0.5.0_x64-setup.exe"));
 
   const dmg = await fetch(new URL("/desktop/download/macos", worker.url));
   expect(dmg.headers.get("content-disposition")).toBe(
-    'attachment; filename="Omni_0.5.0_universal.dmg"',
+    'attachment; filename="Wok_0.5.0_universal.dmg"',
   );
   expect(await dmg.text()).toBe("dmg");
   const exe = await fetch(new URL("/desktop/download/windows", worker.url));

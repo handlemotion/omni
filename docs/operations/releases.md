@@ -8,9 +8,10 @@ Desktop and iOS releases are cut by release-please and built on GitHub.
    `PR title` fails on any other title.
 2. `Release` keeps one pull request open, "chore(main): release main", with the next version and
    changelog of every app the merged work touched. Review it like any pull request.
-3. Merge it. That tags `desktop-vX.Y.Z` and `ios-vX.Y.Z` for the raised apps, makes their GitHub
-   releases, and starts `Desktop release` (macOS signed and notarized, and Windows, both on their
-   update feeds in about 25 minutes) and `iOS release` (in TestFlight once Apple finishes processing).
+3. Merge it. That tags `desktop-vX.Y.Z` and `ios-vX.Y.Z` for the raised apps and starts
+   `Desktop release` (macOS signed and notarized, and Windows, both on their update feeds in about
+   25 minutes) and `iOS release` (in TestFlight once Apple finishes processing). Only the desktop
+   app keeps a GitHub release, which holds its installers.
 
 To retry or rebuild a tag: Actions, `Desktop release` or `iOS release`, Run workflow, with the tag.
 For an iOS native change that should not wait for a release PR, run `iOS release` with the tag left
