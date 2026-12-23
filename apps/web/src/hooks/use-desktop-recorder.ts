@@ -36,7 +36,7 @@ const isRecorderError = (error: unknown): error is DesktopRecorderError =>
 
 function startFailed(error: unknown) {
   if (isRecorderError(error) && error.code === "permission_denied") {
-    appToast.error("Omni needs microphone and audio recording access");
+    appToast.error("Wok needs microphone and audio recording access");
   } else {
     if (!isRecorderError(error)) console.error("recorder: start failed", error);
     appToast.error("Recording did not start");
