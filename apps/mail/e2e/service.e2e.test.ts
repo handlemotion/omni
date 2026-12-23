@@ -69,6 +69,7 @@ let workerUnavailable = 0;
 
 let drained = new Set<string>();
 const drainWaiters = new Set<() => void>();
+const unreadable: (string | undefined)[] = [];
 const serviceLogger = createLogger(
   "debug",
   {},
@@ -79,6 +80,7 @@ const serviceLogger = createLogger(
         drained.add(entry.mailboxId);
         for (const waiter of drainWaiters) waiter();
       }
+      if (entry.event === "mailbox.credentials_unreadable") unreadable.push(entry.mailboxId);
       if (entry.level === "error" || process.env.E2E_LOG_LEVEL === "debug") {
         process.stdout.write(`${line}\n`);
       }
@@ -1044,5 +1046,27 @@ describe("a mailbox finds its home", () => {
       return Boolean(current && current !== first && current.connected);
     }, 5_000);
     await waitFor(async () => (await mailboxStatus(db, box.id)) === "active");
+  });
+
+  it("reports a login it can't read once, not at every reconcile, and connects once it is replaced", async () => {
+    const seeded = await seedMailbox(db);
+    const { box } = seeded;
+    const reports = () => unreadable.filter((id) => id === box.id).length;
+    const running = await startMailService();
+    expect(await mailboxStatus(db, box.id)).toBe("error");
+    await running.reconcileMailboxes();
+    await running.reconcileMailboxes();
+    expect(reports()).toBe(1);
+
+    await setCredentials(db, box.id, "still-not-an-envelope");
+    await running.reconcileMailboxes();
+    expect(reports()).toBe(2);
+
+    const { user, imap, smtp } = box;
+    const login = { user, pass: GREENMAIL_PASSWORD, imap, smtp };
+    await setCredentials(db, box.id, await sealCredentials(keyring, box.id, login));
+    await running.reconcileMailboxes();
+    await connected(box.id);
+    expect(reports()).toBe(2);
   });
 });

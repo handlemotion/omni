@@ -17,6 +17,16 @@ export interface S3Options {
   secretAccessKey: string;
   /** R2 takes `auto`. */
   region: string;
+  /** How long one transfer of `bytes` may take, retries included. Default `transferTimeoutMs`. */
+  timeoutMs?: (bytes: number) => number;
+}
+
+const SLOWEST_BYTES_PER_MS = 256;
+const LARGEST_READ_BYTES = 50 * 1024 * 1024;
+
+/** 30 seconds, plus the time `bytes` take at 256 kB/s. */
+export function transferTimeoutMs(bytes: number) {
+  return 30_000 + Math.ceil(bytes / SLOWEST_BYTES_PER_MS);
 }
 
 /** Path-style S3 client over fetch. */
@@ -27,6 +37,8 @@ export const createS3Store: (options: S3Options) => ObjectStore = (options) => {
     service: "s3",
     region: options.region,
   });
+  const within = (bytes: number) =>
+    AbortSignal.timeout((options.timeoutMs ?? transferTimeoutMs)(bytes));
   const base = `${options.endpoint.replace(/\/+$/, "")}/${encodeURIComponent(options.bucket)}`;
   const url = (key: string) => `${base}/${key.split("/").map(encodeURIComponent).join("/")}`;
 
@@ -43,6 +55,7 @@ export const createS3Store: (options: S3Options) => ObjectStore = (options) => {
         method: "PUT",
         body: typeof body === "string" ? body : new Uint8Array(body),
         headers: { "content-type": contentType },
+        signal: within(typeof body === "string" ? Buffer.byteLength(body) : body.byteLength),
       });
       await checked(key, response);
     },
@@ -56,11 +69,12 @@ export const createS3Store: (options: S3Options) => ObjectStore = (options) => {
           "x-amz-content-sha256": "UNSIGNED-PAYLOAD",
         },
         duplex: "half",
+        signal: within(file.size),
       } as RequestInit);
       await checked(key, response);
     },
     async get(key) {
-      const response = await client.fetch(url(key));
+      const response = await client.fetch(url(key), { signal: within(LARGEST_READ_BYTES) });
       if (response.status === 404) return null;
       if (!response.ok) throw new Error(`object get ${key} failed: ${response.status}`);
       return new Uint8Array(await response.arrayBuffer());

@@ -45,7 +45,9 @@ export function createLoginRotation(deps: {
     }
     lastRotated.set(row.id, now());
     logger.warn("hosting.login_rotated", { mailboxId: row.id });
-    await deps.reconnect(row.id);
+    await deps.reconnect(row.id).catch((error: unknown) => {
+      logger.error("hosting.rotate_reconnect_failed", { mailboxId: row.id, error });
+    });
     await host.revokeLogin(old.user, old.pass);
     return true;
   }

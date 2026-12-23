@@ -275,6 +275,39 @@ describe("OutboxExecutor against GreenMail", () => {
     expect(inSent).toBe(1);
   });
 
+  it("a send whose service died before recording SMTP's answer isn't sent again when Sent already has it", async () => {
+    const { seeded, box, actions, connection, executor } = await setup();
+    const recipient = mailbox();
+    await otherClient(box, (client) => client.mailboxCreate("Sent"));
+    await connection.start();
+
+    const idempotencyKey = `idem-crashed-${box.id}`;
+    const row = await enqueue(db, seeded, {
+      kind: "send",
+      idempotencyKey,
+      payload: { from: box.address, to: [recipient.address], subject: "once", text: "hi" },
+    });
+    await actions.claim(1);
+    await otherClient(box, async (client) => {
+      const id = deterministicMessageId(idempotencyKey, box.address);
+      await client.append("Sent", `Message-ID: ${id}\r\nSubject: once\r\n\r\nhi\r\n`, ["\\Seen"]);
+    });
+    await db
+      .update(schema.mailActions)
+      .set({ attempts: 2 })
+      .where(eq(schema.mailActions.id, row.id));
+    await executor.execute(await asClaimed(db, row.id));
+
+    const count = (who: typeof box, folder: string) =>
+      otherClient(who, async (client) => {
+        const status = await client.status(folder, { messages: true });
+        return status ? status.messages : -1;
+      });
+    expect(await count(recipient, "INBOX")).toBe(0);
+    expect(await count(box, "Sent")).toBe(1);
+    expect((await actionRow(db, row.id)).status).toBe("done");
+  });
+
   it("archives a message and the store follows it to Archive", async () => {
     const { seeded, box, store, connection, executor } = await setup();
     await deliver(box.address, "to archive");
