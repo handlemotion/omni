@@ -1028,4 +1028,21 @@ describe("a mailbox finds its home", () => {
       [cara.box.address, team.box.address].sort(),
     );
   });
+
+  it("retries a mailbox connection after cooldown when it gives up", async () => {
+    const { box } = await seedConnectable();
+    const running = await startMailService({ MAILBOX_RETRY_COOLDOWN_MS: "200" });
+    await connected(box.id);
+
+    const first = running.supervisor.connection(box.id);
+    expect(first).toBeDefined();
+    first!.emit("gave_up");
+
+    await waitFor(async () => (await mailboxStatus(db, box.id)) === "error");
+    await waitFor(async () => {
+      const current = running.supervisor.connection(box.id);
+      return Boolean(current && current !== first && current.connected);
+    }, 5_000);
+    await waitFor(async () => (await mailboxStatus(db, box.id)) === "active");
+  });
 });

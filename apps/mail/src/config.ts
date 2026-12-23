@@ -40,6 +40,11 @@ const schema = z.object({
     .default(5 * 60_000),
   OUTBOX_INTERVAL_MS: z.coerce.number().int().positive().default(30_000),
   NOTIFY_SWEEP_MS: z.coerce.number().int().positive().default(60_000),
+  MAILBOX_RETRY_COOLDOWN_MS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(60 * 60_000),
   MAILBOX_CONCURRENCY: z.coerce.number().int().positive().default(4),
   PURELYMAIL_API_TOKEN: optionalText,
   PURELYMAIL_CREDIT_WARN_USD: z.coerce.number().nonnegative().default(5),
