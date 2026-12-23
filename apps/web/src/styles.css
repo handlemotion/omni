@@ -82,9 +82,6 @@
      panels sit on it. In a browser a light grey; in the macOS app the window is see-through
      (`[data-translucent]`, below) and the system's sidebar material shows through instead. */
   --shell: #f7f7f6;
-  /* A right panel's top bar: always opaque (never `transparent` under `data-translucent`, where
-     the panel's own `bg-background` sits underneath). */
-  --bar: #f7f7f6;
   /* A hover on the material: a wash of the foreground, so it reads on the system's material too. */
   --shell-hover: color-mix(in oklab, var(--foreground) 5%, transparent);
   /* The current row on the material (the sidebar's page, a strip's shown view): a step lighter
@@ -228,7 +225,6 @@ html[data-theme="dark"] {
   --tooltip: #4a4038;
   --tooltip-foreground: #f2f2f2;
   --shell: #29221c;
-  --bar: #29221c;
   --shell-hover: color-mix(in oklab, var(--foreground) 7%, transparent);
   --shell-current: var(--secondary);
   --folder-shine: color-mix(in oklab, white 10%, transparent);
@@ -317,7 +313,6 @@ html[data-theme="dark"] {
   --color-navbar-foreground: var(--navbar-foreground);
   --color-sidebar: var(--sidebar);
   --color-shell: var(--shell);
-  --color-bar: var(--bar);
   --color-shell-hover: var(--shell-hover);
   --color-shell-current: var(--shell-current);
   --color-module-calendar: var(--module-calendar);

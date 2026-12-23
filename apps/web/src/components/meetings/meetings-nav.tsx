@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { IconMicrophoneFilled, IconRepeatFilled } from "@/components/icons/central";
+import { IconMicrophone, IconRepeat } from "@/components/icons/central";
 import { SenderAvatar } from "@/components/avatar/sender-avatar";
 import { SidebarTreeBones, SidebarTreeRow } from "@/components/shell/sidebar-tree-row";
 import { SidebarSection } from "@/components/ui/sidebar";
@@ -87,9 +87,9 @@ function GroupRow({ group }: { group: MeetingGroup }) {
               style={{ "--avatar-size": "16px" } as React.CSSProperties}
             />
           ) : kind === "series" ? (
-            <IconRepeatFilled className="size-icon" />
+            <IconRepeat className="size-icon" />
           ) : (
-            <IconMicrophoneFilled className="size-icon" />
+            <IconMicrophone className="size-icon" />
           )
         }
         label={title}
@@ -123,7 +123,7 @@ function GroupMeetings({ groupKey }: { groupKey: string }) {
             href={href(path)}
             isCurrent={place === path}
             depth={1}
-            icon={<IconMicrophoneFilled className="size-icon" />}
+            icon={<IconMicrophone className="size-icon" />}
             label={meeting.title ?? DAY.format(new Date(meeting.startedAt))}
             detail={meeting.title ? DAY.format(new Date(meeting.startedAt)) : undefined}
             onIntent={() => prefetch({ meetingId: meeting.id })}

@@ -83,7 +83,7 @@ export const buttonStyles = tv({
       ],
       inset: "size-4.5 shrink-0 border-0",
       /** Windows' caption button: 46 wide, the title bar's height, a 10px glyph. */
-      caption: "h-12 w-11.5 shrink-0 font-caption text-[10px]",
+      caption: "h-bar w-11.5 shrink-0 font-caption text-[10px]",
       text: ["gap-x-1 p-0 text-xs", "*:[svg]:size-3"],
     },
 

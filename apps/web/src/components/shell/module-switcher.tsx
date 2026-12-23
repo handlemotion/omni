@@ -16,7 +16,7 @@ import {
 import { Avatar } from "@/components/ui/avatar";
 import { Loader } from "@/components/ui/loader";
 import { Menu, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
-import { SidebarItemTrigger } from "@/components/ui/sidebar";
+import { SidebarItemTrigger, useSidebar } from "@/components/ui/sidebar";
 import { appToast } from "@/components/ui/toast";
 import { isManager } from "@/components/settings/workspace-pages";
 import { useBilling } from "@/hooks/use-billing.ts";
@@ -117,13 +117,12 @@ export function useModules() {
 }
 
 /**
- * The workspace switcher, which is also the module switcher: in the desktop app at the sidebar's
- * foot, in a browser in the title row, both with a chevron (`chevron`); on a phone, the sidebar's
+ * The workspace switcher: in the title bar with a chevron (`chevron`); on a phone, the sidebar's
  * top row, the mark and name hugging them (no chevron), with `end` (the bell) at the row's far end.
- * Its trigger names the workspace, then the module shown. Its menu: every workspace (the current
- * one checked) and New workspace; the workspace's modules (the one shown checked); account,
- * workspace and connection settings; a company's Invite members and Upgrade for those who manage
- * it; Log out. With `workspacesOnly` (settings' nav), only the workspaces and New workspace, and
+ * Its trigger names the workspace. Its menu: every workspace (the current one checked) and New
+ * workspace; account, workspace and connection settings; a company's Invite members and Upgrade
+ * for those who manage it; Log out. The module rail switches modules, so only on a phone, which has
+ * no rail, does the trigger also name the module shown and the menu list the modules. With `workspacesOnly` (settings' nav), only the workspaces and New workspace, and
  * `onChoose` decides what choosing one does.
  */
 export function WorkspaceSwitcher({
@@ -144,6 +143,7 @@ export function WorkspaceSwitcher({
   placement?: "bottom start" | "top start";
 }) {
   const { member, user } = useMember();
+  const { isMobile } = useSidebar();
   const workspaces = useWorkspaces().data?.workspaces ?? [];
   const openWorkspace = useOpenWorkspace();
   const signOut = useSignOut();
@@ -180,6 +180,7 @@ export function WorkspaceSwitcher({
       onNew={() => void navigate({ to: "/onboarding" })}
       team={team}
       onLogOut={() => signOut.mutate()}
+      modules={isMobile}
     />
   );
 
@@ -192,7 +193,7 @@ export function WorkspaceSwitcher({
         >
           <TriggerMark workspace={active} busy={openWorkspace.isPending || pending} />
           <span className="min-w-0 truncate">{label(active)}</span>
-          {!workspacesOnly && <CurrentModule />}
+          {!workspacesOnly && isMobile && <CurrentModule />}
           {chevron && <IconChevronDown className="size-3.5 shrink-0 text-muted-foreground" />}
           {workspacesOnly && (
             <IconChevronsUpDown className="ms-auto -me-[1.5px] size-3.5 shrink-0 text-subtle-foreground group-hover/sidebar-item:text-foreground group-aria-expanded/sidebar-item:text-foreground" />
@@ -217,6 +218,7 @@ function WorkspaceMenu(props: {
   onNew: () => void;
   team: boolean;
   onLogOut: () => void;
+  modules: boolean;
 }) {
   const { label } = props;
   return (
@@ -247,7 +249,7 @@ function WorkspaceMenu(props: {
           <MenuLabel>New workspace</MenuLabel>
         </MenuItem>
       )}
-      {!props.workspacesOnly && <ModuleItems />}
+      {!props.workspacesOnly && props.modules && <ModuleItems />}
       {!props.workspacesOnly && <SettingsItems team={props.team} onLogOut={props.onLogOut} />}
     </Menu>
   );

@@ -7,10 +7,13 @@ import { MESSAGE_FRAME_SANDBOX } from "@/lib/message-html.ts";
 import { applyMessageScheme, type MessageScheme } from "@/lib/message-scheme.ts";
 import { messageHtmlUrl } from "@/lib/urls.ts";
 
-const MAX_REFITS = 12;
+const MAX_REFITS = 200;
+const RUNAWAY_STEPS = 3;
 
 const FRAME_DEFAULTS =
   'html{padding:16px}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}';
+
+const FRAME_FIT = "html,body{height:auto!important;overflow-y:hidden!important}";
 
 function applyFrameDefaults(frame: HTMLIFrameElement) {
   const doc = frame.contentDocument;
@@ -18,6 +21,9 @@ function applyFrameDefaults(frame: HTMLIFrameElement) {
   const style = doc.createElement("style");
   style.textContent = FRAME_DEFAULTS;
   doc.head.prepend(style);
+  const fit = doc.createElement("style");
+  fit.textContent = FRAME_FIT;
+  doc.head.append(fit);
 }
 
 function frameClass(scheme: MessageScheme | undefined, dark: boolean, flat: boolean | undefined) {
@@ -65,11 +71,19 @@ export function FullMessage(props: {
     let unroute = () => {};
     let unrouteLinks = () => {};
     let refits = 0;
+    let last = 0;
+    let step = 0;
+    let repeats = 0;
     const fit = () => {
       const doc = frame.contentDocument;
       if (!doc?.documentElement) return;
-      if (++refits > MAX_REFITS) return observer?.disconnect();
-      setHeight(doc.documentElement.scrollHeight);
+      const next = doc.documentElement.scrollHeight;
+      const grew = next - last;
+      repeats = grew > 0 && grew === step ? repeats + 1 : 0;
+      step = grew;
+      last = next;
+      if (++refits > MAX_REFITS || repeats >= RUNAWAY_STEPS) return observer?.disconnect();
+      setHeight(next);
     };
     const onLoad = () => {
       loadRemoteImages(frame);
@@ -81,6 +95,9 @@ export function FullMessage(props: {
       unrouteLinks();
       unrouteLinks = routeFrameLinks(frame);
       refits = 0;
+      last = 0;
+      step = 0;
+      repeats = 0;
       fit();
       observer?.disconnect();
       const body = frame.contentDocument?.body;

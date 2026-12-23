@@ -1,0 +1,69 @@
+From: Cloud Status Alerts <alerts@status.example>
+To: Sam <sam@example.com>
+Subject: Service degradation: issue resolved
+Date: Mon, 21 Dec 2026 19:59:00 -0600
+Message-ID: <status-resolved-001@status.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<!doctype html>
+<html>
+<head>
+<style>html,body{height:100%;overflow:auto;margin:0}</style>
+</head>
+<body>
+<div style="background:#000;height:120px"><img src="https://cdn.status.example/logo.png" width="120" height="40" alt="Status"></div>
+<table width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:24px"><h1 style="color:#f5a300;font-family:Arial">Issue Resolved</h1><p>You can access the system again.</p></td></tr></table>
+<p style="font-size:16px;line-height:1.6">Update 1: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 2: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 3: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 4: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 5: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 6: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 7: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 8: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 9: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 10: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 11: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 12: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 13: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 14: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 15: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 16: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 17: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 18: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 19: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 20: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 21: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 22: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 23: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 24: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 25: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 26: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 27: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 28: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 29: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 30: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 31: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 32: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 33: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 34: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 35: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 36: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 37: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 38: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 39: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 40: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 41: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 42: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 43: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 44: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 45: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 46: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 47: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 48: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 49: a subset of customers saw slow responses while the service was degraded.</p>
+<p style="font-size:16px;line-height:1.6">Update 50: a subset of customers saw slow responses while the service was degraded.</p>
+<p>End of the update.</p>
+</body>
+</html>

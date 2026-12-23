@@ -1,10 +1,10 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
 import {
-  IconFolderFilled,
-  IconFolderPlusFilled,
-  IconPlusFilled,
-  IconUploadFilled,
-  IconUsersFilled,
+  IconFolder,
+  IconFolderPlus,
+  IconPlus,
+  IconUpload,
+  IconUsers,
 } from "@/components/icons/central";
 import { Menu, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { SidebarItemTrigger, SidebarLabel } from "@/components/ui/sidebar";
@@ -19,7 +19,7 @@ import { useMakeIn } from "./sidebar-menus.tsx";
 /** One of a New menu's items, run by its letter while the menu is open. */
 export type Entry = {
   id: string;
-  icon: typeof IconPlusFilled;
+  icon: typeof IconPlus;
   label: string;
   key: string;
   run: () => void;
@@ -47,7 +47,7 @@ function useDriveEntries(onNewSpace: () => void) {
   const { folder, files, dir } = useMakeIn(target.place, target.opensAt);
   const space = {
     id: "space",
-    icon: IconUsersFilled,
+    icon: IconUsers,
     label: "New Space",
     key: "s",
     run: onNewSpace,
@@ -57,7 +57,7 @@ function useDriveEntries(onNewSpace: () => void) {
     [
       {
         id: "folder",
-        icon: IconFolderPlusFilled,
+        icon: IconFolderPlus,
         label: "New folder",
         key: "f",
         run: folder.onAction,
@@ -66,14 +66,14 @@ function useDriveEntries(onNewSpace: () => void) {
     [
       {
         id: "files",
-        icon: IconUploadFilled,
+        icon: IconUpload,
         label: "Upload files",
         key: "u",
         run: files.onAction,
       },
       {
         id: "dir",
-        icon: IconFolderFilled,
+        icon: IconFolder,
         label: "Upload folder",
         key: "i",
         run: dir.onAction,
@@ -118,7 +118,7 @@ export function EntriesMenu(props: { shortcut: "newInDrive"; groups: Entry[][] }
   return (
     <MenuTrigger isOpen={open} onOpenChange={setOpen}>
       <SidebarItemTrigger aria-label="New" aria-keyshortcuts={ariaKeyShortcuts(props.shortcut)}>
-        <IconPlusFilled className="size-icon" />
+        <IconPlus className="size-icon" />
         <SidebarLabel>New</SidebarLabel>
         <Keys
           aria-hidden

@@ -1,13 +1,13 @@
 import { formatBytes } from "@omni/client";
 import { useState, type ReactNode } from "react";
 import {
-  IconClock3Filled,
-  IconFolderSharedFilled,
-  IconHomeFilled,
-  IconSearchFilled,
-  IconStorageFilled,
-  IconTrashFilled,
-  IconUsersFilled,
+  IconClock3,
+  IconFolderShared,
+  IconHome,
+  IconSearch,
+  IconStorage,
+  IconTrash,
+  IconUsers,
 } from "@/components/icons/central";
 import { useMember } from "@/hooks/use-session.ts";
 import { openSearch } from "@/components/search/command-menu.tsx";
@@ -26,7 +26,7 @@ import { useWorkspacePaths } from "@/hooks/use-workspaces.ts";
 function BrowseTeamspacesRow(props: { onPress: () => void }) {
   return (
     <SidebarItem onPress={props.onPress} tooltip="Browse spaces">
-      <IconUsersFilled className="size-icon" />
+      <IconUsers className="size-icon" />
       <SidebarLabel>Browse spaces</SidebarLabel>
     </SidebarItem>
   );
@@ -50,24 +50,24 @@ const PLACES: Row[] = [
   {
     label: "Search",
     path: "search",
-    icon: <IconSearchFilled className="size-icon" />,
+    icon: <IconSearch className="size-icon" />,
     mobile: true,
     action: () => openSearch({ q: "", scope: "files" }),
   },
   {
     label: "Home",
     path: "/files/home",
-    icon: <IconHomeFilled className="size-icon" />,
+    icon: <IconHome className="size-icon" />,
   },
   {
     label: "Recents",
     path: "/files/recents",
-    icon: <IconClock3Filled className="size-icon" />,
+    icon: <IconClock3 className="size-icon" />,
   },
   {
     label: "Shared with me",
     path: "/files/shared-with-me",
-    icon: <IconFolderSharedFilled className="size-icon" />,
+    icon: <IconFolderShared className="size-icon" />,
   },
 ];
 
@@ -77,12 +77,12 @@ function useKeeping() {
     {
       label: "Trash",
       path: "/files/trash",
-      icon: <IconTrashFilled className="size-icon" />,
+      icon: <IconTrash className="size-icon" />,
     },
     {
       label: "Storage",
       path: "/files/storage",
-      icon: <IconStorageFilled className="size-icon" />,
+      icon: <IconStorage className="size-icon" />,
       detail: usage && formatBytes(usage.usedBytes),
     },
   ] satisfies Row[];

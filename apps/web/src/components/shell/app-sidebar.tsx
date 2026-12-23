@@ -1,11 +1,11 @@
 import { useLocation, useSearch } from "@tanstack/react-router";
 import { lazy, type ReactNode } from "react";
 import {
-  IconDraftFilled,
-  IconInboxFilled,
-  IconSendFilled,
-  IconTrashFilled,
-  IconTriangleAlertFilled,
+  IconDraft,
+  IconInbox,
+  IconSend,
+  IconTrash,
+  IconTriangleAlert,
 } from "@/components/icons/central";
 import { MailLabelsNav } from "@/components/inbox/mail-labels-nav";
 import { ComposeButton } from "./compose-button";
@@ -50,32 +50,32 @@ interface NavItem {
 const mail: NavItem[] = [
   {
     label: "Inbox",
-    icon: <IconInboxFilled className="size-icon" />,
+    icon: <IconInbox className="size-icon" />,
     href: "/mail/inbox",
     current: { path: "/mail/inbox" },
     unread: true,
   },
   {
     label: "Drafts",
-    icon: <IconDraftFilled className="size-icon" />,
+    icon: <IconDraft className="size-icon" />,
     href: "/mail/drafts",
     current: { path: "/mail/drafts" },
   },
   {
     label: "Sent",
-    icon: <IconSendFilled className="size-icon" />,
+    icon: <IconSend className="size-icon" />,
     href: "/mail/sent",
     current: { path: "/mail/sent" },
   },
   {
     label: "Trash",
-    icon: <IconTrashFilled className="size-icon" />,
+    icon: <IconTrash className="size-icon" />,
     href: "/mail/trash",
     current: { path: "/mail/trash" },
   },
   {
     label: "Spam",
-    icon: <IconTriangleAlertFilled className="size-icon" />,
+    icon: <IconTriangleAlert className="size-icon" />,
     href: "/mail/spam",
     current: { path: "/mail/spam" },
   },

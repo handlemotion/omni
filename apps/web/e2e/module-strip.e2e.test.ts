@@ -15,7 +15,7 @@ import {
   type TestDb,
 } from "../../worker/e2e/support.ts";
 import { openSpace } from "./spaces.ts";
-import { moduleSwitcher, openModule, openNotifications } from "./tabs.ts";
+import { openModule, openNotifications } from "./tabs.ts";
 import { uploadFiles } from "./uploads.ts";
 
 const place = (url: URL | string) => `/${new URL(url).pathname.split("/").slice(2).join("/")}`;
@@ -105,10 +105,16 @@ test("a module opens where it last was", async () => {
   await page.getByRole("link", { name: "Sent", exact: true }).click();
   await page.waitForURL((url) => place(url) === "/mail/sent");
   await page.locator('[aria-current="page"]', { hasText: "Sent" }).waitFor();
+  await expect
+    .poll(() => page.evaluate(() => Object.values(sessionStorage).join(" ")))
+    .toContain("/mail/sent");
   await openModule(page, "Drive");
   await page.getByRole("link", { name: "Recents", exact: true }).click();
   await page.waitForURL((url) => place(url) === "/files/recents");
   await page.locator('[aria-current="page"]', { hasText: "Recents" }).waitFor();
+  await expect
+    .poll(() => page.evaluate(() => Object.values(sessionStorage).join(" ")))
+    .toContain("/files/recents");
 
   await openModule(page, "Mail");
   await page.waitForURL((url) => place(url) === "/mail/sent");
@@ -229,10 +235,9 @@ test("the retired Pages module has no launcher, and an old Pages link opens its 
   const space = await openSpace(page);
   const filed = await pageInFolder(page, space);
   const { origin, slug } = await workspaceOf(page);
-  await moduleSwitcher(page).click();
-  await page.getByRole("menuitem", { name: "Drive", exact: true }).waitFor();
-  expect(await page.getByRole("menuitem", { name: "Pages", exact: true }).count()).toBe(0);
-  await page.keyboard.press("Escape");
+  const rail = page.getByRole("navigation", { name: "Modules" });
+  await rail.getByRole("link", { name: "Drive", exact: true }).waitFor();
+  expect(await rail.getByRole("link", { name: "Pages", exact: true }).count()).toBe(0);
 
   await page.goto(`${origin}/${slug}/pages/t/${space}/${filed.page}`);
   await page.waitForURL((url) => place(url) === `/files/t/${space}/${filed.page}`);
@@ -249,10 +254,9 @@ async function freePort() {
 
 test("the retired Clients module has no launcher or routes", async () => {
   const page = await openInbox("retired-clients");
-  await moduleSwitcher(page).click();
-  await page.getByRole("menuitem", { name: "Drive", exact: true }).waitFor();
-  expect(await page.getByRole("menuitem", { name: "Clients", exact: true }).count()).toBe(0);
-  await page.keyboard.press("Escape");
+  const rail = page.getByRole("navigation", { name: "Modules" });
+  await rail.getByRole("link", { name: "Drive", exact: true }).waitFor();
+  expect(await rail.getByRole("link", { name: "Clients", exact: true }).count()).toBe(0);
   const oldRoute = page.url().replace(/\/mail\/inbox.*$/, "/crm/companies");
   await page.goto(oldRoute);
   await page.waitForURL((url) => place(url) === "/mail/inbox");
