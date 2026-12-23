@@ -577,8 +577,8 @@ importers:
         specifier: npm:@central-icons-react/round-filled-radius-3-stroke-1.5@1.2.39
         version: '@central-icons-react/round-filled-radius-3-stroke-1.5@1.2.39(react@19.3.1)'
       central-icons-outlined:
-        specifier: npm:@central-icons-react/round-outlined-radius-3-stroke-1.5@^1.2.27
-        version: '@central-icons-react/round-outlined-radius-3-stroke-1.5@1.2.39(react@19.3.1)'
+        specifier: npm:@central-icons-react/round-outlined-radius-3-stroke-1.5@^1.2.119
+        version: '@central-icons-react/round-outlined-radius-3-stroke-1.5@1.2.119(react@19.3.1)'
       cmdk:
         specifier: ^1.1.1
         version: 1.1.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1647,8 +1647,8 @@ packages:
     peerDependencies:
       react: '>=16.6.0 <20'
 
-  '@central-icons-react/round-outlined-radius-3-stroke-1.5@1.2.39':
-    resolution: {integrity: sha512-B2DDXVVkRVoBNqeS96XOni85G/GC+rHH9lPxMZ9X+1FaNbxES/1hkWGOrg0Pc00knyjZw2yNvTAaMT3oooYr4A==}
+  '@central-icons-react/round-outlined-radius-3-stroke-1.5@1.2.119':
+    resolution: {integrity: sha512-oIhHzj854m46/7kINGQRKpI4IwZqCTzx13BLZbAhOiynBjQry34yXDBKNaUz1NouUrS3dKrDxF8XG2KBXDEY0w==}
     peerDependencies:
       react: '>=16.6.0 <20'
 
@@ -3972,6 +3972,7 @@ packages:
   '@sentry/cli@2.58.6':
     resolution: {integrity: sha512-baBcNPLLfUi9WuL+Tpri9BFaAdvugZIKelC5X0tt0Zdy+K0K+PCVSrnNmwMWU/HyaF/SEv6b6UHnXIdqanBlcg==}
     engines: {node: '>= 10'}
+    deprecated: Use the sentry package instead.
     hasBin: true
 
   '@sentry/cli@3.8.2':
@@ -9458,7 +9459,7 @@ snapshots:
     dependencies:
       react: 19.3.1
 
-  '@central-icons-react/round-outlined-radius-3-stroke-1.5@1.2.39(react@19.3.1)':
+  '@central-icons-react/round-outlined-radius-3-stroke-1.5@1.2.119(react@19.3.1)':
     dependencies:
       react: 19.3.1
 

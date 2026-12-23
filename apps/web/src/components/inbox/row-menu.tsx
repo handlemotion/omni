@@ -13,13 +13,8 @@ import {
 import { labelDotIcon } from "@/components/inbox/label-chip";
 import { contextMenuProps, type ContextMenuEntry } from "@/components/ui/context-menu";
 import { useLabels } from "@/hooks/use-labels.ts";
-import {
-  useMarkRead,
-  useMoveToTrash,
-  useSetThreadLabel,
-  useSetThreadLane,
-} from "@/hooks/use-mail-actions.ts";
-import type { MailLabel } from "@/lib/types.ts";
+import { useMarkRead, useMoveToTrash, useToggleLabel } from "@/hooks/use-mail-actions.ts";
+import { isLabelled } from "@/lib/labels.ts";
 import type { ThreadListActions } from "@/hooks/use-thread-list-shortcuts.ts";
 import type { ListRow } from "./thread-list.tsx";
 
@@ -42,11 +37,10 @@ export function RowMenu(props: {
   const labels = useLabels().data ?? [];
   const labelItems = (row: ListRow) =>
     labels.map((label) => {
-      const on = label.kind === "ai" ? row.lane === label.id : !!row.labels?.includes(label.id);
       return {
-        icon: on ? IconCheck : labelDotIcon(label.color),
+        icon: isLabelled(row, label) ? IconCheck : labelDotIcon(label.color),
         label: label.name,
-        onAction: () => run.label(row, label, on),
+        onAction: () => run.label(row, label),
       };
     });
   const entries = (row: ListRow) =>
@@ -82,26 +76,14 @@ function useRowActions(
 ) {
   const navigate = useNavigate();
   const markRead = useMarkRead();
-  const setLabel = useSetThreadLabel();
-  const setLane = useSetThreadLane();
+  const toggleLabel = useToggleLabel();
   const moveToTrash = useMoveToTrash();
   return {
     compose: (id: string, kind: "reply" | "forward") => {
       requestCompose({ threadId: id, kind });
       void navigate({ href: href(id) });
     },
-    label: ({ id, labels = [] }: ListRow, label: MailLabel, on: boolean) => {
-      if (label.kind === "ai") {
-        const lane = on ? "fyi" : (label.id as "needs_reply" | "waiting_on_them");
-        return setLane.mutate({ threadId: id, lane });
-      }
-      setLabel.mutate({
-        threadId: id,
-        labelId: label.id,
-        on: !on,
-        labels: on ? labels.filter((l) => l !== label.id) : [...labels, label.id],
-      });
-    },
+    label: toggleLabel,
     read: ({ id, unread }: ListRow) => {
       if (actions.current) return actions.current.read(id);
       markRead.mutate({ threadId: id, read: unread });

@@ -4,7 +4,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { appToast } from "./components/ui/toast.tsx";
 import { askApi } from "./lib/connectivity.ts";
-import { desktop, routeLinks, routeTitleBarDrags } from "./lib/desktop.ts";
+import { routeLinks, routeTitleBarDrags } from "./lib/desktop.ts";
 import { reloadForUpdate } from "./lib/failure.ts";
 import { easeStickies } from "./lib/eased-sticky.ts";
 import { startTheme } from "./lib/color-scheme.ts";
@@ -18,7 +18,6 @@ import "./styles.css";
 initErrorReporting();
 routeTitleBarDrags();
 startTheme();
-if (desktop.translucent) document.documentElement.dataset.translucent = "";
 easeStickies();
 
 window.addEventListener("vite:preloadError", () => {

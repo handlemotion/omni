@@ -40,8 +40,8 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
 - **Background vs. surface.** `background` is the app canvas. `surface` is anything raised on it:
   cards, sidebars. Menus and popovers are solid `overlay` (white in light, a step above the card in dark).
 - **The shell is a grey frame around a white island.** A 44px title bar runs across the
-  window's top and a module rail down its left, both on the window's material (`shell`: a light
-  grey in a browser, the system's see-through sidebar material in the macOS app). Under the bar
+  window's top and a module rail down its left, both on the window's material (`shell`: a solid
+  grey, the same in a browser and the desktop app, never see-through). Under the bar
   and right of the rail, one white island (`background`) holds the module's nav, the page and a
   page's right panel, edge to edge and parted only by 1px hairlines in `border`; its top-left
   corner is rounded and a hairline runs along its top. The title bar holds the workspace
@@ -59,6 +59,11 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   The desktop app and a browser draw the same shell, with no tab row.
 - **One top row.** The title bar is 44px; under it, the island's first row (the nav's first
   item, the page's header and a right panel's header) is level.
+- **A module's nav opens with its name**, as plain text level with the page's title. Calendar's
+  opens with its month instead, and on a phone the switcher names the module.
+- **An open email's header is two rows over one hairline.** The bar: close, previous and next on
+  the left, what to do with the thread on the right. Under it, the subject in full (two lines at
+  most) and the thread's labels. It stays put while the messages scroll.
 - **Buttons in a page.** A page's own bars (a module's header, a panel's header) use bordered
   buttons (`outline`) or `primary`, icon-only ones included. A bare icon (`plain`, `ghost`) is
   for the outer shell and the rails only.

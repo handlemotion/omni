@@ -1,5 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef } from "react";
+import { isLabelled } from "../lib/labels.ts";
+import type { MailLabel } from "../lib/types.ts";
 import {
   markAllReadMutation,
   markReadMutation,
@@ -31,6 +33,29 @@ export function useSetThreadLane() {
 /** `mutate({ threadId, labelId, on, labels })`: one of your labels on the thread, or off it. */
 export function useSetThreadLabel() {
   return useKeyedMutation(threadLabelMutation(useQueryClient()));
+}
+
+/** `toggle(row, label)`: puts a label on the row's thread, or takes it off. */
+export function useToggleLabel() {
+  const setLabel = useSetThreadLabel();
+  const setLane = useSetThreadLane();
+  return (
+    row: { id: string; lane?: string | null | undefined; labels?: string[] | undefined },
+    label: MailLabel,
+  ) => {
+    const on = isLabelled(row, label);
+    if (label.kind === "ai") {
+      const lane = on ? "fyi" : (label.id as "needs_reply" | "waiting_on_them");
+      return setLane.mutate({ threadId: row.id, lane });
+    }
+    const labels = row.labels ?? [];
+    setLabel.mutate({
+      threadId: row.id,
+      labelId: label.id,
+      on: !on,
+      labels: on ? labels.filter((id) => id !== label.id) : [...labels, label.id],
+    });
+  };
 }
 
 /** `mutate({ threadId })`: every copy goes to the mailbox's Trash. */

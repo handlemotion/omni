@@ -28,7 +28,7 @@ export function TitleBar() {
         "fixed inset-x-0 top-0 z-35 flex h-bar items-center gap-0.5 bg-shell",
         SHELL_VARS,
         controls ? "pe-36.5" : "pe-2",
-        desktop.platform === "mac" ? "ps-[88px]" : "ps-2.5",
+        desktop.platform === "mac" ? "ps-22.5" : "ps-2.5",
       )}
     >
       {!settings && (

@@ -36,9 +36,17 @@ import { senderAddress, senderLabel } from "@/lib/threads.ts";
 import type { ThreadFilter, ThreadView } from "@/lib/types.ts";
 
 const READER_WIDTH = 550;
+const READER_WIDE = 800;
+const READER_SHARE = 0.58;
+const NAV_WIDTH = 312;
 const READER_MIN = 400;
 const READER_MAX = 4096;
 const LIST_MIN = 320;
+
+const readerWidth = () =>
+  Math.round(
+    Math.min(READER_WIDE, Math.max(READER_WIDTH, (window.innerWidth - NAV_WIDTH) * READER_SHARE)),
+  );
 
 /** What a list row shows. Threads and search results both map to it. */
 export interface ListRow {
@@ -59,6 +67,8 @@ export interface ListRow {
   lane?: string | null | undefined;
   /** Your own labels on the thread, by id: pills, and ticked in the row's Label menu. */
   labels?: string[] | undefined;
+  /** The label this list is of, by id: every row has it, so none shows it as a pill. */
+  listLabel?: string | undefined;
 }
 
 interface ListProps {
@@ -92,7 +102,7 @@ export function ThreadList(props: ListProps & { filter: ThreadFilter }) {
   } = useThreads(props.filter);
   const { lane, label } = props.filter;
   const rows = useMemo(
-    () => threads.map((thread) => withoutShown(toRow(thread), lane, label)),
+    () => threads.map((thread) => ({ ...toRow(thread), listLabel: label ?? lane })),
     [threads, lane, label],
   );
   const loadMore = useMemo(
@@ -155,12 +165,6 @@ const toRow = (thread: ThreadSummary) => {
   return result;
 };
 
-function withoutShown(row: ListRow, lane: string | undefined, label: string | undefined) {
-  if (lane && row.lane === lane) row.lane = null;
-  if (label) row.labels = row.labels?.filter((id) => id !== label);
-  return row;
-}
-
 export function List(
   props: ListProps & {
     rows: ListRow[];
@@ -199,7 +203,7 @@ export function List(
   const listRef = useRef<HTMLElement>(null);
   const actions = useRef<ThreadListActions | null>(null);
   const split = detail && !hideList;
-  const reader = useStoredWidth("omni:reader-width", READER_WIDTH, READER_MIN, READER_MAX);
+  const reader = useStoredWidth("omni:reader-width", readerWidth(), READER_MIN, READER_MAX);
   const rowRef = useRef<HTMLDivElement>(null);
   const resizeList = (listWidth: number) => {
     const both = (listRef.current?.offsetWidth ?? 0) + reader.width;

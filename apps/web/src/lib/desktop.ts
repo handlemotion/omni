@@ -20,12 +20,6 @@ function run(what: string, call: (b: Awaited<ReturnType<typeof bridge>>) => Prom
 export const desktop = {
   isDesktop: inShell,
   platform: inShell ? readPlatform() : null,
-  /**
-   * The window is see-through over the system's material: the macOS shell says so before the
-   * page loads (`window.rs`). An older shell, or another platform, keeps an opaque window.
-   */
-  translucent:
-    inShell && (window as { __OMNI_TRANSLUCENT__?: unknown }).__OMNI_TRANSLUCENT__ === true,
 
   /** The window's own appearance (title bar, material): a scheme, or null to follow the system. */
   setTheme(theme: "light" | "dark" | null) {

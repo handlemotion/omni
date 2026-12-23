@@ -3,15 +3,9 @@ import type { FetchStatus } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Skeleton, SkeletonBox } from "skullet/react";
-import { IconMaximize, IconMinimize, IconX } from "@/components/icons/central";
-import { Button, PageBarActions } from "@/components/ui/button";
-import { Heading } from "@/components/ui/heading";
-import { PageNav } from "@/components/shell/page-nav";
 import { BAR, useInShellPanel } from "@/components/shell/shell-panel";
-import { MiddleTruncate } from "@/components/ui/middle-truncate";
 import { ShowMore } from "@/components/ui/show-more";
-import { Tooltip, TooltipTrigger } from "@/components/ui/tooltip";
-import { useOpenList, usePrefetchNeighbours } from "@/components/inbox/open-list";
+import { usePrefetchNeighbours } from "@/components/inbox/open-list";
 import { OfflineState } from "@/components/errors/error-screen";
 import { useRetryNow } from "@/hooks/use-connectivity.ts";
 import { useFullScreen } from "@/hooks/use-full-screen.ts";
@@ -22,9 +16,9 @@ import { classify } from "@/lib/failure.ts";
 import { ReplyComposer } from "../compose/composer.tsx";
 import { ComposerProvider, useComposerState } from "../compose/composer-state.tsx";
 import { FloatingCopyCode } from "../compose/floating-actions.tsx";
+import { ConversationHeader } from "./conversation-header.tsx";
 import { FloatingPager, useReaderView } from "./email-view.tsx";
 import { AddedLine, MessageItem, PendingItem, scrollToMessage } from "./message.tsx";
-import { ThreadSwitcher } from "./thread-switcher.tsx";
 
 const FOLD_OVER = 12;
 const KEEP_FIRST = 1;
@@ -78,7 +72,7 @@ export function Conversation({ threadId }: { threadId: string }) {
 
   return (
     <section aria-label="Conversation" className={SECTION}>
-      <Actions thread={thread} subject={subject} />
+      <ConversationHeader thread={thread} subject={subject} />
       <ComposerProvider
         key={threadId}
         threadId={threadId}
@@ -180,13 +174,17 @@ function ConversationSkeleton() {
         className={SECTION}
         skeleton={
           <>
-            <div className={`flex h-bar shrink-0 items-center gap-3 px-4 ${BAR}`}>
-              <span className="min-w-0 flex-1">
-                <SkeletonBox width="45%" height={14} />
-              </span>
-              {[0, 1, 2, 3].map((i) => (
-                <SkeletonBox key={i} width={16} height={16} radius={4} />
-              ))}
+            <div className={`shrink-0 ${BAR}`}>
+              <div className="flex h-bar items-center gap-1.5 px-5">
+                {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+                  <span key={i} className={i === 3 ? "ms-auto" : undefined}>
+                    <SkeletonBox width={28} height={28} radius={8} />
+                  </span>
+                ))}
+              </div>
+              <div className="px-5 pt-2 pb-4">
+                <SkeletonBox width="55%" height={21} />
+              </div>
             </div>
             <div className={`${SCROLLER} overflow-hidden`}>
               <div className={COLUMN}>
@@ -296,50 +294,4 @@ function Entry({ kind, children }: { kind: keyof typeof ENTRY; children: ReactNo
 
 function threadSubject(thread: Thread | undefined) {
   return thread?.messages.at(-1)?.subject || thread?.messages[0]?.subject || undefined;
-}
-
-function Actions({ thread, subject }: { thread: Thread; subject: string }) {
-  const [fullScreen, toggleFullScreen] = useFullScreen();
-  const navigate = useNavigate();
-  const closeHref = useOpenList()?.closeHref;
-  const inPanel = useInShellPanel();
-
-  return (
-    <div
-      className={`flex h-bar shrink-0 items-center gap-3 ps-4 pe-2 ${BAR} ${fullScreen || inPanel ? "" : "border-s"}`}
-    >
-      {fullScreen && <PageNav />}
-      {fullScreen && (
-        <div className="-ms-2 flex max-w-[40%] shrink-0 items-center">
-          <ThreadSwitcher threadId={thread.id} />
-        </div>
-      )}
-      <Heading level={2} className="min-w-0 flex-1 text-md" title={subject || undefined}>
-        <MiddleTruncate text={subject || "(no subject)"} />
-      </Heading>
-      <div className="flex shrink-0 items-center gap-1.5">
-        <PageBarActions>
-          <Action label={fullScreen ? "Side by side" : "Full screen"} onPress={toggleFullScreen}>
-            {fullScreen ? <IconMinimize /> : <IconMaximize />}
-          </Action>
-          {closeHref && (
-            <Action label="Close" onPress={() => void navigate({ href: closeHref })}>
-              <IconX />
-            </Action>
-          )}
-        </PageBarActions>
-      </div>
-    </div>
-  );
-}
-
-function Action(props: { label: string; onPress: () => void; children: ReactNode }) {
-  return (
-    <TooltipTrigger delay={400}>
-      <Button intent="ghost" size="sq-sm" aria-label={props.label} onPress={props.onPress}>
-        {props.children}
-      </Button>
-      <Tooltip>{props.label}</Tooltip>
-    </TooltipTrigger>
-  );
 }
