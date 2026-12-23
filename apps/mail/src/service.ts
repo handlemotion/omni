@@ -220,12 +220,40 @@ export async function startService(config: Config, log: Logger) {
         setMailboxStatus(db, row.id, status).catch((error: unknown) =>
           log.warn("mailbox.status_failed", { mailboxId: row.id, error }),
         );
-      connection.on("connected", () => void setStatus("active"));
+      connection.on("connected", () => {
+        clearRetry(row.id);
+        void setStatus("active");
+      });
       connection.on("auth_failed", () => {
         void setStatus("error");
         if (traits.hostedLogin) void rotateLogin?.rotate(row);
       });
+      connection.on("gave_up", () => {
+        void setStatus("error");
+        scheduleRetry(row.id);
+      });
     }
+  }
+  const retryTimers = new Map<string, NodeJS.Timeout>();
+  function clearRetry(mailboxId: string) {
+    const existing = retryTimers.get(mailboxId);
+    if (!existing) return;
+    clearTimeout(existing);
+    retryTimers.delete(mailboxId);
+  }
+  function scheduleRetry(mailboxId: string) {
+    clearRetry(mailboxId);
+    if (stopping) return;
+    const timer = setTimeout(() => {
+      retryTimers.delete(mailboxId);
+      if (stopping) return;
+      void supervisor
+        .remove(mailboxId)
+        .then(() => reconcileMailboxes())
+        .catch((error: unknown) => log.error("mailbox.retry_failed", { mailboxId, error }));
+    }, config.MAILBOX_RETRY_COOLDOWN_MS);
+    timer.unref?.();
+    retryTimers.set(mailboxId, timer);
   }
   function reconcileMailboxes() {
     if (reconciling) {
@@ -244,6 +272,7 @@ export async function startService(config: Config, log: Logger) {
   }
 
   const reconnect = async (mailboxId: string) => {
+    clearRetry(mailboxId);
     if (supervisor.has(mailboxId)) await supervisor.remove(mailboxId);
     await reconcileMailboxes();
   };
@@ -360,6 +389,8 @@ export async function startService(config: Config, log: Logger) {
     reconcileMailboxes,
     stop: async () => {
       stopping = true;
+      for (const timer of retryTimers.values()) clearTimeout(timer);
+      retryTimers.clear();
       rotateLogin?.stop();
       await Effect.runPromise(Fiber.interrupt(reconcileLoop));
       await Effect.runPromise(Fiber.interrupt(sweepLoop));
