@@ -12,7 +12,7 @@ export async function openModule(page: Page, name: string) {
     .click();
 }
 
-/** Opens the Notifications drawer with the inbox button at the sidebar's foot. */
+/** Opens the Notifications drawer with the inbox button in the title bar. */
 export async function openNotifications(page: Page) {
   await page.getByRole("button", { name: /^Notifications/ }).click();
   await showsNotifications(page);

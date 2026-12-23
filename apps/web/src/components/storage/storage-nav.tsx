@@ -4,14 +4,13 @@ import {
   IconClock3,
   IconFolderShared,
   IconHome,
-  IconSearch,
   IconStorage,
   IconTrash,
   IconUsers,
 } from "@/components/icons/central";
 import { useMember } from "@/hooks/use-session.ts";
-import { openSearch } from "@/components/search/command-menu.tsx";
-import { SidebarItem, SidebarLabel, SidebarSection, useSidebar } from "@/components/ui/sidebar";
+import { SearchRow } from "@/components/search/search-trigger";
+import { SidebarItem, SidebarLabel, SidebarSection } from "@/components/ui/sidebar";
 import { useStorageUsage, useTeamspaces } from "@/hooks/use-storage.ts";
 import { withMailbox } from "@/lib/workspaces.ts";
 import { useDriveSpaceLinks } from "./drive-links.ts";
@@ -41,19 +40,10 @@ type Row = {
   label: string;
   path: string;
   icon: ReactNode;
-  mobile?: boolean;
-  action?: () => void;
   detail?: ReactNode;
 };
 
 const PLACES: Row[] = [
-  {
-    label: "Search",
-    path: "search",
-    icon: <IconSearch className="size-icon" />,
-    mobile: true,
-    action: () => openSearch({ q: "", scope: "files" }),
-  },
   {
     label: "Home",
     path: "/files/home",
@@ -106,6 +96,7 @@ export function StorageNav({ mailbox }: { mailbox: string | undefined }) {
       {dialog === "browse" && <BrowseTeamspacesDialog links={links} onClose={close} />}
       <SidebarSection>
         <DriveNewMenu onNewSpace={newSpace} />
+        <SearchRow scope="files" />
         <Rows rows={PLACES} mailbox={mailbox} />
         {browse && <BrowseTeamspacesRow onPress={browse} />}
       </SidebarSection>
@@ -126,27 +117,20 @@ export function StorageNav({ mailbox }: { mailbox: string | undefined }) {
 
 function Rows(props: { rows: Row[]; mailbox: string | undefined }) {
   const { place: pathname, href } = useWorkspacePaths();
-  const { isMobile } = useSidebar();
-  return props.rows
-    .filter((row) => !row.mobile || isMobile)
-    .map((row) => (
-      <SidebarItem
-        key={row.path}
-        {...(row.action
-          ? { onPress: row.action }
-          : {
-              href: href(withMailbox(row.path, props.mailbox)),
-              isCurrent: pathname === row.path || pathname.startsWith(`${row.path}/`),
-            })}
-        tooltip={row.label}
-      >
-        {row.icon}
-        <SidebarLabel>{row.label}</SidebarLabel>
-        {row.detail && (
-          <span className="ms-auto shrink-0 text-xs text-subtle-foreground tabular-nums">
-            {row.detail}
-          </span>
-        )}
-      </SidebarItem>
-    ));
+  return props.rows.map((row) => (
+    <SidebarItem
+      key={row.path}
+      href={href(withMailbox(row.path, props.mailbox))}
+      isCurrent={pathname === row.path || pathname.startsWith(`${row.path}/`)}
+      tooltip={row.label}
+    >
+      {row.icon}
+      <SidebarLabel>{row.label}</SidebarLabel>
+      {row.detail && (
+        <span className="ms-auto shrink-0 text-xs text-subtle-foreground tabular-nums">
+          {row.detail}
+        </span>
+      )}
+    </SidebarItem>
+  ));
 }

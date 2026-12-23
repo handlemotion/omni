@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef } from "react";
 import { isLabelled } from "../lib/labels.ts";
-import type { MailLabel } from "../lib/types.ts";
+import type { MailLabel, ThreadFilter } from "../lib/types.ts";
 import {
   markAllReadMutation,
   markReadMutation,
@@ -14,15 +14,26 @@ import {
 import { dismissFailure, type ActionFailure } from "../lib/pending.ts";
 import { keys } from "../lib/query-keys.ts";
 import { useKeyedMutation } from "./keyed-mutation.ts";
+import { useShortcut } from "./use-shortcuts.ts";
 
 /** `mutate({ threadId, read })`. On a shared mailbox, read state is yours alone. */
 export function useMarkRead() {
   return useKeyedMutation(markReadMutation(useQueryClient()));
 }
 
-/** `mutate({ filter, threadIds })`: every unread thread in the list, read; `threadIds` show it at once. */
-export function useMarkAllRead() {
-  return useKeyedMutation(markAllReadMutation(useQueryClient()));
+/**
+ * The Mark all as read key: every unread thread in this list, as its filter has it, the loaded
+ * rows and the ones not loaded yet. Off when nothing loaded is unread and no more is to load.
+ */
+export function useMarkAllReadShortcut(
+  filter: ThreadFilter,
+  threads: { id: string; unread: boolean }[],
+  hasMore: boolean,
+) {
+  const { mutate, isPending } = useKeyedMutation(markAllReadMutation(useQueryClient()));
+  const threadIds = threads.filter((t) => t.unread).map((t) => t.id);
+  const enabled = !isPending && (threadIds.length > 0 || hasMore);
+  useShortcut("readAll", () => mutate({ filter, threadIds }), enabled);
 }
 
 /** `mutate({ threadId, lane })`: files the thread under an AI label (`fyi` takes it off). */

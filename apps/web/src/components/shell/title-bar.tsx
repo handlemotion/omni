@@ -1,7 +1,5 @@
 import { useLocation } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ReloadAction } from "@/components/inbox/list-header-actions";
-import { SearchButton } from "@/components/search/search-trigger";
 import { useSidebar } from "@/components/ui/sidebar";
 import { isSettingsPath } from "@/hooks/use-settings.ts";
 import { desktop } from "@/lib/desktop.ts";
@@ -14,8 +12,8 @@ import { useWindowControls } from "./window-controls";
 /**
  * The window's top row, on the grey material across its whole width (not on a phone): past the
  * traffic lights, the workspace switcher (also the module switcher; settings' nav has its own),
- * then back and forward in the desktop app; at the far end search, reload and Notifications,
- * which open as a drawer (and on Windows, room for the window controls past them).
+ * then Notifications, which open as a drawer, then back and forward in the desktop app (and on
+ * Windows, room for the window controls at the far end).
  */
 export function TitleBar() {
   const { isMobile } = useSidebar();
@@ -36,12 +34,8 @@ export function TitleBar() {
           <WorkspaceSwitcher chevron />
         </span>
       )}
+      <NotificationsButton />
       {desktop.isDesktop && <NavArrows />}
-      <span className="ms-auto flex items-center gap-0.5">
-        <SearchButton />
-        <ReloadAction />
-        <NotificationsButton />
-      </span>
     </div>
   );
 }

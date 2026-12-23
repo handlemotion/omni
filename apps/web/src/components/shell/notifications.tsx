@@ -49,7 +49,7 @@ import { useWorkspaceSlug } from "@/hooks/use-workspaces.ts";
 import { rowTime } from "@/lib/dates.ts";
 
 /**
- * Notifications, drawn as an inbox at the sidebar's foot (in the workspace row on a phone): opens
+ * Notifications, drawn as an inbox beside the workspace switcher (in its row on a phone): opens
  * and closes their drawer, and wears your unread count.
  */
 export function NotificationsButton() {
@@ -82,8 +82,8 @@ export function NotificationsButton() {
 type View = "all" | "unread";
 
 /**
- * The drawer, sliding in at the window's right edge over the page; Escape or a press outside it
- * closes it. Mount once in the shell.
+ * The drawer, sliding in at the left of the white island, over the nav and the page: the island's
+ * own height, corner and hairlines. Escape or a press outside it closes it. Mount once in the shell.
  */
 export function NotificationsPanel() {
   const open = useNotificationsPanel();
@@ -120,8 +120,8 @@ export function NotificationsPanel() {
 
   return (
     <div
-      className={`pointer-events-none fixed z-30 flex justify-end overflow-hidden ${
-        isMobile ? "inset-0" : "start-0 top-1.5 end-1.5 bottom-1.5"
+      className={`pointer-events-none fixed z-30 flex overflow-hidden ${
+        isMobile ? "inset-0" : "start-13 top-bar end-0 bottom-0 rounded-tl-xl"
       }`}
     >
       <aside
@@ -130,10 +130,10 @@ export function NotificationsPanel() {
         aria-label="Notifications"
         tabIndex={-1}
         inert={!open}
-        className={`pointer-events-auto flex h-full w-108 max-w-full flex-col border-s ${isMobile ? "" : "rounded-xl border"} bg-background shadow-overlay outline-hidden transition-[translate,opacity,visibility] duration-200 ease-out motion-reduce:transition-[opacity,visibility] ${
+        className={`pointer-events-auto flex h-full w-108 max-w-full flex-col border-e ${isMobile ? "" : "rounded-tl-xl border-s border-t"} bg-background shadow-overlay outline-hidden transition-[translate,opacity,visibility] duration-200 ease-out motion-reduce:transition-[opacity,visibility] ${
           open
             ? "visible translate-x-0 opacity-100"
-            : "invisible translate-x-full opacity-0 motion-reduce:translate-x-0"
+            : "invisible -translate-x-full opacity-0 motion-reduce:translate-x-0"
         }`}
       >
         <header className="flex h-bar shrink-0 items-center gap-2 px-4">

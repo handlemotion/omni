@@ -33,7 +33,8 @@ import { ThreadSwitcher } from "./thread-switcher.tsx";
 /**
  * The open conversation's header, which stays put while the messages scroll: a bar that closes it
  * and steps through the list on the left, with what to do with the thread on the right; under it
- * the subject and the thread's labels.
+ * the subject and the thread's labels. The bar's buttons keep 8px on top and at both sides; all
+ * under it starts at 16px, level with the glyph in the first button.
  */
 export function ConversationHeader({ thread, subject }: { thread: Thread; subject: string }) {
   const [fullScreen, toggleFullScreen] = useFullScreen();
@@ -44,7 +45,7 @@ export function ConversationHeader({ thread, subject }: { thread: Thread; subjec
   const labels = row ? rowLabels(allLabels, row) : [];
   return (
     <header className={`shrink-0 ${BAR} ${fullScreen || inPanel ? "" : "border-s"}`}>
-      <div className="flex h-bar items-center gap-1.5 px-5">
+      <div className="flex h-bar items-center gap-1.5 px-2">
         <PageBarActions>
           {fullScreen && <PageNav />}
           <Steps threadId={thread.id} />
@@ -63,7 +64,7 @@ export function ConversationHeader({ thread, subject }: { thread: Thread; subjec
           </div>
         </PageBarActions>
       </div>
-      <div className="flex flex-col gap-2 px-5 pt-2 pb-4">
+      <div className="flex flex-col gap-2 px-4 pt-2 pb-4">
         <Heading level={2} className="line-clamp-2 text-pretty" title={subject || undefined}>
           {subject || "(no subject)"}
         </Heading>

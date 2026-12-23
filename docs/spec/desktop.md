@@ -278,12 +278,9 @@ primitives, and add no text.
   (`--shell`) whose title bar and module rail frame a white island holding the nav and the
   page, the island's top-left corner rounded, with light hairlines.
   - A **title bar** across the whole window, 44px, on the grey: past the traffic lights, the
-    workspace switcher (but in Settings, whose nav has its own), then back and forward arrows in
-    the desktop app (disabled at either end of the window's history; a browser has its own); at
-    the row's far end search (it opens the command menu, as `/` and `⌘K` do; there is no
-    search field in the page headers, except a search icon in the mail list header on a phone,
-    where the title bar is hidden), reload and **Notifications**. The whole row is a drag region
-    except its controls.
+    workspace switcher (but in Settings, whose nav has its own), then **Notifications**, then
+    back and forward arrows in the desktop app (disabled at either end of the window's history; a
+    browser has its own). The whole row is a drag region except its controls.
   - A **module rail** down the left, on the grey under the title bar: one tile per module (Mail,
     Drive, Calendar, and Meetings where it is on), each its flat two-tone mark, the shown one on
     a white tile, Settings at its foot. A module opens on the page this window last showed there,
@@ -301,16 +298,18 @@ primitives, and add no text.
     which has no rail, the trigger also names the module shown and the menu lists the modules
     (each its mark and name, the one shown checked, Mail's with a dot while the Inbox has unread
     mail and another module is shown). **Notifications** is the
-    inbox glyph with the unread count, opening a drawer that slides in from the window's right
-    edge over the page (Escape or a press outside closes it).
+    inbox glyph with the unread count, opening a drawer that slides in at the white
+    island's left, exactly its height, over the nav and page (Escape or a press outside closes it).
     An old link to `/<workspace>/notifications` opens the Inbox with the drawer open. It is 260px
     wide by default and can be resized by its edge's grip, as every other column; a click on the
     grip puts it back.
   - The **teammates** (Talk) sit in each page's header before its actions.
   - Each module's nav opens with the module's name, but Calendar's, which opens with its month.
-    Mail's groups its rows: Compose, Search and Inbox, then Other (Drafts, Sent, Spam and Trash),
+    Each has a **Search** row (Calendar's under its month; Settings searches its own pages),
+    which opens the command menu, as `/` and `⌘K` do. The mail list's header has a search icon
+    on a phone only. Mail's nav groups its rows: Compose, Search and Inbox, then Other (Drafts, Sent, Spam and Trash),
     then Labels.
-  - An open email takes just over half the room beside the nav (550 to 800px) until it is
+  - An open email takes just over half the room beside the nav (550 to 700px) until it is
     resized. Its header closes it, steps to the previous and next email, marks it unread, labels
     it, fills the screen with it and moves it to Trash, over the subject and its labels.
   - Mail's sidebar has **Compose** first, which opens new mail on its own page in Mail

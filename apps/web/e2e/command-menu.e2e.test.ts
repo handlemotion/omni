@@ -134,7 +134,7 @@ test("⌘K opens the command menu anywhere, finds a thread and marks it unread, 
   await page.waitForURL(new RegExp(`/files/t/${spaceId}/${pageId}$`));
   await page.getByRole("row", { name: "Chow attachments" }).waitFor();
   await page.goto(new URL(`/menu/files/t/${spaceId}`, origin).toString());
-  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByRole("link", { name: "Search", exact: true }).click();
   await menu.getByRole("radio", { name: "Drive", checked: true }).waitFor();
   const searched = page.waitForResponse(
     (response) => response.ok() && response.url().includes("/api/storage/search?q=chow"),

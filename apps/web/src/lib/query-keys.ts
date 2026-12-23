@@ -95,8 +95,6 @@ export const keys = {
   labels: () => [...mail(), "labels"] as const,
   threadLists: () => [...mail(), "threads"] as const,
   threads: (filter: ThreadFilter) => [...mail(), "threads", normalize(filter)] as const,
-  /** Who has written to the member, for the Filter's sender search. Not under `threadLists`: it holds no thread rows. */
-  senders: (q: string) => [...mail(), "senders", q] as const,
   thread: (id: string) => [...mail(), "thread", id] as const,
   /** Your notifications: every list (all, unread only). Under `mail`, so a reconnect refetches them. */
   notifications: () => [...mail(), "notifications"] as const,

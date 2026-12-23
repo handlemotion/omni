@@ -95,16 +95,6 @@ export const threadsQuery = (filter: ThreadFilter) =>
     getNextPageParam: (page) => page.nextCursor,
   });
 
-/** Who has written to the member, for the filter's sender search; `q` narrows by name or address. */
-export const sendersQuery = (q: string) =>
-  queryOptions({
-    queryKey: keys.senders(q),
-    queryFn: ({ signal }) =>
-      call(api.threads.senders.$get({ query: q ? { q } : {} }, { init: { signal } })),
-    select: (data) => data.senders,
-    staleTime: 60_000,
-  });
-
 /**
  * A thread with every message. Fetching it also drops pending sends that have now arrived as
  * real messages (matched by Message-ID), so a sent reply never shows twice.

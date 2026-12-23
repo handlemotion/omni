@@ -49,9 +49,3 @@ export const activeCount = (filters: ListFilters) =>
   (filters.unread ? 1 : 0) +
   (filters.attachments ? 1 : 0) +
   (filters.after || filters.before ? 1 : 0);
-
-/** `YYYY-MM-DD` for `days` ago, in the member's own time zone. */
-export function daysAgo(days: number, now = new Date()) {
-  const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - days);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}

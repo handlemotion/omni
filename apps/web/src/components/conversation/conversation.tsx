@@ -130,7 +130,7 @@ function isSingleEmail(thread: Thread | undefined, pending: number) {
 const SECTION = "flex min-w-0 flex-1 flex-col";
 const SCROLLER = "flex min-h-0 flex-1 flex-col";
 const COLUMN = "flex w-full grow flex-col";
-const PAGE = "flex w-full grow flex-col gap-6 px-5 pt-5";
+const PAGE = "flex w-full grow flex-col gap-6 px-4 pt-5";
 
 function Column({ single, children }: { single: boolean; children: ReactNode }) {
   const composer = useComposerState();
@@ -175,14 +175,14 @@ function ConversationSkeleton() {
         skeleton={
           <>
             <div className={`shrink-0 ${BAR}`}>
-              <div className="flex h-bar items-center gap-1.5 px-5">
+              <div className="flex h-bar items-center gap-1.5 px-2">
                 {[0, 1, 2, 3, 4, 5, 6].map((i) => (
                   <span key={i} className={i === 3 ? "ms-auto" : undefined}>
                     <SkeletonBox width={28} height={28} radius={8} />
                   </span>
                 ))}
               </div>
-              <div className="px-5 pt-2 pb-4">
+              <div className="px-4 pt-2 pb-4">
                 <SkeletonBox width="55%" height={21} />
               </div>
             </div>
@@ -204,7 +204,7 @@ function ConversationSkeleton() {
 
 function MessageBones({ width }: { width: string }) {
   return (
-    <div className="flex gap-3 border-b px-5 py-5">
+    <div className="flex gap-3 border-b px-4 py-5">
       <SkeletonBox width={32} height={32} radius={6} />
       <div className="flex flex-1 flex-col gap-2">
         <SkeletonBox width={120} height={10} />
@@ -265,7 +265,7 @@ function Timeline(props: {
     <>
       {head.map(render)}
       {fold && (
-        <div className={flat ? undefined : "border-b px-5 py-3"}>
+        <div className={flat ? undefined : "border-b px-4 py-3"}>
           <ShowMore isSelected={false} onChange={() => setUnfolded(true)}>
             {hidden} earlier
           </ShowMore>
@@ -279,7 +279,7 @@ function Timeline(props: {
 const ENTRY = {
   page: "-m-1.5 gap-3 p-1.5",
   row: "",
-  line: "gap-3 px-5 py-3",
+  line: "gap-3 px-4 py-3",
 };
 
 function Entry({ kind, children }: { kind: keyof typeof ENTRY; children: ReactNode }) {
