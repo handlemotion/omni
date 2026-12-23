@@ -214,7 +214,7 @@ export function List(
           ref={listRef}
           className={`flex min-w-0 flex-1 flex-col ${threadId ? "invisible absolute inset-0" : "relative"}`}
         >
-          <header className="@container/list-head flex h-bar shrink-0 items-center gap-2 ps-5.5 pe-2">
+          <header className="@container/list-head flex h-bar shrink-0 items-center gap-2 ps-5.5 pe-2 md:ps-10 md:pe-7">
             <PageNav />
             <Heading className="shrink-0 text-md whitespace-nowrap">{props.title}</Heading>
             <span className="min-w-0 flex-1 truncate text-xs text-subtle-foreground">

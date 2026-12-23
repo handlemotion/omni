@@ -78,7 +78,10 @@ export function ThreadFilterChips({ filter }: { filter: ListFilters }) {
   const mailboxes = useMailboxChoices();
   if (activeCount(filter) === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1.5 px-5.5 pb-2" aria-label="Active filters">
+    <div
+      className="flex flex-wrap items-center gap-1.5 px-5.5 pb-2 md:px-10"
+      aria-label="Active filters"
+    >
       {filter.labels?.map((id) => {
         const label = labels.find((candidate) => candidate.id === id);
         return (
