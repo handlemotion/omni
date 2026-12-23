@@ -4,30 +4,29 @@ import { talkWindow, useTalkWindow } from "@/lib/talk-window.ts";
 
 const SHOWN_MS = 5_000;
 const WIDTH = 240;
-const GUTTER = 12;
-const TIP = 20;
+const BESIDE = 8;
+const TIP = 16;
 
 interface Arrival {
   memberId: string;
   preview: string;
   messageId: string;
   top: number;
-  right: number;
+  left: number;
 }
 
-function placeUnder(memberId: string) {
+function placeBeside(memberId: string) {
   const face =
     document.querySelector(`[data-talk-face="${CSS.escape(memberId)}"]`) ??
     document.querySelector("[data-talk-everyone]");
   const box = face?.getBoundingClientRect();
   if (!box) return null;
-  const centre = box.left + box.width / 2;
-  return { top: box.bottom + 8, right: Math.max(window.innerWidth - centre - TIP, GUTTER) };
+  return { top: box.top + box.height / 2 - TIP, left: box.right + BESIDE };
 }
 
 /**
  * A teammate's note that arrives while no Talk window is open floats in as a bare blue bubble
- * under their face, its tail pointing at them, for a few seconds; pressing it opens the thread.
+ * beside their face, its tail pointing at them, for a few seconds; pressing it opens the thread.
  */
 export function TalkArrival(props: { meId: string }) {
   const open = useTalkWindow();
@@ -41,7 +40,7 @@ export function TalkArrival(props: { meId: string }) {
     () =>
       onTalkMessage((event) => {
         if (event.fromMemberId === props.meId || talkWindow.get()) return;
-        const at = placeUnder(event.fromMemberId);
+        const at = placeBeside(event.fromMemberId);
         if (!at) return;
         setArrival({
           ...at,
@@ -68,13 +67,13 @@ export function TalkArrival(props: { meId: string }) {
         setArrival(null);
         talkWindow.open(arrival.memberId);
       }}
-      style={{ top: arrival.top, right: arrival.right, maxWidth: WIDTH }}
-      className="fixed z-40 origin-top-right cursor-pointer rounded-xl bg-primary px-3 py-1.5 text-start text-sm/5 text-primary-foreground shadow-overlay outline-hidden animate-in fade-in zoom-in-90 slide-in-from-top-1 duration-200 ease-out focus-visible:ring-2 focus-visible:ring-ring motion-reduce:animate-none"
+      style={{ top: arrival.top, left: arrival.left, maxWidth: WIDTH }}
+      className="fixed z-40 origin-top-left cursor-pointer rounded-xl bg-primary px-3 py-1.5 text-start text-sm/5 text-primary-foreground shadow-overlay outline-hidden animate-in fade-in zoom-in-90 slide-in-from-left-1 duration-200 ease-out focus-visible:ring-2 focus-visible:ring-ring motion-reduce:animate-none"
     >
       <span
         aria-hidden
-        style={{ right: TIP - 5 }}
-        className="absolute -top-1 size-2.5 rotate-45 rounded-[2px] bg-primary"
+        style={{ top: TIP - 5 }}
+        className="absolute -left-1 size-2.5 rotate-45 rounded-[2px] bg-primary"
       />
       <span className="line-clamp-2 break-words">{arrival.preview}</span>
     </button>

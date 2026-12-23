@@ -6,7 +6,7 @@ import { Menu, MenuDescription, MenuItem, MenuLabel, MenuTrigger } from "@/compo
 import { useOpenList } from "../inbox/open-list.tsx";
 
 /**
- * Full screen hides the list; this switches threads from the toolbar instead. Text only, like the
+ * An open thread hides the list; this switches threads from the toolbar instead. Text only, like the
  * sidebar's mailbox switcher: the open thread's sender, then a menu of the list's threads, each
  * leading with its sender's square, as in the list.
  */

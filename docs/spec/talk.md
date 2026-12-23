@@ -5,7 +5,7 @@ Nov 22, 2026 · Draft · Extends `docs/spec/modules.md` ("What is shared") and `
 
 ## Summary
 
-The tab row (in a browser, each page's header) shows the teammates who have Wok open right now, as a small stack of their
+The module rail shows the teammates who have Wok open right now, as a small column of their
 pictures. Clicking one opens a compact conversation with them that floats over whatever module
 you are in: quick notes, and above all files dropped straight to that person. It is light
 communication between teammates, not a chat product: no channels, no groups, no calls.
@@ -15,19 +15,18 @@ and rules (`docs/spec/modules.md`), because it owns tables and reads Storage thr
 
 ## What a person sees
 
-- **The stack.** At the far end of the tab row in the desktop app, and in a browser (which has
-  no tab row) in each page's header before its actions, on every page in every module: the
-  workspace's teammates, online or not, at most 3 pictures overlapping, then a fourth circle
+- **The stack.** At the foot of the module rail, over Settings, on every page in every module: the
+  workspace's teammates, online or not, at most 3 pictures in a column, then a fourth circle
   reading `+n` for the rest. Yourself never. A teammate with unread notes for you shows first,
   then those online, then by name. An offline teammate's picture is dimmed and greyed; you can
   still open their thread and write, and they read it when they are back (or get a push). When
   the workspace has no other teammate, there is no stack.
 - **Everyone.** `+n` turns the same window into the people chooser, like a face does its
-  thread: resting on it peeks, moving there from a face slides the window under it, a press pins
+  thread: resting on it peeks, moving there from a face slides the window to it, a press pins
   it. It lists online teammates first, then the others, each with their unread count. Any of them
   opens their conversation in place; an offline teammate reads it next time.
-- **The window.** A small white island just under the face it belongs to (or `+n`), its top
-  right corner under the face, kept on screen, 288px wide. It behaves like a tooltip: resting on
+- **The window.** A small white island beside the face it belongs to (or `+n`), its foot
+  level with the face's, 288px wide. It behaves like a tooltip: resting on
   a face a beat (200ms) peeks at that thread; moving to another face slides the same window to it and
   swaps the thread in place; leaving both closes it. A press on a face, or a touch inside the
   window, pins it open until it is closed. Only a pinned window takes the keyboard.
@@ -44,7 +43,7 @@ and rules (`docs/spec/modules.md`), because it owns tables and reads Storage thr
     replaces it.
 - **Unread and notifying.** A teammate's picture carries a dot while you have unread notes from
   them. A note that arrives while no Talk window is open floats in as a bare blue bubble with its
-  text under the sender's face (or `+n`), its tail pointing at them, for 5 seconds (resting on it
+  text beside the sender's face (or `+n`), its tail pointing at them, for 5 seconds (resting on it
   keeps it); pressing it opens the thread. A note that arrives while its window is not open (or
   Wok is in the background) also shows a
   system notification, when desktop notifications are on for this device, and opens the window

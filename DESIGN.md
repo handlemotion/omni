@@ -47,12 +47,12 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   corner is rounded and a hairline runs along its top. The title bar holds the workspace
   switcher, then Notifications (a drawer at the island's left, exactly its height); Search is a row in
   every module's nav. The
-  rail holds one tile per module, its own mark, the shown one on a white tile, and Settings at
-  its foot (`ModuleRail`, `components/shell/module-rail.tsx`). Hovers and the current tile on
+  rail holds one tile per module, its own mark, the shown one on a white tile, and at its foot the
+  teammates over Settings (`ModuleRail`, `components/shell/module-rail.tsx`). Hovers and the current tile on
   the material use `shell-hover` and `shell-current`; rows inside the island use the
   sidebar's own accent. A page fills the island's height (`--shell-height`), never `h-svh`.
   A page's own title row (the mail list's, Drive's, Calendar's, Settings') is plain
-  `background` with no line under it. A right panel's header (an open email's, a file's, an event's) is `BAR`: white like the island,
+  `background` with no line under it. A right panel's header (a file's, an event's) and an open email's is `BAR`: white like the island,
   with a hairline under it. A page's right panel goes in `ShellPanel`
   (`components/shell/shell-panel.tsx`). A column's resize grip (`ResizeGrip`) is a small pill
   floating just left of the hairline beside it, shown on hover, focus and drag; the hairline
@@ -62,7 +62,9 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   item, the page's header and a right panel's header) is level.
 - **A module's nav opens with its name**, as plain text level with the page's title. Calendar's
   opens with its month instead, and on a phone the switcher names the module.
-- **An open email's header is two rows over one hairline.** The bar: close, previous and next on
+- **An open email fills the page.** It takes the list's place at any width, never a panel beside
+  it; back returns to the list where it was left.
+- **An open email's header is two rows over one hairline.** The bar: back, previous and next on
   the left, what to do with the thread on the right. Under it, the subject in full (two lines at
   most) and the thread's labels. It stays put while the messages scroll.
 - **Buttons in a page.** A page's own bars (a module's header, a panel's header) use bordered

@@ -15,15 +15,11 @@ import { RowMenu } from "@/components/inbox/row-menu";
 import { EmptyState } from "@/components/empty/empty-state";
 import { ThreadListEmpty } from "@/components/inbox/list-empty";
 import { Button, PageBarActions } from "@/components/ui/button";
-import { PagePresence } from "@/components/talk/presence-stack";
 import { FluidHoverHighlight } from "@/components/ui/fluid-hover-highlight";
 import { GridList, GridListSection } from "@/components/ui/grid-list";
 import { Heading } from "@/components/ui/heading";
 import { PageNav } from "@/components/shell/page-nav";
 import { useFluidHoverList } from "@/hooks/use-fluid-hover-list";
-import { ResizeGrip, useStoredWidth } from "@/components/ui/resize-grip";
-import { ShellPane } from "@/components/shell/shell-panel";
-import { useFullScreen } from "@/hooks/use-full-screen.ts";
 import { useMarkAllReadShortcut } from "@/hooks/use-mail-actions.ts";
 import { useThreads } from "@/hooks/use-mail.ts";
 import { useToday } from "@/hooks/use-today.ts";
@@ -34,19 +30,6 @@ import {
 import { groupByDate } from "@/lib/date-groups.ts";
 import { senderAddress, senderLabel } from "@/lib/threads.ts";
 import type { ThreadFilter, ThreadView } from "@/lib/types.ts";
-
-const READER_WIDTH = 500;
-const READER_WIDE = 620;
-const READER_SHARE = 0.46;
-const NAV_WIDTH = 312;
-const READER_MIN = 400;
-const READER_MAX = 4096;
-const LIST_MIN = 320;
-
-const readerWidth = () =>
-  Math.round(
-    Math.min(READER_WIDE, Math.max(READER_WIDTH, (window.innerWidth - NAV_WIDTH) * READER_SHARE)),
-  );
 
 /** What a list row shows. Threads and search results both map to it. */
 export interface ListRow {
@@ -75,7 +58,7 @@ interface ListProps {
   title: string;
   /** Where a row opens. */
   href: (threadId: string) => string;
-  /** The open thread, beside the list. */
+  /** The open thread, in place of the list. */
   children?: ReactNode;
   afterHeader?: ReactNode;
   /** Under the header: what the list is narrowed by, as removable chips. */
@@ -185,24 +168,13 @@ export function List(
   const threads = props.rows;
   const [selected, setSelected] = useState<Selection>(new Set());
   const count = selected === "all" ? threads.length : selected.size;
-  const [fullScreen] = useFullScreen();
   const { threadId } = useParams({ strict: false });
   const location = useLocation();
   const closeHref = threadId
     ? location.pathname.slice(0, location.pathname.lastIndexOf("/")) + location.searchStr
     : undefined;
-  const detail = !!threadId;
-  const hideList = fullScreen && detail;
   const listRef = useRef<HTMLElement>(null);
   const actions = useRef<ThreadListActions | null>(null);
-  const split = detail && !hideList;
-  const reader = useStoredWidth("omni:reader-width", readerWidth(), READER_MIN, READER_MAX);
-  const rowRef = useRef<HTMLDivElement>(null);
-  const resizeList = (listWidth: number) => {
-    const both = (listRef.current?.offsetWidth ?? 0) + reader.width;
-    reader.set(both - Math.max(LIST_MIN, listWidth));
-  };
-  const [resizing, setResizing] = useState(false);
   const view = props.shortcuts?.view;
   const openList = useMemo(
     () => ({ rows: threads, href: props.href, closeHref, view }),
@@ -216,8 +188,6 @@ export function List(
         rows={threads}
         grouped={props.grouped}
         href={props.href}
-        current={threadId}
-        closeHref={closeHref}
         selected={selected}
         onSelectionChange={setSelected}
         loadMore={props.loadMore}
@@ -236,17 +206,13 @@ export function List(
           selected={selected}
           setSelected={setSelected}
           listRef={listRef}
-          listHidden={hideList}
           actions={actions}
         />
       )}
-      <div
-        ref={rowRef}
-        className={`flex min-h-0 flex-1 ${resizing ? "cursor-ew-resize select-none" : ""}`}
-      >
+      <div className="relative flex min-h-0 flex-1">
         <section
           ref={listRef}
-          className={`relative flex flex-1 flex-col ${split ? "min-w-80" : "min-w-0"} ${hideList ? "hidden" : ""}`}
+          className={`flex min-w-0 flex-1 flex-col ${threadId ? "invisible absolute inset-0" : "relative"}`}
         >
           <header className="@container/list-head flex h-bar shrink-0 items-center gap-2 ps-5.5 pe-2">
             <PageNav />
@@ -260,7 +226,6 @@ export function List(
               </span>
             )}
             <div className="flex min-w-0 items-center gap-1.5 *:shrink-0">
-              <PagePresence />
               <PageBarActions>
                 <span className="flex md:hidden">
                   <SearchButton />
@@ -311,27 +276,7 @@ export function List(
           )}
         </section>
         {threadId && props.children && (
-          <ShellPane
-            shell={split}
-            width={split ? reader.width : undefined}
-            inPlace={`relative flex min-w-0 ${split ? "shrink" : "flex-1"}`}
-            grip={
-              split
-                ? (className) => (
-                    <ResizeGrip
-                      className={className}
-                      label="Resize list"
-                      width={() => listRef.current?.offsetWidth ?? 0}
-                      onResize={resizeList}
-                      onReset={reader.reset}
-                      onResizingChange={setResizing}
-                    />
-                  )
-                : undefined
-            }
-          >
-            <OpenListContext value={openList}>{props.children}</OpenListContext>
-          </ShellPane>
+          <OpenListContext value={openList}>{props.children}</OpenListContext>
         )}
       </div>
     </div>
@@ -343,8 +288,6 @@ const Rows = memo(function Rows(props: {
   rows: ListRow[];
   grouped?: boolean | undefined;
   href: (threadId: string) => string;
-  current: string | undefined;
-  closeHref: string | undefined;
   selected: Selection;
   onSelectionChange: (keys: Selection) => void;
   loadMore?: (() => void) | undefined;
@@ -356,16 +299,8 @@ const Rows = memo(function Rows(props: {
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `today` moves the groups on.
     [props.grouped, props.rows, today],
   );
-  const row = (thread: ListRow) => (
-    <ThreadRow
-      thread={thread}
-      href={
-        thread.id === props.current && props.closeHref ? props.closeHref : props.href(thread.id)
-      }
-      isCurrent={thread.id === props.current}
-    />
-  );
-  const dependencies = [props.href, props.current, props.closeHref, today];
+  const row = (thread: ListRow) => <ThreadRow thread={thread} href={props.href(thread.id)} />;
+  const dependencies = [props.href, today];
   return (
     <Virtualizer layout={ListLayout} layoutOptions={LIST_LAYOUT}>
       <GridList

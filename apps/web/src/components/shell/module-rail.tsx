@@ -3,6 +3,7 @@ import { cn } from "cn";
 import type { ReactNode } from "react";
 import { IconSettings, IconSettingsFilled } from "@/components/icons/central";
 import { Sidebar, SidebarContent, SidebarItem, useSidebar } from "@/components/ui/sidebar";
+import { PresenceStack } from "@/components/talk/presence-stack";
 import { Tooltip, TooltipTrigger } from "@/components/ui/tooltip";
 import { isSettingsPath, useOpenSettings } from "@/hooks/use-settings.ts";
 import { useCurrentModule, useModuleHref, useModules } from "./module-switcher";
@@ -43,8 +44,8 @@ const CURRENT = "bg-shell-current hover:bg-shell-current";
 
 /**
  * The modules as a column of tiles on the window's grey, left of the island (not on a phone):
- * each module's own mark, the shown one on a white tile, Settings at the foot. A module opens
- * where this window last showed it.
+ * each module's own mark, the shown one on a white tile, the teammates and Settings at the foot.
+ * A module opens where this window last showed it.
  */
 export function ModuleRail() {
   const { isMobile } = useSidebar();
@@ -76,7 +77,8 @@ export function ModuleRail() {
           </RailTip>
         );
       })}
-      <div className="mt-auto">
+      <div className="mt-auto flex flex-col items-center gap-3">
+        <PresenceStack />
         <RailTip label="Settings">
           <SidebarItem
             data-rail="settings"

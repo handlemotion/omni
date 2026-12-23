@@ -159,7 +159,7 @@ test("the Inbox shows only the active workspace's mail", async () => {
   await page.getByRole("link", { name: "Inbox 2", exact: true }).waitFor();
 });
 
-test("the list fills the page until a thread opens beside it, and again once it closes", async () => {
+test("a thread opens over the full page in place of the list, and Back returns to it", async () => {
   const { email } = await ana("wide");
   const page = await openInbox(email);
   await page.keyboard.press("Escape");
@@ -176,12 +176,16 @@ test("the list fills the page until a thread opens beside it, and again once it 
   await expect.poll(async () => Math.abs(await gap())).toBeLessThan(2);
   expect(Math.abs((await width(list)) - (await width(row)) - 2 * INSET)).toBeLessThan(2);
 
+  const listWidth = await width(list);
   await row.click();
   await page.waitForURL((url) => place(url).startsWith("/mail/inbox/"));
   await page.getByRole("button", { name: "Reply", exact: true }).last().waitFor();
-  await expect.poll(gap).toBeGreaterThan(400);
+  expect(await list.isVisible()).toBe(false);
+  const open = await page.getByRole("region", { name: "Conversation" }).boundingBox();
+  expect(Math.abs(open!.x + open!.width - viewport)).toBeLessThan(2);
+  expect(Math.abs(open!.width - listWidth)).toBeLessThan(2);
 
-  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
   await page.waitForURL((url) => place(url) === "/mail/inbox");
   await expect.poll(async () => Math.abs(await gap())).toBeLessThan(2);
 

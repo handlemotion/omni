@@ -11,8 +11,6 @@ import { EVERYONE, talkWindow, useTalkWindow } from "@/lib/talk-window.ts";
 import { pictureUrl } from "@/lib/urls.ts";
 
 const FACE = 24;
-const OVERLAP = "-ms-2 first:ms-0";
-const RING = "ring-2 ring-background";
 
 export function TalkFace(props: {
   person: Pick<TalkPerson, "name" | "image">;
@@ -35,7 +33,7 @@ function Dot(props: { tone: "unread" | "online"; className?: string }) {
     <span
       aria-hidden
       className={cn(
-        "pointer-events-none absolute bottom-0 size-2 rounded-full ring-2 ring-background",
+        "pointer-events-none absolute bottom-0 size-2 rounded-full ring-2 ring-shell",
         props.tone === "unread" ? "start-0 bg-primary" : "end-0 bg-success",
         props.className,
       )}
@@ -67,19 +65,14 @@ function StackFace(props: { person: TalkPerson; open: boolean }) {
       onPress={() =>
         open && talkWindow.state().pinned ? talkWindow.close() : talkWindow.open(person.memberId)
       }
-      className={cn(
-        "relative transition-transform duration-150 ease-out motion-reduce:transition-none",
-        OVERLAP,
-        open && "z-10 -translate-y-0.5",
-      )}
+      className="relative"
     >
       <TalkFace
         person={person}
         size={FACE}
         className={cn(
-          "bg-secondary transition-opacity duration-150",
-          RING,
-          open && "ring-primary",
+          "bg-shell-current transition-opacity duration-150",
+          open && "ring-2 ring-primary",
           !person.online && !open && "opacity-45 grayscale",
         )}
       />
@@ -102,13 +95,11 @@ function Everyone(props: { more: number; open: boolean }) {
       onPress={() =>
         props.open && talkWindow.state().pinned ? talkWindow.close() : talkWindow.open(EVERYONE)
       }
-      className={cn(OVERLAP, props.open && "z-10 -translate-y-0.5")}
     >
       <span
         className={cn(
-          "grid size-6 place-items-center rounded-full bg-secondary text-xs text-muted-foreground tabular-nums",
-          RING,
-          props.open && "ring-primary",
+          "grid size-6 place-items-center rounded-full bg-shell-current text-xs text-muted-foreground tabular-nums",
+          props.open && "ring-2 ring-primary",
         )}
       >
         +{props.more}
@@ -132,14 +123,9 @@ function usePrefetchUnread(people: TalkPerson[] | undefined) {
   }, [people, prefetch]);
 }
 
-/** The teammates in a page's header, before its actions. */
-export function PagePresence() {
-  return <PresenceStack />;
-}
-
 /**
- * The workspace's teammates in each page's header, online or not (offline ones dimmed): up to three
- * faces, then `+n` for everyone. Nothing on a phone, when there is nobody else, or the workspace
+ * The workspace's teammates in the module rail, online or not (offline ones dimmed): up to three
+ * faces in a column, then `+n` for everyone. Nothing on a phone, when there is nobody else, or the workspace
  * has no Talk.
  */
 export function PresenceStack() {
@@ -166,7 +152,7 @@ export function PresenceStack() {
     ];
   }, "Teammate actions");
   return (
-    <div role="group" aria-label="Teammates" className="me-1.5 flex items-center" {...menu}>
+    <div role="group" aria-label="Teammates" className="flex flex-col items-center gap-1" {...menu}>
       {shown.map((person) => (
         <StackFace key={person.memberId} person={person} open={person.memberId === openId} />
       ))}

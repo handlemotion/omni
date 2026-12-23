@@ -4,13 +4,12 @@ import { useNavigate } from "@tanstack/react-router";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Skeleton, SkeletonBox } from "skullet/react";
 import { IconArrowDown } from "@/components/icons/central";
-import { BAR, useInShellPanel } from "@/components/shell/shell-panel";
+import { BAR } from "@/components/shell/shell-panel";
 import { Button } from "@/components/ui/button";
 import { ShowMore } from "@/components/ui/show-more";
 import { usePrefetchNeighbours } from "@/components/inbox/open-list";
 import { OfflineState } from "@/components/errors/error-screen";
 import { useRetryNow } from "@/hooks/use-connectivity.ts";
-import { useFullScreen } from "@/hooks/use-full-screen.ts";
 import { useAllMailboxes, useThread } from "@/hooks/use-mail.ts";
 import { useFollowMerge } from "@/hooks/use-realtime.ts";
 import { useMarkReadOnOpen } from "@/hooks/use-mail-actions.ts";
@@ -27,7 +26,7 @@ const KEEP_FIRST = 1;
 const KEEP_LAST = 8;
 
 /**
- * The open conversation beside the list: its actions and subject, then the messages
+ * The open conversation, in place of the list: its actions and subject, then the messages
  * oldest first, ending at the newest. The reply box is a card after the newest message, or docked
  * at the bottom of a single email.
  */
@@ -47,8 +46,6 @@ export function Conversation({ threadId }: { threadId: string }) {
         replace: true,
       } as never),
   );
-  const [fullScreen] = useFullScreen();
-  const inPanel = useInShellPanel();
   const scroller = useRef<HTMLDivElement>(null);
   const reader = useReaderView(threadId, thread, isSingleEmail(thread, pending.length));
   const single = reader.view === "email";
@@ -83,7 +80,6 @@ export function Conversation({ threadId }: { threadId: string }) {
 
   if (!thread) return <ConversationPlaceholder fetchStatus={fetchStatus} error={error} />;
   const subject = threadSubject(thread) ?? "";
-  const edge = inPanel || fullScreen ? "" : "border-s";
   const total = thread.messages.length;
   const current = single ? reader.index + 1 : Math.min(activeIndex, Math.max(0, total - 1)) + 1;
 
@@ -99,7 +95,7 @@ export function Conversation({ threadId }: { threadId: string }) {
         <div
           ref={scroller}
           onScroll={onScroll}
-          className={`${SCROLLER} overflow-y-auto overscroll-none ${edge}`}
+          className={`${SCROLLER} overflow-y-auto overscroll-none`}
         >
           <Column single={single}>
             <Timeline key={threadId} thread={thread} messages={reader.shown} flat={single} />
@@ -178,13 +174,9 @@ const PAGE = "flex w-full grow flex-col gap-6 px-4 pt-5";
 
 function Column({ single, children }: { single: boolean; children: ReactNode }) {
   const composer = useComposerState();
-  const inPanel = useInShellPanel();
   const replying = !single && composer.email;
-  const look = single ? `${PAGE} ${inPanel ? "pb-20" : ""}` : COLUMN;
   return (
-    <div className={`${look} ${replying ? "pb-6" : single && inPanel ? "" : "pb-20"}`}>
-      {children}
-    </div>
+    <div className={`${single ? PAGE : COLUMN} ${replying ? "pb-6" : "pb-20"}`}>{children}</div>
   );
 }
 
@@ -199,10 +191,7 @@ function ConversationPlaceholder(props: { fetchStatus: FetchStatus; error: unkno
 function ConversationOffline() {
   const retry = useRetryNow();
   return (
-    <section
-      aria-label="Conversation"
-      className={`${SECTION} ${useInShellPanel() ? "" : "border-s"}`}
-    >
+    <section aria-label="Conversation" className={SECTION}>
       <OfflineState retry={retry} />
     </section>
   );
@@ -210,10 +199,7 @@ function ConversationOffline() {
 
 function ConversationSkeleton() {
   return (
-    <section
-      aria-label="Conversation"
-      className={`${SECTION} ${useInShellPanel() ? "" : "border-s"}`}
-    >
+    <section aria-label="Conversation" className={SECTION}>
       <Skeleton
         loading
         label="Loading conversation"

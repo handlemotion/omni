@@ -1,7 +1,6 @@
 import { PageBarActions } from "@/components/ui/button";
 import type { ReactNode } from "react";
 import { PageNav } from "@/components/shell/page-nav";
-import { PagePresence } from "@/components/talk/presence-stack";
 
 export function StorageFrame(props: {
   /** The header's leading part: a heading, or breadcrumbs. */
@@ -13,33 +12,23 @@ export function StorageFrame(props: {
   sidebar?: boolean;
   children: ReactNode;
 }) {
-  const header = (toggle: ReactNode, inset: string, presence: ReactNode) => (
-    <header className={`flex h-bar shrink-0 items-center gap-2 ps-4 pe-2 ${inset}`}>
-      {toggle}
-      <div className="flex min-w-0 items-center">{props.title}</div>
-      <span className="min-w-0 flex-1 truncate text-xs text-subtle-foreground">
-        {props.caption}
-      </span>
-      {presence}
-      {props.actions && (
-        <div className="flex shrink-0 items-center gap-1.5">
-          <PageBarActions>{props.actions}</PageBarActions>
-        </div>
-      )}
-    </header>
-  );
   return (
     <section
       className={`relative flex min-h-0 min-w-0 flex-col ${props.sidebar === false ? "flex-1" : "h-[var(--shell-height,100svh)]"}`}
     >
-      {props.sidebar === false ? header(null, "", null) : <ShellHeader header={header} />}
+      <header className="flex h-bar shrink-0 items-center gap-2 ps-4 pe-2">
+        {props.sidebar !== false && <PageNav />}
+        <div className="flex min-w-0 items-center">{props.title}</div>
+        <span className="min-w-0 flex-1 truncate text-xs text-subtle-foreground">
+          {props.caption}
+        </span>
+        {props.actions && (
+          <div className="flex shrink-0 items-center gap-1.5">
+            <PageBarActions>{props.actions}</PageBarActions>
+          </div>
+        )}
+      </header>
       {props.children}
     </section>
   );
-}
-
-function ShellHeader(props: {
-  header: (toggle: ReactNode, inset: string, presence: ReactNode) => ReactNode;
-}) {
-  return props.header(<PageNav />, "", <PagePresence />);
 }
