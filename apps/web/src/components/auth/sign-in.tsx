@@ -2,7 +2,7 @@ import { Google, Microsoft } from "@ridemountainpig/svgl-react";
 import { useRouter } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import signInTiles from "@/assets/sign-in-tiles.jpg";
-import { IconOmniGlobe } from "@/components/icons";
+import { IconOmniMark } from "@/components/icons";
 import { IconKey } from "@/components/icons/central";
 import { Button } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
@@ -52,7 +52,7 @@ export function SignIn({ redirect, callback }: { redirect?: string; callback?: s
       <div className="flex items-center justify-center px-6 pb-24">
         <div className="flex w-full max-w-88 flex-col gap-10">
           <div className="flex flex-col items-center gap-6">
-            <IconOmniGlobe size={32} className="text-brand-cream" />
+            <IconOmniMark size={36} />
             <Heading className="text-xl">Sign in to Wok</Heading>
           </div>
 

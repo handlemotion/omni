@@ -61,7 +61,7 @@ export function AddedLine({ message }: { message: Message }) {
     ? "You"
     : personName({ name: message.fromName, address: message.fromAddress });
   return (
-    <p className="py-2 text-center text-xs text-subtle-foreground">
+    <p className="pt-4 pb-0 text-center text-xs text-subtle-foreground">
       {who} added {list(message.addedParticipants.map(personName))}.
     </p>
   );
@@ -87,6 +87,8 @@ export function MessageItem(props: {
   onShow?: ((messageId: string) => void) | undefined;
   /** Optional nested content directly under this message (e.g. inline reply island). */
   footer?: ReactNode;
+  /** True for the last message in the conversation (omits the bottom divider). */
+  last?: boolean | undefined;
 }) {
   const { threadId, message } = props;
   const [full, setFull] = useState(opensFull(message));
@@ -156,7 +158,7 @@ export function MessageItem(props: {
     <article
       id={messageAnchor(message.id)}
       aria-label={label}
-      className="group/item relative flex flex-col border-b"
+      className={`group/item relative flex flex-col ${props.last ? "" : "border-b"}`}
       {...contextMenu}
     >
       <div className="flex w-full flex-col">

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { KeyboardAvoidingView, Platform, StyleSheet, View } from "react-native";
 import { AppleMark } from "@/components/brand/apple-mark.tsx";
 import { GoogleMark } from "@/components/brand/google-mark.tsx";
-import { OmniGlobe } from "@/components/brand/omni-mark.tsx";
+import { OmniMark } from "@/components/brand/omni-mark.tsx";
 import { IconMail } from "@/components/icons.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Screen } from "@/components/ui/screen.tsx";
@@ -78,7 +78,7 @@ export default function SignIn() {
         style={styles.body}
       >
         <View style={styles.hero}>
-          <OmniGlobe size={40} />
+          <OmniMark size={40} />
           <Text size="title" weight="medium" accessibilityRole="header" style={styles.center}>
             {step === "code" ? "Enter code" : "Sign in to Wok"}
           </Text>

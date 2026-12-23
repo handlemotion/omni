@@ -274,6 +274,7 @@ function Timeline(props: { thread: Thread; messages: Message[]; flat?: boolean }
     !flat && composer.email
       ? (composer.forwardId ?? composer.replyToId ?? messages.at(-1)?.id)
       : undefined;
+  const lastMessageId = messages.at(-1)?.id;
   const byHeader = new Map(messages.map((m) => [m.messageIdHeader, m]));
   const entries: { at: string; key: string; row?: boolean; node: ReactNode }[] = messages.map(
     (message) => ({
@@ -290,6 +291,7 @@ function Timeline(props: { thread: Thread; messages: Message[]; flat?: boolean }
             flat={flat}
             repliedTo={message.inReplyTo ? byHeader.get(message.inReplyTo) : undefined}
             onShow={show}
+            last={message.id === lastMessageId}
             footer={
               replyTargetId === message.id ? (
                 <div className="px-4 pt-3 pb-5">
