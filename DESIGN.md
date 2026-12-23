@@ -45,7 +45,8 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   and right of the rail, one white island (`background`) holds the module's nav, the page and a
   page's right panel, edge to edge and parted only by 1px hairlines in `border`; its top-left
   corner is rounded and a hairline runs along its top. The title bar holds the workspace
-  switcher, then search, reload and Notifications (a drawer from the window's right edge). The
+  switcher, then Notifications (a drawer at the island's left, exactly its height); Search is a row in
+  every module's nav. The
   rail holds one tile per module, its own mark, the shown one on a white tile, and Settings at
   its foot (`ModuleRail`, `components/shell/module-rail.tsx`). Hovers and the current tile on
   the material use `shell-hover` and `shell-current`; rows inside the island use the

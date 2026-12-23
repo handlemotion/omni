@@ -145,7 +145,6 @@ export { IconProjects as IconProjectsFilled } from "central-icons-filled/IconPro
 export { IconChecklist as IconChecklistFilled } from "central-icons-filled/IconChecklist";
 export { IconProjects } from "central-icons-outlined/IconProjects";
 export { IconCalendar1 as IconCalendar } from "central-icons-outlined/IconCalendar1";
-export { IconFilter1 as IconFilter } from "central-icons-outlined/IconFilter1";
 export { IconArrowDown } from "central-icons-outlined/IconArrowDown";
 export { IconText1 as IconText } from "central-icons-outlined/IconText1";
 export { IconMoneybag as IconMoney } from "central-icons-outlined/IconMoneybag";

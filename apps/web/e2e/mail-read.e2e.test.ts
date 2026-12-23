@@ -93,30 +93,6 @@ async function markRead(page: import("playwright-core").Page) {
   return row;
 }
 
-test("after the Filter menu has loaded its senders, Mark read reaches the server and the row stays read", async () => {
-  const { page } = await inbox("read-after-filter");
-  await page.getByRole("button", { name: "Filter" }).click();
-  await page.getByRole("searchbox", { name: "Search senders" }).waitFor();
-  await page.waitForResponse((r) => r.url().includes("/api/threads/senders") && r.ok());
-  await page.keyboard.press("Escape");
-
-  const saved = page.waitForResponse(
-    (r) => r.url().endsWith("/state") && r.request().method() === "PATCH",
-  );
-  const settled = page.waitForResponse(
-    (r) => r.url().includes("/api/counts") && r.request().method() === "GET",
-  );
-  const row = await markRead(page);
-  expect((await saved).status()).toBe(200);
-  await settled;
-  expect(await row.getByLabel("Unread").count()).toBe(0);
-  expect(
-    await toasts(page)
-      .filter({ hasText: /Couldn't|went wrong/ })
-      .count(),
-  ).toBe(0);
-});
-
 test("Move to trash in an open email's header moves that email alone, not the checked ones, and opens the next", async () => {
   const { page, own } = await inbox("header-trash");
   for (const [uid, subject] of [
@@ -164,7 +140,7 @@ test("a Mark read the server refuses says what failed and what to do, and the ro
   await page.getByRole("row", { name: /Quarterly numbers/ }).waitFor({ state: "detached" });
 });
 
-test("Mark all as read in the list header reads every unread row in one request, stays read after a reload, and is then off", async () => {
+test("Shift+U marks every unread row read in one request, and they stay read after a reload", async () => {
   const { page, own } = await inbox("read-all");
   await seedMessage(db, own, {
     subject: "Webhook delivery issues",
@@ -173,7 +149,6 @@ test("Mark all as read in the list header reads every unread row in one request,
     uid: 2,
   });
   await page.reload();
-  const button = page.getByRole("button", { name: "Mark all as read" });
   await page.getByRole("row", { name: /Webhook delivery issues/ }).waitFor();
   expect(await page.getByLabel("Unread").count()).toBe(2);
 
@@ -182,7 +157,7 @@ test("Mark all as read in the list header reads every unread row in one request,
     if (r.method() !== "GET") requests.push(`${r.method()} ${new URL(r.url()).pathname}`);
   });
   const saved = page.waitForResponse((r) => r.url().includes("/api/threads/read") && r.ok());
-  await button.click();
+  await page.keyboard.press("Shift+U");
   await (await saved).finished();
   expect(requests).toEqual(["POST /api/threads/read"]);
   await page.getByLabel("Unread").first().waitFor({ state: "detached" });
@@ -190,7 +165,6 @@ test("Mark all as read in the list header reads every unread row in one request,
   await page.reload();
   await page.getByRole("row", { name: /Webhook delivery issues/ }).waitFor();
   expect(await page.getByLabel("Unread").count()).toBe(0);
-  expect(await button.isDisabled()).toBe(true);
 });
 
 async function freePort() {

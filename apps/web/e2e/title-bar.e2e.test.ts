@@ -80,7 +80,7 @@ const middle = (box: { y: number; height: number } | null) => {
   return box.y + box.height / 2;
 };
 
-test("in a browser there are no tabs: a grey title bar holds the workspace switcher, search and Notifications (a drawer), a module rail runs down the left, and the white island starts under the bar", async () => {
+test("in a browser there are no tabs: a grey title bar holds the workspace switcher and Notifications (a drawer), a module rail runs down the left, every module's sidebar has Search, and the white island starts under the bar", async () => {
   const page = await openInbox("title-bar");
   expect(await page.getByRole("navigation", { name: "Tabs" }).count()).toBe(0);
   expect(await page.getByRole("button", { name: /^(Previous|Next) page$/ }).count()).toBe(0);
@@ -103,21 +103,31 @@ test("in a browser there are no tabs: a grey title bar holds the workspace switc
   const railBox = await rail.boundingBox();
   if (!railBox || !nav) throw new Error("no rail");
   expect(railBox.x + railBox.width).toBeLessThanOrEqual(nav.x);
+  const search = page.getByRole("link", { name: "Search", exact: true });
+  await rail.getByRole("link", { name: "Drive" }).click();
+  await page.waitForURL((url) => place(url).startsWith("/files"));
+  await search.waitFor();
   await rail.getByRole("link", { name: "Calendar" }).click();
   await page.waitForURL((url) => place(url) === "/calendar");
+  await search.waitFor();
   expect(await rail.locator('[aria-current="page"]').getAttribute("aria-label")).toBe("Calendar");
   await rail.getByRole("link", { name: "Mail" }).click();
   await page.waitForURL((url) => place(url).startsWith("/mail/inbox"));
 
-  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await search.click();
   await page.getByRole("dialog", { name: "Search and commands" }).waitFor();
   await page.keyboard.press("Escape");
 
   const bell = await page.getByRole("button", { name: /^Notifications/ }).boundingBox();
   if (!bell) throw new Error("no notifications button");
   expect(Math.abs(middle(bell) - middle(at))).toBeLessThan(2);
-  expect(bell.x).toBeGreaterThan(card.x + card.width / 2);
+  expect(bell.x).toBeGreaterThanOrEqual(at.x + at.width);
+  expect(bell.x).toBeLessThan(at.x + at.width + 16);
   await openNotifications(page);
+  const drawer = page.locator("#notifications-panel");
+  await expect.poll(async () => (await drawer.boundingBox())?.x).toBe(nav.x);
+  const drawn = await drawer.boundingBox();
+  expect([drawn?.y, drawn?.height]).toEqual([nav.y, nav.height]);
   expect(place(page.url())).toBe("/mail/inbox");
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/notifications.png` });
   await page.keyboard.press("Escape");
@@ -161,24 +171,6 @@ test("on a phone, where the title bar is hidden, the mail list header still open
   expect(await search.count()).toBe(1);
   await search.click();
   await page.getByRole("dialog", { name: "Search and commands" }).waitFor();
-});
-
-test("Reload sits in the title bar beside search and fetches the list again; on a phone it stays in the list header", async () => {
-  const page = await openInbox("title-bar-reload");
-  const reload = page.getByRole("button", { name: "Reload", exact: true });
-  expect(await reload.count()).toBe(1);
-  const search = await page.getByRole("button", { name: "Search", exact: true }).boundingBox();
-  const box = await reload.boundingBox();
-  if (!search || !box) throw new Error("no title bar buttons");
-  expect(Math.abs(box.y - search.y)).toBeLessThan(2);
-  expect(box.x).toBeGreaterThan(search.x);
-  const refetched = page.waitForResponse((r) => r.url().includes("/api/threads?") && r.ok());
-  await reload.click();
-  await refetched;
-
-  await page.setViewportSize({ width: 390, height: 800 });
-  await page.getByRole("button", { name: "Resize sidebar" }).waitFor({ state: "detached" });
-  expect(await reload.count()).toBe(1);
 });
 
 async function freePort() {

@@ -10,8 +10,7 @@ import { Skeleton } from "skullet/react";
 import { DateHeader, RowBones, ThreadRow } from "@/components/inbox/thread-row";
 import { ListSweepSlot } from "@/components/inbox/list-sweep";
 import { OpenListContext } from "@/components/inbox/open-list";
-import { MarkAllReadAction, ReloadAction } from "@/components/inbox/list-header-actions";
-import { ThreadFilterButton, ThreadFilterChips } from "@/components/inbox/thread-filter";
+import { ThreadFilterChips } from "@/components/inbox/thread-filter";
 import { RowMenu } from "@/components/inbox/row-menu";
 import { EmptyState } from "@/components/empty/empty-state";
 import { ThreadListEmpty } from "@/components/inbox/list-empty";
@@ -25,6 +24,7 @@ import { useFluidHoverList } from "@/hooks/use-fluid-hover-list";
 import { ResizeGrip, useStoredWidth } from "@/components/ui/resize-grip";
 import { ShellPane } from "@/components/shell/shell-panel";
 import { useFullScreen } from "@/hooks/use-full-screen.ts";
+import { useMarkAllReadShortcut } from "@/hooks/use-mail-actions.ts";
 import { useThreads } from "@/hooks/use-mail.ts";
 import { useToday } from "@/hooks/use-today.ts";
 import {
@@ -36,8 +36,8 @@ import { senderAddress, senderLabel } from "@/lib/threads.ts";
 import type { ThreadFilter, ThreadView } from "@/lib/types.ts";
 
 const READER_WIDTH = 550;
-const READER_WIDE = 800;
-const READER_SHARE = 0.58;
+const READER_WIDE = 700;
+const READER_SHARE = 0.52;
 const NAV_WIDTH = 312;
 const READER_MIN = 400;
 const READER_MAX = 4096;
@@ -78,8 +78,6 @@ interface ListProps {
   /** The open thread, beside the list. */
   children?: ReactNode;
   afterHeader?: ReactNode;
-  /** After the reload button in the header: the list's own controls (the thread list's Filter). */
-  headerActions?: ReactNode;
   /** Under the header: what the list is narrowed by, as removable chips. */
   filterBar?: ReactNode;
   /** Shown in place of the rows when there are none. */
@@ -101,6 +99,7 @@ export function ThreadList(props: ListProps & { filter: ThreadFilter }) {
     refetch,
   } = useThreads(props.filter);
   const { lane, label } = props.filter;
+  useMarkAllReadShortcut(props.filter, threads, hasNextPage);
   const rows = useMemo(
     () => threads.map((thread) => ({ ...toRow(thread), listLabel: label ?? lane })),
     [threads, lane, label],
@@ -113,12 +112,6 @@ export function ThreadList(props: ListProps & { filter: ThreadFilter }) {
     <List
       grouped
       {...props}
-      headerActions={
-        <>
-          <MarkAllReadAction filter={props.filter} threads={threads} hasMore={!!hasNextPage} />
-          <ThreadFilterButton filter={props.filter} />
-        </>
-      }
       filterBar={<ThreadFilterChips filter={props.filter} />}
       empty={
         props.empty ??
@@ -271,9 +264,7 @@ export function List(
               <PageBarActions>
                 <span className="flex md:hidden">
                   <SearchButton />
-                  <ReloadAction />
                 </span>
-                {props.headerActions}
               </PageBarActions>
             </div>
           </header>

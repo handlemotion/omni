@@ -1,15 +1,31 @@
+import { IconSearch as IconSearchRow } from "@/components/icons/central";
 import { IconSearch } from "@/components/icons/sidebar";
 import { Button } from "@/components/ui/button";
+import { SidebarItem, SidebarLabel } from "@/components/ui/sidebar";
 import { Tooltip, TooltipTrigger } from "@/components/ui/tooltip";
-import { useCurrentModule } from "@/components/shell/module-switcher";
 import { openSearch } from "./command-menu";
 
+type Scope = NonNullable<Parameters<typeof openSearch>[0]>["scope"];
+
 /**
- * Search, in the title bar beside notifications: opens the command menu, as `/` and ⌘K do. In
- * Drive it opens on Drive's files, as Drive's own sidebar has no Search of its own.
+ * Search, as a row in a module's sidebar: opens the command menu, as `/` and ⌘K do, on that
+ * module's own results where it has some (`scope`).
  */
+export function SearchRow({ scope }: { scope?: Scope }) {
+  return (
+    <SidebarItem
+      onPress={() => openSearch(scope && { q: "", scope })}
+      tooltip="Search"
+      aria-keyshortcuts="/"
+    >
+      <IconSearchRow className="size-icon" />
+      <SidebarLabel>Search</SidebarLabel>
+    </SidebarItem>
+  );
+}
+
+/** Search in the mail list's header on a phone, where the sidebar is out of sight. */
 export function SearchButton() {
-  const module = useCurrentModule();
   return (
     <TooltipTrigger delay={400}>
       <Button
@@ -17,7 +33,7 @@ export function SearchButton() {
         size="sq-sm"
         aria-label="Search"
         aria-keyshortcuts="/"
-        onPress={() => openSearch(module === "files" ? { q: "", scope: module } : undefined)}
+        onPress={() => openSearch()}
       >
         <IconSearch />
       </Button>

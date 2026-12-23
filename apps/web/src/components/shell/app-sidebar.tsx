@@ -4,11 +4,10 @@ import {
   IconCircleAlert,
   IconDraft,
   IconInbox,
-  IconSearch,
   IconSend,
   IconTrash,
 } from "@/components/icons/central";
-import { openSearch } from "@/components/search/command-menu.tsx";
+import { SearchRow } from "@/components/search/search-trigger";
 import { MailLabelsNav } from "@/components/inbox/mail-labels-nav";
 import { ComposeButton } from "./compose-button";
 import { MailNavMenu } from "./mail-nav-menu";
@@ -125,14 +124,7 @@ function MailNav() {
     <MailNavMenu>
       <SidebarSection>
         <ComposeButton />
-        <SidebarItem
-          onPress={() => openSearch({ q: "", scope: "mail" })}
-          aria-label="Search mail"
-          tooltip="Search"
-        >
-          <IconSearch className="size-icon" />
-          <SidebarLabel>Search</SidebarLabel>
-        </SidebarItem>
+        <SearchRow scope="mail" />
         <Items items={inbox} mailbox={undefined} />
       </SidebarSection>
       <SidebarSection label="Other">

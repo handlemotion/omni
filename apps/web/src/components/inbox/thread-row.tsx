@@ -49,8 +49,12 @@ export function ThreadRow({
       checkbox={false}
       className={`mx-2.5 h-10 gap-3 rounded-lg px-3 selected:bg-primary-subtle ${isCurrent ? "bg-accent" : ""}`}
     >
-      <span className="-me-1 flex w-1.5 shrink-0">
-        {thread.unread && <span aria-label="Unread" className="size-1.5 rounded-full bg-primary" />}
+      <span className="flex w-1.5 shrink-0">
+        {thread.unread ? (
+          <span aria-label="Unread" className="size-1.5 rounded-full bg-primary" />
+        ) : (
+          <span className="size-1.5 rounded-full bg-subtle-foreground/50" />
+        )}
       </span>
       <span className={`w-[min(--spacing(36),25%)] shrink-0 truncate ${tone}`}>{sender}</span>
       <SenderAvatar
@@ -131,7 +135,7 @@ export function RowBones() {
     <div className="px-2.5 pt-2">
       {Array.from({ length: 20 }, (_, i) => (
         <div key={i} className="flex h-10 items-center gap-3 px-3">
-          <span className="-me-1 w-1.5 shrink-0" />
+          <span className="w-1.5 shrink-0" />
           <span className="w-[min(--spacing(36),25%)] shrink-0">
             <SkeletonBox width={`${45 + ((i * 17) % 30)}%`} height={10} />
           </span>

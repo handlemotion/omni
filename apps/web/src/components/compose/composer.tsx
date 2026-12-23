@@ -175,7 +175,7 @@ export function ReplyComposer({ thread, row }: { thread: Thread; row?: boolean }
   }, [row, showing, forwarding, key, state.asked]);
   if (!state.email) return null;
   return (
-    <div ref={box} hidden={!showing} className={row ? "relative" : "relative px-5 pb-4"}>
+    <div ref={box} hidden={!showing} className={row ? "relative" : "relative px-4 pb-4"}>
       {row && <div aria-hidden className="h-6 border-b bg-secondary/30" />}
       <ModeComposer
         row={row}
@@ -674,7 +674,7 @@ function NewMessage(props: {
 
 function composerRows(props: { row?: boolean | undefined; fill?: boolean | undefined }) {
   if (props.row)
-    return "[--composer-row:--spacing(15)] [--composer-x:--spacing(5)] [--composer-y:--spacing(5)]";
+    return "[--composer-row:--spacing(15)] [--composer-x:--spacing(4)] [--composer-y:--spacing(5)]";
   return props.fill ? "[--composer-row:--spacing(13)]" : "[--composer-row:--spacing(12)]";
 }
 

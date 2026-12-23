@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { IconMicrophone, IconRepeat } from "@/components/icons/central";
 import { SenderAvatar } from "@/components/avatar/sender-avatar";
 import { SidebarTreeBones, SidebarTreeRow } from "@/components/shell/sidebar-tree-row";
+import { SearchRow } from "@/components/search/search-trigger";
 import { SidebarSection } from "@/components/ui/sidebar";
 import { useMeetingGroups, useMeetingList, usePrefetchMeetingPlace } from "@/hooks/use-meetings.ts";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,7 @@ import {
   type MeetingGroup,
 } from "@/lib/meetings.ts";
 
-/** The groups of meetings, newest first, under the day or week they last met. */
+/** Search, then the groups of meetings, newest first, under the day or week they last met. */
 export function MeetingsNav() {
   const {
     data: groups,
@@ -33,6 +34,9 @@ export function MeetingsNav() {
     return (
       <>
         <SidebarSection>
+          <SearchRow />
+        </SidebarSection>
+        <SidebarSection>
           <SidebarTreeBones depth={0} />
         </SidebarSection>
       </>
@@ -40,6 +44,9 @@ export function MeetingsNav() {
   }
   return (
     <>
+      <SidebarSection>
+        <SearchRow />
+      </SidebarSection>
       {sections.map((section) => (
         <SidebarSection key={section.id} label={section.label}>
           {section.rows.map((group) => (
