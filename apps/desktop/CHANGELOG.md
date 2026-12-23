@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.1](https://github.com/handlemotion/omni/compare/desktop-v0.14.0...desktop-v0.14.1) (2026-12-23)
+
+
+### Fixes
+
+* **desktop:** ship the app as Wok and drop the old startup mark ([#244](https://github.com/handlemotion/omni/issues/244)) ([6461b23](https://github.com/handlemotion/omni/commit/6461b239d5b69a756ec06c908a393d9e892de1d0))
+
 ## [0.14.0](https://github.com/handlemotion/omni/compare/desktop-v0.13.0...desktop-v0.14.0) (2026-12-23)
 
 
