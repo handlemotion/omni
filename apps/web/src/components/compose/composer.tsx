@@ -154,7 +154,7 @@ function recipientsFor(kind: ReplyKind, thread: Thread, source: Message | undefi
 
 /**
  * The email being written (a reply, or a forward picked from a message's menu), once Reply or
- * Forward opens it: a full-width row after the conversation's newest message (`row`), or a card
+ * Forward opens it: an island under the message it answers (`inline`), or one
  * docked at the bottom of a single email. Replies go from the inbox's
  * address with your name; they show in the thread at once and can be undone while they wait in
  * the outbox. From one of your own mailboxes instead, a reply hands the conversation off to you.
@@ -175,7 +175,11 @@ export function ReplyComposer({ thread, inline }: { thread: Thread; inline?: boo
   }, [inline, showing, forwarding, key, state.asked]);
   if (!state.email) return null;
   return (
-    <div ref={box} hidden={!showing} className={inline ? "relative" : "relative px-4 pb-4"}>
+    <div
+      ref={box}
+      hidden={!showing}
+      className={inline ? "relative" : "relative bg-background px-2 pt-3 pb-4 sm:px-4"}
+    >
       <div className="overflow-hidden rounded-2xl border bg-background">
         <ModeComposer
           key={key}

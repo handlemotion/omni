@@ -98,7 +98,7 @@ export function Conversation({ threadId }: { threadId: string }) {
           className={`${SCROLLER} overflow-y-auto overscroll-none`}
         >
           <Column single={single}>
-            <Timeline key={threadId} thread={thread} messages={reader.shown} flat={single} />
+            <Timeline key={threadId} thread={thread} messages={reader.shown} single={single} />
             {pending.map((send) => (
               <PendingItem key={send.key} send={send} />
             ))}
@@ -169,15 +169,12 @@ function isSingleEmail(thread: Thread | undefined, pending: number) {
 
 const SECTION = "flex min-w-0 flex-1 flex-col";
 const SCROLLER = "flex min-h-0 flex-1 flex-col";
-const COLUMN = `flex grow flex-col ${READING}`;
-const PAGE = `${COLUMN} gap-6 pt-5`;
+const COLUMN = `flex grow flex-col gap-3 ${READING}`;
 
 function Column({ single, children }: { single: boolean; children: ReactNode }) {
   const composer = useComposerState();
   const replying = !single && composer.email;
-  return (
-    <div className={`${single ? PAGE : COLUMN} ${replying ? "pb-6" : "pb-20"}`}>{children}</div>
-  );
+  return <div className={`${COLUMN} ${replying ? "pb-6" : "pb-20"}`}>{children}</div>;
 }
 
 function ConversationPlaceholder(props: { fetchStatus: FetchStatus; error: unknown }) {
@@ -214,7 +211,7 @@ function ConversationSkeleton() {
                   </span>
                 ))}
               </div>
-              <div className={`pt-2 pb-4 ${READING}`}>
+              <div className={`pt-6 pb-5 ${READING}`}>
                 <SkeletonBox width="55%" height={21} />
               </div>
             </div>
@@ -236,8 +233,7 @@ function ConversationSkeleton() {
 
 function MessageBones({ width }: { width: string }) {
   return (
-    <div className="flex gap-4 border-b py-5">
-      <SkeletonBox width={32} height={32} radius={6} />
+    <div className="flex rounded-2xl border p-5">
       <div className="flex flex-1 flex-col gap-2">
         <SkeletonBox width={120} height={10} />
         <SkeletonBox width={180} height={10} />
@@ -247,8 +243,8 @@ function MessageBones({ width }: { width: string }) {
   );
 }
 
-function Timeline(props: { thread: Thread; messages: Message[]; flat?: boolean }) {
-  const { thread, messages, flat } = props;
+function Timeline(props: { thread: Thread; messages: Message[]; single: boolean }) {
+  const { thread, messages, single } = props;
   const composer = useComposerState();
   const [unfolded, setUnfolded] = useState(false);
   const show = (id: string) => {
@@ -257,39 +253,27 @@ function Timeline(props: { thread: Thread; messages: Message[]; flat?: boolean }
     requestAnimationFrame(() => requestAnimationFrame(() => scrollToMessage(id)));
   };
   const replyTargetId =
-    !flat && composer.email
+    !single && composer.email
       ? (composer.forwardId ?? composer.replyToId ?? messages.at(-1)?.id)
       : undefined;
-  const lastMessageId = messages.at(-1)?.id;
   const byHeader = new Map(messages.map((m) => [m.messageIdHeader, m]));
-  const entries: { at: string; key: string; row?: boolean; node: ReactNode }[] = messages.map(
-    (message) => ({
-      at: message.sentAt,
-      key: message.id,
-      row: true,
-      node: (
-        <>
-          <AddedLine message={message} />
-          <MessageItem
-            threadId={thread.id}
-            message={message}
-            self={thread.mailboxAddress}
-            flat={flat}
-            repliedTo={message.inReplyTo ? byHeader.get(message.inReplyTo) : undefined}
-            onShow={show}
-            last={message.id === lastMessageId}
-            footer={
-              replyTargetId === message.id ? (
-                <div className="pt-3 pb-5">
-                  <ReplyComposer thread={thread} inline />
-                </div>
-              ) : undefined
-            }
-          />
-        </>
-      ),
-    }),
-  );
+  const entries: { at: string; key: string; node: ReactNode }[] = messages.map((message) => ({
+    at: message.sentAt,
+    key: message.id,
+    node: (
+      <>
+        <AddedLine message={message} />
+        <MessageItem
+          threadId={thread.id}
+          message={message}
+          self={thread.mailboxAddress}
+          repliedTo={message.inReplyTo ? byHeader.get(message.inReplyTo) : undefined}
+          onShow={show}
+        />
+        {replyTargetId === message.id && <ReplyComposer thread={thread} inline />}
+      </>
+    ),
+  }));
   entries.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 
   const targetFolded =
@@ -302,16 +286,12 @@ function Timeline(props: { thread: Thread; messages: Message[]; flat?: boolean }
   const tail = fold ? entries.slice(-KEEP_LAST) : [];
   const hidden = entries.length - head.length - tail.length;
 
-  const render = (entry: (typeof entries)[number]) => (
-    <Entry key={entry.key} kind={flat ? "page" : entry.row ? "row" : "line"}>
-      {entry.node}
-    </Entry>
-  );
+  const render = (entry: (typeof entries)[number]) => <Entry key={entry.key}>{entry.node}</Entry>;
   return (
     <>
       {head.map(render)}
       {fold && (
-        <div className={flat ? undefined : "border-b py-3"}>
+        <div className="px-1 py-1">
           <ShowMore isSelected={false} onChange={() => setUnfolded(true)}>
             {hidden} earlier
           </ShowMore>
@@ -322,17 +302,9 @@ function Timeline(props: { thread: Thread; messages: Message[]; flat?: boolean }
   );
 }
 
-const ENTRY = {
-  page: "-mx-4 -my-1.5 gap-3 px-4 py-1.5",
-  row: "-mx-4 px-4",
-  line: "gap-3 py-3",
-};
-
-function Entry({ kind, children }: { kind: keyof typeof ENTRY; children: ReactNode }) {
+function Entry({ children }: { children: ReactNode }) {
   return (
-    <div
-      className={`flex flex-col [contain-intrinsic-size:auto_160px] [content-visibility:auto] ${ENTRY[kind]}`}
-    >
+    <div className="-mx-2 flex flex-col gap-3 px-2 [contain-intrinsic-size:auto_160px] [content-visibility:auto]">
       {children}
     </div>
   );

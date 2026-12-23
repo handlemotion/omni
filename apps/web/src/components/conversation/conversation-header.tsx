@@ -56,11 +56,11 @@ export function ConversationHeader({
           {list?.view !== "trash" && <TrashAction threadId={thread.id} />}
         </div>
       </div>
-      <div className={`flex flex-col gap-2 pt-2 pb-4 ${READING}`}>
-        <div className="flex items-baseline gap-3">
+      <div className={`flex flex-col gap-3 pt-6 pb-5 ${READING}`}>
+        <div className="flex items-baseline gap-3 px-1">
           <Heading
             level={2}
-            className="line-clamp-2 min-w-0 text-pretty"
+            className="line-clamp-2 min-w-0 text-xl font-semibold text-pretty"
             title={subject || undefined}
           >
             {subject || "(no subject)"}
@@ -75,7 +75,7 @@ export function ConversationHeader({
           )}
         </div>
         {labels.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1.5 px-1">
             {labels.map((label) => (
               <LabelPill key={label.id} label={label} />
             ))}

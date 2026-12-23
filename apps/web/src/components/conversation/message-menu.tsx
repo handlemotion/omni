@@ -26,8 +26,6 @@ export function MessageMenu(props: {
   visible?: boolean;
   /** Reply and Forward are buttons in the message's header, so the menu leaves them out. */
   inline?: boolean;
-  /** On a message's action island, which shows and hides it: always drawn, 20px and muted. */
-  island?: boolean;
 }) {
   const composer = useComposerState();
   const messageId = props.inline ? undefined : props.messageId;

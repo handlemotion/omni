@@ -2,7 +2,6 @@ import { opensFull, type Message } from "@omni/client";
 import { carriesInvite, InviteCard } from "@/components/calendar/invite-card";
 import { type ReactNode, useState } from "react";
 import { linkSegments } from "@omni/mail-core/links";
-import { SenderAvatar, byAddress } from "@/components/avatar/sender-avatar";
 import { Button } from "@/components/ui/button";
 import {
   DescriptionDetails,
@@ -20,7 +19,6 @@ import { Link } from "@/components/ui/link";
 import { MenuItem, MenuLabel } from "@/components/ui/menu";
 import { Tag, TagGroup, TagList } from "@/components/ui/tag-group";
 import { appToast } from "@/components/ui/toast";
-import { Toolbar } from "@/components/ui/toolbar";
 import { Tooltip, TooltipTrigger } from "@/components/ui/tooltip";
 import type { PendingSend } from "@/lib/pending.ts";
 import { AttachmentChips } from "./attachments.tsx";
@@ -61,16 +59,16 @@ export function AddedLine({ message }: { message: Message }) {
     ? "You"
     : personName({ name: message.fromName, address: message.fromAddress });
   return (
-    <p className="pt-4 pb-0 text-center text-xs text-subtle-foreground">
+    <p className="py-1 text-center text-xs text-subtle-foreground">
       {who} added {list(message.addedParticipants.map(personName))}.
     </p>
   );
 }
 
 /**
- * One message in the conversation, as a full-width row: the sender's avatar, name and address, who
- * it went to and its subject, the time at the end, then what they newly wrote, with a divider
- * under it. A single email (`flat`) is the page itself instead. Either can open the full message: the sender's
+ * One message in the conversation, as its own island: a bordered card whose header names the
+ * sender, their address and who it went to, with Reply, Forward and the time at the end, then what
+ * they newly wrote. It can open the full message: the sender's
  * HTML in a sandboxed frame, for when reply stripping got it wrong. A message with no text of its
  * own (an HTML-only mail the stripper emptied) opens that way.
  */
@@ -79,16 +77,10 @@ export function MessageItem(props: {
   message: Message;
   /** The inbox's own address: it reads as "You" among the recipients. */
   self: string;
-  /** The thread's only message, shown as the page: a card without its edge. */
-  flat?: boolean | undefined;
   /** The message this one answers (its In-Reply-To), when it is in the thread. */
   repliedTo?: Message | undefined;
   /** Brings a message into view, unfolding the timeline first when it is folded away. */
   onShow?: ((messageId: string) => void) | undefined;
-  /** Optional nested content directly under this message (e.g. inline reply island). */
-  footer?: ReactNode;
-  /** True for the last message in the conversation (omits the bottom divider). */
-  last?: boolean | undefined;
 }) {
   const { threadId, message } = props;
   const [full, setFull] = useState(opensFull(message));
@@ -99,14 +91,7 @@ export function MessageItem(props: {
   );
 
   const menu = (
-    <MessageMenu
-      label="Message actions"
-      messageId={message.id}
-      extra={toggle}
-      inline
-      visible={!!props.flat}
-      island={!props.flat}
-    />
+    <MessageMenu label="Message actions" messageId={message.id} extra={toggle} inline visible />
   );
   const htmlLabel = full ? "Show text" : "Show full message";
   const contextMenu = useMessageContextMenu({
@@ -127,69 +112,35 @@ export function MessageItem(props: {
     <InviteCard threadId={threadId} messageId={message.id} />
   );
 
-  if (props.flat)
-    return (
-      <article
-        id={messageAnchor(message.id)}
-        aria-label={label}
-        className="group/item relative flex flex-col gap-4"
-        {...contextMenu}
-      >
-        <EmailHeader
-          message={message}
-          sender={sender}
-          self={props.self}
-          menu={menu}
-          unsubscribe={unsubscribe}
-        />
-        {invite}
-        <div className="flex w-full flex-col gap-3">
-          {full ? (
-            <FullMessage threadId={threadId} messageId={message.id} flat />
-          ) : (
-            <Body text={message.cleanText} />
-          )}
-        </div>
-        {message.attachments.length > 0 && attachments}
-      </article>
-    );
-
   return (
-    <article
-      id={messageAnchor(message.id)}
-      aria-label={label}
-      className={`group/item relative flex flex-col ${props.last ? "" : "border-b"}`}
-      {...contextMenu}
-    >
-      <div className="flex w-full flex-col">
-        <CardHeader
-          message={message}
-          sender={sender}
-          self={props.self}
-          menu={menu}
-          unsubscribe={unsubscribe}
-        />
-        {invite && <div className={CARD_BODY}>{invite}</div>}
-        {full ? (
-          <FullMessage threadId={threadId} messageId={message.id} />
-        ) : (
-          <div className={CARD_BODY}>
-            <Body text={message.cleanText} />
-          </div>
-        )}
-        {message.attachments.length > 0 && <div className={CARD_BODY}>{attachments}</div>}
-        {message.fromTeam && props.repliedTo && (
-          <div className={CARD_BODY}>
-            <RepliedTo message={props.repliedTo} onShow={props.onShow} />
-          </div>
-        )}
-        {props.footer}
-      </div>
+    <article id={messageAnchor(message.id)} aria-label={label} className={ISLAND} {...contextMenu}>
+      <EmailHeader
+        message={message}
+        sender={sender}
+        self={props.self}
+        menu={menu}
+        unsubscribe={unsubscribe}
+      />
+      {invite && <div className={ISLAND_BODY}>{invite}</div>}
+      {full ? (
+        <FullMessage threadId={threadId} messageId={message.id} />
+      ) : (
+        <div className={ISLAND_BODY}>
+          <Body text={message.cleanText} />
+        </div>
+      )}
+      {message.attachments.length > 0 && <div className={ISLAND_BODY}>{attachments}</div>}
+      {message.fromTeam && props.repliedTo && (
+        <div className={ISLAND_BODY}>
+          <RepliedTo message={props.repliedTo} onShow={props.onShow} />
+        </div>
+      )}
     </article>
   );
 }
 
-const CARD_BODY = "pb-4 pl-12 last:pb-5";
+const ISLAND = "flex flex-col overflow-hidden rounded-2xl border bg-background";
+const ISLAND_BODY = "px-5 pt-2 pb-5";
 
 function HtmlMenuItems(props: { full: boolean; onToggle: () => void }) {
   const label = props.full ? "Show text" : "Show full message";
@@ -232,75 +183,23 @@ function RepliedTo(props: {
   );
 }
 
-function CardHeader(props: {
-  message: Message;
-  sender: string;
-  self: string;
-  menu: ReactNode;
-  unsubscribe: ReactNode;
-}) {
-  const { message, sender } = props;
-  const name = useRecipientName(props.self);
-  const lines = [
-    message.fromName ? message.fromAddress : undefined,
-    `To: ${list(message.to.map(name)) || "undisclosed recipients"}`,
-    message.cc.length ? `Cc: ${list(message.cc.map(name))}` : undefined,
-    message.subject ? `Subject: ${message.subject}` : undefined,
-  ].filter((line): line is string => !!line);
-  return (
-    <header className="flex items-start gap-4 pt-5 pb-3">
-      <SenderAvatar
-        isSquare
-        size="md"
-        who={byAddress(message.fromAddress)}
-        name={sender}
-        className="bg-accent text-foreground outline-0"
-      />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex min-w-0 items-baseline gap-2">
-          <span className="truncate text-sm">{sender}</span>
-          {props.unsubscribe}
-        </div>
-        {lines.map((line) => (
-          <span key={line} className="truncate text-xs/4.5 text-muted-foreground">
-            {line}
-          </span>
-        ))}
-      </div>
-      <div className="flex h-5 shrink-0 items-center gap-2">
-        <Toolbar
-          aria-label="Message actions"
-          className="gap-0.5 bg-transparent p-0 inset-ring-0 opacity-0 transition-opacity duration-150 ease-out group-focus-within/item:opacity-100 group-hover/item:opacity-100 has-aria-expanded:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100"
-        >
-          <ReplyActions message={message} small />
-          {props.menu}
-        </Toolbar>
-        <time dateTime={message.sentAt} className="text-xs text-subtle-foreground tabular-nums">
-          {messageTime(message.sentAt)}
-        </time>
-      </div>
-    </header>
-  );
-}
-
 function useRecipientName(self: string) {
   const you = useYourMailbox({ address: self })?.label ?? "You";
   return (a: { name?: string | null; address: string }) =>
     a.address.toLowerCase() === self.toLowerCase() ? you : personName(a);
 }
 
-function ReplyActions({ message, small = false }: { message: Message; small?: boolean }) {
+function ReplyActions({ message }: { message: Message }) {
   const composer = useComposerState();
   return (
     <>
       <HeaderAction
-        small={small}
         label="Reply"
         onPress={() => composer.openReply(composer.shared ? "replyAll" : "reply", message.id)}
       >
         <IconReply />
       </HeaderAction>
-      <HeaderAction small={small} label="Forward" onPress={() => composer.forward(message.id)}>
+      <HeaderAction label="Forward" onPress={() => composer.forward(message.id)}>
         <IconForward />
       </HeaderAction>
     </>
@@ -319,18 +218,16 @@ function EmailHeader(props: {
   const name = useRecipientName(props.self);
   const recipients = [...message.to, ...message.cc].map(name);
   return (
-    <div className="flex flex-col gap-4">
-      <header className="flex w-full items-center gap-3">
-        <SenderAvatar
-          isSquare
-          size="md"
-          who={byAddress(message.fromAddress)}
-          name={sender}
-          className="bg-accent text-foreground outline-0"
-        />
-        <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
-          <div className="flex max-w-full items-baseline gap-2">
-            <span className="truncate text-sm">{sender}</span>
+    <header className="flex flex-col gap-4 px-5 pt-4 pb-3">
+      <div className="flex w-full items-start gap-3">
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
+          <div className="flex h-6 max-w-full items-center gap-1.5 text-sm">
+            <span className="truncate font-medium">{sender}</span>
+            {message.fromName && (
+              <span className="min-w-0 shrink-[99] truncate text-muted-foreground max-sm:hidden">
+                {message.fromAddress}
+              </span>
+            )}
             {props.unsubscribe}
           </div>
           <Button
@@ -341,45 +238,34 @@ function EmailHeader(props: {
             onPress={() => setOpen((was) => !was)}
             className="max-w-full [--btn-foreground:var(--color-muted-foreground)] hover:[--btn-foreground:var(--color-foreground)]"
           >
-            <span className="truncate">to {list(recipients) || "undisclosed recipients"}</span>
+            <span className="truncate">To {list(recipients) || "undisclosed recipients"}</span>
             <IconChevronDown className={open ? "rotate-180" : ""} />
           </Button>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex h-6 shrink-0 items-center gap-1">
           <ReplyActions message={message} />
           {props.menu}
           <time
             dateTime={message.sentAt}
-            className="ms-1 text-xs text-subtle-foreground tabular-nums"
+            className="ms-2 text-xs text-subtle-foreground tabular-nums"
           >
             {messageTime(message.sentAt)}
           </time>
         </div>
-      </header>
-      {open && (
-        <div className="ps-11">
-          <Details message={message} name={name} />
-        </div>
-      )}
-    </div>
+      </div>
+      {open && <Details message={message} name={name} />}
+    </header>
   );
 }
 
-const ISLAND_HIT = "before:min-w-0";
-
-function HeaderAction(props: {
-  label: string;
-  onPress: () => void;
-  children: ReactNode;
-  small?: boolean;
-}) {
+function HeaderAction(props: { label: string; onPress: () => void; children: ReactNode }) {
   return (
     <TooltipTrigger delay={400}>
       <Button
         intent="ghost"
-        size={props.small ? "sq-2xs" : "sq-xs"}
+        size="sq-xs"
         aria-label={props.label}
-        className={`text-muted-foreground hover:text-foreground ${props.small ? ISLAND_HIT : ""}`}
+        className="text-muted-foreground hover:text-foreground"
         onPress={props.onPress}
       >
         {props.children}
@@ -418,6 +304,7 @@ function Details(props: {
             </TagGroup>
           </Row>
         ))}
+      {message.subject && <Row label="Subject">{message.subject}</Row>}
       <Row label="Date">
         <time dateTime={message.sentAt} className="tabular-nums">
           {FULL_DATE.format(new Date(message.sentAt))}
@@ -449,7 +336,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** A reply sent from here that has not come back as a message yet: a row, dimmed. */
+/** A reply sent from here that has not come back as a message yet: an island, dimmed. */
 export function PendingItem({ send }: { send: PendingSend }) {
   const failed = send.status === "failed";
   const label = failed
@@ -458,16 +345,16 @@ export function PendingItem({ send }: { send: PendingSend }) {
       ? "Queued"
       : "Sending…";
   return (
-    <article aria-label="You, sending" className="border-b">
-      <header className="flex items-baseline gap-3 pt-5 pb-3">
-        <span className="flex-1 text-sm">You</span>
+    <article aria-label="You, sending" className={ISLAND}>
+      <header className="flex items-baseline gap-3 px-5 pt-4 pb-3">
+        <span className="flex-1 text-sm font-medium">You</span>
         <span
           className={`text-xs ${failed ? "text-danger-subtle-foreground" : "text-subtle-foreground"}`}
         >
           {label}
         </span>
       </header>
-      <div className={`pb-5 ${failed ? "" : "opacity-70"}`}>
+      <div className={`${ISLAND_BODY} ${failed ? "" : "opacity-70"}`}>
         <Body text={send.text} />
       </div>
     </article>
