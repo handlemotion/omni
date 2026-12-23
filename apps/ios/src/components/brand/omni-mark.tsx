@@ -1,38 +1,18 @@
-import Svg, { Circle, Path, Rect } from "react-native-svg";
-import { colors } from "@/theme/tokens.ts";
+import Svg, { G, Path, Rect } from "react-native-svg";
 
-const BLUE = "#0e2896";
-const CREAM = "#f2e4c8";
+const BLUE = "#0e6fff";
+const WHITE = "#ffffff";
+const MARK_PATH =
+  "M180 40c0-22.091-35.817-40-80-40S20 17.909 20 40c0 11.947 10.475 22.67 27.084 30C30.474 77.33 20 88.053 20 100s10.475 22.671 27.084 30C30.474 137.329 20 148.053 20 160c0 22.091 35.817 40 80 40s80-17.909 80-40c0-11.947-10.475-22.671-27.084-30C169.525 122.671 180 111.947 180 100s-10.475-22.67-27.084-30C169.525 62.67 180 51.947 180 40";
 
-/** Wok's mark, the ceramic globe, flat: the web's `IconOmniMark` at its 28pt size. */
+/** Wok's mark: white 3-row emblem on a blue rounded square. */
 export function OmniMark({ size = 28 }: { size?: number }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 28 28" accessible={false}>
-      <Rect width={28} height={28} rx={6.25} fill={BLUE} />
-      <Circle cx={14} cy={14} r={10.08} fill={CREAM} />
-      <Path
-        fill={BLUE}
-        d="M14 3.92A10.728 10.728 0 0 0 14 24.08A12.919 12.919 0 0 1 14 3.92ZM14 3.92A10.728 10.728 0 0 1 14 24.08A12.919 12.919 0 0 0 14 3.92Z"
-      />
-    </Svg>
-  );
-}
-
-/** The globe from the Wok mark alone, no backdrop tile: the web's `IconOmniGlobe`. */
-export function OmniGlobe({
-  size = 44,
-  color = colors.brandCream,
-}: {
-  size?: number;
-  color?: string;
-}) {
-  return (
-    <Svg width={size} height={size} viewBox="3.92 3.92 20.16 20.16" accessible={false}>
-      <Path
-        fill={color}
-        fillRule="evenodd"
-        d="M3.92 14a10.08 10.08 0 1 0 20.16 0a10.08 10.08 0 1 0 -20.16 0ZM14 3.92A10.728 10.728 0 0 0 14 24.08A12.919 12.919 0 0 1 14 3.92ZM14 3.92A10.728 10.728 0 0 1 14 24.08A12.919 12.919 0 0 0 14 3.92Z"
-      />
+    <Svg width={size} height={size} viewBox="0 0 64 64" accessible={false}>
+      <Rect width={64} height={64} rx={14} fill={BLUE} />
+      <G transform="translate(12, 12) scale(0.2)">
+        <Path d={MARK_PATH} fill={WHITE} />
+      </G>
     </Svg>
   );
 }
