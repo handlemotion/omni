@@ -27,3 +27,9 @@ export async function pushTokensFor(db: Db, memberIds: string[]) {
     .from(pushTokens)
     .where(inArray(pushTokens.memberId, memberIds));
 }
+
+/** Deletes Expo push tokens that Expo reported as `DeviceNotRegistered`. */
+export async function prunePushTokens(db: Db, expoTokens: string[]) {
+  if (expoTokens.length === 0) return;
+  await db.delete(pushTokens).where(inArray(pushTokens.expoToken, expoTokens));
+}

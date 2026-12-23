@@ -59,7 +59,12 @@ export const storageComments = new Hono<AppEnv>()
     }
     const added = await door.files.addComment(c.req.param("id"), c.req.valid("json"));
     if (added.status !== "ok") return refused(c, added.status);
-    await notifyMembers(c.env, c.var.db, { ...added.notified, threadId: null, kind: "comment" });
+    await notifyMembers(c.env, c.var.db, {
+      ...added.notified,
+      threadId: null,
+      kind: "comment",
+      config: c.var.config,
+    });
     announceComments(c, door.orgId, c.req.param("id"));
     return c.json({ comment: wireComment(added.comment) } satisfies StorageCommentResponse, 201);
   })

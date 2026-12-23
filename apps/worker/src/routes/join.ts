@@ -46,7 +46,13 @@ async function tellOwners(c: Context<AppEnv>, orgId: string, company: string, wh
 
 async function announceJoin(c: Context<AppEnv>, orgId: string, userId: string) {
   const memberIds = await notifyMemberJoined(c.var.db, { orgId, userId });
-  await notifyMembers(c.env, c.var.db, { orgId, threadId: null, memberIds, kind: "member_joined" });
+  await notifyMembers(c.env, c.var.db, {
+    orgId,
+    threadId: null,
+    memberIds,
+    kind: "member_joined",
+    config: c.var.config,
+  });
 }
 
 export const join = new Hono<AppEnv>()

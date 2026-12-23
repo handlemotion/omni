@@ -51,6 +51,7 @@ export async function applyChange(
           threadId: id,
           memberIds: result.notified,
           kind: "assigned",
+          config: c.var.config,
         }),
       ]),
     );

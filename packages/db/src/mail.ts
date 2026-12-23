@@ -83,7 +83,7 @@ export {
 export { replaceMailboxCredentials } from "./mail/mailbox-credentials.ts";
 export { type MergedThreads, mergeThreads } from "./mail/thread-merge.ts";
 export { pendingMailEventRows, deletePendingMailEvents } from "./mail/pending-mail-events.ts";
-export { mailboxAudience, pushTokensFor } from "./mail/system.ts";
+export { mailboxAudience, prunePushTokens, pushTokensFor } from "./mail/system.ts";
 export {
   listMemberMailboxes,
   threadActionTargets,

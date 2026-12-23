@@ -76,6 +76,7 @@ export const compose = new Hono<AppEnv>()
             threadId: id,
             memberIds: result.handoff.notified,
             kind: "assigned",
+            config: c.var.config,
           }),
         ]),
       );
