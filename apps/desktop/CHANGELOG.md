@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.14.0](https://github.com/handlemotion/omni/compare/desktop-v0.13.0...desktop-v0.14.0) (2026-12-23)
+
+
+### Features
+
+* **web:** adopt blue 3-row brand icon across apps and polish thread spacing ([#237](https://github.com/handlemotion/omni/issues/237)) ([5caec75](https://github.com/handlemotion/omni/commit/5caec75aa0ebc2622f50c5d2474a9f9473dd8e5a))
+* **web:** copy Dorks sign-in page, update tray icon, and standardize Wok copy ([#239](https://github.com/handlemotion/omni/issues/239)) ([cc4cdf1](https://github.com/handlemotion/omni/commit/cc4cdf1fa38e31be43966e20630cb1f760756b9a))
+
 ## [0.13.0](https://github.com/handlemotion/omni/compare/desktop-v0.12.1...desktop-v0.13.0) (2026-12-23)
 
 
