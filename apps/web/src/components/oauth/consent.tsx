@@ -36,6 +36,7 @@ const SCOPE_LINES: { scopes: string[]; icon: Icon; label: string }[] = [
   { scopes: ["drive:read"], icon: IconFolder, label: "Read your files" },
   { scopes: ["drive:write"], icon: IconFolder, label: "Write and edit docs" },
   { scopes: ["calendar:read"], icon: IconCalendar, label: "See your calendar" },
+  { scopes: ["calendar:write"], icon: IconCalendar, label: "Add and change your events" },
   {
     scopes: ["offline_access"],
     icon: IconArrowRotateClockwise,

@@ -55,7 +55,7 @@ const at = (path: string) => new URL(path, worker.url);
 const NAVIGATION = { accept: "text/html", "sec-fetch-mode": "navigate" };
 
 const AGENT_SCOPES =
-  "mail:read mail:triage mail:draft drive:read drive:write meetings:read meetings:write calendar:read";
+  "mail:read mail:triage mail:draft drive:read drive:write meetings:read meetings:write calendar:read calendar:write";
 
 function challenged(response: Response) {
   return /scope="([^"]*)"/.exec(response.headers.get("www-authenticate") ?? "")?.[1]?.split(" ");

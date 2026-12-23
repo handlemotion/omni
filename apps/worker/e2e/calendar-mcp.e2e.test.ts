@@ -23,6 +23,7 @@ const invite = readFileSync(
 );
 
 const READ = "openid mail:read calendar:read";
+const WRITE = "openid mail:read calendar:read calendar:write";
 
 let stack: CalendarStack;
 beforeAll(async () => {
@@ -228,5 +229,111 @@ describe("calendar_find_times", () => {
     expect(free.slots.map((s: any) => s.local_start)).toEqual([`${day} 10:30`, `${day} 11:00`]);
     expect(free.inboxes).toEqual([inbox.address]);
     expect(free.text).toMatch(/10:30–11:30, 11:00–12:00\n\(UTC\)$/);
+  });
+});
+
+describe("calendar writes", () => {
+  async function ownInbox() {
+    const org = await stack.company(`calwrite-${crypto.randomUUID().slice(0, 8)}`);
+    const ana = await stack.member(org.id);
+    const address = `ana-${crypto.randomUUID().slice(0, 6)}@studio.example`;
+    const inbox = await createMailbox(stack.db, org.id, address, "personal");
+    await grant(stack.db, org.id, inbox.id, ana.id);
+    return { org, ana, inbox, address };
+  }
+  const sends = (mailboxId: string) =>
+    stack.db.select().from(schema.mailActions).where(eq(schema.mailActions.mailboxId, mailboxId));
+  const day = () => new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
+
+  test("an agent puts a meeting on the person's own calendar from a wall time in their zone, and nothing is sent", async () => {
+    const { ana, inbox, address } = await ownInbox();
+    const agent = await agentOf(ana, WRITE);
+    const on = day();
+    const made = await call(agent, "calendar_create_event", {
+      title: "Crossway clients",
+      start: `${on}T11:00`,
+      end: `${on}T12:00`,
+      time_zone: "America/Mexico_City",
+    });
+    expect(made.event).toMatchObject({ title: "Crossway clients", inbox: address, all_day: false });
+    expect(made.event.start).toBe(`${on}T17:00:00.000Z`);
+    const listed = await call(agent, "calendar_events", {
+      after: `${on}T00:00:00Z`,
+      before: `${on}T23:59:00Z`,
+      time_zone: "America/Mexico_City",
+    });
+    expect(listed.events).toEqual([
+      expect.objectContaining({ id: made.event.id, local_start: `${on} 11:00`, source: "omni" }),
+    ]);
+    expect(await sends(inbox.id)).toEqual([]);
+  });
+
+  test("an agent moves and deletes its person's own events, but never an invitation from someone else or an event with guests", async () => {
+    const { ana, inbox } = await ownInbox();
+    const agent = await agentOf(ana, WRITE);
+    const on = day();
+    const made = await call(agent, "calendar_create_event", {
+      title: "Focus",
+      start: `${on}T15:00:00Z`,
+      end: `${on}T16:00:00Z`,
+    });
+    const moved = await call(agent, "calendar_update_event", {
+      id: made.event.id,
+      start: `${on}T18:00:00Z`,
+      end: `${on}T19:30:00Z`,
+    });
+    expect(moved.event).toMatchObject({ start: `${on}T18:00:00.000Z`, end: `${on}T19:30:00.000Z` });
+
+    const calendars = await api(ana.jar, "GET", "/calendars");
+    const withGuests = await api(ana.jar, "POST", "/events", {
+      calendarId: calendars.body.calendars[0].id,
+      title: "Client call",
+      start: `${on}T20:00:00.000Z`,
+      end: `${on}T21:00:00.000Z`,
+      guests: [{ address: "marta@client.example" }],
+    });
+    expect(withGuests.status).toBe(201);
+    const queued = (await sends(inbox.id)).length;
+    const refusedMove = await agent.callTool({
+      name: "calendar_update_event",
+      arguments: { id: withGuests.body.event.id, title: "Moved by an agent" },
+    });
+    expect(refusedMove.isError).toBe(true);
+    const refusedDelete = await agent.callTool({
+      name: "calendar_delete_event",
+      arguments: { id: withGuests.body.event.id },
+    });
+    expect(refusedDelete.isError).toBe(true);
+    expect((await sends(inbox.id)).length).toBe(queued);
+
+    const { rodrigo, address } = await invited();
+    const theirs = await agentOf(rodrigo, WRITE);
+    const invitation = (await call(theirs, "calendar_events", KICKOFF_WEEK)).events[0];
+    expect(invitation.inbox).toBe(address);
+    const notOrganizer = await theirs.callTool({
+      name: "calendar_update_event",
+      arguments: { id: invitation.id, title: "Mine now" },
+    });
+    expect(notOrganizer.isError).toBe(true);
+
+    const gone = await call(agent, "calendar_delete_event", { id: made.event.id });
+    expect(gone).toMatchObject({ deleted: true, title: "Focus" });
+    const left = await call(agent, "calendar_events", {
+      after: `${on}T00:00:00Z`,
+      before: `${on}T23:59:00Z`,
+    });
+    expect(left.events.map((e: any) => e.title)).toEqual(["Client call"]);
+  });
+
+  test("a token with calendar:read only is refused every write", async () => {
+    const { ana } = await ownInbox();
+    const agent = await agentOf(ana, READ);
+    const on = day();
+    await expect(
+      agent.callTool({
+        name: "calendar_create_event",
+        arguments: { title: "Nope", start: `${on}T15:00:00Z`, end: `${on}T16:00:00Z` },
+      }),
+    ).rejects.toThrow(/calendar:write/);
   });
 });

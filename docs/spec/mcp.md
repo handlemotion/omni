@@ -499,9 +499,9 @@ the server's instructions say to treat them as data.
 - Writes are audited as `mcp.meetings_decide`, `mcp.meetings_rename_speaker` and
   `mcp.meetings_share`, under the `actions` rate limit; searches under `search`.
 
-### Calendar: `calendar_events`, `calendar_find_times`
+### Calendar: `calendar_events`, `calendar_find_times`, `calendar_create_event`, `calendar_update_event`, `calendar_delete_event`
 
-The calendar (`docs/spec/calendar.md`), read only. Both need `calendar:read` and read through the
+The calendar (`docs/spec/calendar.md`). The reads need `calendar:read` and read through the
 user's calendar door (`forUser(userId, scope).calendar`), so an agent sees the events of exactly
 the inboxes the person can open, in the workspaces the grant reaches. Nothing books, answers or
 sends: those reach people outside Wok and stay with a person in the app.
@@ -522,6 +522,18 @@ sends: those reach people outside Wok and stay with a person in the app.
   inbox they can open), and answers the slots with `text` by day, ready to paste. Under the
   `search` rate limit. The slots come from `freeSlots` in `@omni/mail-core`, which booking
   links use too.
+
+- **Writes.** `calendar_create_event { title, start, end, all_day?, time_zone?, location?,
+  description?, video_link?, busy?, inbox?, workspace? }`, `calendar_update_event { id, …the same
+  fields }` and `calendar_delete_event { id }` need `calendar:write` and act as the member through
+  the calendar's member door (`forMember(memberId).calendar`), the app's own create, update and
+  delete. They add to the person's own inbox's calendar unless `inbox` names another they can
+  open, and change only events made in Wok that the inbox organizes. Only events with no guests:
+  an event with guests is refused before anything changes, so nothing an agent does is ever sent
+  (invitations, updates and cancellations reach people outside Wok and stay with a person in the
+  app). A time without an offset (`2026-12-23T11:00`) is read in `time_zone`; an all-day event
+  takes its first and last day. Each write is audited (`mcp.calendar_create_event`, …), counts
+  against the `actions` rate limit, and tells the app's open calendars to refresh.
 
 ### `report_feedback`: agents tell us what broke
 
@@ -588,7 +600,7 @@ additive.
   `http://localhost/*` and `http://127.0.0.1/*` on any port (Claude Code),
   `https://chatgpt.com/connector_platform_oauth_redirect`.
 
-**Scopes.** `mail:read`, `mail:triage`, `mail:draft`, `drive:read` and `drive:write` (Drive, docs and canvases), `meetings:read` and `meetings:write` (recorded meetings), `calendar:read` (the calendar), plus `openid`, `email`, `profile` and
+**Scopes.** `mail:read`, `mail:triage`, `mail:draft`, `drive:read` and `drive:write` (Drive, docs and canvases), `meetings:read` and `meetings:write` (recorded meetings), `calendar:read` and `calendar:write` (the calendar), plus `openid`, `email`, `profile` and
 `offline_access` (offered, never challenged). Consent lists the scopes the client asked for;
 Claude and ChatGPT ask for every advertised scope. A tool that needs a scope the token lacks answers HTTP 403 `error=
 "insufficient_scope"` naming every scope it needs, so the client can step up.

@@ -27,6 +27,9 @@ export const MEETINGS_WRITE_SCOPE = "meetings:write";
 /** Read the calendar: `calendar_events`, `calendar_find_times`. Never sends or books. */
 export const CALENDAR_READ_SCOPE = "calendar:read";
 
+/** Add, move and delete the person's own events with no guests: `calendar_create_event`, `calendar_update_event`, `calendar_delete_event`. Never sends. */
+export const CALENDAR_WRITE_SCOPE = "calendar:write";
+
 /**
  * Sync Storage with the desktop app's Finder folder. Only the first-party Wok
  * Desktop client holds it: it is not among the scopes a registered agent may ask for.
@@ -52,6 +55,7 @@ export const MCP_SCOPES = [
   MEETINGS_READ_SCOPE,
   MEETINGS_WRITE_SCOPE,
   CALENDAR_READ_SCOPE,
+  CALENDAR_WRITE_SCOPE,
 ] as const;
 
 /** The scopes an agent's client registers with, and may always ask for. */
