@@ -77,16 +77,9 @@ pub fn create<R: Runtime>(app: &App<R>) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Tells the page, before it loads, that the window is see-through (`desktop.translucent` in
-/// `apps/web/src/lib/desktop.ts`), so it clears its own ground and the material shows.
-#[cfg(target_os = "macos")]
-const TRANSLUCENT_SCRIPT: &str = "window.__OMNI_TRANSLUCENT__ = true;";
-
 /// The window chrome (docs/spec/desktop.md, "Window"). macOS: the title bar overlays the page,
-/// no title, traffic lights in their native position, and the window see-through over
-/// the system's sidebar material, kept active while another window has focus so it stays see-through
-/// rather than turning flat grey. Windows starts with the native
-/// frame; a web app that draws minimize, maximize and close takes it off (`set_decorations`), and
+/// no title, and the traffic lights sit on the web title bar's centre line. Windows starts with the
+/// native frame; a web app that draws minimize, maximize and close takes it off (`set_decorations`), and
 /// the system shadow, the rounded corners and the resize edges stay. Linux keeps the frame.
 fn chrome<'a, R: Runtime, M: Manager<R>>(
     builder: WebviewWindowBuilder<'a, R, M>,
@@ -95,15 +88,9 @@ fn chrome<'a, R: Runtime, M: Manager<R>>(
     let builder = builder
         .title_bar_style(tauri::TitleBarStyle::Overlay)
         .hidden_title(true)
-        .transparent(true)
-        .effects(tauri::utils::config::WindowEffectsConfig {
-            effects: vec![tauri::window::Effect::Sidebar],
-            state: Some(tauri::window::EffectState::Active),
-            radius: None,
-            color: None,
-            interactive: false,
-        })
-        .initialization_script(TRANSLUCENT_SCRIPT);
+        // The lights' centre lands 2.25pt above `y`: 22pt down, the middle of the 44px bar
+        // (`--spacing-bar`). 15pt in, as far from the window's left edge as from its top.
+        .traffic_light_position(tauri::LogicalPosition::new(15.0, 24.25));
     #[cfg(windows)]
     let builder = builder.shadow(true);
     builder

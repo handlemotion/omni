@@ -231,8 +231,9 @@ after a spike. Swift side: Foundation and FileProvider only.
 
 - **First run.** A hosted build opens its configured origin directly. A build with no origin
   shows the server picker; the answer is stored and changeable from the app menu.
-- **Window.** macOS: `titleBarStyle: Overlay`, hidden title, traffic lights left in their native
-  position. The window is see-through over the system's sidebar material (`transparent`, the `Sidebar` effect, kept active while the window is in the background so it never turns flat grey), and the shell tells the page so before it loads (`window.__OMNI_TRANSLUCENT__`): the page clears its ground, so the title row, the sidebar and right panels sit on the material and the page itself on a white card inset from the window's edges. An older shell sets nothing and the page stays opaque. Windows: no native title bar. The web app draws minimize,
+- **Window.** macOS: `titleBarStyle: Overlay`, hidden title, traffic lights centred on the web
+  title bar's 44px row, level with its content. The window is opaque: the title bar and the module
+  rail are a solid grey (`--shell`), as in a browser. Windows: no native title bar. The web app draws minimize,
   maximize (restore when maximized) and close at the window's top right corner, on every screen,
   as Windows draws them (46px wide, the title row's height, Segoe Fluent Icons' glyphs, close red
   under the pointer, glyphs muted while the window is inactive), and the title bar leaves them

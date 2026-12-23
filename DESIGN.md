@@ -40,8 +40,8 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
 - **Background vs. surface.** `background` is the app canvas. `surface` is anything raised on it:
   cards, sidebars. Menus and popovers are solid `overlay` (white in light, a step above the card in dark).
 - **The shell is a grey frame around a white island.** A 44px title bar runs across the
-  window's top and a module rail down its left, both on the window's material (`shell`: a light
-  grey in a browser, the system's see-through sidebar material in the macOS app). Under the bar
+  window's top and a module rail down its left, both on the window's material (`shell`: a solid
+  grey, the same in a browser and the desktop app, never see-through). Under the bar
   and right of the rail, one white island (`background`) holds the module's nav, the page and a
   page's right panel, edge to edge and parted only by 1px hairlines in `border`; its top-left
   corner is rounded and a hairline runs along its top. The title bar holds the workspace
