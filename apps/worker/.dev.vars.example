@@ -157,6 +157,8 @@ STRIPE_STORAGE_METER_EVENT=
 # --- Optional ---
 # "true" sends Expo push notifications to members with no app open.
 EXPO_PUSH_ENABLED=false
+# Optional. Override the Expo push endpoint (defaults to https://exp.host/--/api/v2/push/send).
+# EXPO_PUSH_URL=
 # Secret. Only if your Expo project enforces push security.
 EXPO_ACCESS_TOKEN=
 # Sentry DSN. Empty keeps error reporting off. Events are scrubbed of mail content, addresses

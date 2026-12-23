@@ -70,6 +70,7 @@ const configSchema = z
       .enum(["true", "false", ""])
       .optional()
       .transform((v) => v === "true"),
+    EXPO_PUSH_URL: optionalText.pipe(z.url().default("https://exp.host/--/api/v2/push/send")),
     IMAGE_PROXY_DOH_URL: z.url().default("https://cloudflare-dns.com/dns-query"),
     SENDER_LOGO_ICON_SERVICE: optionalText.pipe(
       z.string().default("https://www.google.com/s2/favicons?domain={domain}&sz=128"),

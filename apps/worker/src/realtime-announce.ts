@@ -1,4 +1,5 @@
 import { mailboxAudience, membersAccepting, type Db, type NotificationKind } from "@omni/db";
+import { openDb } from "./db.ts";
 import type { Config } from "./env.ts";
 import { sendExpoPush } from "./realtime-push.ts";
 
@@ -43,9 +44,25 @@ export async function fanOut(
       offlineByMailbox.set(mailboxId, { address: first.address, memberIds: offline });
     }
   }
-  if (config.EXPO_PUSH_ENABLED) {
-    for (const { address, memberIds } of offlineByMailbox.values()) {
-      await sendExpoPush(db, config, memberIds, { title: address, body: "New message" });
+  if (config.EXPO_PUSH_ENABLED && offlineByMailbox.size > 0) {
+    const pushConn = openDb(env, 1);
+    try {
+      for (const { address, memberIds } of offlineByMailbox.values()) {
+        const pushTargets = await membersAccepting(
+          pushConn.db,
+          memberIds,
+          "customer_reply",
+          "push",
+        );
+        if (pushTargets.length > 0) {
+          await sendExpoPush(pushConn.db, config, pushTargets, {
+            title: address,
+            body: "New message",
+          });
+        }
+      }
+    } finally {
+      await pushConn.close({ timeout: 0 });
     }
   }
 }
@@ -86,21 +103,50 @@ export async function announceMerges(
   }
 }
 
+const PUSH_COPY: Record<NotificationKind, { title: string; body: string }> = {
+  mention: { title: "Wok", body: "You were mentioned" },
+  assigned: { title: "Wok", body: "A conversation was assigned to you" },
+  customer_reply: { title: "Wok", body: "New customer reply" },
+  note: { title: "Wok", body: "New internal note" },
+  sla_at_risk: { title: "Wok", body: "SLA at risk" },
+  sla_breached: { title: "Wok", body: "SLA breached" },
+  member_joined: { title: "Wok", body: "A teammate joined your workspace" },
+  comment: { title: "Wok", body: "New comment" },
+};
+
 /** Tells these members, whose preferences allow it, that they have a new notification. */
 export async function notifyMembers(
   env: Env,
   db: Db,
-  input: { orgId: string; threadId: string | null; memberIds: string[]; kind: NotificationKind },
+  input: {
+    orgId: string;
+    threadId: string | null;
+    memberIds: string[];
+    kind: NotificationKind;
+    config?: Config;
+  },
 ) {
   if (input.memberIds.length === 0) return;
   const accepting = await membersAccepting(db, input.memberIds, input.kind, "realtime");
-  if (accepting.length === 0) return;
-  const stub = realtimeOf(env, input.orgId);
-  await stub.broadcast(accepting, {
-    type: "notification",
-    threadId: input.threadId,
-    kind: input.kind,
-  });
+  if (accepting.length > 0) {
+    const stub = realtimeOf(env, input.orgId);
+    await stub.broadcast(accepting, {
+      type: "notification",
+      threadId: input.threadId,
+      kind: input.kind,
+    });
+  }
+  if (input.config?.EXPO_PUSH_ENABLED) {
+    const pushConn = openDb(env, 1);
+    try {
+      const pushTargets = await membersAccepting(pushConn.db, input.memberIds, input.kind, "push");
+      if (pushTargets.length > 0) {
+        await sendExpoPush(pushConn.db, input.config, pushTargets, PUSH_COPY[input.kind]);
+      }
+    } finally {
+      await pushConn.close({ timeout: 0 });
+    }
+  }
 }
 
 /** Tells these members that notifications they had about the thread are gone. */
