@@ -26,7 +26,6 @@ import type { PendingSend } from "@/lib/pending.ts";
 import { AttachmentChips } from "./attachments.tsx";
 import { useComposerState } from "../compose/composer-state.tsx";
 import { FullMessage } from "./full-message.tsx";
-import { READING } from "./reading.ts";
 import { MessageMenu, useMessageContextMenu } from "./message-menu.tsx";
 import { Unsubscribe } from "./unsubscribe.tsx";
 import { useYourMailbox } from "@/hooks/use-mailbox-identity.ts";
@@ -143,17 +142,15 @@ export function MessageItem(props: {
           menu={menu}
           unsubscribe={unsubscribe}
         />
-        {invite && <div className={READING}>{invite}</div>}
+        {invite}
         <div className="flex w-full flex-col gap-3">
           {full ? (
             <FullMessage threadId={threadId} messageId={message.id} flat />
           ) : (
-            <div className={READING}>
-              <Body text={message.cleanText} />
-            </div>
+            <Body text={message.cleanText} />
           )}
         </div>
-        {message.attachments.length > 0 && <div className={READING}>{attachments}</div>}
+        {message.attachments.length > 0 && attachments}
       </article>
     );
 
@@ -192,7 +189,7 @@ export function MessageItem(props: {
   );
 }
 
-const CARD_BODY = `pr-4 pb-4 pl-16 last:pb-5 ${READING}`;
+const CARD_BODY = "pb-4 pl-12 last:pb-5";
 
 function HtmlMenuItems(props: { full: boolean; onToggle: () => void }) {
   const label = props.full ? "Show text" : "Show full message";
@@ -251,7 +248,7 @@ function CardHeader(props: {
     message.subject ? `Subject: ${message.subject}` : undefined,
   ].filter((line): line is string => !!line);
   return (
-    <header className={`flex items-start gap-4 px-4 pt-5 pb-3 ${READING}`}>
+    <header className="flex items-start gap-4 pt-5 pb-3">
       <SenderAvatar
         isSquare
         size="md"
@@ -322,7 +319,7 @@ function EmailHeader(props: {
   const name = useRecipientName(props.self);
   const recipients = [...message.to, ...message.cc].map(name);
   return (
-    <div className={`flex flex-col gap-4 ${READING}`}>
+    <div className="flex flex-col gap-4">
       <header className="flex w-full items-center gap-3">
         <SenderAvatar
           isSquare
@@ -334,9 +331,6 @@ function EmailHeader(props: {
         <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
           <div className="flex max-w-full items-baseline gap-2">
             <span className="truncate text-sm">{sender}</span>
-            <time dateTime={message.sentAt} className="text-xs text-subtle-foreground tabular-nums">
-              {messageTime(message.sentAt)}
-            </time>
             {props.unsubscribe}
           </div>
           <Button
@@ -354,6 +348,12 @@ function EmailHeader(props: {
         <div className="flex items-center gap-1">
           <ReplyActions message={message} />
           {props.menu}
+          <time
+            dateTime={message.sentAt}
+            className="ms-1 text-xs text-subtle-foreground tabular-nums"
+          >
+            {messageTime(message.sentAt)}
+          </time>
         </div>
       </header>
       {open && (
@@ -459,7 +459,7 @@ export function PendingItem({ send }: { send: PendingSend }) {
       : "Sending…";
   return (
     <article aria-label="You, sending" className="border-b">
-      <header className={`flex items-baseline gap-3 px-4 pt-5 pb-3 ${READING}`}>
+      <header className="flex items-baseline gap-3 pt-5 pb-3">
         <span className="flex-1 text-sm">You</span>
         <span
           className={`text-xs ${failed ? "text-danger-subtle-foreground" : "text-subtle-foreground"}`}
@@ -467,7 +467,7 @@ export function PendingItem({ send }: { send: PendingSend }) {
           {label}
         </span>
       </header>
-      <div className={`px-4 pb-5 ${READING} ${failed ? "" : "opacity-70"}`}>
+      <div className={`pb-5 ${failed ? "" : "opacity-70"}`}>
         <Body text={send.text} />
       </div>
     </article>

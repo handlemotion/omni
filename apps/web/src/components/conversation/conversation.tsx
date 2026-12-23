@@ -140,7 +140,7 @@ function Foot({
   onScrollToLatest: () => void;
 }) {
   return (
-    <div className="pointer-events-none sticky bottom-0 w-full shrink-0 *:pointer-events-auto">
+    <div className="pointer-events-none sticky bottom-0 mx-auto w-full max-w-3xl shrink-0 *:pointer-events-auto">
       {showLatest && (
         <div className="pointer-events-none flex justify-center pb-4">
           <Button
@@ -158,11 +158,7 @@ function Foot({
         <FloatingPager index={reader.index} count={thread.messages.length} onMove={reader.move} />
       )}
       <FloatingCopyCode thread={thread} messageId={reader?.email?.id} />
-      {reader && (
-        <div className={READING}>
-          <ReplyComposer thread={thread} />
-        </div>
-      )}
+      {reader && <ReplyComposer thread={thread} />}
     </div>
   );
 }
@@ -173,8 +169,8 @@ function isSingleEmail(thread: Thread | undefined, pending: number) {
 
 const SECTION = "flex min-w-0 flex-1 flex-col";
 const SCROLLER = "flex min-h-0 flex-1 flex-col";
-const COLUMN = "flex w-full grow flex-col";
-const PAGE = "flex w-full grow flex-col gap-6 px-4 pt-5";
+const COLUMN = `flex grow flex-col ${READING}`;
+const PAGE = `${COLUMN} gap-6 pt-5`;
 
 function Column({ single, children }: { single: boolean; children: ReactNode }) {
   const composer = useComposerState();
@@ -218,7 +214,7 @@ function ConversationSkeleton() {
                   </span>
                 ))}
               </div>
-              <div className="ps-3.5 pe-4 pt-2 pb-4">
+              <div className={`pt-2 pb-4 ${READING}`}>
                 <SkeletonBox width="55%" height={21} />
               </div>
             </div>
@@ -240,7 +236,7 @@ function ConversationSkeleton() {
 
 function MessageBones({ width }: { width: string }) {
   return (
-    <div className="flex gap-3 border-b px-4 py-5">
+    <div className="flex gap-4 border-b py-5">
       <SkeletonBox width={32} height={32} radius={6} />
       <div className="flex flex-1 flex-col gap-2">
         <SkeletonBox width={120} height={10} />
@@ -284,7 +280,7 @@ function Timeline(props: { thread: Thread; messages: Message[]; flat?: boolean }
             last={message.id === lastMessageId}
             footer={
               replyTargetId === message.id ? (
-                <div className={`px-4 pt-3 pb-5 ${READING}`}>
+                <div className="pt-3 pb-5">
                   <ReplyComposer thread={thread} inline />
                 </div>
               ) : undefined
@@ -315,7 +311,7 @@ function Timeline(props: { thread: Thread; messages: Message[]; flat?: boolean }
     <>
       {head.map(render)}
       {fold && (
-        <div className={flat ? undefined : "border-b px-4 py-3"}>
+        <div className={flat ? undefined : "border-b py-3"}>
           <ShowMore isSelected={false} onChange={() => setUnfolded(true)}>
             {hidden} earlier
           </ShowMore>
@@ -327,9 +323,9 @@ function Timeline(props: { thread: Thread; messages: Message[]; flat?: boolean }
 }
 
 const ENTRY = {
-  page: "-m-1.5 gap-3 p-1.5",
-  row: "",
-  line: "gap-3 px-4 py-3",
+  page: "-mx-4 -my-1.5 gap-3 px-4 py-1.5",
+  row: "-mx-4 px-4",
+  line: "gap-3 py-3",
 };
 
 function Entry({ kind, children }: { kind: keyof typeof ENTRY; children: ReactNode }) {

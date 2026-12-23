@@ -64,8 +64,8 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   opens with its month instead, and on a phone the switcher names the module.
 - **An open email fills the page.** It takes the list's place at any width, never a panel beside
   it; back returns to the list where it was left.
-  Text, the sender's details and the reply keep to a 768px column at the page's start; a
-  designed email (laid out in tables) is centred on the page, at most 768px wide.
+  The subject, the messages, the lines between them and the reply share one 768px column, centred
+  on the page. Text starts at the column's left; a designed email (laid out in tables) fills it.
 - **An open email's header is two rows, with no line under them.** The bar, in bare icons: back, previous and next on
   the left, what to do with the thread on the right. Under it, the subject in full (two lines at
   most) and the thread's labels. It stays put while the messages scroll.

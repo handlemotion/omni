@@ -171,8 +171,9 @@ function UnreadCount({ mailbox }: { mailbox: string | undefined }) {
     .filter((c) => !mailbox || c.mailboxId === mailbox)
     .reduce((sum, c) => sum + c.unread, 0);
   if (!unread) return null;
-  if (!unread) return null;
   return (
-    <span className="ms-auto me-1.5 text-xs tabular-nums">{unread > 99 ? "99+" : unread}</span>
+    <span className="ms-auto min-w-4.5 shrink-0 text-center text-xs tabular-nums">
+      {unread > 99 ? "99+" : unread}
+    </span>
   );
 }

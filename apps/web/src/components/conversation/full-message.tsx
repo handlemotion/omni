@@ -6,7 +6,6 @@ import { routeFrameLinks } from "@/lib/desktop.ts";
 import { MESSAGE_FRAME_SANDBOX } from "@/lib/message-html.ts";
 import { applyMessageScheme, type MessageScheme } from "@/lib/message-scheme.ts";
 import { messageHtmlUrl } from "@/lib/urls.ts";
-import { READING } from "./reading.ts";
 
 const MAX_REFITS = 200;
 const RUNAWAY_STEPS = 3;
@@ -36,12 +35,12 @@ function frameClass(
 ) {
   const ground = scheme === "light" || !scheme ? "bg-paper" : "";
   const hidden = scheme ? "" : "invisible";
-  if (designed) return `mx-auto mb-4 block rounded-xl ${READING} ${ground} ${hidden}`;
-  if (flat && !dark) return `-ms-4 block ${READING} ${ground} ${hidden}`;
-  if (flat) return `block ${READING} rounded-xl ${ground} ${hidden}`;
-  if (scheme === "themed") return `mr-5 mb-4 ml-17 block w-[calc(100%-5.5rem)] max-w-3xl ${hidden}`;
-  if (dark) return `mx-4 mb-4 block w-[calc(100%-2rem)] max-w-3xl rounded-xl ${ground} ${hidden}`;
-  return `block ${READING} ${ground} ${hidden}`;
+  if (designed) return `mb-4 block w-full rounded-xl ${ground} ${hidden}`;
+  if (flat && !dark) return `-mx-4 block w-[calc(100%+2rem)] ${ground} ${hidden}`;
+  if (flat) return `block w-full rounded-xl ${ground} ${hidden}`;
+  if (scheme === "themed") return `mb-4 ml-12 block w-[calc(100%-3rem)] ${hidden}`;
+  if (dark) return `mb-4 block w-full rounded-xl ${ground} ${hidden}`;
+  return `-mr-4 ml-8 block w-[calc(100%-1rem)] ${ground} ${hidden}`;
 }
 
 function loadRemoteImages(frame: HTMLIFrameElement | null) {
@@ -58,7 +57,7 @@ function loadRemoteImages(frame: HTMLIFrameElement | null) {
  * The frame grows to fit its content, so the conversation scrolls as one page instead
  * of a box inside a box. In the dark theme it takes the theme only when that keeps every line
  * readable (`applyMessageScheme`); otherwise it is a light sheet, as the sender drew it.
- * A designed email (laid out in tables) is centred on the page; any other keeps to the text's side.
+ * A designed email (laid out in tables) fills the column; any other starts level with the text.
  */
 export function FullMessage(props: {
   threadId: string;

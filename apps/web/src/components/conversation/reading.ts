@@ -1,2 +1,2 @@
-/** The column an open email reads in: its text, its header and the reply, from the page's start. */
-export const READING = "w-full max-w-3xl";
+/** The column an open email reads in, centred on the page: its subject, messages and the reply. */
+export const READING = "mx-auto w-full max-w-3xl px-4";

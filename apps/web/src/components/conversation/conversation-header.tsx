@@ -24,12 +24,13 @@ import { useMarkRead, useMoveToTrash, useToggleLabel } from "@/hooks/use-mail-ac
 import { announce } from "@/hooks/use-shortcuts.ts";
 import { isLabelled, rowLabels } from "@/lib/labels.ts";
 import { leavesView } from "@/lib/threads.ts";
+import { READING } from "./reading.ts";
 
 /**
  * The open conversation's header, which stays put while the messages scroll: a bar that goes back
  * to the list and steps through the list on the left, with what to do with the thread on the right; under it
  * the subject and the thread's labels. The bar's buttons keep 8px on top and at both sides; all
- * under it starts at 16px, level with the glyph in the first button.
+ * under it sits in the messages' centred column.
  */
 export function ConversationHeader({
   thread,
@@ -55,7 +56,7 @@ export function ConversationHeader({
           {list?.view !== "trash" && <TrashAction threadId={thread.id} />}
         </div>
       </div>
-      <div className="flex flex-col gap-2 ps-3.5 pe-4 pt-2 pb-4">
+      <div className={`flex flex-col gap-2 pt-2 pb-4 ${READING}`}>
         <div className="flex items-baseline gap-3">
           <Heading
             level={2}
