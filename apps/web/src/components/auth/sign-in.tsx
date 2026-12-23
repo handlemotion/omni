@@ -126,7 +126,7 @@ export function SignIn({ redirect, callback }: { redirect?: string; callback?: s
       <Button
         intent="outline"
         size="lg"
-        className="relative h-11 rounded-full"
+        className="relative h-11 rounded-full shadow-none"
         isDisabled={!methods.data?.google}
         isPending={google.isPending}
         onPress={() => google.mutate({ redirect, callback })}
@@ -136,7 +136,12 @@ export function SignIn({ redirect, callback }: { redirect?: string; callback?: s
         </Lead>
         Continue with Google
       </Button>
-      <Button intent="outline" size="lg" className="relative h-11 rounded-full" isDisabled>
+      <Button
+        intent="outline"
+        size="lg"
+        className="relative h-11 rounded-full shadow-none"
+        isDisabled
+      >
         <Lead>
           <Microsoft aria-hidden className="size-4" />
         </Lead>
@@ -146,7 +151,7 @@ export function SignIn({ redirect, callback }: { redirect?: string; callback?: s
         <Button
           intent="outline"
           size="lg"
-          className="relative h-11 rounded-full"
+          className="relative h-11 rounded-full shadow-none"
           isPending={passkey.isPending}
           onPress={() => passkey.mutate(undefined, { onSuccess: finishSignIn })}
         >
@@ -159,7 +164,7 @@ export function SignIn({ redirect, callback }: { redirect?: string; callback?: s
       <Button
         intent="outline"
         size="lg"
-        className="relative h-11 rounded-full"
+        className="relative h-11 rounded-full shadow-none"
         onPress={() => setStep({ kind: "email" })}
       >
         <Lead>
@@ -339,7 +344,7 @@ function Layout(props: {
   back?: ReactNode;
 }) {
   return (
-    <main className="flex min-h-dvh w-full items-center justify-center bg-background px-6 py-12 text-foreground">
+    <main className="flex min-h-dvh w-full items-center justify-center bg-background px-6 pt-12 pb-28 text-foreground">
       <div className="flex w-full max-w-[360px] flex-col items-stretch">
         <div className="flex flex-col items-center gap-5 pb-10 text-center">
           <IconOmniMark size={48} />
@@ -348,7 +353,7 @@ function Layout(props: {
             {props.sub ? <p className="text-sm text-muted-foreground">{props.sub}</p> : null}
           </div>
         </div>
-        {props.children ? <div className="flex flex-col gap-2.5">{props.children}</div> : null}
+        {props.children ? <div className="flex flex-col gap-2">{props.children}</div> : null}
         {props.footer ? (
           <p className="pt-6 text-center text-xs/4.5 text-subtle-foreground">{props.footer}</p>
         ) : null}
@@ -360,7 +365,13 @@ function Layout(props: {
 
 function BackPill({ children, onPress }: { children: ReactNode; onPress: () => void }) {
   return (
-    <Button intent="outline" size="sm" isCircle className="gap-1 ps-2.5" onPress={onPress}>
+    <Button
+      intent="outline"
+      size="sm"
+      isCircle
+      className="gap-1 ps-2.5 shadow-none"
+      onPress={onPress}
+    >
       <IconChevronLeft className="size-4" />
       {children}
     </Button>
