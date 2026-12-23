@@ -178,7 +178,7 @@ export function ReplyComposer({ thread, inline }: { thread: Thread; inline?: boo
     <div
       ref={box}
       hidden={!showing}
-      className={inline ? "relative" : "relative bg-background px-2 pt-3 pb-4 sm:px-4"}
+      className={inline ? "relative scroll-mb-6" : "relative bg-background px-2 pt-3 pb-6 sm:px-4"}
     >
       <div className="overflow-hidden rounded-2xl border bg-background">
         <ModeComposer

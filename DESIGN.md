@@ -65,8 +65,8 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
 - **An open email fills the page.** It takes the list's place at any width, never a panel beside
   it; back returns to the list where it was left.
   The subject and the emails share one 768px column, centred on the page. Each email, and the
-  reply, is its own island: a bordered card, 12px apart, with no avatar and no dividers. Its header
-  is the sender and address over the recipients, with Reply, Forward, ⋯ and the time at the end.
+  reply, is its own island: a bordered card, 12px apart, with no dividers. Its header
+  is the sender's picture, name and address over the recipients, with Reply, Forward, ⋯ and the time at the end.
 - **An open email's header is two rows, with no line under them.** The bar, in bare icons: back, previous and next on
   the left, what to do with the thread on the right. Under it, the subject in full (two lines at
   most) and the thread's labels. It stays put while the messages scroll.

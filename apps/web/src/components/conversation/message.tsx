@@ -2,6 +2,7 @@ import { opensFull, type Message } from "@omni/client";
 import { carriesInvite, InviteCard } from "@/components/calendar/invite-card";
 import { type ReactNode, useState } from "react";
 import { linkSegments } from "@omni/mail-core/links";
+import { SenderAvatar, byAddress } from "@/components/avatar/sender-avatar";
 import { Button } from "@/components/ui/button";
 import {
   DescriptionDetails,
@@ -220,6 +221,13 @@ function EmailHeader(props: {
   return (
     <header className="flex flex-col gap-4 px-5 pt-4 pb-3">
       <div className="flex w-full items-start gap-3">
+        <SenderAvatar
+          isSquare
+          size="md"
+          who={byAddress(message.fromAddress)}
+          name={sender}
+          className="mt-1 bg-accent text-foreground outline-0"
+        />
         <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
           <div className="flex h-6 max-w-full items-center gap-1.5 text-sm">
             <span className="truncate font-medium">{sender}</span>

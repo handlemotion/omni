@@ -32,15 +32,7 @@ import { READING } from "./reading.ts";
  * the subject and the thread's labels. The bar's buttons keep 8px on top and at both sides; all
  * under it sits in the messages' centred column.
  */
-export function ConversationHeader({
-  thread,
-  subject,
-  position,
-}: {
-  thread: Thread;
-  subject: string;
-  position?: { current: number; total: number } | undefined;
-}) {
+export function ConversationHeader({ thread, subject }: { thread: Thread; subject: string }) {
   const list = useOpenList();
   const row = list?.rows.find((each) => each.id === thread.id);
   const allLabels = useLabels().data;
@@ -65,14 +57,6 @@ export function ConversationHeader({
           >
             {subject || "(no subject)"}
           </Heading>
-          {position && position.total > 1 && (
-            <span
-              aria-label={`Email ${position.current} of ${position.total}`}
-              className="shrink-0 text-xs text-subtle-foreground tabular-nums"
-            >
-              {position.current}/{position.total}
-            </span>
-          )}
         </div>
         {labels.length > 0 && (
           <div className="flex flex-wrap gap-1.5 px-1">

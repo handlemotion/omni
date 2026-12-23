@@ -18,7 +18,7 @@ import { ComposerProvider, useComposerState } from "../compose/composer-state.ts
 import { FloatingCopyCode } from "../compose/floating-actions.tsx";
 import { ConversationHeader } from "./conversation-header.tsx";
 import { FloatingPager, useReaderView } from "./email-view.tsx";
-import { AddedLine, MessageItem, PendingItem, messageAnchor, scrollToMessage } from "./message.tsx";
+import { AddedLine, MessageItem, PendingItem, scrollToMessage } from "./message.tsx";
 import { READING } from "./reading.ts";
 
 const FOLD_OVER = 12;
@@ -51,21 +51,16 @@ export function Conversation({ threadId }: { threadId: string }) {
   const single = reader.view === "email";
   const atBottom = useRef(true);
   const [isAtBottom, setIsAtBottom] = useState(true);
-  const [activeIndex, setActiveIndex] = useState(0);
 
   const toEnd = (behavior: ScrollBehavior = "auto") =>
     scroller.current?.scrollTo({ top: single ? 0 : scroller.current.scrollHeight, behavior });
   useLayoutEffect(() => {
     atBottom.current = true;
     setIsAtBottom(true);
-    setActiveIndex(Math.max(0, (thread?.messages.length ?? 1) - 1));
     toEnd();
   }, [threadId, reader.view, single ? reader.email?.id : undefined]);
   useLayoutEffect(() => {
-    if (atBottom.current) {
-      toEnd();
-      setActiveIndex(Math.max(0, (thread?.messages.length ?? 1) - 1));
-    }
+    if (atBottom.current) toEnd();
   }, [thread?.messages.length, pending.length]);
   const onScroll = () => {
     const el = scroller.current;
@@ -73,19 +68,14 @@ export function Conversation({ threadId }: { threadId: string }) {
     const bottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
     atBottom.current = bottom;
     setIsAtBottom(bottom);
-    if (!single && thread && thread.messages.length > 1) {
-      setActiveIndex(visibleMessageIndex(el, thread.messages, bottom));
-    }
   };
 
   if (!thread) return <ConversationPlaceholder fetchStatus={fetchStatus} error={error} />;
   const subject = threadSubject(thread) ?? "";
-  const total = thread.messages.length;
-  const current = single ? reader.index + 1 : Math.min(activeIndex, Math.max(0, total - 1)) + 1;
 
   return (
     <section aria-label="Conversation" className={SECTION}>
-      <ConversationHeader thread={thread} subject={subject} position={{ current, total }} />
+      <ConversationHeader thread={thread} subject={subject} />
       <ComposerProvider
         key={threadId}
         threadId={threadId}
@@ -113,19 +103,6 @@ export function Conversation({ threadId }: { threadId: string }) {
       </ComposerProvider>
     </section>
   );
-}
-
-function visibleMessageIndex(el: HTMLDivElement, messages: readonly Message[], atBottom: boolean) {
-  if (atBottom) return messages.length - 1;
-  const cutoff = el.getBoundingClientRect().top + 80;
-  let current = 0;
-  for (const [i, message] of messages.entries()) {
-    const node = document.getElementById(messageAnchor(message.id));
-    if (!node) continue;
-    if (node.getBoundingClientRect().top <= cutoff) current = i;
-    else break;
-  }
-  return current;
 }
 
 function Foot({
