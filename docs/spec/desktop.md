@@ -295,10 +295,11 @@ primitives, and add no text.
     module's own nav, which swaps at once, with no slide, when another module opens; a module's
     nav stays mounted once shown, so coming back finds it as it was. Each module keeps its own URL
     under the workspace (`/<workspace>/mail/…`, `/files`, `/calendar`, `/meetings`).
-    The **workspace switcher** is also a module switcher: its trigger names the workspace and
-    the module shown, and its menu lists the workspaces, then the modules (each its mark and
-    name, the one shown checked, Mail's with a dot while the Inbox has unread mail and another
-    module is shown), and account, workspace and connection settings. **Notifications** is the
+    The **workspace switcher** names the workspace, and its menu lists the workspaces, then
+    account, workspace and connection settings; the module rail switches modules. On a phone,
+    which has no rail, the trigger also names the module shown and the menu lists the modules
+    (each its mark and name, the one shown checked, Mail's with a dot while the Inbox has unread
+    mail and another module is shown). **Notifications** is the
     inbox glyph with the unread count, opening a drawer that slides in from the window's right
     edge over the page (Escape or a press outside closes it).
     An old link to `/<workspace>/notifications` opens the Inbox with the drawer open. It is 260px

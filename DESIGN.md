@@ -51,9 +51,8 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   the material use `shell-hover` and `shell-current`; rows inside the island use the
   sidebar's own accent. A page fills the island's height (`--shell-height`), never `h-svh`.
   A page's own title row (the mail list's, Drive's, Calendar's, Settings') is plain
-  `background` with no line under it. Only a right panel's header (an open email's, a file's,
-  an event's) is `BAR`: the opaque `bar` grey with a hairline under it (opaque so it stays
-  grey even when the macOS window is translucent). A page's right panel goes in `ShellPanel`
+  `background` with no line under it. A right panel's header (an open email's, a file's, an event's) is `BAR`: white like the island,
+  with a hairline under it. A page's right panel goes in `ShellPanel`
   (`components/shell/shell-panel.tsx`). A column's resize grip (`ResizeGrip`) is a small pill
   floating just left of the hairline beside it, shown on hover, focus and drag; the hairline
   never changes. Rows, cards, pills, buttons and inputs inside a surface keep their rounding.
@@ -83,16 +82,16 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   (`components/icons/modules.tsx`, the `mark-*` tokens), at `size-icon`, in colour whatever the
   state. Draw a new module's mark to `ICONS.md`. They are for modules only; every other icon is
   Central.
-- **Filled glyphs in the sidebar.** Sidebar rows (each module's places, lists and trees, Drive's
-  folders and Favorites included), a tab of a page no module owns (Settings), the
-  - menu's rows and the rows of the menu the sidebar's New opens use Central's filled glyphs (`central-icons-filled`, exported as `Icon<Name>Filled`), at
-    `size-icon`, in the row's text colour. Everywhere else icons are outlined.
+- **Line glyphs in the sidebar.** Sidebar rows (each module's places, lists and trees, Drive's
+  folders and Favorites included) and the rows of the menu the sidebar's New opens use Central's
+  outlined glyphs (`central-icons-outlined`), at `size-icon`, in the row's text colour, as every
+  other icon is. Filled glyphs (`Icon<Name>Filled`) are for a few marked states only.
 - **File types a brand owns show its mark.** PDF, Word, Excel and PowerPoint files show their
   brand's icon from svgl (`@ridemountainpig/svgl-react`), in its own colours, wherever a file's
   type is drawn: `FileGlyph` and `FileTile` for files, `AttachmentGlyph` for attachment chips
   (`components/storage/file-glyph.tsx`). Every other type stays a Central glyph. Add a brand mark
   there, never at the call site. The one exception is the sidebar: its file and folder rows take
-  the type's filled glyph (`SidebarGlyph`), no brand marks.
+  the type's line glyph (`SidebarGlyph`), no brand marks.
 - **Keys.** A shortcut is printed with `Keys` (`components/ui/keys.tsx`, from dorks): one `Kbd`
   chip per key, ⌘ ⇧ ⌥ as glyphs. Never a bare letter or a hand-styled key.
 - **Menus.** Every menu item leads with an icon (14px, muted, the label after it); a menu

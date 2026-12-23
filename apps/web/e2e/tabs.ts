@@ -1,13 +1,15 @@
 import type { Page } from "playwright-core";
 
-/** The workspace switcher's trigger, which is also the module switcher. */
+/** The workspace switcher's trigger. */
 export const moduleSwitcher = (page: Page) =>
   page.getByRole("button", { name: /^Switch workspace, currently/ });
 
-/** Opens a module from the workspace switcher's menu. */
+/** Opens a module from the module rail. */
 export async function openModule(page: Page, name: string) {
-  await moduleSwitcher(page).click();
-  await page.getByRole("menuitem", { name, exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Modules" })
+    .getByRole("link", { name, exact: true })
+    .click();
 }
 
 /** Opens the Notifications drawer with the inbox button at the sidebar's foot. */

@@ -168,11 +168,10 @@ test("the list fills the page until a thread opens beside it, and again once it 
   const list = page.getByRole("grid");
   const width = async (locator: typeof row) => (await locator.boundingBox())?.width ?? 0;
   const INSET = 10;
-  const CARD = 7;
   const viewport = page.viewportSize()?.width ?? 0;
   const gap = async () => {
     const box = await row.boundingBox();
-    return viewport - CARD - INSET - (box ? box.x + box.width : 0);
+    return viewport - INSET - (box ? box.x + box.width : 0);
   };
   await expect.poll(async () => Math.abs(await gap())).toBeLessThan(2);
   expect(Math.abs((await width(list)) - (await width(row)) - 2 * INSET)).toBeLessThan(2);
