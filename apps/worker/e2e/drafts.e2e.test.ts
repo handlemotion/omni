@@ -1,5 +1,5 @@
 import { schema } from "@omni/db";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import {
   createMailbox,
@@ -161,6 +161,47 @@ describe("undo send", () => {
       )
     ).json()) as { undoUntil: string };
     expect(Math.abs(new Date(now.undoUntil).getTime() - Date.now())).toBeLessThan(2_000);
+  });
+
+  test("cancelling one send keeps a file another held send still carries", async () => {
+    const { db } = database;
+    const { inbox, ana } = await team("sharedfile");
+    const file = (await (
+      await fetch(new URL(`/api/uploads?mailboxId=${inbox.id}&filename=a.txt`, worker.url), {
+        method: "POST",
+        headers: { cookie: ana.cookie, "content-type": "text/plain" },
+        body: new Blob(["hello"]),
+      })
+    ).json()) as { id: string };
+    const send = async (key: string) => {
+      const sent = await api(
+        "/send",
+        ana.cookie,
+        json(
+          "POST",
+          {
+            mailboxId: inbox.id,
+            to: ["luis@client.test"],
+            subject: key,
+            text: "See attached",
+            attachments: [{ kind: "upload", uploadId: file.id }],
+          },
+          key,
+        ),
+      );
+      expect(sent.status).toBe(202);
+      return ((await sent.json()) as { actionId: string }).actionId;
+    };
+    const cancel = async (id: string) =>
+      expect((await api(`/actions/${id}/cancel`, ana.cookie, { method: "POST" })).status).toBe(200);
+    const usedAt = async () =>
+      (await db.select().from(schema.uploads).where(eq(schema.uploads.id, file.id)))[0]?.usedAt;
+
+    const [first, second] = [await send("shared-file-1"), await send("shared-file-2")];
+    await cancel(first);
+    expect(await usedAt()).toBeInstanceOf(Date);
+    await cancel(second);
+    expect(await usedAt()).toBeNull();
   });
 });
 
@@ -329,6 +370,23 @@ describe("drafts", () => {
     expect((await actionRow(actionId))?.payload).toMatchObject({
       attachments: [{ kind: "upload", uploadId: kept }],
     });
+  });
+
+  test("one cleanup run removes a bounded number of expired uploads and leaves the rest", async () => {
+    const { db } = database;
+    const { inbox } = await team("backlog");
+    await db.execute(sql`
+      insert into uploads (id, org_id, mailbox_id, filename, mime_type, size, r2_key, expires_at)
+      select 'backlog-' || n, ${inbox.orgId}, ${inbox.id}, 'a.txt', 'text/plain', 1,
+        'backlog/' || n, now() - interval '1 hour'
+      from generate_series(1, 5001) n`);
+    const left = () => db.$count(schema.uploads, eq(schema.uploads.mailboxId, inbox.id));
+
+    const run = () => worker.server.getWorker().scheduled({ cron: DAILY_CRON });
+    expect((await run()).outcome).toBe("ok");
+    expect(await left()).toBe(1);
+    expect((await run()).outcome).toBe("ok");
+    expect(await left()).toBe(0);
   });
 
   test("a forward draft starts with the original's files, and sends what the agent kept", async () => {

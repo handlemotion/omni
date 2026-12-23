@@ -342,11 +342,13 @@ async function triageLatest(
   }
   const result = byRule ?? (triageEnabled ? await triage(models.triage, input) : null);
   if (!result) return { triaged: false };
-  await addAiUsage(db, thread.orgId, day, result.usage);
-  const saved = await saveTriage(db, thread.id, {
-    bucket: result.bucket,
-    confidence: result.confidence,
-    messageId: latest.id,
+  const saved = await db.transaction(async (tx) => {
+    await addAiUsage(tx, thread.orgId, day, result.usage);
+    return saveTriage(tx, thread.id, {
+      bucket: result.bucket,
+      confidence: result.confidence,
+      messageId: latest.id,
+    });
   });
   if (!saved) return "superseded" satisfies AiJobOutcome;
   return { triaged: true };

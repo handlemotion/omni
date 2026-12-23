@@ -194,6 +194,50 @@ test("a send that failed for good is told to the member who sent it, and nobody 
   beaSocket.socket.close();
 });
 
+test("a finished action is told to the member who asked for it, and nobody else", async () => {
+  const { db } = database;
+  const org = await createOrg(db, "succeeded");
+  await createMailbox(db, org.id, SYSTEM_MAIL_FROM);
+  const ana = await createMember(db, org.id, "ana@succeeded.test");
+  const bea = await createMember(db, org.id, "bea@succeeded.test");
+  const shared = await createMailbox(db, org.id, "support@succeeded.test");
+  for (const member of [ana, bea]) await grant(db, org.id, shared.id, member.id);
+  const [anaSocket, beaSocket] = [
+    await connect(await signIn(worker, db, "ana@succeeded.test")),
+    await connect(await signIn(worker, db, "bea@succeeded.test")),
+  ];
+  const done = (actionId: string, memberId: string) =>
+    postMailEvents(
+      worker,
+      JSON.stringify({
+        events: [
+          {
+            type: "action.succeeded",
+            orgId: org.id,
+            mailboxId: shared.id,
+            actionId,
+            memberId,
+            kind: "send",
+          },
+        ],
+      }),
+    );
+  const heard = (actionId: string) => ({
+    type: "action.succeeded",
+    mailboxId: shared.id,
+    actionId,
+    kind: "send",
+  });
+
+  expect((await done("ana-send", ana.id)).status).toBe(202);
+  expect((await done("bea-send", bea.id)).status).toBe(202);
+  expect(await beaSocket.next(1)).toEqual([heard("bea-send")]);
+  expect(await anaSocket.next(1)).toEqual([heard("ana-send")]);
+
+  anaSocket.socket.close();
+  beaSocket.socket.close();
+});
+
 test("mail deleted on the server refreshes its threads for open apps and re-runs their AI", async () => {
   const { db } = database;
   const org = await createOrg(db, "initech");

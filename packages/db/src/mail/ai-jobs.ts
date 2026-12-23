@@ -1,6 +1,7 @@
 import { and, asc, eq, isNull, notExists, or, sql, type Column } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Db } from "../client.ts";
+import type { Ex } from "../pg.ts";
 import { aiUsage, mailboxes, messages, threads } from "../schema/index.ts";
 
 const isDistinctFrom = (column: Column, value: string) => sql`${column} is distinct from ${value}`;
@@ -53,7 +54,7 @@ export async function loadThreadForAi(db: Db, threadId: string) {
  * or when a person re-sorted the thread on this same message: a re-sort holds until new mail.
  */
 export async function saveTriage(
-  db: Db,
+  db: Ex,
   threadId: string,
   result: {
     bucket: typeof threads.$inferSelect.triage;
@@ -124,7 +125,7 @@ export async function saveSummary(
 }
 
 export async function addAiUsage(
-  db: Db,
+  db: Ex,
   orgId: string,
   day: string,
   usage: { tokensIn: number; tokensOut: number },

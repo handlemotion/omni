@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { schema } from "@omni/db";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import {
   createMailbox,
@@ -23,9 +23,21 @@ let worker: Awaited<ReturnType<typeof startWorker>>;
 async function startTypesafe() {
   const state = { status: 503, requests: 0 };
   const server: Server = createServer(async (req, res) => {
-    for await (const _ of req);
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) chunks.push(chunk as Buffer);
     state.requests++;
-    res.writeHead(state.status, { "content-type": "application/json" }).end('{"error":"e2e"}');
+    const asked = JSON.parse(Buffer.concat(chunks).toString()) as { questions?: object };
+    const answers = Object.fromEntries(
+      Object.keys(asked.questions ?? {}).map((name) => [name, { type: "noul", noul: 0.1 }]),
+    );
+    const answer = {
+      model: "e2e",
+      answers,
+      usage: { input_tokens: 100, output_tokens: 10 },
+    };
+    res
+      .writeHead(state.status, { "content-type": "application/json" })
+      .end(JSON.stringify(state.status === 200 ? answer : { error: "e2e" }));
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address() as AddressInfo;
@@ -132,4 +144,34 @@ test("a job that may pass later is retried in the invocation, then by Queues, an
     .from(schema.threads)
     .where(eq(schema.threads.id, job.threadId));
   expect(thread?.triage).toBeNull();
+});
+
+test("a triage that could not be saved adds no AI usage, and its retry adds it once", async () => {
+  typesafe.state.status = 200;
+  const job = { ...(await threadToTriage("unsaved")), jobId: randomUUID() };
+  const usage = () =>
+    database.db
+      .select({ tokensIn: schema.aiUsage.tokensIn, tokensOut: schema.aiUsage.tokensOut })
+      .from(schema.aiUsage)
+      .where(eq(schema.aiUsage.orgId, job.orgId));
+
+  await database.db.execute(sql`
+    create function refuse_triage() returns trigger language plpgsql
+    as $$ begin raise exception 'e2e: not now'; end $$`);
+  await database.db.execute(
+    sql`create trigger refuse_triage before update on threads
+      for each row execute function refuse_triage()`,
+  );
+  try {
+    await enqueue(job);
+    await waitForEvents(worker, (e) => e.event === "ai.job_failed" && e.jobId === job.jobId);
+    expect(await usage()).toEqual([]);
+  } finally {
+    await database.db.execute(sql`drop trigger refuse_triage on threads`);
+  }
+
+  const again = { ...job, jobId: randomUUID() };
+  await enqueue(again);
+  await waitForEvents(worker, (e) => e.event === "ai.job" && e.threadId === job.threadId);
+  expect(await usage()).toEqual([{ tokensIn: 100, tokensOut: 10 }]);
 });

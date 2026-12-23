@@ -205,20 +205,28 @@ const heldByDraft = () =>
   sql<boolean>`exists (select 1 from ${drafts} where ${drafts.mailboxId} = ${uploads.mailboxId} and ${drafts.attachments} @> jsonb_build_array(jsonb_build_object('uploadId', ${uploads.id}::text)))`;
 
 /**
- * Up to `limit` uploads no send took and no draft holds whose time ran out, removed from Postgres.
- * Returns their storage keys for the caller to delete; an object left behind by a crash between the
- * two is unreachable, since nothing points at it.
+ * Removes up to `limit` uploads no send took and no draft holds whose time ran out, and returns how
+ * many. `deleteObjects` gets their storage keys before the rows' removal commits: if it fails, the
+ * rows stay and the next run tries the same objects again, so none is left with nothing listing it.
  */
-export async function takeExpiredUploads(db: Db, limit = 500) {
-  const due = db
-    .select({ id: uploads.id })
-    .from(uploads)
-    .where(and(isNull(uploads.usedAt), sql`${uploads.expiresAt} < now()`, not(heldByDraft())))
-    .limit(limit);
-  return db
-    .delete(uploads)
-    .where(and(inArray(uploads.id, due), isNull(uploads.usedAt)))
-    .returning({ r2Key: uploads.r2Key });
+export async function takeExpiredUploads(
+  db: Db,
+  deleteObjects: (keys: string[]) => Promise<void>,
+  limit = 500,
+) {
+  return db.transaction(async (tx) => {
+    const due = tx
+      .select({ id: uploads.id })
+      .from(uploads)
+      .where(and(isNull(uploads.usedAt), sql`${uploads.expiresAt} < now()`, not(heldByDraft())))
+      .limit(limit);
+    const rows = await tx
+      .delete(uploads)
+      .where(and(inArray(uploads.id, due), isNull(uploads.usedAt)))
+      .returning({ r2Key: uploads.r2Key });
+    if (rows.length) await deleteObjects(rows.map((row) => row.r2Key));
+    return rows.length;
+  });
 }
 
 /** `inbox`: the mailbox's signature; `mine`: this member's own on that mailbox. */

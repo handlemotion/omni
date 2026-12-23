@@ -39,16 +39,20 @@ export class PgActionSource implements ActionSource {
   private readonly db: Db;
   private readonly leaseMs: number;
   private readonly onFailed?: (action: FailedAction) => void;
+  private readonly onDone?: () => void;
 
   constructor(options: {
     db: Db;
     leaseMs?: number;
     /** An action just failed for good (no retry left). */
     onFailed?: (action: FailedAction) => void;
+    /** An action just finished; its event is queued. */
+    onDone?: () => void;
   }) {
     this.db = options.db;
     this.leaseMs = options.leaseMs ?? 5 * 60_000;
     this.onFailed = options.onFailed;
+    this.onDone = options.onDone;
   }
 
   async claim(limit: number) {
@@ -80,7 +84,7 @@ export class PgActionSource implements ActionSource {
   }
 
   async complete(actionId: string) {
-    await completeAction(this.db, actionId);
+    if (await completeAction(this.db, actionId)) this.onDone?.();
   }
 
   async fail(actionId: string, error: string, retryAt: Date | null) {
