@@ -35,9 +35,9 @@ import { groupByDate } from "@/lib/date-groups.ts";
 import { senderAddress, senderLabel } from "@/lib/threads.ts";
 import type { ThreadFilter, ThreadView } from "@/lib/types.ts";
 
-const READER_WIDTH = 550;
-const READER_WIDE = 700;
-const READER_SHARE = 0.52;
+const READER_WIDTH = 500;
+const READER_WIDE = 620;
+const READER_SHARE = 0.46;
 const NAV_WIDTH = 312;
 const READER_MIN = 400;
 const READER_MAX = 4096;

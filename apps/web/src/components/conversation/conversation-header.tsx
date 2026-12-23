@@ -36,7 +36,15 @@ import { ThreadSwitcher } from "./thread-switcher.tsx";
  * the subject and the thread's labels. The bar's buttons keep 8px on top and at both sides; all
  * under it starts at 16px, level with the glyph in the first button.
  */
-export function ConversationHeader({ thread, subject }: { thread: Thread; subject: string }) {
+export function ConversationHeader({
+  thread,
+  subject,
+  position,
+}: {
+  thread: Thread;
+  subject: string;
+  position?: { current: number; total: number } | undefined;
+}) {
   const [fullScreen, toggleFullScreen] = useFullScreen();
   const inPanel = useInShellPanel();
   const list = useOpenList();
@@ -64,10 +72,24 @@ export function ConversationHeader({ thread, subject }: { thread: Thread; subjec
           </div>
         </PageBarActions>
       </div>
-      <div className="flex flex-col gap-2 px-4 pt-2 pb-4">
-        <Heading level={2} className="line-clamp-2 text-pretty" title={subject || undefined}>
-          {subject || "(no subject)"}
-        </Heading>
+      <div className="flex flex-col gap-2 ps-3.5 pe-4 pt-2 pb-4">
+        <div className="flex items-baseline justify-between gap-3">
+          <Heading
+            level={2}
+            className="line-clamp-2 min-w-0 text-pretty"
+            title={subject || undefined}
+          >
+            {subject || "(no subject)"}
+          </Heading>
+          {position && position.total > 1 && (
+            <span
+              aria-label={`Email ${position.current} of ${position.total}`}
+              className="shrink-0 text-xs text-subtle-foreground tabular-nums"
+            >
+              {position.current}/{position.total}
+            </span>
+          )}
+        </div>
         {labels.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {labels.map((label) => (

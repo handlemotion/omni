@@ -7,7 +7,6 @@ import {
   IconSend,
   IconTrash,
 } from "@/components/icons/central";
-import { SearchRow } from "@/components/search/search-trigger";
 import { MailLabelsNav } from "@/components/inbox/mail-labels-nav";
 import { ComposeButton } from "./compose-button";
 import { MailNavMenu } from "./mail-nav-menu";
@@ -124,7 +123,6 @@ function MailNav() {
     <MailNavMenu>
       <SidebarSection>
         <ComposeButton />
-        <SearchRow scope="mail" />
         <Items items={inbox} mailbox={undefined} />
       </SidebarSection>
       <SidebarSection label="Other">

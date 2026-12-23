@@ -85,6 +85,8 @@ export function MessageItem(props: {
   repliedTo?: Message | undefined;
   /** Brings a message into view, unfolding the timeline first when it is folded away. */
   onShow?: ((messageId: string) => void) | undefined;
+  /** Optional nested content directly under this message (e.g. inline reply island). */
+  footer?: ReactNode;
 }) {
   const { threadId, message } = props;
   const [full, setFull] = useState(opensFull(message));
@@ -179,6 +181,7 @@ export function MessageItem(props: {
             <RepliedTo message={props.repliedTo} onShow={props.onShow} />
           </div>
         )}
+        {props.footer}
       </div>
     </article>
   );
@@ -196,7 +199,7 @@ function HtmlMenuItems(props: { full: boolean; onToggle: () => void }) {
   );
 }
 
-const messageAnchor = (id: string) => `message-${id}`;
+export const messageAnchor = (id: string) => `message-${id}`;
 
 /** Scrolls a mounted message to the middle of the reader; false when it isn't mounted. */
 export function scrollToMessage(id: string) {
