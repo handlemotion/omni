@@ -6,6 +6,7 @@ import { routeFrameLinks } from "@/lib/desktop.ts";
 import { MESSAGE_FRAME_SANDBOX } from "@/lib/message-html.ts";
 import { applyMessageScheme, type MessageScheme } from "@/lib/message-scheme.ts";
 import { messageHtmlUrl } from "@/lib/urls.ts";
+import { READING } from "./reading.ts";
 
 const MAX_REFITS = 200;
 const RUNAWAY_STEPS = 3;
@@ -27,13 +28,20 @@ function applyFrameDefaults(frame: HTMLIFrameElement) {
   doc.head.append(fit);
 }
 
-function frameClass(scheme: MessageScheme | undefined, dark: boolean, flat: boolean | undefined) {
+function frameClass(
+  scheme: MessageScheme | undefined,
+  dark: boolean,
+  flat: boolean | undefined,
+  designed: boolean,
+) {
   const ground = scheme === "light" || !scheme ? "bg-paper" : "";
   const hidden = scheme ? "" : "invisible";
-  if (flat) return `block w-full rounded-xl ${ground} ${hidden}`;
-  if (scheme === "themed") return `mr-5 mb-4 ml-17 block w-[calc(100%-5.5rem)] ${hidden}`;
-  if (dark) return `mx-4 mb-4 block w-[calc(100%-2rem)] rounded-xl ${ground} ${hidden}`;
-  return `block w-full ${ground} ${hidden}`;
+  if (designed) return `mx-auto mb-4 block rounded-xl ${READING} ${ground} ${hidden}`;
+  if (flat && !dark) return `-ms-4 block ${READING} ${ground} ${hidden}`;
+  if (flat) return `block ${READING} rounded-xl ${ground} ${hidden}`;
+  if (scheme === "themed") return `mr-5 mb-4 ml-17 block w-[calc(100%-5.5rem)] max-w-3xl ${hidden}`;
+  if (dark) return `mx-4 mb-4 block w-[calc(100%-2rem)] max-w-3xl rounded-xl ${ground} ${hidden}`;
+  return `block ${READING} ${ground} ${hidden}`;
 }
 
 function loadRemoteImages(frame: HTMLIFrameElement | null) {
@@ -50,6 +58,7 @@ function loadRemoteImages(frame: HTMLIFrameElement | null) {
  * The frame grows to fit its content, so the conversation scrolls as one page instead
  * of a box inside a box. In the dark theme it takes the theme only when that keeps every line
  * readable (`applyMessageScheme`); otherwise it is a light sheet, as the sender drew it.
+ * A designed email (laid out in tables) is centred on the page; any other keeps to the text's side.
  */
 export function FullMessage(props: {
   threadId: string;
@@ -61,6 +70,7 @@ export function FullMessage(props: {
   const ref = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState<number>();
   const [scheme, setScheme] = useState<MessageScheme>();
+  const [designed, setDesigned] = useState(false);
   const dark = useDarkScheme();
   const darkRef = useRef(dark);
   const loaded = useRef(false);
@@ -96,6 +106,7 @@ export function FullMessage(props: {
       loadRemoteImages(frame);
       applyFrameDefaults(frame);
       loaded.current = true;
+      setDesigned(!!frame.contentDocument?.querySelector("table"));
       setScheme(applyMessageScheme(frame, darkRef.current));
       unroute();
       unroute = routeFrameContextMenu(frame);
@@ -138,7 +149,7 @@ export function FullMessage(props: {
         height: height ?? 160,
         colorScheme: scheme === "light" || !scheme ? "light" : "dark",
       }}
-      className={frameClass(scheme, dark, props.flat)}
+      className={frameClass(scheme, dark, props.flat, designed)}
     />
   );
 }

@@ -52,7 +52,7 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   the material use `shell-hover` and `shell-current`; rows inside the island use the
   sidebar's own accent. A page fills the island's height (`--shell-height`), never `h-svh`.
   A page's own title row (the mail list's, Drive's, Calendar's, Settings') is plain
-  `background` with no line under it. A right panel's header (a file's, an event's) and an open email's is `BAR`: white like the island,
+  `background` with no line under it. A right panel's header (a file's, an event's) is `BAR`: white like the island,
   with a hairline under it. A page's right panel goes in `ShellPanel`
   (`components/shell/shell-panel.tsx`). A column's resize grip (`ResizeGrip`) is a small pill
   floating just left of the hairline beside it, shown on hover, focus and drag; the hairline
@@ -64,11 +64,13 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   opens with its month instead, and on a phone the switcher names the module.
 - **An open email fills the page.** It takes the list's place at any width, never a panel beside
   it; back returns to the list where it was left.
-- **An open email's header is two rows over one hairline.** The bar: back, previous and next on
+  Text, the sender's details and the reply keep to a 768px column at the page's start; a
+  designed email (laid out in tables) is centred on the page, at most 768px wide.
+- **An open email's header is two rows, with no line under them.** The bar, in bare icons: back, previous and next on
   the left, what to do with the thread on the right. Under it, the subject in full (two lines at
   most) and the thread's labels. It stays put while the messages scroll.
 - **Buttons in a page.** A page's own bars (a module's header, a panel's header) use bordered
-  buttons (`outline`) or `primary`, icon-only ones included. A bare icon (`plain`, `ghost`) is
+  buttons (`outline`) or `primary`, icon-only ones included; an open email's bar is the exception. A bare icon (`plain`, `ghost`) is
   for the outer shell and the rails only.
 - **Brand.** The brand is orange (`brand`): sign-in, onboarding and its toasts. A primary
   button is light blue (`primary-button`). `primary` is the accent color: selected and active components, with

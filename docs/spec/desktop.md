@@ -309,8 +309,8 @@ primitives, and add no text.
     on a phone only. Mail's nav groups its rows: Compose, Search and Inbox, then Other (Drafts, Sent, Spam and Trash),
     then Labels.
   - An open email takes the list's place, filling the page. Its header goes back to the list
-    (where it was scrolled to), steps to the previous and next email, switches to another, marks
-    it unread, labels it and moves it to Trash, over the subject and its labels.
+    (where it was scrolled to), steps to the previous and next email, marks it
+    unread, labels it and moves it to Trash, over the subject and its labels.
   - Mail's sidebar has **Compose** first, which opens new mail on its own page in Mail
     (`/<workspace>/mail/compose`, as `c` and the list's Compose do): a muted "New email" title over
     one card of rows (From as a pill that picks the address, To with Cc / Bcc on demand, Subject),

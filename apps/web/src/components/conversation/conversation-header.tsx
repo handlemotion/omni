@@ -15,8 +15,7 @@ import { LabelDot, LabelPill } from "@/components/inbox/label-chip";
 import { useOpenList } from "@/components/inbox/open-list";
 import type { ListRow } from "@/components/inbox/thread-list";
 import { PageNav } from "@/components/shell/page-nav";
-import { BAR } from "@/components/shell/shell-panel";
-import { Button, PageBarActions } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
 import { Menu, MenuItem, MenuLabel, MenuTrigger } from "@/components/ui/menu";
 import { Tooltip, TooltipTrigger } from "@/components/ui/tooltip";
@@ -25,7 +24,6 @@ import { useMarkRead, useMoveToTrash, useToggleLabel } from "@/hooks/use-mail-ac
 import { announce } from "@/hooks/use-shortcuts.ts";
 import { isLabelled, rowLabels } from "@/lib/labels.ts";
 import { leavesView } from "@/lib/threads.ts";
-import { ThreadSwitcher } from "./thread-switcher.tsx";
 
 /**
  * The open conversation's header, which stays put while the messages scroll: a bar that goes back
@@ -47,23 +45,18 @@ export function ConversationHeader({
   const allLabels = useLabels().data;
   const labels = row ? rowLabels(allLabels, row) : [];
   return (
-    <header className={`shrink-0 ${BAR}`}>
+    <header className="shrink-0 bg-background">
       <div className="flex h-bar items-center gap-1.5 px-2">
-        <PageBarActions>
-          <PageNav />
-          <Steps threadId={thread.id} />
-          <div className="flex min-w-0 items-center">
-            <ThreadSwitcher threadId={thread.id} />
-          </div>
-          <div className="ms-auto flex shrink-0 items-center gap-1.5">
-            <ReadAction threadId={thread.id} unread={row?.unread ?? !thread.read} />
-            {row?.labels && <LabelAction row={row} />}
-            {list?.view !== "trash" && <TrashAction threadId={thread.id} />}
-          </div>
-        </PageBarActions>
+        <PageNav />
+        <Steps threadId={thread.id} />
+        <div className="ms-auto flex shrink-0 items-center gap-1.5">
+          <ReadAction threadId={thread.id} unread={row?.unread ?? !thread.read} />
+          {row?.labels && <LabelAction row={row} />}
+          {list?.view !== "trash" && <TrashAction threadId={thread.id} />}
+        </div>
       </div>
       <div className="flex flex-col gap-2 ps-3.5 pe-4 pt-2 pb-4">
-        <div className="flex items-baseline justify-between gap-3">
+        <div className="flex items-baseline gap-3">
           <Heading
             level={2}
             className="line-clamp-2 min-w-0 text-pretty"

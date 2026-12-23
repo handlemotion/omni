@@ -4,7 +4,6 @@ import { useNavigate } from "@tanstack/react-router";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Skeleton, SkeletonBox } from "skullet/react";
 import { IconArrowDown } from "@/components/icons/central";
-import { BAR } from "@/components/shell/shell-panel";
 import { Button } from "@/components/ui/button";
 import { ShowMore } from "@/components/ui/show-more";
 import { usePrefetchNeighbours } from "@/components/inbox/open-list";
@@ -20,6 +19,7 @@ import { FloatingCopyCode } from "../compose/floating-actions.tsx";
 import { ConversationHeader } from "./conversation-header.tsx";
 import { FloatingPager, useReaderView } from "./email-view.tsx";
 import { AddedLine, MessageItem, PendingItem, messageAnchor, scrollToMessage } from "./message.tsx";
+import { READING } from "./reading.ts";
 
 const FOLD_OVER = 12;
 const KEEP_FIRST = 1;
@@ -158,7 +158,11 @@ function Foot({
         <FloatingPager index={reader.index} count={thread.messages.length} onMove={reader.move} />
       )}
       <FloatingCopyCode thread={thread} messageId={reader?.email?.id} />
-      {reader && <ReplyComposer thread={thread} />}
+      {reader && (
+        <div className={READING}>
+          <ReplyComposer thread={thread} />
+        </div>
+      )}
     </div>
   );
 }
@@ -206,9 +210,9 @@ function ConversationSkeleton() {
         className={SECTION}
         skeleton={
           <>
-            <div className={`shrink-0 ${BAR}`}>
+            <div className="shrink-0 bg-background">
               <div className="flex h-bar items-center gap-1.5 px-2">
-                {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+                {[0, 1, 2, 3, 4, 5].map((i) => (
                   <span key={i} className={i === 3 ? "ms-auto" : undefined}>
                     <SkeletonBox width={28} height={28} radius={8} />
                   </span>
@@ -280,7 +284,7 @@ function Timeline(props: { thread: Thread; messages: Message[]; flat?: boolean }
             last={message.id === lastMessageId}
             footer={
               replyTargetId === message.id ? (
-                <div className="px-4 pt-3 pb-5">
+                <div className={`px-4 pt-3 pb-5 ${READING}`}>
                   <ReplyComposer thread={thread} inline />
                 </div>
               ) : undefined
