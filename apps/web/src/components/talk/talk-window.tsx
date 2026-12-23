@@ -5,6 +5,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type DragEvent,
   type KeyboardEvent,
 } from "react";
@@ -30,8 +31,7 @@ import { TalkMessages } from "./talk-messages";
 
 const WIDTH = 288;
 const GUTTER = 12;
-const BELOW = 6;
-const CORNER = 28;
+const GAP = 6;
 
 function Header(props: { person: TalkPerson }) {
   return (
@@ -241,21 +241,19 @@ function Conversation(props: { person: TalkPerson; pinned: boolean }) {
 }
 
 function useAnchor(memberId: string | null, width: number) {
-  const [at, setAt] = useState<{ top: number; left: number } | null>(null);
+  const [at, setAt] = useState<CSSProperties | null>(null);
   useLayoutEffect(() => {
     if (!memberId) return;
     const place = () => {
       const face =
         document.querySelector(`[data-talk-face="${CSS.escape(memberId)}"]`) ??
-        document.querySelector("[data-talk-everyone]") ??
-        document.querySelector("[data-notifications-toggle]");
-      const box = face?.getBoundingClientRect();
-      const centre = box ? box.left + box.width / 2 : window.innerWidth;
-      const left = Math.min(
-        Math.max(centre - width + CORNER, GUTTER),
-        window.innerWidth - width - GUTTER,
-      );
-      setAt({ top: (box?.bottom ?? 42) + BELOW, left });
+        document.querySelector("[data-talk-everyone]");
+      if (face) {
+        const box = face.getBoundingClientRect();
+        return setAt({ bottom: window.innerHeight - box.bottom, left: box.right + GAP });
+      }
+      const box = document.querySelector("[data-notifications-toggle]")?.getBoundingClientRect();
+      setAt({ top: (box?.bottom ?? 42) + GAP, left: window.innerWidth - width - GUTTER });
     };
     place();
     window.addEventListener("resize", place);
@@ -265,7 +263,7 @@ function useAnchor(memberId: string | null, width: number) {
 }
 
 /**
- * The one conversation: a small white island just under the face it belongs to, the notes as
+ * The one conversation: a small white island beside the face it belongs to, the notes as
  * bubbles and the composer inside it. One window: moving to another face slides it there and
  * swaps the thread in place, and `+n` turns it into the people chooser. Mount once in the shell.
  */
@@ -289,15 +287,16 @@ export function TalkWindow() {
   return (
     <section
       aria-label={person ? `Conversation with ${person.name}` : "Everyone"}
-      style={{ top: at.top, left: at.left, width }}
+      style={{ ...at, width }}
       onPointerEnter={talkWindow.stay}
       onPointerLeave={talkWindow.leave}
       onPointerDownCapture={talkWindow.pin}
       onFocusCapture={talkWindow.pin}
       className={cn(
         "group/talk fixed z-40 flex max-h-[calc(100svh-4rem)] flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-overlay",
-        "origin-top animate-in fade-in zoom-in-95 duration-150 ease-out",
-        "transition-[left] duration-200 ease-out motion-reduce:animate-none motion-reduce:transition-none",
+        at.bottom === undefined ? "origin-top" : "origin-bottom-left",
+        "animate-in fade-in zoom-in-95 duration-150 ease-out",
+        "transition-[bottom] duration-200 ease-out motion-reduce:animate-none motion-reduce:transition-none",
       )}
     >
       {person ? (

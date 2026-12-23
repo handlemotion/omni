@@ -80,7 +80,7 @@ test("a reply draft comes back where it was left, in the thread and from Drafts"
   await typeAndSave(page, threadId, "First line.");
   await typeAndSave(page, threadId, " Second line.");
 
-  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
   await row.click();
   await expect.poll(() => body.innerText()).toContain("First line. Second line.");
 
@@ -101,7 +101,7 @@ test("in a shared inbox, Reply or Forward on an earlier message brings the compo
   const org = await createOrgWithOwner(db, { name: "Acme", slug: "reopen", ownerEmail: email });
   const box = await createMailbox(db, org.orgId, "team@reopen.test", "shared");
   await grant(db, org.orgId, box.id, org.memberId);
-  const long = "A long paragraph about the project schedule. ".repeat(40);
+  const long = "A long paragraph about the project schedule. ".repeat(80);
   let threadId: string | undefined;
   for (let uid = 1; uid <= 5; uid++) {
     const seeded = await seedMessage(db, box, {

@@ -11,7 +11,6 @@ import type { SettingsRowMenuItem } from "@/components/settings/kit/settings-row
 import { PageNav } from "@/components/shell/page-nav";
 import { Button, PageBarActions } from "@/components/ui/button";
 import { BAR, useInShellPanel } from "@/components/shell/shell-panel";
-import { PresenceStack } from "@/components/talk/presence-stack";
 import {
   DescriptionDetails,
   DescriptionList,
@@ -196,7 +195,6 @@ function PanelHeader(props: {
       <Title node={node} rename={props.rename} trail={page ? props.trail : undefined} />
       <div className="flex shrink-0 items-center gap-1.5">
         {props.shell && <FileEditors nodeId={node.id} />}
-        {props.fullScreen && props.shell && <PresenceStack />}
         <PageBarActions bare={page && session.editing}>
           {page && exports && (
             <DocBarActions

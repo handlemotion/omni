@@ -31,18 +31,16 @@ export interface ThreadListActions {
 export function useThreadListShortcuts(options: {
   view: ThreadView;
   threads: ThreadSummary[];
-  /** The open thread, if any. */
+  /** The open thread, if any. It hides the list, so j/k open the neighbour. */
   threadId: string | undefined;
   href: (threadId: string) => string;
   selected: Selection;
   setSelected: (selection: Selection) => void;
   /** The GridList element; rows carry `data-key`. */
   listRef: RefObject<HTMLElement | null>;
-  /** List view with a thread open: the list is hidden, so j/k open the neighbour. */
-  listHidden: boolean;
   loadMore?: (() => void) | undefined;
 }) {
-  const { view, threadId, href, selected, setSelected, listRef, listHidden, threads } = options;
+  const { view, threadId, href, selected, setSelected, listRef, threads } = options;
   const navigate = useNavigate();
   const location = useLocation();
   const markRead = useMarkRead();
@@ -62,6 +60,10 @@ export function useThreadListShortcuts(options: {
     list.addEventListener("focusin", follow);
     return () => list.removeEventListener("focusin", follow);
   }, [listRef]);
+
+  useEffect(() => {
+    if (threadId) cursorRef.current = threadId;
+  }, [threadId]);
 
   const cursor = () => {
     const focused = document.activeElement?.closest("[data-key]")?.getAttribute("data-key");
@@ -98,7 +100,7 @@ export function useThreadListShortcuts(options: {
     prefetch(id);
     const ahead = ids[next + delta];
     if (ahead) prefetch(ahead);
-    if (listHidden) open(id);
+    if (threadId) open(id);
     else focusRow(id);
   };
 

@@ -8,12 +8,11 @@ import { replyLabel, type Reply } from "@/lib/reply.ts";
 import { messageTime } from "../conversation/message.tsx";
 
 /** Muted beside other actions; in a chat line, hidden until the message is hovered or focused. */
-export function menuButtonClass(props: { visible?: boolean; island?: boolean; start?: boolean }) {
-  const shown = props.visible || props.island;
+export function menuButtonClass(props: { visible?: boolean; start?: boolean }) {
+  const shown = props.visible;
   return [
     shown ? "text-muted-foreground hover:text-foreground" : "-my-0.5",
     props.start ? "order-first" : "",
-    props.island ? "before:min-w-0" : "",
     shown
       ? ""
       : "opacity-0 group-focus-within/item:opacity-100 group-hover/item:opacity-100 aria-expanded:opacity-100 [@media(hover:none)]:opacity-100",

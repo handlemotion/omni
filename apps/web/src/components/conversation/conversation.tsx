@@ -4,13 +4,11 @@ import { useNavigate } from "@tanstack/react-router";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Skeleton, SkeletonBox } from "skullet/react";
 import { IconArrowDown } from "@/components/icons/central";
-import { BAR, useInShellPanel } from "@/components/shell/shell-panel";
 import { Button } from "@/components/ui/button";
 import { ShowMore } from "@/components/ui/show-more";
 import { usePrefetchNeighbours } from "@/components/inbox/open-list";
 import { OfflineState } from "@/components/errors/error-screen";
 import { useRetryNow } from "@/hooks/use-connectivity.ts";
-import { useFullScreen } from "@/hooks/use-full-screen.ts";
 import { useAllMailboxes, useThread } from "@/hooks/use-mail.ts";
 import { useFollowMerge } from "@/hooks/use-realtime.ts";
 import { useMarkReadOnOpen } from "@/hooks/use-mail-actions.ts";
@@ -20,14 +18,15 @@ import { ComposerProvider, useComposerState } from "../compose/composer-state.ts
 import { FloatingCopyCode } from "../compose/floating-actions.tsx";
 import { ConversationHeader } from "./conversation-header.tsx";
 import { FloatingPager, useReaderView } from "./email-view.tsx";
-import { AddedLine, MessageItem, PendingItem, messageAnchor, scrollToMessage } from "./message.tsx";
+import { AddedLine, MessageItem, PendingItem, scrollToMessage } from "./message.tsx";
+import { READING } from "./reading.ts";
 
 const FOLD_OVER = 12;
 const KEEP_FIRST = 1;
 const KEEP_LAST = 8;
 
 /**
- * The open conversation beside the list: its actions and subject, then the messages
+ * The open conversation, in place of the list: its actions and subject, then the messages
  * oldest first, ending at the newest. The reply box is a card after the newest message, or docked
  * at the bottom of a single email.
  */
@@ -47,28 +46,21 @@ export function Conversation({ threadId }: { threadId: string }) {
         replace: true,
       } as never),
   );
-  const [fullScreen] = useFullScreen();
-  const inPanel = useInShellPanel();
   const scroller = useRef<HTMLDivElement>(null);
   const reader = useReaderView(threadId, thread, isSingleEmail(thread, pending.length));
   const single = reader.view === "email";
   const atBottom = useRef(true);
   const [isAtBottom, setIsAtBottom] = useState(true);
-  const [activeIndex, setActiveIndex] = useState(0);
 
   const toEnd = (behavior: ScrollBehavior = "auto") =>
     scroller.current?.scrollTo({ top: single ? 0 : scroller.current.scrollHeight, behavior });
   useLayoutEffect(() => {
     atBottom.current = true;
     setIsAtBottom(true);
-    setActiveIndex(Math.max(0, (thread?.messages.length ?? 1) - 1));
     toEnd();
   }, [threadId, reader.view, single ? reader.email?.id : undefined]);
   useLayoutEffect(() => {
-    if (atBottom.current) {
-      toEnd();
-      setActiveIndex(Math.max(0, (thread?.messages.length ?? 1) - 1));
-    }
+    if (atBottom.current) toEnd();
   }, [thread?.messages.length, pending.length]);
   const onScroll = () => {
     const el = scroller.current;
@@ -76,20 +68,14 @@ export function Conversation({ threadId }: { threadId: string }) {
     const bottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
     atBottom.current = bottom;
     setIsAtBottom(bottom);
-    if (!single && thread && thread.messages.length > 1) {
-      setActiveIndex(visibleMessageIndex(el, thread.messages, bottom));
-    }
   };
 
   if (!thread) return <ConversationPlaceholder fetchStatus={fetchStatus} error={error} />;
   const subject = threadSubject(thread) ?? "";
-  const edge = inPanel || fullScreen ? "" : "border-s";
-  const total = thread.messages.length;
-  const current = single ? reader.index + 1 : Math.min(activeIndex, Math.max(0, total - 1)) + 1;
 
   return (
     <section aria-label="Conversation" className={SECTION}>
-      <ConversationHeader thread={thread} subject={subject} position={{ current, total }} />
+      <ConversationHeader thread={thread} subject={subject} />
       <ComposerProvider
         key={threadId}
         threadId={threadId}
@@ -99,10 +85,10 @@ export function Conversation({ threadId }: { threadId: string }) {
         <div
           ref={scroller}
           onScroll={onScroll}
-          className={`${SCROLLER} overflow-y-auto overscroll-none ${edge}`}
+          className={`${SCROLLER} overflow-y-auto overscroll-none`}
         >
           <Column single={single}>
-            <Timeline key={threadId} thread={thread} messages={reader.shown} flat={single} />
+            <Timeline key={threadId} thread={thread} messages={reader.shown} single={single} />
             {pending.map((send) => (
               <PendingItem key={send.key} send={send} />
             ))}
@@ -119,19 +105,6 @@ export function Conversation({ threadId }: { threadId: string }) {
   );
 }
 
-function visibleMessageIndex(el: HTMLDivElement, messages: readonly Message[], atBottom: boolean) {
-  if (atBottom) return messages.length - 1;
-  const cutoff = el.getBoundingClientRect().top + 80;
-  let current = 0;
-  for (const [i, message] of messages.entries()) {
-    const node = document.getElementById(messageAnchor(message.id));
-    if (!node) continue;
-    if (node.getBoundingClientRect().top <= cutoff) current = i;
-    else break;
-  }
-  return current;
-}
-
 function Foot({
   thread,
   reader,
@@ -144,7 +117,7 @@ function Foot({
   onScrollToLatest: () => void;
 }) {
   return (
-    <div className="pointer-events-none sticky bottom-0 w-full shrink-0 *:pointer-events-auto">
+    <div className="pointer-events-none sticky bottom-0 mx-auto w-full max-w-3xl shrink-0 *:pointer-events-auto">
       {showLatest && (
         <div className="pointer-events-none flex justify-center pb-4">
           <Button
@@ -173,19 +146,12 @@ function isSingleEmail(thread: Thread | undefined, pending: number) {
 
 const SECTION = "flex min-w-0 flex-1 flex-col";
 const SCROLLER = "flex min-h-0 flex-1 flex-col";
-const COLUMN = "flex w-full grow flex-col";
-const PAGE = "flex w-full grow flex-col gap-6 px-4 pt-5";
+const COLUMN = `flex grow flex-col gap-3 ${READING}`;
 
 function Column({ single, children }: { single: boolean; children: ReactNode }) {
   const composer = useComposerState();
-  const inPanel = useInShellPanel();
   const replying = !single && composer.email;
-  const look = single ? `${PAGE} ${inPanel ? "pb-20" : ""}` : COLUMN;
-  return (
-    <div className={`${look} ${replying ? "pb-6" : single && inPanel ? "" : "pb-20"}`}>
-      {children}
-    </div>
-  );
+  return <div className={`${COLUMN} ${replying ? "pb-6" : "pb-20"}`}>{children}</div>;
 }
 
 function ConversationPlaceholder(props: { fetchStatus: FetchStatus; error: unknown }) {
@@ -199,10 +165,7 @@ function ConversationPlaceholder(props: { fetchStatus: FetchStatus; error: unkno
 function ConversationOffline() {
   const retry = useRetryNow();
   return (
-    <section
-      aria-label="Conversation"
-      className={`${SECTION} ${useInShellPanel() ? "" : "border-s"}`}
-    >
+    <section aria-label="Conversation" className={SECTION}>
       <OfflineState retry={retry} />
     </section>
   );
@@ -210,25 +173,22 @@ function ConversationOffline() {
 
 function ConversationSkeleton() {
   return (
-    <section
-      aria-label="Conversation"
-      className={`${SECTION} ${useInShellPanel() ? "" : "border-s"}`}
-    >
+    <section aria-label="Conversation" className={SECTION}>
       <Skeleton
         loading
         label="Loading conversation"
         className={SECTION}
         skeleton={
           <>
-            <div className={`shrink-0 ${BAR}`}>
+            <div className="shrink-0 bg-background">
               <div className="flex h-bar items-center gap-1.5 px-2">
-                {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+                {[0, 1, 2, 3, 4, 5].map((i) => (
                   <span key={i} className={i === 3 ? "ms-auto" : undefined}>
                     <SkeletonBox width={28} height={28} radius={8} />
                   </span>
                 ))}
               </div>
-              <div className="ps-3.5 pe-4 pt-2 pb-4">
+              <div className={`pt-6 pb-5 ${READING}`}>
                 <SkeletonBox width="55%" height={21} />
               </div>
             </div>
@@ -250,8 +210,7 @@ function ConversationSkeleton() {
 
 function MessageBones({ width }: { width: string }) {
   return (
-    <div className="flex gap-3 border-b px-4 py-5">
-      <SkeletonBox width={32} height={32} radius={6} />
+    <div className="flex rounded-2xl border p-5">
       <div className="flex flex-1 flex-col gap-2">
         <SkeletonBox width={120} height={10} />
         <SkeletonBox width={180} height={10} />
@@ -261,8 +220,8 @@ function MessageBones({ width }: { width: string }) {
   );
 }
 
-function Timeline(props: { thread: Thread; messages: Message[]; flat?: boolean }) {
-  const { thread, messages, flat } = props;
+function Timeline(props: { thread: Thread; messages: Message[]; single: boolean }) {
+  const { thread, messages, single } = props;
   const composer = useComposerState();
   const [unfolded, setUnfolded] = useState(false);
   const show = (id: string) => {
@@ -271,39 +230,27 @@ function Timeline(props: { thread: Thread; messages: Message[]; flat?: boolean }
     requestAnimationFrame(() => requestAnimationFrame(() => scrollToMessage(id)));
   };
   const replyTargetId =
-    !flat && composer.email
+    !single && composer.email
       ? (composer.forwardId ?? composer.replyToId ?? messages.at(-1)?.id)
       : undefined;
-  const lastMessageId = messages.at(-1)?.id;
   const byHeader = new Map(messages.map((m) => [m.messageIdHeader, m]));
-  const entries: { at: string; key: string; row?: boolean; node: ReactNode }[] = messages.map(
-    (message) => ({
-      at: message.sentAt,
-      key: message.id,
-      row: true,
-      node: (
-        <>
-          <AddedLine message={message} />
-          <MessageItem
-            threadId={thread.id}
-            message={message}
-            self={thread.mailboxAddress}
-            flat={flat}
-            repliedTo={message.inReplyTo ? byHeader.get(message.inReplyTo) : undefined}
-            onShow={show}
-            last={message.id === lastMessageId}
-            footer={
-              replyTargetId === message.id ? (
-                <div className="px-4 pt-3 pb-5">
-                  <ReplyComposer thread={thread} inline />
-                </div>
-              ) : undefined
-            }
-          />
-        </>
-      ),
-    }),
-  );
+  const entries: { at: string; key: string; node: ReactNode }[] = messages.map((message) => ({
+    at: message.sentAt,
+    key: message.id,
+    node: (
+      <>
+        <AddedLine message={message} />
+        <MessageItem
+          threadId={thread.id}
+          message={message}
+          self={thread.mailboxAddress}
+          repliedTo={message.inReplyTo ? byHeader.get(message.inReplyTo) : undefined}
+          onShow={show}
+        />
+        {replyTargetId === message.id && <ReplyComposer thread={thread} inline />}
+      </>
+    ),
+  }));
   entries.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 
   const targetFolded =
@@ -316,16 +263,12 @@ function Timeline(props: { thread: Thread; messages: Message[]; flat?: boolean }
   const tail = fold ? entries.slice(-KEEP_LAST) : [];
   const hidden = entries.length - head.length - tail.length;
 
-  const render = (entry: (typeof entries)[number]) => (
-    <Entry key={entry.key} kind={flat ? "page" : entry.row ? "row" : "line"}>
-      {entry.node}
-    </Entry>
-  );
+  const render = (entry: (typeof entries)[number]) => <Entry key={entry.key}>{entry.node}</Entry>;
   return (
     <>
       {head.map(render)}
       {fold && (
-        <div className={flat ? undefined : "border-b px-4 py-3"}>
+        <div className="px-1 py-1">
           <ShowMore isSelected={false} onChange={() => setUnfolded(true)}>
             {hidden} earlier
           </ShowMore>
@@ -336,17 +279,9 @@ function Timeline(props: { thread: Thread; messages: Message[]; flat?: boolean }
   );
 }
 
-const ENTRY = {
-  page: "-m-1.5 gap-3 p-1.5",
-  row: "",
-  line: "gap-3 px-4 py-3",
-};
-
-function Entry({ kind, children }: { kind: keyof typeof ENTRY; children: ReactNode }) {
+function Entry({ children }: { children: ReactNode }) {
   return (
-    <div
-      className={`flex flex-col [contain-intrinsic-size:auto_160px] [content-visibility:auto] ${ENTRY[kind]}`}
-    >
+    <div className="-mx-2 flex flex-col gap-3 px-2 [contain-intrinsic-size:auto_160px] [content-visibility:auto]">
       {children}
     </div>
   );

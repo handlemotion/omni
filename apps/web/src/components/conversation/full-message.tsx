@@ -11,7 +11,7 @@ const MAX_REFITS = 200;
 const RUNAWAY_STEPS = 3;
 
 const FRAME_DEFAULTS =
-  'html{padding:16px}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}';
+  'html{padding:8px 20px 20px}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}';
 
 const FRAME_FIT =
   "html,body{height:auto!important;min-height:0!important;overflow-y:hidden!important}body{display:flow-root}";
@@ -27,13 +27,10 @@ function applyFrameDefaults(frame: HTMLIFrameElement) {
   doc.head.append(fit);
 }
 
-function frameClass(scheme: MessageScheme | undefined, dark: boolean, flat: boolean | undefined) {
-  const ground = scheme === "light" || !scheme ? "bg-paper" : "";
-  const hidden = scheme ? "" : "invisible";
-  if (flat) return `block w-full rounded-xl ${ground} ${hidden}`;
-  if (scheme === "themed") return `mr-5 mb-4 ml-17 block w-[calc(100%-5.5rem)] ${hidden}`;
-  if (dark) return `mx-4 mb-4 block w-[calc(100%-2rem)] rounded-xl ${ground} ${hidden}`;
-  return `block w-full ${ground} ${hidden}`;
+function frameClass(scheme: MessageScheme | undefined) {
+  if (!scheme) return "invisible block w-full";
+  if (scheme === "themed") return "mx-5 mt-2 mb-5 block w-[calc(100%-2.5rem)]";
+  return `block w-full ${scheme === "light" ? "bg-paper" : ""}`;
 }
 
 function loadRemoteImages(frame: HTMLIFrameElement | null) {
@@ -50,14 +47,9 @@ function loadRemoteImages(frame: HTMLIFrameElement | null) {
  * The frame grows to fit its content, so the conversation scrolls as one page instead
  * of a box inside a box. In the dark theme it takes the theme only when that keeps every line
  * readable (`applyMessageScheme`); otherwise it is a light sheet, as the sender drew it.
+ * It fills its message's island edge to edge; themed text starts level with the sender's name.
  */
-export function FullMessage(props: {
-  threadId: string;
-  messageId: string;
-  /** On the page (a single email), not inside a card: the frame is the message's own island. */
-  flat?: boolean | undefined;
-}) {
-  const { threadId, messageId } = props;
+export function FullMessage({ threadId, messageId }: { threadId: string; messageId: string }) {
   const ref = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState<number>();
   const [scheme, setScheme] = useState<MessageScheme>();
@@ -138,7 +130,7 @@ export function FullMessage(props: {
         height: height ?? 160,
         colorScheme: scheme === "light" || !scheme ? "light" : "dark",
       }}
-      className={frameClass(scheme, dark, props.flat)}
+      className={frameClass(scheme)}
     />
   );
 }

@@ -199,12 +199,12 @@ test("the stack shows who is online, and a note and a file reach the teammate's 
   await peek.waitFor();
   const first = await peek.getAttribute("aria-label");
   await peek.evaluate((el) => el.setAttribute("data-same", ""));
-  const leftOf = () => peek.evaluate((el) => el.getBoundingClientRect().left);
-  const before = await leftOf();
+  const bottomOf = () => peek.evaluate((el) => el.getBoundingClientRect().bottom);
+  const before = await bottomOf();
   await faces.nth(1).hover();
   await expect.poll(() => peek.getAttribute("aria-label")).not.toBe(first);
   expect(await peek.getAttribute("data-same")).toBe("");
-  await expect.poll(leftOf).toBeGreaterThan(before);
+  await expect.poll(bottomOf).toBeGreaterThan(before);
   await shoot(ana, "1a-peek");
   const chooser = ana.getByRole("region", { name: "Everyone" });
   await stack.getByRole("button", { name: "Everyone, 1 more" }).hover();
@@ -235,9 +235,9 @@ test("the stack shows who is online, and a note and a file reach the teammate's 
     .locator("[data-talk-face]")
     .first();
   const [bubbleBox, faceBox] = [await arrival.boundingBox(), await anaFace.boundingBox()];
-  expect(bubbleBox!.y).toBeGreaterThan(faceBox!.y + faceBox!.height);
-  const tailX = bubbleBox!.x + bubbleBox!.width - 20;
-  expect(Math.abs(tailX - (faceBox!.x + faceBox!.width / 2))).toBeLessThan(4);
+  expect(bubbleBox!.x).toBeGreaterThan(faceBox!.x + faceBox!.width);
+  const tailY = bubbleBox!.y + 16;
+  expect(Math.abs(tailY - (faceBox!.y + faceBox!.height / 2))).toBeLessThan(4);
   await shoot(kofi, "2b-arrival");
   const bubble = (text: string) => window.locator("p", { hasText: text });
   const held = Promise.withResolvers<void>();

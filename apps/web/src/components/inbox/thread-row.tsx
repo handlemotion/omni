@@ -13,6 +13,7 @@ import { rowLabels } from "@/lib/labels.ts";
 import { rowTime } from "@/lib/dates.ts";
 
 const HOVER_INTENT = 80;
+const SENDER = "w-[min(--spacing(56),25%)] shrink-0";
 
 function useHoverIntent(threadId: string) {
   const prefetch = usePrefetchThread();
@@ -26,15 +27,7 @@ function useHoverIntent(threadId: string) {
   };
 }
 
-export function ThreadRow({
-  thread,
-  href,
-  isCurrent,
-}: {
-  thread: ListRow;
-  href: string;
-  isCurrent: boolean;
-}) {
+export function ThreadRow({ thread, href }: { thread: ListRow; href: string }) {
   const sender = thread.sender;
   const tone = thread.unread ? "text-foreground" : "text-muted-foreground";
   const hover = useHoverIntent(thread.id);
@@ -47,7 +40,7 @@ export function ThreadRow({
       onHoverEnd={hover.end}
       textValue={`${sender} ${thread.subject}`}
       checkbox={false}
-      className={`mx-2.5 h-10 gap-3 rounded-lg px-3 selected:bg-primary-subtle ${isCurrent ? "bg-accent" : ""}`}
+      className="mx-2.5 h-10 gap-3 rounded-lg px-3 selected:bg-primary-subtle"
     >
       <span className="flex w-1.5 shrink-0">
         {thread.unread ? (
@@ -56,7 +49,7 @@ export function ThreadRow({
           <span className="size-1.5 rounded-full bg-subtle-foreground/50" />
         )}
       </span>
-      <span className={`w-[min(--spacing(36),25%)] shrink-0 truncate ${tone}`}>{sender}</span>
+      <span className={`${SENDER} truncate ${tone}`}>{sender}</span>
       <SenderAvatar
         isSquare
         who={byAddress(thread.senderAddress)}
@@ -136,7 +129,7 @@ export function RowBones() {
       {Array.from({ length: 20 }, (_, i) => (
         <div key={i} className="flex h-10 items-center gap-3 px-3">
           <span className="w-1.5 shrink-0" />
-          <span className="w-[min(--spacing(36),25%)] shrink-0">
+          <span className={SENDER}>
             <SkeletonBox width={`${45 + ((i * 17) % 30)}%`} height={10} />
           </span>
           <SkeletonBox width={20} height={20} radius="var(--radius-sm)" />

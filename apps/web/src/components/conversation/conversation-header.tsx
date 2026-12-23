@@ -2,96 +2,64 @@ import type { Thread } from "@omni/client";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import {
+  IconArrowLeft,
   IconCheck,
   IconChevronDown,
   IconChevronUp,
   IconMail,
   IconMailOpen,
-  IconMaximize,
-  IconMinimize,
   IconTag,
   IconTrash,
-  IconX,
 } from "@/components/icons/central";
 import { LabelDot, LabelPill } from "@/components/inbox/label-chip";
 import { useOpenList } from "@/components/inbox/open-list";
 import type { ListRow } from "@/components/inbox/thread-list";
 import { PageNav } from "@/components/shell/page-nav";
-import { BAR, useInShellPanel } from "@/components/shell/shell-panel";
-import { Button, PageBarActions } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
 import { Menu, MenuItem, MenuLabel, MenuTrigger } from "@/components/ui/menu";
 import { Tooltip, TooltipTrigger } from "@/components/ui/tooltip";
-import { useFullScreen } from "@/hooks/use-full-screen.ts";
 import { useLabels } from "@/hooks/use-labels.ts";
 import { useMarkRead, useMoveToTrash, useToggleLabel } from "@/hooks/use-mail-actions.ts";
 import { announce } from "@/hooks/use-shortcuts.ts";
 import { isLabelled, rowLabels } from "@/lib/labels.ts";
 import { leavesView } from "@/lib/threads.ts";
-import { ThreadSwitcher } from "./thread-switcher.tsx";
+import { READING } from "./reading.ts";
 
 /**
- * The open conversation's header, which stays put while the messages scroll: a bar that closes it
- * and steps through the list on the left, with what to do with the thread on the right; under it
+ * The open conversation's header, which stays put while the messages scroll: a bar that goes back
+ * to the list and steps through the list on the left, with what to do with the thread on the right; under it
  * the subject and the thread's labels. The bar's buttons keep 8px on top and at both sides; all
- * under it starts at 16px, level with the glyph in the first button.
+ * under it sits in the messages' centred column.
  */
-export function ConversationHeader({
-  thread,
-  subject,
-  position,
-}: {
-  thread: Thread;
-  subject: string;
-  position?: { current: number; total: number } | undefined;
-}) {
-  const [fullScreen, toggleFullScreen] = useFullScreen();
-  const inPanel = useInShellPanel();
+export function ConversationHeader({ thread, subject }: { thread: Thread; subject: string }) {
   const list = useOpenList();
   const row = list?.rows.find((each) => each.id === thread.id);
   const allLabels = useLabels().data;
   const labels = row ? rowLabels(allLabels, row) : [];
   return (
-    <header className={`shrink-0 ${BAR} ${fullScreen || inPanel ? "" : "border-s"}`}>
+    <header className="shrink-0 bg-background">
       <div className="flex h-bar items-center gap-1.5 px-2">
-        <PageBarActions>
-          {fullScreen && <PageNav />}
-          <Steps threadId={thread.id} />
-          {fullScreen && (
-            <div className="flex min-w-0 items-center">
-              <ThreadSwitcher threadId={thread.id} />
-            </div>
-          )}
-          <div className="ms-auto flex shrink-0 items-center gap-1.5">
-            <ReadAction threadId={thread.id} unread={row?.unread ?? !thread.read} />
-            {row?.labels && <LabelAction row={row} />}
-            <Action label={fullScreen ? "Side by side" : "Full screen"} onPress={toggleFullScreen}>
-              {fullScreen ? <IconMinimize /> : <IconMaximize />}
-            </Action>
-            {list?.view !== "trash" && <TrashAction threadId={thread.id} />}
-          </div>
-        </PageBarActions>
+        <PageNav />
+        <Steps threadId={thread.id} />
+        <div className="ms-auto flex shrink-0 items-center gap-1.5">
+          <ReadAction threadId={thread.id} unread={row?.unread ?? !thread.read} />
+          {row?.labels && <LabelAction row={row} />}
+          {list?.view !== "trash" && <TrashAction threadId={thread.id} />}
+        </div>
       </div>
-      <div className="flex flex-col gap-2 ps-3.5 pe-4 pt-2 pb-4">
-        <div className="flex items-baseline justify-between gap-3">
+      <div className={`flex flex-col gap-3 pt-6 pb-5 ${READING}`}>
+        <div className="flex items-baseline gap-3 px-1">
           <Heading
             level={2}
-            className="line-clamp-2 min-w-0 text-pretty"
+            className="line-clamp-2 min-w-0 text-xl font-semibold text-pretty"
             title={subject || undefined}
           >
             {subject || "(no subject)"}
           </Heading>
-          {position && position.total > 1 && (
-            <span
-              aria-label={`Email ${position.current} of ${position.total}`}
-              className="shrink-0 text-xs text-subtle-foreground tabular-nums"
-            >
-              {position.current}/{position.total}
-            </span>
-          )}
         </div>
         {labels.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1.5 px-1">
             {labels.map((label) => (
               <LabelPill key={label.id} label={label} />
             ))}
@@ -112,8 +80,8 @@ function Steps({ threadId }: { threadId: string }) {
   return (
     <div className="flex shrink-0 items-center gap-1.5">
       {closeHref && (
-        <Action label="Close" onPress={() => void navigate({ href: closeHref })}>
-          <IconX />
+        <Action label="Back" onPress={() => void navigate({ href: closeHref })}>
+          <IconArrowLeft />
         </Action>
       )}
       {at !== -1 && (

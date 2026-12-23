@@ -13,7 +13,6 @@ import { MailNavMenu } from "./mail-nav-menu";
 import { ModuleNav } from "./module-nav";
 import { RailSidebar } from "./module-rail";
 import { WorkspaceSwitcher } from "./module-switcher";
-import { CountBadge } from "./count-badge";
 import { NotificationsButton } from "./notifications";
 import { UpdateRow } from "./update-row";
 import {
@@ -172,5 +171,9 @@ function UnreadCount({ mailbox }: { mailbox: string | undefined }) {
     .filter((c) => !mailbox || c.mailboxId === mailbox)
     .reduce((sum, c) => sum + c.unread, 0);
   if (!unread) return null;
-  return <CountBadge count={unread} className="ms-auto -me-px" />;
+  return (
+    <span className="ms-auto min-w-4.5 shrink-0 text-center text-xs tabular-nums">
+      {unread > 99 ? "99+" : unread}
+    </span>
+  );
 }
