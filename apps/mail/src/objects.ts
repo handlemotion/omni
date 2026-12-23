@@ -37,8 +37,22 @@ export const createS3Store: (options: S3Options) => ObjectStore = (options) => {
     service: "s3",
     region: options.region,
   });
-  const within = (bytes: number) =>
-    AbortSignal.timeout((options.timeoutMs ?? transferTimeoutMs)(bytes));
+  const within = async <T>(bytes: number, transfer: (signal: AbortSignal) => Promise<T>) => {
+    // WARNING: the signal alone is not enough: a GC can drop the Request aws4fetch links it through.
+    const controller = new AbortController();
+    const expired = Promise.withResolvers<never>();
+    const ms = (options.timeoutMs ?? transferTimeoutMs)(bytes);
+    const timer = setTimeout(() => {
+      const error = new DOMException(`timeout after ${ms} ms`, "TimeoutError");
+      controller.abort(error);
+      expired.reject(error);
+    }, ms);
+    try {
+      return await Promise.race([transfer(controller.signal), expired.promise]);
+    } finally {
+      clearTimeout(timer);
+    }
+  };
   const base = `${options.endpoint.replace(/\/+$/, "")}/${encodeURIComponent(options.bucket)}`;
   const url = (key: string) => `${base}/${key.split("/").map(encodeURIComponent).join("/")}`;
 
@@ -51,33 +65,40 @@ export const createS3Store: (options: S3Options) => ObjectStore = (options) => {
 
   return {
     async put(key, body, contentType) {
-      const response = await client.fetch(url(key), {
-        method: "PUT",
-        body: typeof body === "string" ? body : new Uint8Array(body),
-        headers: { "content-type": contentType },
-        signal: within(typeof body === "string" ? Buffer.byteLength(body) : body.byteLength),
+      const bytes = typeof body === "string" ? Buffer.byteLength(body) : body.byteLength;
+      await within(bytes, async (signal) => {
+        const response = await client.fetch(url(key), {
+          method: "PUT",
+          body: typeof body === "string" ? body : new Uint8Array(body),
+          headers: { "content-type": contentType },
+          signal,
+        });
+        await checked(key, response);
       });
-      await checked(key, response);
     },
     async putFile(key, file, contentType) {
-      const response = await client.fetch(url(key), {
-        method: "PUT",
-        body: Readable.toWeb(createReadStream(file.path)) as ReadableStream<Uint8Array>,
-        headers: {
-          "content-type": contentType,
-          "content-length": String(file.size),
-          "x-amz-content-sha256": "UNSIGNED-PAYLOAD",
-        },
-        duplex: "half",
-        signal: within(file.size),
-      } as RequestInit);
-      await checked(key, response);
+      await within(file.size, async (signal) => {
+        const response = await client.fetch(url(key), {
+          method: "PUT",
+          body: Readable.toWeb(createReadStream(file.path)) as ReadableStream<Uint8Array>,
+          headers: {
+            "content-type": contentType,
+            "content-length": String(file.size),
+            "x-amz-content-sha256": "UNSIGNED-PAYLOAD",
+          },
+          duplex: "half",
+          signal,
+        } as RequestInit);
+        await checked(key, response);
+      });
     },
     async get(key) {
-      const response = await client.fetch(url(key), { signal: within(LARGEST_READ_BYTES) });
-      if (response.status === 404) return null;
-      if (!response.ok) throw new Error(`object get ${key} failed: ${response.status}`);
-      return new Uint8Array(await response.arrayBuffer());
+      return within(LARGEST_READ_BYTES, async (signal) => {
+        const response = await client.fetch(url(key), { signal });
+        if (response.status === 404) return null;
+        if (!response.ok) throw new Error(`object get ${key} failed: ${response.status}`);
+        return new Uint8Array(await response.arrayBuffer());
+      });
     },
   };
 };
