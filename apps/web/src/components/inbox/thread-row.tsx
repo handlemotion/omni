@@ -40,7 +40,7 @@ export function ThreadRow({ thread, href }: { thread: ListRow; href: string }) {
       onHoverEnd={hover.end}
       textValue={`${sender} ${thread.subject}`}
       checkbox={false}
-      className="mx-2.5 h-10 gap-3 rounded-lg px-3 selected:bg-primary-subtle"
+      className="mx-2.5 h-10 gap-3 rounded-[14px] px-3 selected:bg-primary-subtle"
     >
       <span className="flex w-1.5 shrink-0">
         {thread.unread ? (
@@ -49,33 +49,37 @@ export function ThreadRow({ thread, href }: { thread: ListRow; href: string }) {
           <span className="size-1.5 rounded-full bg-subtle-foreground/50" />
         )}
       </span>
-      <span className={`${SENDER} truncate ${tone}`}>{sender}</span>
+      <span className={`${SENDER} flex items-center gap-1.5`}>
+        <span className={`min-w-0 truncate ${tone}`}>{sender}</span>
+        {(thread.count ?? 0) > 1 && (
+          <span className="shrink-0 text-xs text-subtle-foreground tabular-nums">
+            {thread.count}
+          </span>
+        )}
+      </span>
       <SenderAvatar
         isSquare
         who={byAddress(thread.senderAddress)}
         name={sender}
         className="shrink-0 bg-accent text-foreground outline-0 mix-blend-tint [--avatar-radius:var(--radius-sm)] [--avatar-size:--spacing(5)]"
       />
-      <span className="ms-3 flex w-[min(--spacing(64),30%)] shrink-0 items-center gap-2 @max-4xl:min-w-0 @max-4xl:flex-1">
+      <span className="ms-3 flex min-w-0 flex-1 items-center gap-2">
         {labels.map((label) => (
           <LabelPill key={label.id} label={label} />
         ))}
-        <span className={`min-w-0 flex-1 truncate ${tone}`}>
-          {thread.subject || "(no subject)"}
-        </span>
-        <span className="w-4 shrink-0 text-end text-xs text-subtle-foreground tabular-nums">
-          {(thread.count ?? 0) > 1 && thread.count}
+        <span className="min-w-0 flex-1 truncate">
+          <span className={tone}>{thread.subject || "(no subject)"}</span>
+          {thread.snippet && <span className="ms-2 text-subtle-foreground">{thread.snippet}</span>}
         </span>
       </span>
-      <span className="ms-3 min-w-0 flex-1 truncate text-subtle-foreground @max-4xl:hidden">
-        {thread.snippet}
+      <span className="flex shrink-0 items-center gap-1.5">
+        <RowMailbox mailboxId={thread.mailboxId} />
+        {thread.date && (
+          <span className="shrink-0 text-end text-xs text-subtle-foreground tabular-nums">
+            {rowTime(thread.date)}
+          </span>
+        )}
       </span>
-      <RowMailbox mailboxId={thread.mailboxId} />
-      {thread.date && (
-        <span className="w-14 shrink-0 text-end text-xs text-subtle-foreground tabular-nums">
-          {rowTime(thread.date)}
-        </span>
-      )}
     </GridListItem>
   );
 }
@@ -133,11 +137,8 @@ export function RowBones() {
             <SkeletonBox width={`${45 + ((i * 17) % 30)}%`} height={10} />
           </span>
           <SkeletonBox width={20} height={20} radius="var(--radius-sm)" />
-          <span className="ms-3 w-[min(--spacing(64),30%)] shrink-0">
-            <SkeletonBox width={`${55 + ((i * 23) % 35)}%`} height={10} />
-          </span>
           <span className="ms-3 min-w-0 flex-1">
-            <SkeletonBox width={`${50 + ((i * 13) % 40)}%`} height={10} />
+            <SkeletonBox width={`${55 + ((i * 23) % 35)}%`} height={10} />
           </span>
         </div>
       ))}
