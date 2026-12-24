@@ -5,6 +5,9 @@ import { createMiddleware } from "hono/factory";
 import type { AppEnv } from "./context.ts";
 import type { Config, RateLimit } from "./env.ts";
 import { apiError } from "./errors.ts";
+import { createLogger } from "./log.ts";
+
+const log = createLogger({ component: "rate-limiter" });
 
 const RULES = {
   auth: "RATE_LIMIT_AUTH",
@@ -38,14 +41,15 @@ export class RateLimiter extends DurableObject<Env> {
   async hit(limit: number, windowSeconds: number, cost = 1) {
     const now = Date.now();
     const windowMs = windowSeconds * 1000;
-    let state = await this.ctx.storage.get<{ start: number; count: number }>("window");
-    if (!state || now >= state.start + windowMs) state = { start: now, count: 0 };
+    const prev = await this.ctx.storage.get<{ start: number; count: number }>("window");
+    const fresh = !prev || now >= prev.start + windowMs;
+    const state = fresh ? { start: now, count: 0 } : prev;
     if (state.count + cost > limit) {
       return Math.max(1, Math.ceil((state.start + windowMs - now) / 1000));
     }
     state.count += cost;
     await this.ctx.storage.put("window", state);
-    await this.ctx.storage.setAlarm(state.start + windowMs);
+    if (fresh) await this.ctx.storage.setAlarm(state.start + windowMs);
     return 0;
   }
 
@@ -69,7 +73,12 @@ export async function checkRateLimit(
   if (!limit) return 0;
   const name = await sha256Hex(`${rule}:${key}`);
   const stub = env.RATE_LIMITER.get(env.RATE_LIMITER.idFromName(name));
-  return stub.hit(limit.count, limit.windowSeconds, cost);
+  try {
+    return await stub.hit(limit.count, limit.windowSeconds, cost);
+  } catch (error) {
+    log.warn("rate_limit.unavailable", { rule, error });
+    return 0;
+  }
 }
 
 /**
