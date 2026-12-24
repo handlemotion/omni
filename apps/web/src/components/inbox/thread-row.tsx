@@ -40,7 +40,7 @@ export function ThreadRow({ thread, href }: { thread: ListRow; href: string }) {
       onHoverEnd={hover.end}
       textValue={`${sender} ${thread.subject}`}
       checkbox={false}
-      className="mx-2.5 h-10 gap-3 rounded-[10px] px-3 selected:bg-primary-subtle md:mx-7"
+      className="mx-2.5 h-10 gap-3 rounded-[14px] px-3 selected:bg-primary-subtle"
     >
       <span className="flex w-1.5 shrink-0">
         {thread.unread ? (
@@ -114,7 +114,7 @@ export function DateHeader(props: { label: string; count: number; first: boolean
   return (
     <GridListHeader
       data-fluid-hover-skip
-      className={`mx-2.5 flex items-end gap-1.5 px-3 pb-3 text-sm text-muted-foreground md:mx-7 ${props.first ? "h-9" : "h-12"}`}
+      className={`mx-2.5 flex items-end gap-1.5 px-3 pb-3 text-sm text-muted-foreground ${props.first ? "h-9" : "h-12"}`}
     >
       {label}
       <span className="text-subtle-foreground tabular-nums">{count}</span>
@@ -129,7 +129,7 @@ export function DateHeader(props: { label: string; count: number; first: boolean
  */
 export function RowBones() {
   return (
-    <div className="px-2.5 pt-2 md:px-7">
+    <div className="px-2.5 pt-2">
       {Array.from({ length: 20 }, (_, i) => (
         <div key={i} className="flex h-10 items-center gap-3 px-3">
           <span className="w-1.5 shrink-0" />
