@@ -4,19 +4,101 @@
     {
       "name": "kickoff",
       "messages": [
-        { "eml": "triage-inbound-request.eml", "lane": "needs_reply" },
-        { "eml": "triage-reader-question.eml", "lane": "waiting_on_them" },
-        { "eml": "triage-inbound-answer-asks.eml", "lane": "needs_reply" },
-        { "eml": "triage-reader-thanks.eml", "lane": null }
+        {
+          "eml": "triage-inbound-request.eml",
+          "lane": "needs_reply"
+        },
+        {
+          "eml": "triage-reader-question.eml",
+          "lane": "waiting_on_them"
+        },
+        {
+          "eml": "triage-inbound-answer-asks.eml",
+          "lane": "needs_reply"
+        },
+        {
+          "eml": "triage-reader-thanks.eml",
+          "lane": null
+        }
       ]
     },
     {
       "name": "office-closed",
-      "messages": [{ "eml": "triage-inbound-fyi.eml", "lane": null }]
+      "messages": [
+        {
+          "eml": "triage-inbound-fyi.eml",
+          "lane": null
+        }
+      ]
     },
     {
       "name": "receipt",
-      "messages": [{ "eml": "triage-automated-receipt.eml", "lane": null }]
+      "messages": [
+        {
+          "eml": "triage-automated-receipt.eml",
+          "lane": null
+        }
+      ]
+    },
+    {
+      "name": "campaign-check-in",
+      "messages": [
+        {
+          "eml": "triage-campaign-check-in.eml",
+          "lane": "noise"
+        }
+      ]
+    },
+    {
+      "name": "labelled",
+      "labels": ["Northwind", "Travel"],
+      "messages": [
+        {
+          "eml": "triage-inbound-request.eml",
+          "lane": "needs_reply",
+          "labels": ["Northwind"]
+        }
+      ]
+    },
+    {
+      "name": "still-open",
+      "quietDays": 5,
+      "messages": [
+        {
+          "eml": "triage-inbound-request.eml",
+          "lane": "needs_reply"
+        }
+      ]
+    },
+    {
+      "name": "event-over",
+      "quietDays": 5,
+      "messages": [
+        {
+          "eml": "triage-inbound-dinner.eml",
+          "lane": null
+        }
+      ]
+    },
+    {
+      "name": "label-taken-off",
+      "labels": ["Travel"],
+      "messages": [
+        {
+          "eml": "triage-inbound-request.eml",
+          "lane": "needs_reply",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "name": "dinner",
+      "messages": [
+        {
+          "eml": "triage-inbound-dinner.eml",
+          "lane": "needs_reply"
+        }
+      ]
     }
   ]
 }

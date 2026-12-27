@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { decidePriority, pickAssignee, pickTags, type PriorityJudgments } from "./helpdesk.ts";
-import { createJevClient, jevTriageRequest } from "./jev.ts";
+import { createJevClient } from "./jev.ts";
+import { judgeRequest } from "./judge.ts";
 import { triage } from "./triage.ts";
 import type { TriageInput } from "./types.ts";
 import { PRIORITY_JUDGMENTS } from "./questions.ts";
@@ -104,6 +105,7 @@ describe("helpdesk triage on Jev", () => {
     expects_reply: 0.95,
     automated: 0.05,
     bulk: 0.05,
+    campaign: 0.05,
     promises_follow_up: 0.05,
     concerns_reader: 0.9,
   };
@@ -138,7 +140,7 @@ describe("helpdesk triage on Jev", () => {
   });
 
   it("asks only the sent questions when the team wrote last", () => {
-    const request = jevTriageRequest({ ...input, latestFromUs: true });
+    const request = judgeRequest({ ...input, latestFromUs: true });
     expect(Object.keys(request.questions)).not.toContain("tag_0");
     expect(Object.keys(request.questions)).not.toContain("sender_blocked");
   });

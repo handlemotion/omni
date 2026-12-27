@@ -152,6 +152,7 @@ const workerSecrets = {
   BETTER_AUTH_SECRET: "e2e-auth-secret-e2e-auth-secret-e2e-auth",
   MAIL_SERVICE_HMAC_SECRET: HMAC_SECRET,
   ANTHROPIC_API_KEY: "",
+  GEMINI_API_KEY: "",
   TYPESAFE_API_KEY: "",
 };
 

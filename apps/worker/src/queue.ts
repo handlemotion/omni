@@ -2,13 +2,16 @@ import Anthropic from "@anthropic-ai/sdk";
 import * as Sentry from "@sentry/cloudflare";
 import {
   chooseTriageClient,
+  STALE_AFTER_DAYS,
   triage,
   triageByRule,
   triageInputFor,
   type TriageClient,
 } from "@omni/ai";
 import {
+  addAiLabels,
   addAiUsage,
+  labelsForAi,
   loadThreadForAi,
   markTriagePaused,
   recordDeadLetter,
@@ -17,7 +20,7 @@ import {
   type Db,
 } from "@omni/db";
 import { Effect } from "effect";
-import { gateTriage } from "./billing.ts";
+import { gateTriage, inGoodStanding } from "./billing.ts";
 import { loadConfig, type Config } from "./env.ts";
 import {
   attempt,
@@ -41,10 +44,16 @@ export type AiJob = {
   orgId?: string;
   jobId?: string;
   requestId?: string;
+  /** Judge the thread again though its latest message was judged before (`recheckLanes`). */
+  recheck?: boolean;
 };
 
 // WARNING: must match `max_retries` of the `omni-ai` consumer in wrangler.jsonc.
 const AI_QUEUE_MAX_RETRIES = 5;
+
+const DAY_MS = 86_400_000;
+/** How long an AI filing under Needs reply or Awaiting reply stands before it is judged again. */
+export const RECHECK_AFTER_MS = 2 * DAY_MS;
 
 const MODEL_TIMEOUT_MS = 20_000;
 const BATCH_START_BUDGET_MS = 10 * 60 * 1000;
@@ -165,6 +174,9 @@ export async function consumeAiQueue(
   const models = {
     triage: chooseTriageClient({
       provider: config.TRIAGE_PROVIDER,
+      geminiApiKey: config.GEMINI_API_KEY,
+      geminiModel: config.GEMINI_MODEL,
+      geminiApiUrl: config.GEMINI_API_URL,
       typesafeApiKey: config.TYPESAFE_API_KEY,
       jevModel: config.JEV_MODEL,
       typesafeApiUrl: config.TYPESAFE_API_URL,
@@ -325,39 +337,85 @@ async function modelGate(db: Db, config: Config, thread: AiThread, messageId: st
   return "triage_paused" satisfies AiJobOutcome;
 }
 
-async function triageLatest(
-  run: { db: Db; models: { triage: TriageClient }; config: Config },
+type TriageRun = { db: Db; models: { triage: TriageClient }; config: Config };
+
+const triageEnabled = (config: Config) =>
+  Boolean(config.GEMINI_API_KEY || config.TYPESAFE_API_KEY || config.ANTHROPIC_API_KEY);
+
+async function judge(
+  { db, models }: TriageRun,
+  thread: AiThread,
+  input: Parameters<typeof triage>[1],
+) {
+  return triage(models.triage, { ...input, labels: await labelsForAi(db, thread) });
+}
+
+async function fileThread(
+  db: Db,
   thread: AiThread,
   latest: AiMessage,
+  result: Awaited<ReturnType<typeof triage>>,
 ) {
-  const { db, models, config } = run;
-  const day = new Date().toISOString().slice(0, 10);
-  const triageEnabled = Boolean(config.TYPESAFE_API_KEY || config.ANTHROPIC_API_KEY);
-  const isUs = (address: string) => thread.selfAddresses.has(address.toLowerCase());
-  const input = triageInputFor(thread.messages, isUs);
-  const byRule = triageByRule(input);
-  if (triageEnabled && !byRule) {
-    const stopped = await modelGate(db, config, thread, latest.id);
-    if (stopped) return stopped;
-  }
-  const result = byRule ?? (triageEnabled ? await triage(models.triage, input) : null);
-  if (!result) return { triaged: false };
-  const saved = await db.transaction(async (tx) => {
-    await addAiUsage(tx, thread.orgId, day, result.usage);
-    return saveTriage(tx, thread.id, {
+  return db.transaction(async (tx) => {
+    await addAiUsage(tx, thread.orgId, new Date().toISOString().slice(0, 10), result.usage);
+    const saved = await saveTriage(tx, thread.id, {
       bucket: result.bucket,
       confidence: result.confidence,
       messageId: latest.id,
     });
+    if (saved) await addAiLabels(tx, thread.id, result.labelIds ?? []);
+    return saved;
   });
-  if (!saved) return "superseded" satisfies AiJobOutcome;
+}
+
+async function triageLatest(run: TriageRun, thread: AiThread, latest: AiMessage) {
+  const { db, config } = run;
+  const enabled = triageEnabled(config);
+  const input = triageInputFor(thread.messages, (message) => message.fromUs);
+  const byRule = triageByRule(input);
+  if (enabled && !byRule) {
+    const stopped = await modelGate(db, config, thread, latest.id);
+    if (stopped) return stopped;
+  }
+  const result = byRule ?? (enabled ? await judge(run, thread, input) : null);
+  if (!result) return { triaged: false };
+  if (!(await fileThread(db, thread, latest, result))) return "superseded" satisfies AiJobOutcome;
   return { triaged: true };
+}
+
+const OUT_OF_LANE = {
+  bucket: null,
+  confidence: 1,
+  source: "rule",
+  usage: { tokensIn: 0, tokensOut: 0 },
+} as const;
+
+async function recheckThread(run: TriageRun, thread: AiThread, latest: AiMessage) {
+  const { db, config } = run;
+  const due = !thread.triageCheckedAt || Date.now() - +thread.triageCheckedAt >= RECHECK_AFTER_MS;
+  const inLane = thread.triage === "needs_reply" || thread.triage === "waiting_on_them";
+  if (!due || !inLane || thread.triageSource !== "ai") {
+    return "done_already" satisfies AiJobOutcome;
+  }
+  const quietDays = Math.max(0, Math.floor((Date.now() - +latest.sentAt) / DAY_MS));
+  const input = triageInputFor(thread.messages, (message) => message.fromUs);
+  let result = quietDays >= STALE_AFTER_DAYS ? OUT_OF_LANE : triageByRule(input);
+  if (!result) {
+    if (!triageEnabled(config)) return "no_model" satisfies AiJobOutcome;
+    if (!(await inGoodStanding(db, config, thread.orgId))) {
+      return "billing_inactive" satisfies AiJobOutcome;
+    }
+    result = await judge(run, thread, { ...input, quietDays });
+  }
+  const saved = await fileThread(db, thread, latest, result);
+  return (saved ? "triaged" : "superseded") satisfies AiJobOutcome;
 }
 
 async function runAiJob(db: Db, models: { triage: TriageClient }, config: Config, job: AiJob) {
   const thread = await loadThreadForAi(db, job.threadId);
   const latest = thread?.messages.at(-1);
   if (!thread || !latest) return "missing" satisfies AiJobOutcome;
+  if (job.recheck) return recheckThread({ db, models, config }, thread, latest);
   if (thread.summaryMessageId === latest.id) return "done_already" satisfies AiJobOutcome;
 
   let triaged = false;

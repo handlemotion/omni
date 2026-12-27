@@ -4,8 +4,8 @@
 with the lane each message should leave the thread in once it arrives. The reader (the inbox
 owner) is `reader`; every name and domain is invented.
 
-`recordings/<thread>-<n>.json` holds the exact Jev request built for the thread up to message `n`
-and Jev's live response to it. They are used three ways:
+`recordings/<thread>-<n>.json` holds the exact Gemini request built for the thread up to message `n`
+and Gemini's live response to it. They are used three ways:
 
 - `packages/ai/src/fixtures.test.ts` checks that today's code still builds the recorded request
   and that the recorded answers land in the expected lane.
@@ -14,7 +14,7 @@ and Jev's live response to it. They are used three ways:
 - Re-record after changing a question, the state, or a fixture (costs a fraction of a cent):
 
   ```bash
-  pnpm --filter @omni/ai record   # runs under Doppler; or set TYPESAFE_API_KEY and run node eval/record.ts
+  pnpm --filter @omni/ai record   # runs under Doppler; or set GEMINI_API_KEY and run node eval/record.ts
   ```
 
 ## Helpdesk

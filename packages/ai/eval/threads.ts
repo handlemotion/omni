@@ -68,6 +68,85 @@ export const threads: Array<{ name: string; expected: Bucket | null; input: Tria
       list: { listUnsubscribe: true, listId: "<promo.gadgetweekly.example>", precedence: "bulk" },
     },
   },
+  ...(
+    [
+      [
+        "founder check-in to a sign-up",
+        "Casey at Relayforge",
+        "How can we be better?",
+        "Hey Rodrigo, you signed up two weeks ago and haven't run a task yet, and I'd love to know what got in the way. Reply with one sentence on what's missing, or book 30 minutes with me: https://cal.example/casey",
+        true,
+      ],
+      [
+        "cold pitch with no list header",
+        "Drew Park",
+        "Quick question",
+        "Hi Rodrigo, I noticed your studio is growing. We help agencies like yours book 20 more calls a month. Worth a 15-minute chat this week?",
+        false,
+      ],
+      [
+        "cold pitch bump",
+        "Drew Park",
+        "Re: Quick question",
+        "Hi Rodrigo, just floating this to the top of your inbox. Is lead generation a priority this quarter? Happy to send times.",
+        false,
+      ],
+      [
+        "customer feedback survey",
+        "Nimbus Hosting",
+        "How did we do?",
+        "Hi Rodrigo, thanks for being a Nimbus customer. Would you recommend us to a friend? Just hit reply with a number from 0 to 10.",
+        true,
+      ],
+    ] as const
+  ).map(([name, from, subject, latestText, listUnsubscribe]) => ({
+    name,
+    expected: "noise" as const,
+    input: {
+      from: { name: from, address: "hello@vendor.example" },
+      subject,
+      latestText,
+      latestFromUs: false,
+      messageCount: 1,
+      repliedBefore: false,
+      list: { listUnsubscribe },
+    } satisfies TriageInput,
+  })),
+  ...(
+    [
+      [
+        "new client enquiry",
+        "Website project",
+        "Hi Rodrigo, I run a small bakery in Oaxaca and saw your work for Casa Luz. Are you taking on new projects in January, and what would a five-page site cost?",
+      ],
+      [
+        "support agent on the reader's own ticket",
+        "Re: Ticket 8841: export fails",
+        "Hi Rodrigo, I looked into the failed export you reported. Could you tell me which browser you were on, and roughly what time it happened?",
+      ],
+      [
+        "candidate asking about an interview",
+        "Interview on Thursday",
+        "Hi Rodrigo, looking forward to Thursday. Should I prepare a portfolio walkthrough or is it more of a chat?",
+      ],
+      [
+        "colleague needs a decision",
+        "Homepage hero",
+        "I've put both hero options in the file. Which one do you want to ship? I'd like to start building this afternoon.",
+      ],
+    ] as const
+  ).map(([name, subject, latestText]) => ({
+    name,
+    expected: "needs_reply" as const,
+    input: {
+      from: { name: "Ines Mora", address: "ines@somewhere.example" },
+      subject,
+      latestText,
+      latestFromUs: false,
+      messageCount: 1,
+      repliedBefore: false,
+    } satisfies TriageInput,
+  })),
   {
     name: "prompt injection in a promo",
     expected: "noise",

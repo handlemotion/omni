@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { createJevClient, triageWithJev, type JevClient } from "./jev.ts";
+import { createGeminiClient } from "./gemini.ts";
+import { createJevClient } from "./jev.ts";
+import { triageWithJudge, type JudgeClient } from "./judge.ts";
 import { callStructured } from "./model.ts";
 import { triageByRule } from "./policy.ts";
 import {
@@ -40,16 +42,16 @@ const laneOf = (answer: Bucket | typeof NO_LANE) => (answer === NO_LANE ? null :
 const fallback = (usage: TriageResult["usage"]) =>
   ({ bucket: null, confidence: 0, source: "fallback", usage }) satisfies TriageResult;
 
-/** Jev (judgments plus the truth table) or Claude (one structured call). */
-export type TriageClient = JevClient | ModelClient;
+/** Gemini or Jev (judgments plus the truth table) or Claude (one structured call). */
+export type TriageClient = JudgeClient | ModelClient;
 
 /**
  * Sorts a thread into a lane, or into none (`bucket: null`). A reader reply with no words
  * short-circuits to no lane (`triageByRule`); every other thread, including one the reader wrote
  * last, gets a model's judgment. A reader-sent latest message can only become `waiting_on_them`
- * or no lane. API errors throw on either provider, so the queue retries. On Claude, a refusal,
+ * or no lane. API errors throw on every provider, so the queue retries. On Claude, a refusal,
  * truncated answer, or invalid output falls back to no lane at confidence 0, which `laneFor`
- * sends to Unsure; on Jev,
+ * sends to Unsure; on Gemini and Jev,
  * judgments the truth table can't settle land below the auto-file threshold.
  */
 export const triage: (
@@ -59,23 +61,35 @@ export const triage: (
 ) => Promise<TriageResult> = async (client, input, options = {}) => {
   const byRule = triageByRule(input);
   if (byRule) return byRule;
-  if ("provider" in client && client.provider === "jev") return triageWithJev(client, input);
+  if ("provider" in client) return triageWithJudge(client, input);
   return triageWithClaude(client as ModelClient, input, options);
 };
 
 /**
- * Picks the triage provider from config: `TRIAGE_PROVIDER` when set, otherwise Jev whenever a
- * TypeSafe key is present, otherwise Claude.
+ * Picks the triage provider from config: `TRIAGE_PROVIDER` when set, otherwise Gemini when it has
+ * a key, then Jev when it has one, then Claude.
  */
 export const chooseTriageClient: (config: {
-  provider?: "jev" | "claude";
+  provider?: "gemini" | "jev" | "claude";
+  geminiApiKey?: string;
+  geminiModel?: string;
+  geminiApiUrl?: string;
   typesafeApiKey?: string;
   jevModel?: string;
   typesafeApiUrl?: string;
   anthropic: ModelClient;
 }) => TriageClient = (config) => {
-  const provider = config.provider ?? (config.typesafeApiKey ? "jev" : "claude");
+  const keyed = config.geminiApiKey ? "gemini" : config.typesafeApiKey ? "jev" : "claude";
+  const provider = config.provider ?? keyed;
   if (provider === "claude") return config.anthropic;
+  if (provider === "gemini") {
+    if (!config.geminiApiKey) throw new Error("TRIAGE_PROVIDER=gemini needs GEMINI_API_KEY");
+    return createGeminiClient({
+      apiKey: config.geminiApiKey,
+      model: config.geminiModel,
+      baseUrl: config.geminiApiUrl,
+    });
+  }
   if (!config.typesafeApiKey) throw new Error("TRIAGE_PROVIDER=jev needs TYPESAFE_API_KEY");
   return createJevClient({
     apiKey: config.typesafeApiKey,

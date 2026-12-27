@@ -103,6 +103,9 @@ export {
   type LabelWrite,
 } from "./mail/labels.ts";
 export {
+  addAiLabels,
+  labelsForAi,
+  listThreadsToRecheck,
   loadThreadForAi,
   saveTriage,
   saveSummary,

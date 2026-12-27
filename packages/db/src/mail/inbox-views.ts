@@ -17,7 +17,7 @@ import { withLatest } from "./thread-preview.ts";
 import { conversationCondition, messageCondition, type ThreadFilters } from "./thread-filters.ts";
 
 /** Triage at or above this confidence files itself; below it lands in the Unsure lane. */
-export const TRIAGE_AUTO_FILE_CONFIDENCE = 0.85;
+export const TRIAGE_AUTO_FILE_CONFIDENCE = 0.7;
 
 export type Lane = (typeof triageBucket.enumValues)[number] | "unsure";
 

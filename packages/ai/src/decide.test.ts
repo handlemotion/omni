@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   decide,
   decideSent,
+  decideStillOpen,
   SENT_TABLE,
   TRIAGE_TABLE,
   type Judgments,
@@ -14,6 +15,7 @@ const person: Judgments = {
   expects_reply: 0.05,
   automated: 0.05,
   bulk: 0.05,
+  campaign: 0.05,
   promises_follow_up: 0.05,
   concerns_reader: 0.9,
 };
@@ -41,6 +43,7 @@ describe("triage truth table", () => {
       { promises_follow_up: 0.95, concerns_reader: 0.9 },
       "waiting_on_them",
     ],
+    ["a company's check-in that asks for a reply", { campaign: 0.95, expects_reply: 0.9 }, "noise"],
     ["a person just informing", {}, null],
     ["a receipt for the reader", { automated: 0.95, concerns_reader: 0.95 }, null],
     ["a promotion", { bulk: 0.95, automated: 0.9, concerns_reader: 0.05 }, "noise"],
@@ -71,7 +74,17 @@ describe("triage truth table", () => {
     const decision = decide({ ...person, expects_reply: 0.99, bulk: 0.2 });
     expect(decision.bucket).toBe("needs_reply");
     expect(decision.confidence).toBeCloseTo(0.8);
-    expect(lane({ ...person, expects_reply: 0.99, bulk: 0.2 })).toBe("unsure");
+    expect(lane({ ...person, expects_reply: 0.99, bulk: 0.35 })).toBe("unsure");
+  });
+});
+
+describe("a re-check", () => {
+  const waiting = decide({ ...person, expects_reply: 0.95 });
+
+  it("takes a thread out of its lane only on a settled no", () => {
+    expect(decideStillOpen(waiting, 0.05)).toMatchObject({ bucket: null, confidence: 0.95 });
+    expect(decideStillOpen(waiting, 0.5)).toBe(waiting);
+    expect(decideStillOpen(waiting, 0.95)).toBe(waiting);
   });
 });
 

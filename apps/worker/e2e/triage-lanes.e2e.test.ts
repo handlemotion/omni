@@ -45,11 +45,11 @@ const keyringText = `k1:${randomBytes(32).toString("base64")}`;
 const keyring = parseKeyring(keyringText);
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
-let jev: Awaited<ReturnType<typeof startJevReplay>>;
+let gemini: Awaited<ReturnType<typeof startGeminiReplay>>;
 let worker: Awaited<ReturnType<typeof startWorker>>;
 let mail: { service: MailService; http: ReturnType<typeof serve> };
 
-async function startJevReplay() {
+async function startGeminiReplay() {
   const dir = new URL("triage/recordings/", fixtures);
   const recordings = readdirSync(dir).map((file) => ({
     id: file.replace(/\.json$/, ""),
@@ -65,8 +65,8 @@ async function startJevReplay() {
     for await (const chunk of req) chunks.push(chunk as Buffer);
     const body = JSON.parse(Buffer.concat(chunks).toString() || "null");
     const found =
-      req.url === "/v1/systemone" &&
-      req.headers.authorization === "Bearer recorded" &&
+      req.url === "/v1beta/decisions" &&
+      req.headers["x-goog-api-key"] === "recorded" &&
       recordings.find((r) => isDeepStrictEqual(r.request, body));
     if (!found) {
       unmatched.push(body);
@@ -114,13 +114,13 @@ async function createTestBucket() {
 
 beforeAll(async () => {
   database = await createTestDatabase();
-  jev = await startJevReplay();
+  gemini = await startGeminiReplay();
   const mailPort = await freePort();
   worker = await startWorker({
     databaseUrl: database.url,
     mailServiceUrl: `http://127.0.0.1:${mailPort}`,
-    vars: { TYPESAFE_API_URL: jev.url },
-    secrets: { TYPESAFE_API_KEY: "recorded" },
+    vars: { GEMINI_API_URL: gemini.url },
+    secrets: { GEMINI_API_KEY: "recorded" },
   });
   const bucket = await createTestBucket();
   const service = await startService(
@@ -155,7 +155,7 @@ afterAll(async () => {
   await new Promise((resolve) => (mail?.http ? mail.http.close(resolve) : resolve(undefined)));
   await mail?.service.stop();
   await worker?.server.close();
-  await jev?.close();
+  await gemini?.close();
   await database?.teardown();
 });
 
@@ -191,7 +191,7 @@ async function setUpReader() {
       return row?.status === "active";
     },
     20_000,
-    { intervalMs: 100, detail: jevDetail },
+    { intervalMs: 100, detail: replayDetail },
   );
   return { address, mailboxId: id, orgId: org.id, cookie: await signIn(worker, db, address) };
 }
@@ -246,9 +246,9 @@ async function readerSends(name: string, reader: { address: string }) {
   return header(raw, "Message-ID");
 }
 
-const jevDetail = () =>
-  jev.unmatched.length
-    ? `Jev requests with no recording: ${JSON.stringify(jev.unmatched).slice(0, 2_000)}`
+const replayDetail = () =>
+  gemini.unmatched.length
+    ? `Gemini requests with no recording: ${JSON.stringify(gemini.unmatched).slice(0, 2_000)}`
     : "";
 
 async function triagedOn(mailboxId: string, messageIdHeader: string) {
@@ -272,7 +272,7 @@ async function triagedOn(mailboxId: string, messageIdHeader: string) {
       return thread?.triageMessageId === message.id && { ...thread, messageId: message.id };
     },
     20_000,
-    { intervalMs: 100, detail: jevDetail },
+    { intervalMs: 100, detail: replayDetail },
   );
 }
 
@@ -319,8 +319,8 @@ test("a thread moves between Needs reply and Awaiting reply as each side writes,
   expect(closed).toMatchObject({ triage: null, triageSource: "ai" });
   expect(await lanesOf(reader, first.id)).toEqual([]);
 
-  expect(jev.unmatched).toEqual([]);
-  expect(jev.hits.filter((id) => id.startsWith("kickoff-"))).toEqual([
+  expect(gemini.unmatched).toEqual([]);
+  expect(gemini.hits.filter((id) => id.startsWith("kickoff-"))).toEqual([
     "kickoff-1",
     "kickoff-2",
     "kickoff-3",
@@ -342,7 +342,7 @@ test("an FYI and an automated receipt are triaged into no lane", async () => {
         return row?.summaryMessageId === thread.messageId;
       },
       20_000,
-      { intervalMs: 100, detail: jevDetail },
+      { intervalMs: 100, detail: replayDetail },
     );
     expect(done).toBe(true);
     expect(await lanesOf(reader, thread.id)).toEqual([]);
@@ -356,7 +356,7 @@ test("a redelivered job costs no model call and keeps a person's re-sort; the ne
     reader.mailboxId,
     await arrives("triage-inbound-request.eml", reader),
   );
-  const calls = jev.hits.length;
+  const calls = gemini.hits.length;
 
   await db
     .update(schema.threads)
@@ -381,11 +381,166 @@ test("a redelivered job costs no model call and keeps a person's re-sort; the ne
   expect((await postMailEvents(worker, event)).status).toBe(202);
   const [redelivered] = (await waitForEvents(worker, forThread, before + 1)).slice(before);
   expect(redelivered?.outcome).toBe("done_already");
-  expect(jev.hits.length).toBe(calls);
+  expect(gemini.hits.length).toBe(calls);
   expect(await lanesOf(reader, thread.id)).toEqual(["noise"]);
 
   await triagedOn(reader.mailboxId, await readerSends("triage-reader-question.eml", reader));
   const [after] = await db.select().from(schema.threads).where(eq(schema.threads.id, thread.id));
   expect(after).toMatchObject({ triage: "waiting_on_them", triageSource: "ai" });
   expect(await lanesOf(reader, thread.id)).toEqual(["waiting_on_them"]);
+});
+
+async function api(reader: { cookie: string }, method: string, path: string, json?: unknown) {
+  const response = await fetch(new URL(`/api${path}`, worker.url), {
+    method,
+    headers: {
+      cookie: reader.cookie,
+      "content-type": "application/json",
+      "idempotency-key": randomUUID(),
+    },
+    ...(json ? { body: JSON.stringify(json) } : {}),
+  });
+  expect(response.ok).toBe(true);
+  return (await response.json()) as { label: { id: string }; labels: string[] };
+}
+
+async function labelsOn(threadId: string) {
+  const rows = await database.db
+    .select({ name: schema.labels.name })
+    .from(schema.threadLabels)
+    .innerJoin(schema.labels, eq(schema.labels.id, schema.threadLabels.labelId))
+    .where(eq(schema.threadLabels.threadId, threadId));
+  return rows.map((row) => row.name);
+}
+
+test("mail gets the reader's own label that fits, and one they take off stays off", async () => {
+  const { db } = database;
+  const reader = await setUpReader();
+  const northwind = await api(reader, "POST", "/labels", { name: "Northwind" });
+  await api(reader, "POST", "/labels", { name: "Travel" });
+
+  const thread = await triagedOn(
+    reader.mailboxId,
+    await arrives("triage-inbound-request.eml", reader),
+  );
+  expect(await labelsOn(thread.id)).toEqual(["Northwind"]);
+
+  await api(reader, "DELETE", `/threads/${thread.id}/labels/${northwind.label.id}`);
+  await db
+    .update(schema.threads)
+    .set({ triageMessageId: null, summaryMessageId: null })
+    .where(eq(schema.threads.id, thread.id));
+  await postMailEvents(worker, {
+    events: [
+      {
+        type: "message.created",
+        folderRole: "inbox",
+        orgId: reader.orgId,
+        mailboxId: reader.mailboxId,
+        threadId: thread.id,
+        messageId: thread.messageId,
+      },
+    ],
+  });
+  await waitFor(async () => gemini.hits.includes("label-taken-off-1"), 20_000, {
+    intervalMs: 100,
+    detail: replayDetail,
+  });
+  await waitFor(
+    async () => {
+      const [row] = await db.select().from(schema.threads).where(eq(schema.threads.id, thread.id));
+      return row?.triageMessageId === thread.messageId;
+    },
+    20_000,
+    { intervalMs: 100 },
+  );
+  expect(await labelsOn(thread.id)).toEqual([]);
+});
+
+test("a colleague's question needs a reply, and a reply from an alias takes it out", async () => {
+  const { db } = database;
+  const reader = await setUpReader();
+  const colleague = await createMailbox(db, reader.orgId, "lucia@northwind.example", "personal");
+  await db
+    .update(schema.mailboxes)
+    .set({ status: "disabled" })
+    .where(eq(schema.mailboxes.id, colleague.id));
+  const thread = await triagedOn(
+    reader.mailboxId,
+    await arrives("triage-inbound-request.eml", reader),
+  );
+  expect(await lanesOf(reader, thread.id)).toEqual(["needs_reply"]);
+
+  const raw = eml("triage-reader-question.eml", reader.address).replace(
+    /^From:.*$/m,
+    "From: Sam Rivera <sam@alias.example>",
+  );
+  await withImap(reader.address, (client) => client.append("Sent", raw, ["\\Seen"]));
+  await triagedOn(reader.mailboxId, header(raw, "Message-ID"));
+  expect(await lanesOf(reader, thread.id)).toEqual(["waiting_on_them"]);
+});
+
+const DAILY_CRON = "47 3 * * *";
+const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000);
+
+async function backdate(thread: { id: string; messageId: string }, days: number) {
+  const { db } = database;
+  const at = daysAgo(days);
+  await db
+    .update(schema.messages)
+    .set({ sentAt: at })
+    .where(eq(schema.messages.id, thread.messageId));
+  await db
+    .update(schema.threads)
+    .set({ lastMessageAt: at, triageCheckedAt: at })
+    .where(eq(schema.threads.id, thread.id));
+}
+
+test("the daily re-check keeps what is still open and clears what is over, stale or answered", async () => {
+  const { db } = database;
+  const [reader, other, sorter] = [await setUpReader(), await setUpReader(), await setUpReader()];
+  const open = await triagedOn(
+    reader.mailboxId,
+    await arrives("triage-inbound-request.eml", reader),
+  );
+  const over = await triagedOn(
+    reader.mailboxId,
+    await arrives("triage-inbound-dinner.eml", reader),
+  );
+  const stale = await triagedOn(other.mailboxId, await arrives("triage-inbound-dinner.eml", other));
+  const byHand = await triagedOn(
+    sorter.mailboxId,
+    await arrives("triage-inbound-dinner.eml", sorter),
+  );
+  expect(await lanesOf(reader, over.id)).toEqual(["needs_reply"]);
+  await backdate(open, 5);
+  await backdate(over, 5);
+  await backdate(stale, 31);
+  await backdate(byHand, 31);
+  await db
+    .update(schema.threads)
+    .set({ triageSource: "person" })
+    .where(eq(schema.threads.id, byHand.id));
+  const calls = gemini.hits.length;
+
+  expect((await worker.server.getWorker().scheduled({ cron: DAILY_CRON })).outcome).toBe("ok");
+  for (const thread of [open, over, stale]) {
+    await waitFor(
+      async () => {
+        const [row] = await db
+          .select({ at: schema.threads.triageCheckedAt })
+          .from(schema.threads)
+          .where(eq(schema.threads.id, thread.id));
+        return row?.at && row.at > daysAgo(1);
+      },
+      20_000,
+      { intervalMs: 100, detail: replayDetail },
+    );
+  }
+
+  expect(await lanesOf(reader, open.id)).toEqual(["needs_reply"]);
+  expect(await lanesOf(reader, over.id)).toEqual([]);
+  expect(await lanesOf(other, stale.id)).toEqual([]);
+  expect(await lanesOf(sorter, byHand.id)).toEqual(["needs_reply"]);
+  expect(gemini.hits.slice(calls).toSorted()).toEqual(["event-over-1", "still-open-1"]);
 });

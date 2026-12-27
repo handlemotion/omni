@@ -1,19 +1,20 @@
 /* oxlint-disable no-console -- a CLI report */
 import { writeFileSync } from "node:fs";
-import { createJevClient, jevTriageRequest } from "../src/jev.ts";
+import { createGeminiClient } from "../src/gemini.ts";
+import { triageBody } from "../src/judge.ts";
 import { triage } from "../src/triage.ts";
 import { helpdeskRecordingUrl, helpdeskSteps } from "./helpdesk-scenarios.ts";
 
-const apiKey = process.env.TYPESAFE_API_KEY;
+const apiKey = process.env.GEMINI_API_KEY;
 if (!apiKey) {
-  console.error("Set TYPESAFE_API_KEY to record.");
+  console.error("Set GEMINI_API_KEY to record.");
   process.exit(1);
 }
 
 let misses = 0;
 for (const step of await helpdeskSteps()) {
   let response: unknown = null;
-  const client = createJevClient({
+  const client = createGeminiClient({
     apiKey,
     fetch: async (url, init) => {
       const live = await fetch(url, init);
@@ -30,7 +31,7 @@ for (const step of await helpdeskSteps()) {
   };
   const ok = JSON.stringify(got) === JSON.stringify(step.expect);
   if (!ok) misses++;
-  const request = jevTriageRequest(step.input, client.model);
+  const request = triageBody(client, step.input);
   writeFileSync(
     helpdeskRecordingUrl(step.id),
     JSON.stringify({ request, response }, null, 2) + "\n",

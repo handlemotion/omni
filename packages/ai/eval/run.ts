@@ -1,11 +1,18 @@
 /* oxlint-disable no-console -- a CLI report */
 import Anthropic from "@anthropic-ai/sdk";
+import { createGeminiClient } from "../src/gemini.ts";
 import { createJevClient } from "../src/jev.ts";
 import { laneFor } from "../src/policy.ts";
 import { triage, type TriageClient } from "../src/triage.ts";
 import { threads } from "./threads.ts";
 
 const providers: Array<{ name: string; client: TriageClient }> = [];
+if (process.env.GEMINI_API_KEY) {
+  providers.push({
+    name: "gemini",
+    client: createGeminiClient({ apiKey: process.env.GEMINI_API_KEY }),
+  });
+}
 if (process.env.TYPESAFE_API_KEY) {
   providers.push({
     name: "jev",
@@ -17,7 +24,7 @@ const anthropic =
 if (anthropic) providers.push({ name: "claude", client: anthropic });
 
 if (providers.length === 0) {
-  console.error("Set TYPESAFE_API_KEY and/or ANTHROPIC_API_KEY to run the eval.");
+  console.error("Set GEMINI_API_KEY, TYPESAFE_API_KEY and/or ANTHROPIC_API_KEY to run the eval.");
   process.exit(1);
 }
 

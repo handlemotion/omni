@@ -49,6 +49,18 @@ export interface ListSignals {
   listId?: string | null;
   precedence?: string | null;
   autoSubmitted?: string | null;
+  /** The mailbox left this sender's list. */
+  unsubscribed?: boolean;
+}
+
+/** A label one of the mailbox's members made, as triage may put it on the thread. */
+export interface TriageLabel {
+  id: string;
+  /** Whose label it is. Never sent to the model. */
+  memberId: string;
+  name: string;
+  /** The label it is nested under. */
+  parent?: string | null;
 }
 
 /** Triage input: the spec's fields only. Never attachments or HTML. */
@@ -73,6 +85,10 @@ export interface TriageInput {
    * Ignored when the latest message is our own: priority and tags describe what a customer asked.
    */
   helpdesk?: { tags: readonly HelpdeskTag[]; teammates?: readonly HelpdeskTeammate[] };
+  /** The members' own labels that may fit. Judged by Gemini and Jev; the Claude prompt ignores them. */
+  labels?: readonly TriageLabel[];
+  /** Set on a re-check: whole days since the latest message. Asks whether it is still open. */
+  quietDays?: number;
 }
 
 /** What helpdesk triage adds to the bucket. */
@@ -108,6 +124,8 @@ export interface TriageResult {
    * answered. Absent on rule results and fallbacks: nothing to set, so nothing is changed.
    */
   helpdesk?: HelpdeskTriage;
+  /** Ids from the input's `labels` that fit the thread. Only ever added, never taken off. */
+  labelIds?: string[];
 }
 
 export interface CallOptions {
