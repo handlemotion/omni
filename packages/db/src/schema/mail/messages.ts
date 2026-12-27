@@ -62,6 +62,8 @@ export const threads = pgTable(
      * allowance: when the allowance resets. Cleared by the next triage.
      */
     triagePausedUntil: timestamptz("triage_paused_until"),
+    /** When the AI last judged the thread. The re-check of Needs reply and Awaiting reply reads it. */
+    triageCheckedAt: timestamptz("triage_checked_at"),
     /**
      * The provider's own thread id, when it has one: Gmail's X-GM-THRID. Messages with
      * one join its thread, so a conversation is the same one the provider shows.
@@ -106,6 +108,9 @@ export const threads = pgTable(
     }).onDelete("cascade"),
     index("threads_mailbox_list_idx").on(t.mailboxId, t.archived, t.lastMessageAt.desc()),
     index("threads_mailbox_triage_idx").on(t.mailboxId, t.triage, t.lastMessageAt.desc()),
+    index("threads_triage_recheck_idx")
+      .on(t.triageCheckedAt)
+      .where(sql`${t.triageSource} = 'ai' and ${t.triage} in ('needs_reply', 'waiting_on_them')`),
     index("threads_mailbox_page_idx").on(
       t.mailboxId,
       t.archived,

@@ -64,3 +64,27 @@ export const threadLabels = pgTable(
     index("thread_labels_member_thread_idx").on(t.memberId, t.threadId),
   ],
 );
+
+/**
+ * A label its owner took off a thread. The AI never puts that label back on that thread; putting
+ * it on by hand clears the row.
+ */
+export const threadLabelDismissals = pgTable(
+  "thread_label_dismissals",
+  {
+    orgId: orgId(),
+    threadId: text("thread_id")
+      .notNull()
+      .references(() => threads.id, { onDelete: "cascade" }),
+    labelId: text("label_id")
+      .notNull()
+      .references(() => labels.id, { onDelete: "cascade" }),
+    memberId: memberId(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.threadId, t.labelId] }),
+    index("thread_label_dismissals_label_idx").on(t.labelId),
+    index("thread_label_dismissals_member_idx").on(t.memberId),
+  ],
+);
