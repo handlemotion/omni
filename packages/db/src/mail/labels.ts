@@ -3,7 +3,7 @@ import { and, asc, eq, exists, isNull, sql } from "drizzle-orm";
 import { uuidv7 } from "uuidv7";
 import type { Db } from "../client.ts";
 import { isUniqueViolation } from "../pg.ts";
-import { labels, members, threadLabels, threads } from "../schema/index.ts";
+import { labels, members, threadLabelDismissals, threadLabels, threads } from "../schema/index.ts";
 import { grantFor } from "./member-mail.ts";
 
 const labelColumns = {
@@ -142,8 +142,8 @@ export async function deleteLabel(db: Db, memberId: string, labelId: string) {
 }
 
 /**
- * Puts one of the member's labels on a thread they can see, or takes it off. Absolute, so a
- * retry changes nothing. The thread's labels for the member after it, with where the thread is,
+ * Puts one of the member's labels on a thread they can see, or takes it off, which also keeps the
+ * AI from putting it back. Absolute, so a retry changes nothing. The thread's labels for the member after it, with where the thread is,
  * or null when the label or the thread is not theirs.
  */
 export async function setThreadLabel(
@@ -170,10 +170,22 @@ export async function setThreadLabel(
     if (!thread || !label) return null;
     if (on) {
       await tx
+        .delete(threadLabelDismissals)
+        .where(
+          and(
+            eq(threadLabelDismissals.threadId, threadId),
+            eq(threadLabelDismissals.labelId, labelId),
+          ),
+        );
+      await tx
         .insert(threadLabels)
         .values({ orgId: thread.orgId, threadId, labelId, memberId })
         .onConflictDoNothing();
     } else {
+      await tx
+        .insert(threadLabelDismissals)
+        .values({ orgId: thread.orgId, threadId, labelId, memberId })
+        .onConflictDoNothing();
       await tx
         .delete(threadLabels)
         .where(and(eq(threadLabels.threadId, threadId), eq(threadLabels.labelId, labelId)));

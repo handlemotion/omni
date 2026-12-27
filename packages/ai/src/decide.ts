@@ -35,9 +35,19 @@ that concerns the reader but asks nothing of them (a receipt, a notice) gets no 
 `concerns_reader` is what tells it from `noise`.
  */
 export const TRIAGE_TABLE: readonly Row<Judgment>[] = [
-  { when: { expects_reply: "yes", automated: "no", bulk: "no" }, bucket: "needs_reply" },
+  { when: { campaign: "yes" }, bucket: "noise" },
   {
-    when: { promises_follow_up: "yes", expects_reply: "no", automated: "no", bulk: "no" },
+    when: { expects_reply: "yes", automated: "no", bulk: "no", campaign: "no" },
+    bucket: "needs_reply",
+  },
+  {
+    when: {
+      promises_follow_up: "yes",
+      expects_reply: "no",
+      automated: "no",
+      bulk: "no",
+      campaign: "no",
+    },
     bucket: "waiting_on_them",
   },
   { when: { bulk: "yes", concerns_reader: "no" }, bucket: "noise" },
@@ -45,7 +55,13 @@ export const TRIAGE_TABLE: readonly Row<Judgment>[] = [
   { when: { bulk: "yes", concerns_reader: "yes" }, bucket: null },
   { when: { automated: "yes", concerns_reader: "yes" }, bucket: null },
   {
-    when: { expects_reply: "no", promises_follow_up: "no", automated: "no", bulk: "no" },
+    when: {
+      expects_reply: "no",
+      promises_follow_up: "no",
+      automated: "no",
+      bulk: "no",
+      campaign: "no",
+    },
     bucket: null,
   },
 ];
@@ -114,6 +130,17 @@ function decideWith<J extends string>(
 /** Someone else wrote the latest message. */
 export function decide(judgments: Judgments) {
   return decideWith(TRIAGE_TABLE, JUDGMENTS, judgments) satisfies Decision;
+}
+
+/**
+ * A re-check: a settled "no answer needed any more" takes the thread out of its lane. Anything less
+ * leaves the decision as it was.
+ */
+export function decideStillOpen(decision: Decision, stillOpen: number) {
+  if (decision.bucket === null || decision.bucket === "noise" || read(stillOpen) !== "no") {
+    return decision;
+  }
+  return { ...decision, bucket: null, confidence: 1 - stillOpen } satisfies Decision;
 }
 
 /** The reader wrote the latest message. */

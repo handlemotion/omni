@@ -52,11 +52,11 @@ const keyringText = `k1:${randomBytes(32).toString("base64")}`;
 const keyring = parseKeyring(keyringText);
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
-let jev: Awaited<ReturnType<typeof startJevReplay>>;
+let gemini: Awaited<ReturnType<typeof startGeminiReplay>>;
 let worker: Awaited<ReturnType<typeof startWorker>>;
 let mail: { service: MailService; http: ReturnType<typeof serve> };
 
-async function startJevReplay() {
+async function startGeminiReplay() {
   const dir = new URL("triage/recordings/", fixtures);
   const recordings = readdirSync(dir).map((file) => ({
     id: file.replace(/\.json$/, ""),
@@ -115,16 +115,16 @@ async function createTestBucket() {
 
 beforeAll(async () => {
   database = await createTestDatabase();
-  jev = await startJevReplay();
+  gemini = await startGeminiReplay();
   const mailPort = await freePort();
   worker = await startWorker({
     databaseUrl: database.url,
     mailServiceUrl: `http://127.0.0.1:${mailPort}`,
     vars: {
-      TYPESAFE_API_URL: jev.url,
+      GEMINI_API_URL: gemini.url,
       STRIPE_PRICE_MONTHLY: MONTHLY_PRICE,
     },
-    secrets: { TYPESAFE_API_KEY: "recorded", ...BILLING_SECRETS },
+    secrets: { GEMINI_API_KEY: "recorded", ...BILLING_SECRETS },
   });
   const bucket = await createTestBucket();
   const service = await startService(
@@ -161,7 +161,7 @@ afterAll(async () => {
   await new Promise((resolve) => (mail?.http ? mail.http.close(resolve) : resolve(undefined)));
   await mail?.service.stop();
   await worker?.server.close();
-  await jev?.close();
+  await gemini?.close();
   await database?.teardown();
 });
 
@@ -349,7 +349,7 @@ test("each triaged email counts once; past the allowance mail arrives untriaged 
     20_000,
     { intervalMs: 100 },
   );
-  expect(jev.hits.filter((id) => id === "kickoff-1")).toHaveLength(2);
+  expect(gemini.hits.filter((id) => id === "kickoff-1")).toHaveLength(2);
   expect(await usageRows(reader.orgId)).toHaveLength(1);
 
   const fyi = await arrives("triage-inbound-fyi.eml", reader);
@@ -374,7 +374,7 @@ test("each triaged email counts once; past the allowance mail arrives untriaged 
     triageMessageId: null,
     triagePausedUntil: firstEnd,
   });
-  expect(jev.hits).not.toContain("receipt-1");
+  expect(gemini.hits).not.toContain("receipt-1");
   expect(await usageRows(reader.orgId)).toHaveLength(2);
   const read = await fetch(new URL(`/api/threads/${receipt.threadId}`, worker.url), {
     headers: { cookie: reader.cookie },
@@ -420,7 +420,7 @@ test("each triaged email counts once; past the allowance mail arrives untriaged 
     { intervalMs: 100 },
   );
   expect(resumed).toMatchObject({ triagePausedUntil: null, triageSource: "ai" });
-  expect(jev.hits).toContain("receipt-1");
+  expect(gemini.hits).toContain("receipt-1");
   expect(await billing(reader.cookie)).toMatchObject({ triage: { used: 1, pausedUntil: null } });
 });
 

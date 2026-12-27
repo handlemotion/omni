@@ -92,7 +92,13 @@ S2_BASIN=
 S2_ACCESS_TOKEN=
 
 # --- AI ---
-# Secret. Triage when TYPESAFE_API_KEY is empty. With neither key, threads stay
+# Secret. Gemini API key: triage runs on Gemini Decision 2 when set.
+GEMINI_API_KEY=
+# Optional. Gemini decision model override. Defaults to gemini-decision-2.
+GEMINI_MODEL=
+# Optional. Gemini API base URL. Defaults to https://generativelanguage.googleapis.com.
+GEMINI_API_URL=
+# Secret. Triage when GEMINI_API_KEY and TYPESAFE_API_KEY are empty. With no key, threads stay
 # unsorted (only a wordless reply from you files itself, as FYI).
 ANTHROPIC_API_KEY=
 # Optional. Model API base URL, for a proxy or gateway. Defaults to Anthropic's.
@@ -116,10 +122,10 @@ TRANSCRIBE_API_KEY=
 # Optional. Seconds a failed Meetings step waits before its first retry; each retry after waits
 # twice as long, up to 10 minutes. Default 30.
 MEETINGS_FIRST_RETRY_SECONDS=
-# Secret. TypeSafe key: triage runs on Jev when set, and mail and Drive search
+# Secret. TypeSafe key: triage runs on Jev when GEMINI_API_KEY is empty, and mail and Drive search
 # results are reordered by Jev's relevance judgment (Drive also finds files by meaning). Empty: search keeps full-text order.
 TYPESAFE_API_KEY=
-# Optional. "jev" or "claude"; defaults to Jev when TYPESAFE_API_KEY is set.
+# Optional. "gemini", "jev" or "claude"; defaults to the first of them whose key is set.
 TRIAGE_PROVIDER=
 # Optional. Jev model override.
 JEV_MODEL=
