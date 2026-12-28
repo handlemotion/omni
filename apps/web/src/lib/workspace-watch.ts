@@ -1,8 +1,10 @@
-import { connectRealtime } from "@omni/client";
+import { connectRealtime, type RealtimeEvent } from "@omni/client";
 import type { QueryClient } from "@tanstack/react-query";
 import { onWake } from "./connectivity.ts";
 import { claimThread, shouldShow, showNotification } from "./desktop-notifications.ts";
 import { threadQuery } from "./mail-queries.ts";
+
+type ArrivalPreviews = Extract<RealtimeEvent, { type: "mail.arrived" }>["previews"];
 
 /** What a click opens: a thread, or the workspace's inbox. */
 export type WatchTarget = { orgId: string; threadId?: string };
@@ -33,7 +35,9 @@ function watchWorkspace(client: QueryClient, orgId: string, options: WatchOption
     orgId,
     watch: true,
     onEvent: (event) => {
-      if (event.type === "mail.arrived") void announceMail(client, orgId, event.threadIds, options);
+      if (event.type === "mail.arrived") {
+        void announceMail(client, orgId, event.threadIds, event.previews, options);
+      }
     },
   });
   const stopWaking = onWake(() => socket.wake());
@@ -47,6 +51,7 @@ async function announceMail(
   client: QueryClient,
   orgId: string,
   threadIds: readonly string[],
+  previews: ArrivalPreviews,
   options: WatchOptions,
 ) {
   if (!shouldShow(orgId)) return;
@@ -63,20 +68,41 @@ async function announceMail(
     );
     return;
   }
+  const byThread = new Map((previews ?? []).map((p) => [p.threadId, p]));
+  const missing: string[] = [];
   for (const threadId of threadIds) {
-    const thread = await client
-      .fetchQuery({ ...threadQuery(threadId), staleTime: 0 })
-      .catch(() => undefined);
-    const latest = thread?.messages.at(-1);
-    if (!thread || !latest || thread.read || latest.fromTeam || latest.automated) continue;
+    const preview = byThread.get(threadId);
+    if (!preview) {
+      missing.push(threadId);
+      continue;
+    }
     if (!claimThread(threadId)) continue;
     showNotification(
       {
-        tag: `mail:${latest.id}`,
-        title: latest.fromName || latest.fromAddress,
-        body: latest.subject || "(no subject)",
+        tag: `mail:${preview.messageId}`,
+        title: preview.fromName || preview.fromAddress,
+        body: preview.subject || "(no subject)",
       },
       () => options.open({ orgId, threadId }),
     );
   }
+  if (missing.length === 0) return;
+  await Promise.all(
+    missing.map(async (threadId) => {
+      const thread = await client
+        .fetchQuery({ ...threadQuery(threadId), staleTime: 0 })
+        .catch(() => undefined);
+      const latest = thread?.messages.at(-1);
+      if (!thread || !latest || thread.read || latest.fromTeam || latest.automated) return;
+      if (!claimThread(threadId)) return;
+      showNotification(
+        {
+          tag: `mail:${latest.id}`,
+          title: latest.fromName || latest.fromAddress,
+          body: latest.subject || "(no subject)",
+        },
+        () => options.open({ orgId, threadId }),
+      );
+    }),
+  );
 }

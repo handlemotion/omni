@@ -42,7 +42,7 @@ export class WorkerNotifier {
 
   constructor(options: NotifierOptions) {
     this.options = {
-      batchDelayMs: 50,
+      batchDelayMs: 10,
       retryBaseMs: 1_000,
       retryMaxMs: 60_000,
       maxAttempts: 8,

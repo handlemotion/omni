@@ -89,6 +89,22 @@ const isMeetingStatus = keyOf<(typeof schema.meetingsStatus.enumValues)[number]>
   failed: true,
 });
 
+const parseArrivalPreview = (value: unknown) =>
+  isObject(value) &&
+  isId(value.threadId) &&
+  isId(value.messageId) &&
+  (value.fromName === null || typeof value.fromName === "string") &&
+  typeof value.fromAddress === "string" &&
+  typeof value.subject === "string"
+    ? {
+        threadId: value.threadId,
+        messageId: value.messageId,
+        fromName: value.fromName,
+        fromAddress: value.fromAddress,
+        subject: value.subject,
+      }
+    : undefined;
+
 const MAIL_PARSERS: Record<string, Parser> = {
   changed: ({ mailboxId, threadIds }) =>
     typeof mailboxId === "string" &&
@@ -96,10 +112,15 @@ const MAIL_PARSERS: Record<string, Parser> = {
     threadIds.every((id) => typeof id === "string")
       ? { type: "changed", mailboxId, threadIds }
       : undefined,
-  "mail.arrived": ({ mailboxId, threadIds }) =>
-    isId(mailboxId) && isIds(threadIds)
-      ? { type: "mail.arrived", mailboxId, threadIds }
-      : undefined,
+  "mail.arrived": ({ mailboxId, threadIds, previews }) => {
+    if (!isId(mailboxId) || !isIds(threadIds)) return undefined;
+    const parsed = Array.isArray(previews)
+      ? previews.map(parseArrivalPreview).filter((p) => p !== undefined)
+      : [];
+    return parsed.length > 0
+      ? { type: "mail.arrived", mailboxId, threadIds, previews: parsed }
+      : { type: "mail.arrived", mailboxId, threadIds };
+  },
   action: ({ actionId, status, error }) =>
     typeof actionId === "string" && status === "failed" && typeof error === "string"
       ? { type: "action", actionId, status, error }

@@ -175,7 +175,7 @@ export {
   templateContext,
 } from "./mail/library.ts";
 export { recordCustomer, searchCustomers, customerProfile } from "./mail/customers.ts";
-export { newArrivals } from "./mail/arrivals.ts";
+export { newArrivals, newArrivalPreviews, type MailArrivalPreview } from "./mail/arrivals.ts";
 export {
   undoSendSeconds,
   cancelSend,

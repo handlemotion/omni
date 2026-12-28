@@ -28,6 +28,7 @@ function refetchAfterMissedEvents(client: QueryClient) {
   );
   void client.invalidateQueries({ queryKey: ["search"] }, quiet);
   void client.invalidateQueries({ queryKey: keys.counts() }, quiet);
+  void client.invalidateQueries({ queryKey: keys.notifications() }, quiet);
   void client.invalidateQueries({ queryKey: keys.mailboxes() }, quiet);
   void client.invalidateQueries({ queryKey: keys.driveAll() }, quiet);
 }
@@ -86,6 +87,9 @@ function invalidateOnEvents(client: QueryClient) {
         return;
       case "storage.changed":
         return void client.invalidateQueries({ queryKey: keys.driveAll() });
+      case "notification":
+      case "notification.removed":
+        return void client.invalidateQueries({ queryKey: keys.notifications() });
     }
   };
 
@@ -132,7 +136,8 @@ function openWhileInForeground(client: QueryClient, orgId: string) {
     if (state === "background") return close();
     if (state !== "active") return;
     if (socket) return socket.wake();
-    void open(true);
+    refetchAfterMissedEvents(client);
+    void open(false);
   });
   if (AppState.currentState !== "background") void open(false);
 

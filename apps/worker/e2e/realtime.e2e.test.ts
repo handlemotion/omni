@@ -540,7 +540,20 @@ test("a watch socket hears new mail once, never backlog or its own sends, and le
   };
   expect((await postMailEvents(worker, body)).status).toBe(202);
   expect(await watch.next(1)).toEqual([
-    { type: "mail.arrived", mailboxId: box.id, threadIds: [fresh.threadId] },
+    {
+      type: "mail.arrived",
+      mailboxId: box.id,
+      threadIds: [fresh.threadId],
+      previews: [
+        {
+          threadId: fresh.threadId,
+          messageId: fresh.messageId,
+          fromName: null,
+          fromAddress: "bea@client.test",
+          subject: "Lunch?",
+        },
+      ],
+    },
   ]);
   expect((await app.next(2)).map((e) => e.type)).toEqual(["changed", "thread.changed"]);
 
@@ -596,7 +609,20 @@ test("new mail whose first delivery failed after ingest is still announced, once
 
   expect((await postMailEvents(worker, body)).status).toBe(202);
   expect(await watch.next(1)).toEqual([
-    { type: "mail.arrived", mailboxId: box.id, threadIds: [mail.threadId] },
+    {
+      type: "mail.arrived",
+      mailboxId: box.id,
+      threadIds: [mail.threadId],
+      previews: [
+        {
+          threadId: mail.threadId,
+          messageId: mail.messageId,
+          fromName: null,
+          fromAddress: "bea@client.test",
+          subject: "Lunch?",
+        },
+      ],
+    },
   ]);
   expect((await row())?.notifyPending).toBe(false);
 

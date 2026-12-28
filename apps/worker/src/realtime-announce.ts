@@ -1,8 +1,14 @@
 import type { MailActionKind } from "@omni/contracts";
-import { mailboxAudience, membersAccepting, type Db, type NotificationKind } from "@omni/db";
+import {
+  mailboxAudience,
+  membersAccepting,
+  type Db,
+  type MailArrivalPreview,
+  type NotificationKind,
+} from "@omni/db";
 import { openDb } from "./db.ts";
 import type { Config } from "./env.ts";
-import { sendExpoPush } from "./realtime-push.ts";
+import { sendExpoPush, sendExpoPushes } from "./realtime-push.ts";
 
 /** The workspace's realtime object: one per org, named by its id. */
 export function realtimeOf(env: Env, orgId: string) {
@@ -20,10 +26,15 @@ export async function fanOut(
   db: Db,
   config: Config,
   changes: Map<string, Set<string>>,
-  options: { push?: Set<string>; arrived?: Map<string, Set<string>> } = {},
+  options: {
+    push?: Set<string>;
+    arrived?: Map<string, Set<string>>;
+    previews?: Map<string, MailArrivalPreview[]>;
+  } = {},
 ) {
   const audience = await mailboxAudience(db, [...changes.keys()]);
   const offlineByMailbox = new Map<string, { address: string; memberIds: string[] }>();
+  const deliveries: Promise<void>[] = [];
   for (const [mailboxId, threadSet] of changes) {
     const rows = audience.filter((row) => row.mailboxId === mailboxId);
     const first = rows[0];
@@ -31,37 +42,49 @@ export async function fanOut(
     const threadIds = [...threadSet];
     const stub = realtimeOf(env, first.orgId);
     const arrived = options.arrived?.get(mailboxId);
-    const offline = await stub.send(
-      rows.map((row) => row.memberId),
-      [
-        { type: "changed", mailboxId, threadIds },
-        { type: "thread.changed", mailboxId, threadIds },
-        ...(arrived?.size
-          ? [{ type: "mail.arrived" as const, mailboxId, threadIds: [...arrived] }]
-          : []),
-      ],
+    const previews = options.previews?.get(mailboxId);
+    deliveries.push(
+      (async () => {
+        const offline = await stub.send(
+          rows.map((row) => row.memberId),
+          [
+            { type: "changed", mailboxId, threadIds },
+            { type: "thread.changed", mailboxId, threadIds },
+            ...(arrived?.size
+              ? [
+                  {
+                    type: "mail.arrived" as const,
+                    mailboxId,
+                    threadIds: [...arrived],
+                    ...(previews?.length ? { previews } : {}),
+                  },
+                ]
+              : []),
+          ],
+        );
+        if (options.push?.has(mailboxId) && offline.length > 0) {
+          offlineByMailbox.set(mailboxId, { address: first.address, memberIds: offline });
+        }
+      })(),
     );
-    if (options.push?.has(mailboxId)) {
-      offlineByMailbox.set(mailboxId, { address: first.address, memberIds: offline });
-    }
   }
+  await Promise.all(deliveries);
   if (config.EXPO_PUSH_ENABLED && offlineByMailbox.size > 0) {
+    const allOffline = [
+      ...new Set([...offlineByMailbox.values()].flatMap((entry) => entry.memberIds)),
+    ];
     const pushConn = openDb(env, 1);
     try {
-      for (const { address, memberIds } of offlineByMailbox.values()) {
-        const pushTargets = await membersAccepting(
-          pushConn.db,
-          memberIds,
-          "customer_reply",
-          "push",
-        );
-        if (pushTargets.length > 0) {
-          await sendExpoPush(pushConn.db, config, pushTargets, {
-            title: address,
-            body: "New message",
-          });
-        }
-      }
+      const accepted = new Set(
+        await membersAccepting(pushConn.db, allOffline, "customer_reply", "push"),
+      );
+      const items = [...offlineByMailbox.values()].flatMap(({ address, memberIds }) => {
+        const pushTargets = memberIds.filter((id) => accepted.has(id));
+        return pushTargets.length > 0
+          ? [{ memberIds: pushTargets, title: address, body: "New message" }]
+          : [];
+      });
+      if (items.length > 0) await sendExpoPushes(pushConn.db, config, items);
     } finally {
       await pushConn.close({ timeout: 0 });
     }
@@ -128,26 +151,33 @@ export async function notifyMembers(
   },
 ) {
   if (input.memberIds.length === 0) return;
-  const accepting = await membersAccepting(db, input.memberIds, input.kind, "realtime");
-  if (accepting.length > 0) {
+  const sendRealtime = async () => {
+    const accepting = await membersAccepting(db, input.memberIds, input.kind, "realtime");
+    if (accepting.length === 0) return;
     const stub = realtimeOf(env, input.orgId);
     await stub.broadcast(accepting, {
       type: "notification",
       threadId: input.threadId,
       kind: input.kind,
     });
+  };
+  const config = input.config;
+  if (!config?.EXPO_PUSH_ENABLED) {
+    await sendRealtime();
+    return;
   }
-  if (input.config?.EXPO_PUSH_ENABLED) {
+  const sendPush = async () => {
     const pushConn = openDb(env, 1);
     try {
       const pushTargets = await membersAccepting(pushConn.db, input.memberIds, input.kind, "push");
       if (pushTargets.length > 0) {
-        await sendExpoPush(pushConn.db, input.config, pushTargets, PUSH_COPY[input.kind]);
+        await sendExpoPush(pushConn.db, config, pushTargets, PUSH_COPY[input.kind]);
       }
     } finally {
       await pushConn.close({ timeout: 0 });
     }
-  }
+  };
+  await Promise.all([sendRealtime(), sendPush()]);
 }
 
 /** Tells these members that notifications they had about the thread are gone. */

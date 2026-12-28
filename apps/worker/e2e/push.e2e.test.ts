@@ -116,6 +116,7 @@ describe("Expo push delivery", () => {
         title: "Wok",
         body: "A conversation was assigned to you",
         sound: "default",
+        priority: "high",
       },
     ]);
 
