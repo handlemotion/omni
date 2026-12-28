@@ -19,7 +19,10 @@ export function GridList<T extends object>({
   return (
     <GridListPrimitive
       data-slot="grid-list"
-      className={cx("relative flex flex-col bg-background text-sm outline-hidden", className)}
+      className={cx(
+        "relative flex select-none flex-col bg-background text-sm outline-hidden",
+        className,
+      )}
       {...props}
     />
   );
