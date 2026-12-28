@@ -56,12 +56,17 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   app.
   Single-email threads fill the panel's full width on the panel's surface; multi-message threads
   render each message as an indented card on an elevated surface (`thread-card`) with a subtle
-  border so white HTML emails stay distinct from the panel. Each message's
-  header shows the sender's picture, name, its subject, and recipients (with the sender's address
-  in the expandable details), with Reply, Forward, ⋯ and the time at the end, over a hairline.
-- **An open email's header stays put while the messages scroll.** It shows the message count and
-  thread labels on the left (on a phone, Back, previous and next as well) and the thread's actions
-  and Close on the right, as messages scroll beneath it under `TopFade`.
+  border so white HTML emails stay distinct from the panel. Single emails and threads whose
+  messages share a normalized subject show one large title with the thread's solid label pills
+  beneath it above the message(s); each message's sender row then shows the avatar, name,
+  recipients (with the sender's address in the expandable details), and the time at the end with
+  no divider below it. Threads with differing subjects keep each message's subject and hairline
+  divider inside its header. Single-message actions (Reply, Forward, ⋯) float as a pill at the
+  right edge between the sender row and body on hover or focus.
+- **An open email's top toolbar stays put while the messages scroll**, for both single emails and
+  multi-message threads. It shows the message count (and thread labels when subjects differ) on
+  the left (on a phone, Back, previous and next as well) and the thread's actions and Close on the
+  right, over a hairline.
 - **Buttons in a page.** A page's own bars use bordered buttons (`outline`) or `primary`,
   icon-only ones included; an open email's bar and the composer's are the exceptions. Buttons are
   fully round. The top bar's controls are 32px tall pills: each view is a borderless text-only

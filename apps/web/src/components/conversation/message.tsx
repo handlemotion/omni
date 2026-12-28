@@ -68,11 +68,12 @@ export function AddedLine({ message }: { message: Message }) {
 }
 
 /**
- * One message in the conversation, as its own island: a bordered card whose header names the
- * sender, their address and who it went to, with Reply, Forward and the time at the end, then what
- * they newly wrote. It can open the full message: the sender's
- * HTML in a sandboxed frame, for when reply stripping got it wrong. A message with no text of its
- * own (an HTML-only mail the stripper emptied) opens that way.
+ * One message in the conversation: a bordered card (or flat full-width surface for a single email)
+ * whose header names the sender, their subject, who it went to, and the time at the end. Single-
+ * message actions (Reply, Forward, ⋯) float over the right side of the header divider on hover.
+ * It can open the full message: the sender's HTML in a sandboxed frame, for when reply stripping
+ * got it wrong. A message with no text of its own (an HTML-only mail the stripper emptied) opens
+ * that way.
  */
 export function MessageItem(props: {
   threadId: string;
@@ -83,12 +84,10 @@ export function MessageItem(props: {
   subject?: string | undefined;
   /** The first message in the thread marks the conversation's heading. */
   isFirst?: boolean | undefined;
+  /** True when the thread shows one shared title above the messages: hides subject & divider. */
+  hideSubject?: boolean | undefined;
   /** Indented elevated card in multi-message threads; full-width flat in single emails. */
   card?: boolean | undefined;
-  /** Thread-level actions unified into the header for single-message emails. */
-  threadActions?: ReactNode;
-  /** Thread-level labels unified into the header for single-message emails. */
-  threadLabels?: ReactNode;
   /** The message this one answers (its In-Reply-To), when it is in the thread. */
   repliedTo?: Message | undefined;
   /** Brings a message into view, unfolding the timeline first when it is folded away. */
@@ -137,16 +136,17 @@ export function MessageItem(props: {
         self={props.self}
         subject={message.subject || props.subject || "(no subject)"}
         isFirst={props.isFirst}
+        hideSubject={props.hideSubject}
         menu={menu}
         unsubscribe={unsubscribe}
-        threadActions={props.threadActions}
-        threadLabels={props.threadLabels}
       />
-      {invite && <div className={ISLAND_BODY}>{invite}</div>}
+      {invite && (
+        <div className={props.hideSubject ? ISLAND_BODY_COMPACT : ISLAND_BODY}>{invite}</div>
+      )}
       {full ? (
         <FullMessage threadId={threadId} messageId={message.id} />
       ) : (
-        <div className={ISLAND_BODY}>
+        <div className={props.hideSubject ? ISLAND_BODY_COMPACT : ISLAND_BODY}>
           <Body text={message.cleanText} />
         </div>
       )}
@@ -160,10 +160,13 @@ export function MessageItem(props: {
   );
 }
 
-const SINGLE_EMAIL = "flex flex-col overflow-hidden bg-background";
+const SINGLE_EMAIL = "group/message flex flex-col overflow-hidden bg-background";
 const THREAD_CARD =
-  "flex flex-col overflow-hidden rounded-[14px] border border-foreground/6 bg-thread-card";
+  "group/message flex flex-col overflow-hidden rounded-[14px] border border-foreground/6 bg-thread-card";
 const ISLAND_BODY = "px-5 pt-4 pb-5";
+const ISLAND_BODY_COMPACT = "px-5 pt-3 pb-5";
+const MESSAGE_TOOLBAR =
+  "absolute end-5 -bottom-px z-10 flex translate-y-1/2 items-center gap-0.5 rounded-full border border-foreground/8 bg-overlay p-0.5 opacity-0 shadow-(--shadow-overlay) transition-opacity duration-150 ease-out group-focus-within/message:opacity-100 group-hover/message:opacity-100 has-[button[aria-expanded=true]]:opacity-100 [@media(hover:none)]:opacity-100";
 
 function HtmlMenuItems(props: { full: boolean; onToggle: () => void }) {
   const label = props.full ? "Show text" : "Show full message";
@@ -235,20 +238,19 @@ function EmailHeader(props: {
   self: string;
   subject: string;
   isFirst?: boolean | undefined;
+  hideSubject?: boolean | undefined;
   menu: ReactNode;
   unsubscribe: ReactNode;
-  threadActions?: ReactNode;
-  threadLabels?: ReactNode;
 }) {
-  const { message, sender, subject, isFirst, threadActions, threadLabels } = props;
+  const { message, sender, subject, isFirst, hideSubject } = props;
   const [open, setOpen] = useState(false);
   const name = useRecipientName(props.self);
   const recipients = [...message.to, ...message.cc].map(name);
   return (
     <header
-      className={`flex flex-col gap-3 border-b border-foreground/6 px-5 pt-4 ${threadActions ? "pb-4" : "pb-3.5"}`}
+      className={`relative flex flex-col gap-3 px-5 pt-4 ${hideSubject ? "pb-2" : "border-b border-foreground/6 pb-3.5"}`}
     >
-      <div className="flex w-full items-start gap-3">
+      <div className={`flex w-full gap-3 ${hideSubject ? "items-center" : "items-start"}`}>
         <SenderAvatar
           isSquare
           size="lg"
@@ -262,45 +264,36 @@ function EmailHeader(props: {
               <span className="truncate font-semibold">{sender}</span>
               {props.unsubscribe}
             </div>
-            <div
-              className={`-my-1 flex h-6 shrink-0 items-center gap-0.5 ${threadActions ? "-me-2" : ""}`}
+            <time
+              dateTime={message.sentAt}
+              className="shrink-0 text-xs text-subtle-foreground tabular-nums"
             >
-              <ReplyActions message={message} />
-              {props.menu}
-              {threadActions ? (
-                <>
-                  <span aria-hidden className="mx-1 h-3.5 w-px bg-border" />
-                  {threadActions}
-                </>
-              ) : (
-                <time
-                  dateTime={message.sentAt}
-                  className="ms-2 text-xs text-subtle-foreground tabular-nums"
+              {messageTime(message.sentAt)}
+            </time>
+          </div>
+          {!hideSubject && (
+            <div className="flex items-start justify-between gap-3 leading-[18px]">
+              {isFirst ? (
+                <Heading
+                  level={2}
+                  className="line-clamp-2 min-w-0 text-sm leading-[18px] font-normal text-foreground"
+                  title={subject}
                 >
-                  {messageTime(message.sentAt)}
-                </time>
+                  {subject}
+                </Heading>
+              ) : (
+                <p
+                  className="line-clamp-2 min-w-0 text-sm leading-[18px] text-foreground"
+                  title={subject}
+                >
+                  {subject}
+                </p>
               )}
             </div>
-          </div>
-          <div className="flex items-start justify-between gap-3 leading-[18px]">
-            {isFirst ? (
-              <Heading
-                level={2}
-                className="line-clamp-2 min-w-0 text-sm leading-[18px] font-normal text-foreground"
-                title={subject}
-              >
-                {subject}
-              </Heading>
-            ) : (
-              <p
-                className="line-clamp-2 min-w-0 text-sm leading-[18px] text-foreground"
-                title={subject}
-              >
-                {subject}
-              </p>
-            )}
-          </div>
-          <div className="mt-0.5 flex flex-wrap items-center gap-2 leading-[18px]">
+          )}
+          <div
+            className={`flex flex-wrap items-center gap-2 leading-[18px] ${hideSubject ? "" : "mt-0.5"}`}
+          >
             <Button
               intent="plain"
               size="text"
@@ -312,19 +305,14 @@ function EmailHeader(props: {
               <span className="truncate">To: {list(recipients) || "undisclosed recipients"}</span>
               <IconChevronDown className={open ? "rotate-180" : ""} />
             </Button>
-            {threadLabels}
-            {threadActions && (
-              <time
-                dateTime={message.sentAt}
-                className="shrink-0 text-xs text-subtle-foreground tabular-nums"
-              >
-                {messageTime(message.sentAt)}
-              </time>
-            )}
           </div>
         </div>
       </div>
       {open && <Details message={message} name={name} />}
+      <div className={MESSAGE_TOOLBAR}>
+        <ReplyActions message={message} />
+        {props.menu}
+      </div>
     </header>
   );
 }

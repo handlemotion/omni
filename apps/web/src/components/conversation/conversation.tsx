@@ -1,10 +1,12 @@
 import type { Message, Thread } from "@omni/client";
+import { isReplySubject, normalizeSubject } from "@omni/mail-core/subject";
 import type { FetchStatus } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Skeleton, SkeletonBox } from "skullet/react";
 import { IconArrowDown } from "@/components/icons/central";
 import { Button } from "@/components/ui/button";
+import { Heading } from "@/components/ui/heading";
 import { ShowMore } from "@/components/ui/show-more";
 import { usePrefetchNeighbours } from "@/components/inbox/open-list";
 import { OfflineState } from "@/components/errors/error-screen";
@@ -16,7 +18,7 @@ import { classify } from "@/lib/failure.ts";
 import { ReplyComposer } from "../compose/composer.tsx";
 import { ComposerProvider, useComposerState } from "../compose/composer-state.tsx";
 import { FloatingCopyCode } from "../compose/floating-actions.tsx";
-import { ConversationHeader, ThreadActions, ThreadLabels } from "./conversation-header.tsx";
+import { ConversationHeader, ThreadLabels } from "./conversation-header.tsx";
 import { FloatingPager, useReaderView } from "./email-view.tsx";
 import { AddedLine, MessageItem, PendingItem, scrollToMessage } from "./message.tsx";
 import { READING } from "./reading.ts";
@@ -54,7 +56,6 @@ export function Conversation({ threadId }: { threadId: string }) {
   const chasingBottom = useRef(false);
   const chaseAttempts = useRef(0);
   const [isAtBottom, setIsAtBottom] = useState(true);
-  const [isScrolled, setIsScrolled] = useState(false);
 
   const toEnd = (behavior: ScrollBehavior = "auto") => {
     const el = scroller.current;
@@ -73,7 +74,6 @@ export function Conversation({ threadId }: { threadId: string }) {
     chasingBottom.current = false;
     setIsAtBottom(true);
     toEnd();
-    setIsScrolled((scroller.current?.scrollTop ?? 0) > 4);
   }, [threadId, reader.view, single ? reader.email?.id : undefined]);
   useLayoutEffect(() => {
     if (atBottom.current) toEnd();
@@ -120,15 +120,15 @@ export function Conversation({ threadId }: { threadId: string }) {
     atBottom.current = bottom;
     if (el.scrollHeight - el.scrollTop - el.clientHeight <= 4) chasingBottom.current = false;
     setIsAtBottom(bottom);
-    setIsScrolled(el.scrollTop > 4);
   };
 
   if (!thread) return <ConversationPlaceholder fetchStatus={fetchStatus} error={error} />;
   const subject = threadSubject(thread) ?? "";
+  const sharedSubject = sharedThreadSubject(thread);
 
   return (
     <section aria-label="Conversation" className={SECTION}>
-      <ConversationHeader thread={thread} single={single} scrolled={isScrolled} />
+      <ConversationHeader thread={thread} hideLabels={!!sharedSubject} />
       <ComposerProvider
         key={threadId}
         threadId={threadId}
@@ -138,15 +138,29 @@ export function Conversation({ threadId }: { threadId: string }) {
         <div
           ref={scroller}
           onScroll={onScroll}
-          className={`${SCROLLER} overflow-y-auto overscroll-y-contain ${single ? "" : "scroll-pt-14"}`}
+          className={`${SCROLLER} overflow-y-auto overscroll-y-contain`}
         >
           <Column ref={content} single={single}>
+            {sharedSubject && (
+              <div
+                className={`flex flex-col gap-2.5 ${single ? "px-5 pt-5 pb-1" : "px-2 pt-2 pb-1"}`}
+              >
+                <Heading
+                  level={2}
+                  className="text-xl/7 font-semibold tracking-tight break-words text-foreground"
+                >
+                  {sharedSubject}
+                </Heading>
+                <ThreadLabels thread={thread} />
+              </div>
+            )}
             <Timeline
               key={threadId}
               thread={thread}
               messages={reader.shown}
               single={single}
               subject={subject}
+              sharedSubject={!!sharedSubject}
             />
             {pending.map((send) => (
               <PendingItem key={send.key} send={send} card={!single} />
@@ -222,7 +236,7 @@ function Column({
   return (
     <div
       ref={ref}
-      className={`${single ? COLUMN_SINGLE : `${COLUMN_THREAD} pt-14`} ${replying ? "pb-6" : "pb-20"}`}
+      className={`${single ? COLUMN_SINGLE : `${COLUMN_THREAD} pt-3`} ${replying ? "pb-6" : "pb-20"}`}
     >
       {children}
     </div>
@@ -255,8 +269,8 @@ function ConversationSkeleton() {
         className={SECTION}
         skeleton={
           <>
-            <div className="shrink-0 bg-background">
-              <div className="flex h-bar items-center gap-1.5 px-2">
+            <div className="shrink-0 border-b border-foreground/6 bg-background">
+              <div className="flex h-bar items-center gap-1.5 px-2 md:ps-5 md:pe-3.5">
                 {[0, 1, 2, 3, 4, 5].map((i) => (
                   <span key={i} className={i === 3 ? "ms-auto" : undefined}>
                     <SkeletonBox width={28} height={28} radius={8} />
@@ -300,8 +314,9 @@ function Timeline(props: {
   messages: Message[];
   single: boolean;
   subject: string;
+  sharedSubject: boolean;
 }) {
-  const { thread, messages, single, subject } = props;
+  const { thread, messages, single, subject, sharedSubject } = props;
   const composer = useComposerState();
   const [unfolded, setUnfolded] = useState(false);
   const show = (id: string) => {
@@ -326,10 +341,9 @@ function Timeline(props: {
           message={message}
           self={thread.mailboxAddress}
           subject={subject}
-          isFirst={index === 0}
+          isFirst={!sharedSubject && index === 0}
+          hideSubject={sharedSubject}
           card={!single}
-          threadActions={single ? <ThreadActions thread={thread} compact /> : undefined}
-          threadLabels={single ? <ThreadLabels thread={thread} /> : undefined}
           repliedTo={message.inReplyTo ? byHeader.get(message.inReplyTo) : undefined}
           onShow={show}
         />
@@ -374,4 +388,13 @@ function Entry({ children }: { children: ReactNode }) {
 
 function threadSubject(thread: Thread | undefined) {
   return thread?.messages.at(-1)?.subject || thread?.messages[0]?.subject || undefined;
+}
+
+function sharedThreadSubject(thread: Thread) {
+  const keys = new Set(thread.messages.map((m) => normalizeSubject(m.subject || "")));
+  if (keys.size !== 1) return undefined;
+  const [only] = keys;
+  if (!only) return undefined;
+  const clean = thread.messages.find((m) => m.subject && !isReplySubject(m.subject));
+  return clean?.subject || threadSubject(thread);
 }

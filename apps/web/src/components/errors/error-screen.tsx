@@ -2,10 +2,10 @@ import { useQueryErrorResetBoundary } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { EmptyState } from "@/components/empty/empty-state";
+import { WokMark } from "@/components/icons";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Link } from "@/components/ui/link";
 import { useConnectivity } from "@/hooks/use-connectivity.ts";
-import { Loader } from "@/components/ui/loader";
 import { canWaitForUpdate, classify, waitForUpdate, type Failure } from "@/lib/failure.ts";
 
 export function ErrorScreen(props: { error: unknown; reset: () => void }) {
@@ -13,8 +13,12 @@ export function ErrorScreen(props: { error: unknown; reset: () => void }) {
   const retry = useRetry(props.reset);
   if (useUpdateWait(failure)) {
     return (
-      <div className="grid flex-1 place-items-center">
-        <Loader aria-label="Loading" />
+      <div
+        role="status"
+        aria-label="Loading"
+        className="fixed inset-0 z-50 grid place-items-center bg-background"
+      >
+        <WokMark className="size-12 text-muted" />
       </div>
     );
   }
