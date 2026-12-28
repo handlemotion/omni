@@ -48,6 +48,10 @@ it and wins where they differ. Explicit user instructions override every file he
   (the `full-e2e` label).
 - `pnpm stack:serve` serves the real Worker and built web app on `:8787`, detached, once
   `/health` answers; `pnpm stack:serve:stop` stops it. Use it instead of `cmd &`.
+- Dev sign-in: in local dev (`ENVIRONMENT=development` only; `404` elsewhere), open
+  `/api/dev/sign-in` (optional safe `?redirect=/...`, default `/omni-dev/mail/inbox`) to sign in
+  instantly as `dev@example.com` in `omni-dev`, seeding mock inbox threads into Postgres/R2 if
+  empty. When sharing a live demo preview, link `/api/dev/sign-in` so it opens already signed in.
 - `pnpm ios:dev` runs the iOS dev build in the booted Simulator (`--device` for a plugged-in
   iPhone); details in `apps/ios/README.md`. Keep one Simulator booted, and shut down any
   Simulator, Metro, server or container you started.

@@ -341,7 +341,7 @@ export function List(
               onResizingChange={setResizing}
             />
             <div
-              className={`flex min-h-0 min-w-0 flex-1 overflow-hidden ${resizing ? "pointer-events-none" : ""}`}
+              className={`flex min-h-0 min-w-0 flex-1 overflow-hidden md:rounded-[calc(var(--radius-island)-1px)] ${resizing ? "pointer-events-none" : ""}`}
             >
               <OpenListContext value={openList}>{props.children}</OpenListContext>
             </div>
