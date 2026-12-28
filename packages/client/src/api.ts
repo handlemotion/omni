@@ -76,16 +76,6 @@ export type WorkspaceMember = InferResponseType<
 /** `created → domain_added → dns_verified → mailboxes_created → invites_sent → complete`. */
 export type SetupStep = Workspace["setup"];
 
-/** A helpdesk conversation: status, assignee, priority, due times, tags and timeline events. */
-export type Conversation = InferResponseType<Api["threads"][":id"]["conversation"]["$get"], 200>;
-export type ConversationStatus = Conversation["status"];
-export type Priority = Conversation["priority"];
-export type Tag = InferResponseType<Api["mailboxes"][":id"]["tags"]["$get"], 200>["tags"][number];
-export type Assignee = InferResponseType<
-  Api["mailboxes"][":id"]["assignees"]["$get"],
-  200
->["assignees"][number];
-
 /** A page of `/api/notifications`: newest first, with your total `unread` count. */
 export type NotificationPage = InferResponseType<Api["notifications"]["$get"], 200>;
 /** One notification: `kind` (assigned, mention, customer_reply, …), the thread, its subject. */

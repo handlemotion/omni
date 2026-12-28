@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { laneFor, truncateToTokens, usageMonth, usagePeriod } from "./policy.ts";
+import { shouldMarkSpam, truncateToTokens, usageMonth, usagePeriod, viewFor } from "./policy.ts";
 import { triagePrompt } from "./prompt.ts";
 import type { TriageInput } from "./types.ts";
 
@@ -12,15 +12,22 @@ const thread: TriageInput = {
   repliedBefore: true,
 };
 
-describe("laneFor", () => {
-  it("files at the threshold and sends anything below to Unsure", () => {
-    expect(laneFor({ bucket: null, confidence: 0.7, source: "ai" })).toBe(null);
-    expect(laneFor({ bucket: null, confidence: 0.699, source: "ai" })).toBe("unsure");
-    expect(laneFor({ bucket: null, confidence: 0.65, source: "ai" }, 0.6)).toBe(null);
+describe("viewFor and shouldMarkSpam", () => {
+  it("routes AI views only at or above the auto-file threshold", () => {
+    expect(viewFor({ view: "needs_reply", confidence: 0.7, source: "ai" })).toBe("needs_reply");
+    expect(viewFor({ view: "needs_reply", confidence: 0.699, source: "ai" })).toBe(null);
+    expect(viewFor({ view: "needs_reply", confidence: 0.65, source: "ai" }, 0.6)).toBe(
+      "needs_reply",
+    );
+    expect(viewFor({ view: "needs_reply", confidence: 1, source: "fallback" })).toBe(null);
   });
 
-  it("never auto-files a fallback, even if its confidence were high", () => {
-    expect(laneFor({ bucket: null, confidence: 1, source: "fallback" })).toBe("unsure");
+  it("moves spam only on a rule or high-confidence AI judgment", () => {
+    expect(shouldMarkSpam({ spam: true, confidence: 1, source: "rule" })).toBe(true);
+    expect(shouldMarkSpam({ spam: true, confidence: 0.9, source: "ai" })).toBe(true);
+    expect(shouldMarkSpam({ spam: true, confidence: 0.89, source: "ai" })).toBe(false);
+    expect(shouldMarkSpam({ spam: false, confidence: 1, source: "ai" })).toBe(false);
+    expect(shouldMarkSpam({ spam: true, confidence: 1, source: "fallback" })).toBe(false);
   });
 });
 

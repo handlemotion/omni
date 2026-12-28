@@ -2,7 +2,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { createGeminiClient } from "../src/gemini.ts";
 import { createJevClient } from "../src/jev.ts";
-import { laneFor } from "../src/policy.ts";
+import { shouldMarkSpam, viewFor } from "../src/policy.ts";
 import { triage, type TriageClient } from "../src/triage.ts";
 import { threads } from "./threads.ts";
 
@@ -31,19 +31,18 @@ if (providers.length === 0) {
 const totals = new Map(providers.map((p) => [p.name, { correct: 0, filed: 0, tokensIn: 0 }]));
 
 for (const thread of threads) {
-  console.log(`\n${thread.name}  (expected ${thread.expected ?? "no lane"})`);
+  console.log(`\n${thread.name}  (expected ${thread.expected ?? "inbox"})`);
   for (const { name, client } of providers) {
     const result = await triage(client, thread.input);
-    const lane = laneFor(result);
+    const outcome = shouldMarkSpam(result) ? "spam" : viewFor(result);
     const total = totals.get(name) ?? { correct: 0, filed: 0, tokensIn: 0 };
     total.tokensIn += result.usage.tokensIn;
-    if (result.bucket === thread.expected) total.correct++;
-    if (lane !== "unsure") total.filed++;
+    if (outcome === thread.expected) total.correct++;
+    if (outcome !== null) total.filed++;
     console.log(
       [
-        `  ${result.bucket === thread.expected ? "PASS" : "MISS"} ${name.padEnd(6)}`,
-        `${(result.bucket ?? "no lane").padEnd(15)} ${result.confidence.toFixed(2)}`,
-        `lane=${lane}`.padEnd(22),
+        `  ${outcome === thread.expected ? "PASS" : "MISS"} ${name.padEnd(6)}`,
+        `${(outcome ?? "inbox").padEnd(15)} ${result.confidence.toFixed(2)}`,
         `source=${result.source}`,
         result.model ?? "",
       ].join("  "),
@@ -54,6 +53,6 @@ for (const thread of threads) {
 console.log("");
 for (const [name, t] of totals) {
   console.log(
-    `${name}: ${t.correct}/${threads.length} correct · ${t.filed} auto-filed · ${t.tokensIn} tokens in`,
+    `${name}: ${t.correct}/${threads.length} correct · ${t.filed} routed · ${t.tokensIn} tokens in`,
   );
 }

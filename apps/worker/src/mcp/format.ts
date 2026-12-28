@@ -1,4 +1,4 @@
-import { TRIAGE_AUTO_FILE_CONFIDENCE, type Lane, type Participant } from "@omni/db";
+import { LANES, TRIAGE_AUTO_FILE_CONFIDENCE, type Lane, type Participant } from "@omni/db";
 import { z } from "zod";
 
 export const personSchema = z.object({ name: z.string().nullable(), address: z.string() });
@@ -15,27 +15,26 @@ export const threadSummarySchema = z.object({
   snippet: z.string().describe("The start of the latest message."),
   unread: z.boolean(),
   lane: z
-    .enum(["needs_reply", "waiting_on_them", "fyi", "noise", "unsure"])
+    .enum(LANES)
     .nullable()
-    .describe("Triage: unsure when the AI was not confident; null before triage."),
+    .describe("AI view: needs_reply, waiting_on_them, or null when filed in neither."),
   archived: z.boolean(),
   has_attachments: z.boolean(),
 });
 
 export type ThreadSummary = z.infer<typeof threadSummarySchema>;
 
-/** A thread's lane as the inbox shows it: the AI's bucket only when it was sure. */
 export const laneOf: (thread: {
   triage: string | null;
   triageSource: string | null;
   triageConfidence: number | null;
 }) => Lane | null = (thread) => {
-  if (!thread.triage) return null;
+  if (!thread.triage || !(LANES as readonly string[]).includes(thread.triage)) return null;
   if (
     thread.triageSource === "ai" &&
     (thread.triageConfidence ?? 0) < TRIAGE_AUTO_FILE_CONFIDENCE
   ) {
-    return "unsure";
+    return null;
   }
   return thread.triage as Lane;
 };

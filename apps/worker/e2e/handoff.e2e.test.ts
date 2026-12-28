@@ -153,11 +153,10 @@ test("a reply from Ana's own mailbox goes out from it, threaded, and hands the c
       previous: { status: "open", assigneeMemberId: bea.member.id },
     },
   });
-  const timeline = await fetch(new URL(`/api/threads/${threadId}/conversation`, worker.url), {
-    headers: { cookie: bea.cookie },
-  });
-  expect(timeline.status).toBe(200);
-  const { events } = (await timeline.json()) as { events: { kind: string }[] };
+  const events = await db
+    .select({ kind: schema.conversationEvents.kind })
+    .from(schema.conversationEvents)
+    .where(eq(schema.conversationEvents.threadId, threadId));
   expect(events.map((e) => e.kind)).toContain("handoff");
 });
 

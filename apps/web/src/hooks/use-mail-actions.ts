@@ -36,17 +36,15 @@ export function useMarkAllReadShortcut(
   useShortcut("readAll", () => mutate({ filter, threadIds }), enabled);
 }
 
-/** `mutate({ threadId, lane })`: files the thread under an AI label (`fyi` takes it off). */
+/** `mutate({ threadId, lane })`: files the thread under an AI view (`null` clears it). */
 export function useSetThreadLane() {
   return useKeyedMutation(threadLaneMutation(useQueryClient()));
 }
 
-/** `mutate({ threadId, labelId, on, labels })`: one of your labels on the thread, or off it. */
 export function useSetThreadLabel() {
   return useKeyedMutation(threadLabelMutation(useQueryClient()));
 }
 
-/** `toggle(row, label)`: puts a label on the row's thread, or takes it off. */
 export function useToggleLabel() {
   const setLabel = useSetThreadLabel();
   const setLane = useSetThreadLane();
@@ -56,7 +54,7 @@ export function useToggleLabel() {
   ) => {
     const on = isLabelled(row, label);
     if (label.kind === "ai") {
-      const lane = on ? "fyi" : (label.id as "needs_reply" | "waiting_on_them");
+      const lane = on ? null : (label.id as "needs_reply" | "waiting_on_them");
       return setLane.mutate({ threadId: row.id, lane });
     }
     const labels = row.labels ?? [];

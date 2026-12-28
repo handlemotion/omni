@@ -8,7 +8,7 @@ import {
   type Judgments,
   type SentJudgments,
 } from "./decide.ts";
-import { laneFor } from "./policy.ts";
+import { shouldMarkSpam, viewFor } from "./policy.ts";
 import { JUDGMENTS, SENT_JUDGMENTS } from "./questions.ts";
 
 const person: Judgments = {
@@ -20,8 +20,12 @@ const person: Judgments = {
   concerns_reader: 0.9,
 };
 
-function lane(judgments: Judgments) {
-  return laneFor({ ...decide(judgments), source: "ai" });
+function outcome(judgments: Judgments) {
+  const decision = decide(judgments);
+  return {
+    view: viewFor({ ...decision, source: "ai" }),
+    spam: shouldMarkSpam({ ...decision, source: "ai" }),
+  };
 }
 
 describe("triage truth table", () => {
@@ -30,80 +34,105 @@ describe("triage truth table", () => {
       const judgments = Object.fromEntries(
         JUDGMENTS.map((j, i) => [j, mask & (1 << i) ? 0.95 : 0.05]),
       ) as Judgments;
-      const { row, bucket } = decide(judgments);
+      const { row, view, spam } = decide(judgments);
       expect({ judgments, row }).not.toMatchObject({ row: "unsettled" });
-      expect(TRIAGE_TABLE[row as number]?.bucket).toBe(bucket);
+      expect(TRIAGE_TABLE[row as number]).toMatchObject({ view, spam });
     }
   });
 
   it.each([
-    ["a person asking for something", { expects_reply: 0.95 }, "needs_reply"],
+    [
+      "a person asking for something",
+      { expects_reply: 0.95 },
+      { view: "needs_reply", spam: false },
+    ],
     [
       "a person promising to get back",
       { promises_follow_up: 0.95, concerns_reader: 0.9 },
-      "waiting_on_them",
+      { view: "waiting_on_them", spam: false },
     ],
-    ["a company's check-in that asks for a reply", { campaign: 0.95, expects_reply: 0.9 }, "noise"],
-    ["a person just informing", {}, null],
-    ["a receipt for the reader", { automated: 0.95, concerns_reader: 0.95 }, null],
-    ["a promotion", { bulk: 0.95, automated: 0.9, concerns_reader: 0.05 }, "noise"],
+    [
+      "a company check-in that asks for a reply",
+      { campaign: 0.95, expects_reply: 0.9 },
+      { view: null, spam: true },
+    ],
+    ["a person just informing", {}, { view: null, spam: false }],
+    [
+      "a receipt for the reader",
+      { automated: 0.95, concerns_reader: 0.95 },
+      { view: null, spam: false },
+    ],
+    [
+      "a promotion",
+      { bulk: 0.95, automated: 0.9, concerns_reader: 0.05 },
+      { view: null, spam: true },
+    ],
     [
       "a promotion that asks for a reply",
       { bulk: 0.95, expects_reply: 0.9, concerns_reader: 0.05 },
-      "noise",
+      { view: null, spam: true },
     ],
-  ] as const)("files %s", (_, overrides, bucket) => {
-    expect(lane({ ...person, ...overrides })).toBe(bucket);
+  ] as const)("routes %s", (_, overrides, expected) => {
+    expect(outcome({ ...person, ...overrides })).toEqual(expected);
   });
 
-  it("sends a deciding judgment between the bands to Unsure, with a best guess", () => {
+  it("keeps an unsettled judgment out of every AI view and spam", () => {
     const decision = decide({ ...person, expects_reply: 0.6 });
     expect(decision.row).toBe("unsettled");
-    expect(decision.bucket).toBe("needs_reply");
-    expect(lane({ ...person, expects_reply: 0.6 })).toBe("unsure");
-    expect(lane({ ...person, expects_reply: 0.31 })).toBe("unsure");
+    expect(decision.view).toBe("needs_reply");
+    expect(outcome({ ...person, expects_reply: 0.6 })).toEqual({ view: null, spam: false });
+    expect(outcome({ ...person, campaign: 0.8 })).toEqual({ view: null, spam: false });
   });
 
   it("ignores an unsettled judgment the deciding row doesn't depend on", () => {
-    expect(lane({ ...person, bulk: 0.97, concerns_reader: 0.03, expects_reply: 0.5 })).toBe(
-      "noise",
-    );
+    expect(outcome({ ...person, bulk: 0.97, concerns_reader: 0.03, expects_reply: 0.5 })).toEqual({
+      view: null,
+      spam: true,
+    });
   });
 
-  it("takes the weakest deciding judgment as the confidence, not the strongest", () => {
+  it("uses the weakest deciding judgment as confidence", () => {
     const decision = decide({ ...person, expects_reply: 0.99, bulk: 0.2 });
-    expect(decision.bucket).toBe("needs_reply");
+    expect(decision.view).toBe("needs_reply");
     expect(decision.confidence).toBeCloseTo(0.8);
-    expect(lane({ ...person, expects_reply: 0.99, bulk: 0.35 })).toBe("unsure");
+    expect(outcome({ ...person, expects_reply: 0.99, bulk: 0.35 })).toEqual({
+      view: null,
+      spam: false,
+    });
   });
 });
 
 describe("a re-check", () => {
   const waiting = decide({ ...person, expects_reply: 0.95 });
 
-  it("takes a thread out of its lane only on a settled no", () => {
-    expect(decideStillOpen(waiting, 0.05)).toMatchObject({ bucket: null, confidence: 0.95 });
+  it("clears the AI view only on a settled no", () => {
+    expect(decideStillOpen(waiting, 0.05)).toMatchObject({
+      view: null,
+      spam: false,
+      confidence: 0.95,
+    });
     expect(decideStillOpen(waiting, 0.5)).toBe(waiting);
     expect(decideStillOpen(waiting, 0.95)).toBe(waiting);
   });
 });
 
 describe("reader-sent truth table", () => {
-  const sent = (judgments: SentJudgments) => laneFor({ ...decideSent(judgments), source: "ai" });
+  const sent = (judgments: SentJudgments) => viewFor({ ...decideSent(judgments), source: "ai" });
   const closer: SentJudgments = {
     reader_asks_question: 0.03,
     reader_requests_action: 0.04,
     sent_by_system: 0.02,
   };
 
-  it("gives every settled combination a row, and never says needs_reply", () => {
+  it("gives every settled combination a row, and never returns needs_reply or spam", () => {
     for (let mask = 0; mask < 2 ** SENT_JUDGMENTS.length; mask++) {
       const judgments = Object.fromEntries(
         SENT_JUDGMENTS.map((j, i) => [j, mask & (1 << i) ? 0.95 : 0.05]),
       ) as SentJudgments;
-      const { row, bucket } = decideSent(judgments);
-      expect(SENT_TABLE[row as number]?.bucket).toBe(bucket);
-      expect(bucket).not.toBe("needs_reply");
+      const { row, view, spam } = decideSent(judgments);
+      expect(SENT_TABLE[row as number]).toMatchObject({ view, spam });
+      expect(view).not.toBe("needs_reply");
+      expect(spam).toBe(false);
     }
   });
 
@@ -116,18 +145,14 @@ describe("reader-sent truth table", () => {
       { reader_asks_question: 0.9, reader_requests_action: 0.5 },
       "waiting_on_them",
     ],
-    ["an unsure ask", { reader_asks_question: 0.55 }, "unsure"],
+    ["an unsure ask", { reader_asks_question: 0.55 }, null],
     ["a sign-in link an app sent", { reader_requests_action: 0.95, sent_by_system: 0.97 }, null],
-    [
-      "an ask that may be app-sent",
-      { reader_requests_action: 0.95, sent_by_system: 0.5 },
-      "unsure",
-    ],
-  ] as const)("files %s", (_, overrides, lane) => {
-    expect(sent({ ...closer, ...overrides })).toBe(lane);
+    ["an ask that may be app-sent", { reader_requests_action: 0.95, sent_by_system: 0.5 }, null],
+  ] as const)("routes %s", (_, overrides, view) => {
+    expect(sent({ ...closer, ...overrides })).toBe(view);
   });
 
-  it("files a closer only as surely as its least-sure 'no'", () => {
+  it("scores a closer by its least-sure 'no'", () => {
     expect(
       decideSent({ reader_asks_question: 0.02, reader_requests_action: 0.2, sent_by_system: 0.01 })
         .confidence,

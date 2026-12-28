@@ -2,10 +2,11 @@ import { readFileSync } from "node:fs";
 import { parseMessage } from "@omni/mail-core";
 import { cleanMessage } from "@omni/mail-core/clean";
 import { triageInputFor, type ThreadMessage } from "../src/input.ts";
-import type { Lane } from "../src/policy.ts";
-import type { TriageInput } from "../src/types.ts";
+import type { AiView, TriageInput } from "../src/types.ts";
 
 const root = new URL("../../../fixtures/", import.meta.url);
+
+export type ExpectedOutcome = AiView | "spam" | null;
 
 interface Manifest {
   reader: string;
@@ -13,16 +14,14 @@ interface Manifest {
     name: string;
     labels?: string[];
     quietDays?: number;
-    messages: Array<{ eml: string; lane: Lane; labels?: string[] }>;
+    messages: Array<{ eml: string; view: ExpectedOutcome; labels?: string[] }>;
   }>;
 }
 
 export interface Step {
-  /** `<thread>-<n>`, n counting messages from 1. Names the recording. */
   id: string;
   eml: string;
-  lane: Lane;
-  /** The labels it should get, by name. */
+  view: ExpectedOutcome;
   labels: string[] | undefined;
   input: TriageInput;
 }
@@ -55,12 +54,12 @@ export async function scenarioSteps() {
       }),
       ...(thread.quietDays !== undefined && { quietDays: thread.quietDays }),
     };
-    for (const [i, { eml, lane, labels }] of thread.messages.entries()) {
+    for (const [i, { eml, view, labels }] of thread.messages.entries()) {
       messages.push(await stored(eml));
       steps.push({
         id: `${thread.name}-${i + 1}`,
         eml,
-        lane,
+        view,
         labels,
         input: { ...triageInputFor(messages, isUs), ...extras },
       });

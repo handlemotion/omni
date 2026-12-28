@@ -130,9 +130,7 @@ test("a conversation deleted in another mail app is gone", async () => {
       .where(and(eq(schema.messages.mailboxId, mailboxId), eq(schema.messages.subject, subject)));
     return row?.id;
   });
-  await waitFor(
-    async () => (await call(ana, "GET", `/threads/${threadId}/conversation`)).status === 200,
-  );
+  await waitFor(async () => (await call(ana, "GET", `/threads/${threadId}`)).status === 200);
 
   await mailApp(support, async (client) => {
     const lock = await client.getMailboxLock("INBOX");
@@ -147,10 +145,10 @@ test("a conversation deleted in another mail app is gone", async () => {
   await stack.service.supervisor.syncAll();
   await stack.service.supervisor.syncAll();
 
-  expect((await call(ana, "GET", `/threads/${threadId}/conversation`)).status).toBe(404);
+  expect((await call(ana, "GET", `/threads/${threadId}`)).status).toBe(404);
 });
 
-test("a conversation moved to Trash in another mail app is resolved, and a reopen sticks", async () => {
+test("a conversation moved to Trash in another mail app is resolved", async () => {
   const { db } = stack.database;
   const owner = await stack.workspaceWithDomain();
   const support = `support@${owner.domain}`;
@@ -171,7 +169,6 @@ test("a conversation moved to Trash in another mail app is resolved, and a reope
       .where(eq(schema.mailboxes.id, mailboxId));
     return row?.status === "active";
   });
-  const ana = owner.jar.header;
   const subject = `Win a cruise ${randomUUID().slice(0, 6)}`;
   await deliver({ from: "promo@outside.test", to: support, subject, text: "Click here." });
   const threadId = await waitFor(async () => {
@@ -181,11 +178,21 @@ test("a conversation moved to Trash in another mail app is resolved, and a reope
       .where(and(eq(schema.messages.mailboxId, mailboxId), eq(schema.messages.subject, subject)));
     return row?.id;
   });
-  const conversation = async () =>
-    (await call(ana, "GET", `/threads/${threadId}/conversation`)).body as unknown as {
-      status: string;
-      events: { kind: string; actorMemberId: string | null; data: Record<string, unknown> }[];
-    };
+  const conversation = async () => {
+    const [thread] = await db
+      .select({ status: schema.threads.status })
+      .from(schema.threads)
+      .where(eq(schema.threads.id, threadId));
+    const events = await db
+      .select({
+        kind: schema.conversationEvents.kind,
+        actorMemberId: schema.conversationEvents.actorMemberId,
+        data: schema.conversationEvents.data,
+      })
+      .from(schema.conversationEvents)
+      .where(eq(schema.conversationEvents.threadId, threadId));
+    return { status: thread?.status, events };
+  };
 
   await mailApp(support, async (client) => {
     await client.mailboxCreate("Trash").catch(() => {});
@@ -209,9 +216,4 @@ test("a conversation moved to Trash in another mail app is resolved, and a reope
     }),
   ]);
   expect(await folderSubjects(support, "Trash")).toContain(subject);
-
-  expect((await call(ana, "POST", `/threads/${threadId}/reopen`)).status).toBe(200);
-  await stack.service.supervisor.syncAll();
-  await stack.service.supervisor.syncAll();
-  expect((await conversation()).status).toBe("open");
 });

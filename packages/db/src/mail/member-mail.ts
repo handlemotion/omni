@@ -1,4 +1,4 @@
-import type { MessageTarget } from "@omni/contracts";
+import type { MessageTarget, ThreadLane } from "@omni/contracts";
 import { and, asc, desc, eq, exists, isNotNull, lte, sql, type AnyColumn } from "drizzle-orm";
 import type { Db } from "../client.ts";
 import type { Executor } from "./conversation-core.ts";
@@ -12,7 +12,6 @@ import {
   members,
   messages,
   threads,
-  triageBucket,
   triageFeedback,
 } from "../schema/index.ts";
 import { grantInOrg } from "./grants.ts";
@@ -107,18 +106,29 @@ export async function threadActionTargets(
     )
     .orderBy(asc(mailboxFolders.path), asc(messageLocations.imapUid));
 
-  const byFolder = new Map<string, MessageTarget & { role: (typeof rows)[number]["role"] }>();
+  return { ...thread, targets: groupFolderTargets(rows) };
+}
+
+export function groupFolderTargets<
+  R extends {
+    folder: string;
+    role: typeof mailboxFolders.$inferSelect.role;
+    uidValidity: bigint | number | null;
+    uid: number;
+  },
+>(rows: readonly R[]) {
+  const byFolder = new Map<string, MessageTarget & { role: R["role"] }>();
   for (const row of rows) {
     const target = byFolder.get(row.folder) ?? {
       folder: row.folder,
       role: row.role,
       uidValidity: String(row.uidValidity),
-      uids: [],
+      uids: [] as number[],
     };
     target.uids.push(row.uid);
     byFolder.set(row.folder, target);
   }
-  return { ...thread, targets: [...byFolder.values()] };
+  return [...byFolder.values()];
 }
 
 /**
@@ -233,19 +243,15 @@ async function resortLanded(tx: Executor, memberId: string, threadId: string, re
 }
 
 /**
- * A person files a thread in `lane` (an agent's `triage` does it for them): the triage
- * becomes theirs (`triage_source = person`, which always files), describes the thread's latest
- * message so a newer one re-triages it, and the re-sort is kept in `triage_feedback` to tune the
- * model. Reaffirming the person's lane after new mail only moves the marker to that mail. Returns
- * the thread's mailbox and whether the thread was written, or null when the member cannot see it.
- * A retry under a `requestKey` whose re-sort already landed writes nothing, so it cannot undo a
- * teammate's re-sort made in between.
+ * A person files a thread in `lane` (`null` clears its AI view). Reaffirming the same choice
+ * after new mail only moves `triageMessageId` to the newest message. Non-null choices are recorded
+ * in `triage_feedback` for evaluation.
  */
 export async function resortThread(
   db: Db,
   memberId: string,
   threadId: string,
-  lane: (typeof triageBucket.enumValues)[number],
+  lane: ThreadLane | null,
   requestKey?: string,
 ) {
   return db.transaction(async (tx) => {
@@ -289,7 +295,7 @@ export async function resortThread(
         updatedAt: new Date(),
       })
       .where(eq(threads.id, threadId));
-    if (sameChoice) return result;
+    if (sameChoice || lane === null) return result;
     await tx.insert(triageFeedback).values({
       orgId: thread.orgId,
       threadId,

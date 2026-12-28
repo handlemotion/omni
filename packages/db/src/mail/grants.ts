@@ -45,18 +45,9 @@ export function grantScope(db: Db, isGrantee: IsGrantee) {
   const [messageGrant, messageOrg] = access(messages.mailboxId, messages.orgId);
   const [mailboxGrant, mailboxOrg] = access(mailboxes.id, mailboxes.orgId);
 
-  const legacyDeferredUntil =
-    sql<Date | null>`case when ${threadState.snoozedUntil} = 'infinity' then '9999-12-31T00:00:00Z'::timestamptz else ${threadState.snoozedUntil} end`.mapWith(
-      threadState.snoozedUntil,
-    );
   const threadFields = {
     ...getTableColumns(threads),
     read: sql<boolean>`coalesce(${threadState.read}, false)`.as("read"),
-    later: sql<boolean>`coalesce(${threadState.snoozedUntil} > now(), false)`.as("later"),
-    deferredUntil: legacyDeferredUntil.as("deferred_until"),
-    done: sql<boolean>`coalesce(${threads.lastMessageAt} <= ${threadState.doneThrough}, false)`.as(
-      "done",
-    ),
   };
   const myState = and(
     eq(threadState.threadId, threads.id),
@@ -93,7 +84,6 @@ export function grantScope(db: Db, isGrantee: IsGrantee) {
     messageOrg,
     mailboxGrant,
     mailboxOrg,
-    legacyDeferredUntil,
     threadFields,
     myState,
     rowFields,

@@ -1,6 +1,7 @@
-import { NO_USAGE, type Bucket, type TriageInput, type TriageResult } from "./types.ts";
+import { NO_USAGE, type AiView, type TriageInput, type TriageResult } from "./types.ts";
 
 export const DEFAULT_AUTO_FILE_THRESHOLD = 0.7;
+export const SPAM_AUTO_MOVE_THRESHOLD = 0.9;
 
 /** A thread nobody answered for this many days leaves Needs reply and Awaiting reply. */
 export const STALE_AFTER_DAYS = 30;
@@ -9,40 +10,44 @@ const CHARS_PER_TOKEN = 3;
 const TRUNCATION_MARKER = "\n[truncated]";
 
 /**
- * The cases code settles without a model. Mail from a list the reader left is noise, whatever it
- * asks. And the reader replied with no words at all (an empty
- * body, a lone "👍", only an attachment). Such a reply asks nothing, so the thread gets no lane. A
- * first message is left to the model, since its subject may carry the ask. Everything else,
- * including every other reader-sent message, needs a judgment.
+ * Cases settled without a model call: mail from an unsubscribed list is spam, and a wordless
+ * reply from the reader gets no view. First messages stay with the model because the subject may
+ * carry the ask.
  */
 export const triageByRule: (input: TriageInput) => TriageResult | null = (input) => {
   if (!input.latestFromUs && input.list?.unsubscribed) {
-    return { bucket: "noise", confidence: 1, source: "rule", usage: NO_USAGE };
+    return { view: null, spam: true, confidence: 1, source: "rule", usage: NO_USAGE };
   }
   if (input.latestFromUs && input.messageCount > 1 && !/[\p{L}\p{N}]/u.test(input.latestText)) {
-    return { bucket: null, confidence: 1, source: "rule", usage: NO_USAGE };
+    return { view: null, spam: false, confidence: 1, source: "rule", usage: NO_USAGE };
   }
   return null;
 };
 
-/** `null`: no lane. The thread is triaged but filed nowhere. */
-export type Lane = Bucket | "unsure" | null;
-
-/** Auto-file at or above the threshold; everything else goes to the Unsure lane for a person. */
-export function laneFor(
-  result: Pick<TriageResult, "bucket" | "confidence" | "source">,
+/** The AI view shown for a triage result, or `null` when it belongs in no AI view. */
+export function viewFor(
+  result: Pick<TriageResult, "view" | "confidence" | "source">,
   threshold = DEFAULT_AUTO_FILE_THRESHOLD,
 ) {
-  if (result.source === "rule") return result.bucket satisfies Lane;
-  if (result.source === "fallback") return "unsure" satisfies Lane;
-  return (result.confidence >= threshold ? result.bucket : "unsure") satisfies Lane;
+  if (result.source === "rule") return result.view satisfies AiView | null;
+  if (result.source === "fallback") return null satisfies AiView | null;
+  return (result.confidence >= threshold ? result.view : null) satisfies AiView | null;
+}
+
+/** Whether a triage result should move the thread to the mailbox's Junk (Spam) folder. */
+export function shouldMarkSpam(
+  result: Pick<TriageResult, "spam" | "confidence" | "source">,
+  threshold = SPAM_AUTO_MOVE_THRESHOLD,
+) {
+  if (!result.spam) return false;
+  if (result.source === "rule") return true;
+  return result.source === "ai" && result.confidence >= threshold;
 }
 
 export function estimateTokens(text: string) {
   return Math.ceil(text.length / CHARS_PER_TOKEN);
 }
 
-/** Cuts text to roughly `maxTokens`, at a word boundary when one is near, and marks the cut. */
 export function truncateToTokens(text: string, maxTokens: number) {
   const maxChars = Math.max(0, Math.floor(maxTokens * CHARS_PER_TOKEN));
   if (text.length <= maxChars) return text;
@@ -53,12 +58,7 @@ export function truncateToTokens(text: string, maxTokens: number) {
   return cut.trimEnd() + TRUNCATION_MARKER;
 }
 
-/**
- * The usage month holding `now` for a triage allowance anchored at `anchor` (the subscription's
- * period start). Months step from the anchor the way Stripe bills monthly: same day and
- * time, clamped to the month's last day (a Jan 31 anchor gives Feb 28, then Mar 31). A yearly
- * plan's allowance is monthly too, so it resets twelve times between invoices.
- */
+/** Monthly usage window anchored to the subscription's period start, clamped like Stripe. */
 export const usageMonth: (anchor: Date, now: Date) => { start: Date; end: Date } = (
   anchor,
   now,
@@ -89,11 +89,6 @@ function addMonths(anchor: Date, months: number) {
   ) satisfies Date;
 }
 
-/**
- * The window a workspace's triage allowance counts in. Inside a monthly billing period it is that
- * period, exactly as Stripe set it. Otherwise (a yearly plan, or a renewal whose webhook has not
- * landed yet) it is the `usageMonth` stepped from the period start.
- */
 export const usagePeriod: (
   billing: { periodStart: Date; periodEnd: Date | null; interval: string | null },
   now: Date,

@@ -11,26 +11,27 @@ export const mailSaveToDriveBodySchema = z.object({
 
 export type MailSaveToDriveBody = z.infer<typeof mailSaveToDriveBodySchema>;
 
-/** The lanes a member can file a thread in (`threads.triage`). `unsure` is only ever a list filter. */
-export const THREAD_LANES = ["needs_reply", "waiting_on_them", "fyi", "noise"] as const;
+/** The AI views a thread can be filed under (`threads.triage`). */
+export const THREAD_LANES = ["needs_reply", "waiting_on_them"] as const;
 
 export type ThreadLane = (typeof THREAD_LANES)[number];
 
+/** Triage at or above this confidence files a thread under its AI view. */
+export const TRIAGE_AUTO_FILE_CONFIDENCE = 0.7;
+
 /**
- * `PUT /api/threads/:id/lane`: files the thread in `lane` as this member's choice, on a personal
- * or a shared mailbox. The answer is `ThreadLaneResponse`; 404 when the member cannot
- * see the thread.
+ * `PUT /api/threads/:id/lane`: files the thread in `lane` (`null` clears it) as this member's
+ * choice, on a personal or a shared mailbox. 404 when the member cannot see the thread.
  */
-export const threadLaneBodySchema = z.object({ lane: z.enum(THREAD_LANES) });
+export const threadLaneBodySchema = z.object({ lane: z.enum(THREAD_LANES).nullable() });
 
 export type ThreadLaneBody = z.infer<typeof threadLaneBodySchema>;
 
 export interface ThreadLaneResponse {
-  triage: ThreadLane;
+  triage: ThreadLane | null;
   changed: boolean;
 }
 
-/** The colours a label can take. The web draws each from its own palette. */
 export const LABEL_COLORS = [
   "gray",
   "red",
@@ -45,7 +46,6 @@ export const LABEL_COLORS = [
 
 export type LabelColor = (typeof LABEL_COLORS)[number];
 
-/** The icons a member's label can take. The web draws each from its own set. */
 export const LABEL_ICONS = [
   "tag",
   "receipt",
@@ -67,16 +67,11 @@ export const LABEL_ICONS = [
 
 export type LabelIcon = (typeof LABEL_ICONS)[number];
 
-/**
- * The AI labels: triage files a thread under one by its lane (`threads.triage`), and a person can
- * re-sort it with `PUT /api/threads/:id/lane`. Each one's id is its lane.
- */
 export const AI_LABELS = [
   { id: "needs_reply", name: "Needs reply", color: "red" },
   { id: "waiting_on_them", name: "Awaiting reply", color: "blue" },
 ] as const satisfies readonly { id: ThreadLane; name: string; color: LabelColor }[];
 
-/** A label as the API answers it: an AI label (`kind: "ai"`) or one the member made. */
 export interface MailLabel {
   id: string;
   name: string;
@@ -87,7 +82,6 @@ export interface MailLabel {
   kind: "ai" | "custom";
 }
 
-/** `GET /api/labels`: the AI labels first, then the member's own, each parent before its children. */
 export interface LabelsResponse {
   labels: MailLabel[];
 }

@@ -17,11 +17,15 @@ const answering = (reply: () => Response) =>
   createGeminiClient({ apiKey: "test-key", fetch: async () => reply() });
 
 describe("triage on Gemini", () => {
-  it("gives an email Google's filters refuse no lane instead of retrying it forever", async () => {
+  it("gives an email Google's filters refuse no view instead of retrying it forever", async () => {
     const client = answering(() =>
       Response.json({ error: { code: "safety", message: "blocked" } }, { status: 400 }),
     );
-    expect(await triage(client, thread)).toMatchObject({ bucket: null, source: "fallback" });
+    expect(await triage(client, thread)).toMatchObject({
+      view: null,
+      spam: false,
+      source: "fallback",
+    });
   });
 
   it.each([
@@ -32,10 +36,10 @@ describe("triage on Gemini", () => {
     await expect(triage(answering(reply), thread)).rejects.toBeInstanceOf(GeminiError);
   });
 
-  it("files mail from a list the reader left as noise without asking", async () => {
+  it("marks mail from an unsubscribed list as spam without asking Gemini", async () => {
     const client = answering(() => new Response("", { status: 500 }));
     const left = { ...thread, list: { listUnsubscribe: true, unsubscribed: true } };
-    expect(await triage(client, left)).toMatchObject({ bucket: "noise", source: "rule" });
+    expect(await triage(client, left)).toMatchObject({ view: null, spam: true, source: "rule" });
   });
 });
 
