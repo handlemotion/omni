@@ -15,10 +15,10 @@ import { toSideAlign, type Placement } from "./placement";
 /** The raised surface every popup shares: popovers, menus. */
 export const popupSurface = cn(
   "max-h-[calc(var(--available-height)-16px)] min-w-(--anchor-width) max-w-xs origin-(--transform-origin)",
-  "rounded-(--popover-radius) border border-border bg-overlay text-overlay-foreground shadow-(--shadow-overlay) outline-hidden [--popover-radius:var(--radius-lg)] sm:text-sm",
+  "rounded-(--popover-radius) border border-border bg-overlay text-overlay-foreground shadow-(--shadow-overlay) outline-hidden [--popover-radius:10px] sm:text-sm",
   "[--border:var(--overlay-border)] dark:ring-border dark:backdrop-saturate-200 forced-colors:bg-[Canvas]",
   "transition-[opacity,scale] duration-150 ease-out data-ending-style:duration-120",
-  "data-starting-style:scale-97 data-starting-style:opacity-0 data-ending-style:scale-97 data-ending-style:opacity-0",
+  "data-starting-style:scale-96 data-starting-style:opacity-0 data-ending-style:scale-96 data-ending-style:opacity-0",
   "motion-reduce:data-starting-style:scale-100 motion-reduce:data-ending-style:scale-100",
 );
 
@@ -91,7 +91,7 @@ export function Popover({
   return (
     <PopoverContent
       {...toSideAlign(placement)}
-      sideOffset={offset ?? (arrow ? 12 : 8)}
+      sideOffset={offset ?? (arrow ? 12 : 6)}
       collisionPadding={collisionPadding}
       className={cn("group/popover fixed flex flex-col", popupSurface, className)}
       {...props}

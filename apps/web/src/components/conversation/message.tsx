@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react";
 import { linkSegments } from "@omni/mail-core/links";
 import { SenderAvatar, byAddress } from "@/components/avatar/sender-avatar";
 import { Button } from "@/components/ui/button";
+import { Heading } from "@/components/ui/heading";
 import {
   DescriptionDetails,
   DescriptionList,
@@ -78,6 +79,16 @@ export function MessageItem(props: {
   message: Message;
   /** The inbox's own address: it reads as "You" among the recipients. */
   self: string;
+  /** Fallback subject for messages without their own subject line. */
+  subject?: string | undefined;
+  /** The first message in the thread marks the conversation's heading. */
+  isFirst?: boolean | undefined;
+  /** Indented elevated card in multi-message threads; full-width flat in single emails. */
+  card?: boolean | undefined;
+  /** Thread-level actions unified into the header for single-message emails. */
+  threadActions?: ReactNode;
+  /** Thread-level labels unified into the header for single-message emails. */
+  threadLabels?: ReactNode;
   /** The message this one answers (its In-Reply-To), when it is in the thread. */
   repliedTo?: Message | undefined;
   /** Brings a message into view, unfolding the timeline first when it is folded away. */
@@ -114,13 +125,22 @@ export function MessageItem(props: {
   );
 
   return (
-    <article id={messageAnchor(message.id)} aria-label={label} className={ISLAND} {...contextMenu}>
+    <article
+      id={messageAnchor(message.id)}
+      aria-label={label}
+      className={props.card ? THREAD_CARD : SINGLE_EMAIL}
+      {...contextMenu}
+    >
       <EmailHeader
         message={message}
         sender={sender}
         self={props.self}
+        subject={message.subject || props.subject || "(no subject)"}
+        isFirst={props.isFirst}
         menu={menu}
         unsubscribe={unsubscribe}
+        threadActions={props.threadActions}
+        threadLabels={props.threadLabels}
       />
       {invite && <div className={ISLAND_BODY}>{invite}</div>}
       {full ? (
@@ -140,8 +160,9 @@ export function MessageItem(props: {
   );
 }
 
-const ISLAND = "flex flex-col overflow-hidden bg-background";
-const ISLAND_BODY = "px-5 pt-2 pb-5";
+const SINGLE_EMAIL = "flex flex-col overflow-hidden bg-background";
+const THREAD_CARD = "flex flex-col overflow-hidden rounded-[14px] bg-thread-card";
+const ISLAND_BODY = "px-5 pt-4 pb-5";
 
 function HtmlMenuItems(props: { full: boolean; onToggle: () => void }) {
   const label = props.full ? "Show text" : "Show full message";
@@ -211,54 +232,98 @@ function EmailHeader(props: {
   message: Message;
   sender: string;
   self: string;
+  subject: string;
+  isFirst?: boolean | undefined;
   menu: ReactNode;
   unsubscribe: ReactNode;
+  threadActions?: ReactNode;
+  threadLabels?: ReactNode;
 }) {
-  const { message, sender } = props;
+  const { message, sender, subject, isFirst, threadActions, threadLabels } = props;
   const [open, setOpen] = useState(false);
   const name = useRecipientName(props.self);
   const recipients = [...message.to, ...message.cc].map(name);
   return (
-    <header className="flex flex-col gap-4 px-5 pt-4 pb-3">
-      <div className="flex w-full items-start gap-3">
+    <header
+      className={`flex flex-col gap-3 px-5 pt-4 ${threadActions ? "pb-2" : "border-b pb-3.5"}`}
+    >
+      <div className="flex w-full items-start gap-3.5">
         <SenderAvatar
           isSquare
-          size="md"
+          size="lg"
           who={byAddress(message.fromAddress)}
           name={sender}
-          className="mt-1 bg-accent text-foreground outline-0"
+          className="mt-0.5 bg-accent text-foreground outline-0 [--avatar-size:40px]"
         />
-        <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
-          <div className="flex h-6 max-w-full items-center gap-1.5 text-sm">
-            <span className="truncate font-medium">{sender}</span>
-            {message.fromName && (
-              <span className="min-w-0 shrink-[99] truncate text-muted-foreground max-sm:hidden">
-                {message.fromAddress}
-              </span>
-            )}
-            {props.unsubscribe}
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <div className="flex items-center justify-between gap-2 leading-[18px]">
+            <div className="flex min-w-0 items-baseline gap-1.5 text-sm leading-[18px]">
+              <span className="truncate font-semibold">{sender}</span>
+              {message.fromName && (
+                <span className="min-w-0 shrink-[99] truncate text-muted-foreground max-sm:hidden">
+                  {message.fromAddress}
+                </span>
+              )}
+              {props.unsubscribe}
+            </div>
+            <div className="-my-1 flex h-6 shrink-0 items-center gap-0.5">
+              <ReplyActions message={message} />
+              {props.menu}
+              {threadActions ? (
+                <>
+                  <span aria-hidden className="mx-1 h-3.5 w-px bg-border" />
+                  {threadActions}
+                </>
+              ) : (
+                <time
+                  dateTime={message.sentAt}
+                  className="ms-2 text-xs text-subtle-foreground tabular-nums"
+                >
+                  {messageTime(message.sentAt)}
+                </time>
+              )}
+            </div>
           </div>
-          <Button
-            intent="plain"
-            size="text"
-            aria-expanded={open}
-            aria-label={open ? "Hide details" : "Show details"}
-            onPress={() => setOpen((was) => !was)}
-            className="max-w-full [--btn-foreground:var(--color-muted-foreground)] hover:[--btn-foreground:var(--color-foreground)]"
-          >
-            <span className="truncate">To {list(recipients) || "undisclosed recipients"}</span>
-            <IconChevronDown className={open ? "rotate-180" : ""} />
-          </Button>
-        </div>
-        <div className="flex h-6 shrink-0 items-center gap-1">
-          <ReplyActions message={message} />
-          {props.menu}
-          <time
-            dateTime={message.sentAt}
-            className="ms-2 text-xs text-subtle-foreground tabular-nums"
-          >
-            {messageTime(message.sentAt)}
-          </time>
+          <div className="flex items-baseline justify-between gap-3 leading-[18px]">
+            {isFirst ? (
+              <Heading
+                level={2}
+                className="line-clamp-2 min-w-0 text-sm leading-[18px] font-normal text-foreground"
+                title={subject}
+              >
+                {subject}
+              </Heading>
+            ) : (
+              <p
+                className="line-clamp-2 min-w-0 text-sm leading-[18px] text-foreground"
+                title={subject}
+              >
+                {subject}
+              </p>
+            )}
+            {threadActions && (
+              <time
+                dateTime={message.sentAt}
+                className="shrink-0 text-xs text-subtle-foreground tabular-nums"
+              >
+                {messageTime(message.sentAt)}
+              </time>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 leading-[18px]">
+            <Button
+              intent="plain"
+              size="text"
+              aria-expanded={open}
+              aria-label={open ? "Hide details" : "Show details"}
+              onPress={() => setOpen((was) => !was)}
+              className="max-w-full px-0 text-xs leading-[18px] [--btn-foreground:var(--color-muted-foreground)] hover:[--btn-foreground:var(--color-foreground)]"
+            >
+              <span className="truncate">To: {list(recipients) || "undisclosed recipients"}</span>
+              <IconChevronDown className={open ? "rotate-180" : ""} />
+            </Button>
+            {threadLabels}
+          </div>
         </div>
       </div>
       {open && <Details message={message} name={name} />}
@@ -273,7 +338,7 @@ function HeaderAction(props: { label: string; onPress: () => void; children: Rea
         intent="ghost"
         size="sq-xs"
         aria-label={props.label}
-        className="text-muted-foreground hover:text-foreground"
+        className="text-subtle-foreground hover:text-foreground"
         onPress={props.onPress}
       >
         {props.children}
@@ -345,7 +410,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** A reply sent from here that has not come back as a message yet: an island, dimmed. */
-export function PendingItem({ send }: { send: PendingSend }) {
+export function PendingItem({ send, card }: { send: PendingSend; card?: boolean | undefined }) {
   const failed = send.status === "failed";
   const label = failed
     ? `Not sent${send.error ? `: ${send.error}` : ""}`
@@ -353,7 +418,7 @@ export function PendingItem({ send }: { send: PendingSend }) {
       ? "Queued"
       : "Sending…";
   return (
-    <article aria-label="You, sending" className={ISLAND}>
+    <article aria-label="You, sending" className={card ? THREAD_CARD : SINGLE_EMAIL}>
       <header className="flex items-baseline gap-3 px-5 pt-4 pb-3">
         <span className="flex-1 text-sm font-medium">You</span>
         <span

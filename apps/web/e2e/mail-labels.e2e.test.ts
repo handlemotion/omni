@@ -122,7 +122,7 @@ test("a view made in the tabs goes on a row from its menu, shows as a pill, and 
     .poll(async () => (await db.select().from(schema.threadLabelDismissals)).length)
     .toBe(0);
 
-  await page.getByRole("button", { name: "Actions for Billing" }).click();
+  await link.click({ button: "right" });
   await page.getByRole("menuitem", { name: "Delete" }).click();
   await page.getByRole("button", { name: "Delete view" }).click();
   await link.waitFor({ state: "detached" });

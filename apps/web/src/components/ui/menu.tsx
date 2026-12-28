@@ -126,7 +126,7 @@ export const menuStyles = tv({
 
 const MENU_ITEM_SELECTOR = "[role='menuitem'], [role='menuitemradio'], [role='menuitemcheckbox']";
 
-const MENU_WIDTH = "w-max min-w-33 max-w-60";
+const MENU_WIDTH = "w-max min-w-44 max-w-60";
 
 function positionProps(
   nested: boolean,
@@ -135,7 +135,7 @@ function positionProps(
 ) {
   return {
     ...(nested ? {} : toSideAlign(popover?.placement ?? placement ?? "bottom start")),
-    sideOffset: popover?.offset ?? 8,
+    sideOffset: popover?.offset ?? 6,
     alignOffset: popover?.alignOffset ?? 0,
     collisionPadding: popover?.collisionPadding ?? 16,
     ...(popover?.anchor ? { anchor: popover.anchor } : {}),
@@ -399,11 +399,9 @@ export function MenuSection({ className, labelClassName, label, children }: Menu
   );
 }
 
-/** Runs edge to edge: `-mx-1` cancels the menu's 4px padding (`menuStyles`). */
+/** Inset hairline dividing groups inside the menu's `p-1` frame. */
 export function MenuSeparator({ className }: { className?: string }) {
-  return (
-    <MenuSeparatorPrimitive className={cn("col-span-full -mx-1 my-1 h-px bg-border", className)} />
-  );
+  return <MenuSeparatorPrimitive className={cn("col-span-full my-1 h-px bg-border", className)} />;
 }
 export const MenuShortcut = DropdownKeyboard;
 /** A row's label: one line, truncated once the menu reaches its max width. */

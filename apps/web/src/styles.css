@@ -70,6 +70,8 @@
   --ring: var(--primary);
   --card: var(--background);
   --card-foreground: var(--foreground);
+  /* Multi-message thread cards in the detail panel: subtle surface lift, no border. */
+  --thread-card: #f5f5f5;
   --overlay: var(--background);
   --overlay-foreground: var(--foreground);
   --overlay-border: var(--border);
@@ -221,6 +223,7 @@ html[data-theme="dark"] {
   --secondary: #4a3f37;
   --muted: #4a3f37;
   --overlay: #3c332c;
+  --thread-card: color-mix(in oklab, var(--foreground) 4%, var(--background));
   --overlay-border: color-mix(in oklab, var(--foreground) 10%, transparent);
   --tooltip: #4a4038;
   --tooltip-foreground: #f2f2f2;
@@ -271,6 +274,7 @@ html[data-theme="dark"] {
   --spacing-bar: 44px;
 
   --color-background: var(--background);
+  --color-thread-card: var(--thread-card);
   --color-scrim: var(--scrim);
   --color-surface: var(--surface);
   --color-info: var(--info);
@@ -529,7 +533,7 @@ html .setup-toaster [data-sonner-toast][data-styled="true"] [data-description] {
    the bar, over four backdrop blurs that weaken on the way down. Drawn for a 48px bar, so it sits 4px higher over this 44px one. `--fade-in` (0 to 40px) slides it out from behind the bar. */
 [data-top-fade] {
   position: absolute;
-  inset: -4px 0 auto;
+  inset: 2px 0 auto;
   z-index: 10;
   height: 88px;
   translate: 0 calc(var(--fade-in, 40px) - 40px);

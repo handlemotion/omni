@@ -2,19 +2,15 @@ import type { ComponentType } from "react";
 import { LABEL_PALETTE, type LabelColor } from "@/lib/labels.ts";
 import type { MailLabel } from "@/lib/types.ts";
 
-/** A label's colour dot, sized like an icon so it lines up in the sidebar and in menus. */
+/** A label's colour dot, sized like an icon so it lines up in menus. */
 export function LabelDot(props: { color: LabelColor; className?: string | undefined }) {
   return (
     <span
       aria-hidden
       data-slot="icon"
-      className={`flex size-icon shrink-0 items-center justify-center ${props.className ?? ""}`}
+      className={`inline-flex size-3.5 shrink-0 items-center justify-center ${props.className ?? ""}`}
     >
-      <span
-        className={`grid size-3.5 place-items-center rounded-full ${LABEL_PALETTE[props.color].pill}`}
-      >
-        <span className={`size-1.5 rounded-full ${LABEL_PALETTE[props.color].dot}`} />
-      </span>
+      <span className={`size-2 rounded-full ${LABEL_PALETTE[props.color].dot}`} />
     </span>
   );
 }

@@ -338,7 +338,7 @@ const Rows = memo(function Rows(props: {
         <GridList
           ref={scroller}
           aria-label={props.label}
-          className="scroll-pt-15 scroll-pb-2.5 min-h-0 flex-1 overflow-y-auto overscroll-none bg-transparent *:w-full *:*:w-full"
+          className="scroll-pt-15 scroll-pb-3 min-h-0 flex-1 overflow-y-auto bg-transparent pb-3 *:w-full *:*:w-full"
           disallowTypeAhead
           selectionMode="multiple"
           selectionBehavior="toggle"

@@ -8,7 +8,6 @@ import { ariaKeyShortcuts } from "@/lib/shortcuts.ts";
 import { AccountsFilter } from "./accounts-filter";
 import { MailSearch } from "./mail-search.tsx";
 import { MailTabs } from "./mail-tabs";
-import { NavArrows } from "./nav-arrows";
 import { UpdateButton } from "./update-button";
 import { useWindowControls } from "./window-controls";
 import { WorkspaceSwitcher } from "./workspace-switcher";
@@ -17,7 +16,7 @@ import { WorkspaceSwitcher } from "./workspace-switcher";
  * The app's one bar, on the page's own white: the workspace's mark (its menu), Mail's views as
  * tabs, then search, the accounts shown and Compose. On a phone the tabs take a second row. In
  * the desktop app it is the window's title bar: past the traffic lights on a Mac, short of the
- * window controls on Windows, with back and forward.
+ * window controls on Windows.
  */
 export function TopBar() {
   const controls = useWindowControls();
@@ -31,7 +30,6 @@ export function TopBar() {
     >
       <div className="flex h-bar items-center gap-0.5">
         <WorkspaceSwitcher />
-        {desktop.isDesktop && <NavArrows />}
       </div>
       <div className="order-last flex h-bar min-w-0 basis-full items-center md:order-none md:flex-1 md:basis-0">
         <MailTabs />
