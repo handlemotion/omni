@@ -2,19 +2,27 @@ import { readFileSync } from "node:fs";
 import { parseMessage } from "@omni/mail-core";
 import { cleanMessage } from "@omni/mail-core/clean";
 import { triageInputFor, type ThreadMessage } from "../src/input.ts";
-import type { AiView, TriageInput } from "../src/types.ts";
+import type { AiView, TriageInput, TriageLabel } from "../src/types.ts";
 
 const root = new URL("../../../fixtures/", import.meta.url);
+const DAY_MS = 86_400_000;
 
 export type ExpectedOutcome = AiView | "spam" | null;
+
+type ManifestLabel = string | { name: string; parent?: string; description?: string };
 
 interface Manifest {
   reader: string;
   threads: Array<{
     name: string;
-    labels?: string[];
+    labels?: ManifestLabel[];
     quietDays?: number;
-    messages: Array<{ eml: string; view: ExpectedOutcome; labels?: string[] }>;
+    messages: Array<{
+      eml: string;
+      view: ExpectedOutcome;
+      labels?: string[];
+      verificationCode?: string | null;
+    }>;
   }>;
 }
 
@@ -23,6 +31,7 @@ export interface Step {
   eml: string;
   view: ExpectedOutcome;
   labels: string[] | undefined;
+  verificationCode: string | null | undefined;
   input: TriageInput;
 }
 
@@ -33,35 +42,59 @@ async function stored(eml: string) {
   return {
     fromName: message.from?.name || null,
     fromAddress: message.from?.address ?? "",
+    to: message.to,
+    cc: message.cc,
     subject: message.subject,
     cleanText: cleanMessage(message).cleanText,
+    ...(message.sentAt ? { sentAt: message.sentAt } : {}),
+    attachments: message.attachments
+      .filter((a): a is typeof a & { filename: string } => !a.inline && Boolean(a.filename))
+      .map((a) => ({ filename: a.filename, mimeType: a.mimeType })),
     listUnsubscribe: message.signals.listUnsubscribe,
     automated: message.automated !== null,
   } satisfies ThreadMessage;
+}
+
+function toTriageLabel(entry: ManifestLabel) {
+  if (typeof entry === "string") {
+    return { id: entry, memberId: "reader", name: entry } satisfies TriageLabel;
+  }
+  return {
+    id: entry.name,
+    memberId: "reader",
+    name: entry.name,
+    ...(entry.parent ? { parent: entry.parent } : {}),
+    ...(entry.description ? { description: entry.description } : {}),
+  } satisfies TriageLabel;
 }
 
 export async function scenarioSteps() {
   const manifest = JSON.parse(
     readFileSync(new URL("triage/threads.json", root), "utf8"),
   ) as Manifest;
-  const isUs = (message: ThreadMessage) => message.fromAddress.toLowerCase() === manifest.reader;
+  const selfAddresses = new Set([manifest.reader.toLowerCase()]);
+  const isUs = (message: ThreadMessage) => selfAddresses.has(message.fromAddress.toLowerCase());
   const steps: Step[] = [];
   for (const thread of manifest.threads) {
     const messages: ThreadMessage[] = [];
     const extras = {
-      ...(thread.labels && {
-        labels: thread.labels.map((name) => ({ id: name, memberId: "reader", name })),
-      }),
+      ...(thread.labels && { labels: thread.labels.map(toTriageLabel) }),
       ...(thread.quietDays !== undefined && { quietDays: thread.quietDays }),
     };
-    for (const [i, { eml, view, labels }] of thread.messages.entries()) {
-      messages.push(await stored(eml));
+    for (const [i, { eml, view, labels, verificationCode }] of thread.messages.entries()) {
+      const msg = await stored(eml);
+      messages.push(msg);
+      const now =
+        thread.quietDays !== undefined && msg.sentAt
+          ? new Date(msg.sentAt.getTime() + thread.quietDays * DAY_MS)
+          : undefined;
       steps.push({
         id: `${thread.name}-${i + 1}`,
         eml,
         view,
         labels,
-        input: { ...triageInputFor(messages, isUs), ...extras },
+        verificationCode,
+        input: { ...triageInputFor(messages, isUs, { selfAddresses, now }), ...extras },
       });
     }
   }

@@ -99,6 +99,39 @@
           "view": "needs_reply"
         }
       ]
+    },
+    {
+      "name": "cc-other",
+      "messages": [
+        {
+          "eml": "triage-cc-other.eml",
+          "view": null
+        }
+      ]
+    },
+    {
+      "name": "otp-multi",
+      "messages": [
+        {
+          "eml": "triage-otp-multi.eml",
+          "view": null,
+          "verificationCode": "482913"
+        }
+      ]
+    },
+    {
+      "name": "attached-invoice",
+      "labels": [
+        { "name": "Billing", "description": "Invoices, receipts, and payment statements" },
+        "Travel"
+      ],
+      "messages": [
+        {
+          "eml": "triage-attached-invoice.eml",
+          "view": null,
+          "labels": ["Billing"]
+        }
+      ]
     }
   ]
 }

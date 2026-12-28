@@ -14,12 +14,13 @@ function useRefetchLabels() {
   return () => void client.invalidateQueries({ queryKey: keys.labels() });
 }
 
-/** `mutate({ name, color?, icon?, parentId? })`: a new label of yours. */
+/** `mutate({ name, description?, color?, icon?, parentId? })`: a new label of yours. */
 export function useCreateLabel() {
   const onSettled = useRefetchLabels();
   return useMutation({
     mutationFn: (json: {
       name: string;
+      description?: string | null;
       color?: LabelColor;
       icon?: LabelIcon;
       parentId?: string | null;
@@ -28,7 +29,7 @@ export function useCreateLabel() {
   });
 }
 
-/** `mutate({ id, name?, color?, icon?, parentId? })`: changes or moves one of your labels. */
+/** `mutate({ id, name?, description?, color?, icon?, parentId? })`: changes or moves one of your labels. */
 export function useUpdateLabel() {
   const onSettled = useRefetchLabels();
   return useMutation({
@@ -38,11 +39,19 @@ export function useUpdateLabel() {
     }: {
       id: string;
       name?: string;
+      description?: string | null;
       color?: LabelColor;
       icon?: LabelIcon;
       parentId?: string | null;
     }) => call(api.labels[":id"].$patch({ param: { id }, json })),
     onSettled,
+  });
+}
+
+/** `mutate(id)`: queues a Decision 2 backfill over recent mail for one of your labels. */
+export function useBackfillLabel() {
+  return useMutation({
+    mutationFn: (id: string) => call(api.labels[":id"].backfill.$post({ param: { id } })),
   });
 }
 

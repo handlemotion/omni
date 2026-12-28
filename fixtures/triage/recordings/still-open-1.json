@@ -1,14 +1,14 @@
 {
   "request": {
     "model": "gemini-decision-2",
-    "input": "{\"reader_note\":\"The reader owns this inbox. `latest_message` is the newest message in the thread and was sent to the reader.\",\"sender\":{\"name\":\"Lucía Ortega\",\"address\":\"lucia@northwind.example\"},\"subject\":\"Kickoff for the new Northwind site\",\"latest_message\":\"Hi Sam,\\n\\nWe're ready to start on the new site. Could you confirm which week works\\nfor the kickoff workshop, and send over the signed statement of work when\\nyou have a moment?\\n\\nThanks,\\nLucía\",\"thread\":{\"message_count\":1,\"reader_has_replied_before\":false},\"mail_headers\":{\"has_list_unsubscribe\":false}}",
+    "input": "{\"reader_note\":\"The reader owns this inbox. `latest_message` is the newest message in the thread and was sent to the reader (check `reader_in` and `to`/`cc` to see if the reader was addressed directly or only CC'd).\",\"sender\":{\"name\":\"Lucía Ortega\",\"address\":\"lucia@northwind.example\"},\"to\":[\"the reader\"],\"reader_in\":\"to\",\"subject\":\"Kickoff for the new Northwind site\",\"sent_date\":\"October 26, 2026 (5 days ago)\",\"today\":\"Saturday, October 31, 2026\",\"latest_message\":\"Hi Sam,\\n\\nWe're ready to start on the new site. Could you confirm which week works\\nfor the kickoff workshop, and send over the signed statement of work when\\nyou have a moment?\\n\\nThanks,\\nLucía\",\"thread\":{\"message_count\":1,\"reader_has_replied_before\":false},\"mail_headers\":{\"has_list_unsubscribe\":false}}",
     "questions": {
       "expects_reply": {
         "type": "noul",
         "instructions": "Does the sender of `latest_message` expect the reader to reply?",
         "criteria": {
-          "true_description": "The sender asks the reader a question, asks them to decide or confirm something, or asks for something only the reader can send.",
-          "false_description": "The sender informs, confirms, or thanks the reader and would not be waiting for an answer."
+          "true_description": "The sender asks the reader (not just another recipient while the reader is only CC'd) a question, asks them to decide or confirm something, or asks for something only the reader can send.",
+          "false_description": "The sender informs, confirms, or thanks the reader, is addressing someone else while the reader is only CC'd, or would not be waiting for an answer from the reader."
         }
       },
       "automated": {
@@ -53,7 +53,7 @@
       },
       "still_open": {
         "type": "noul",
-        "instructions": "`latest_message` was sent 5 days ago and has had no answer. Is an answer from the reader still needed?",
+        "instructions": "`latest_message` was sent 5 days ago and has had no answer (see `sent_date` and `today`). Is an answer from the reader still needed?",
         "criteria": {
           "true_description": "The question, decision or request is still open and an answer would still be useful now.",
           "false_description": "The moment has passed: the event or deadline is over, the matter no longer needs an answer, or the message said it was fine not to answer."
@@ -63,49 +63,49 @@
   },
   "response": {
     "answers": {
-      "bulk": {
-        "confidence": 0.996062761565608,
-        "noul": 0.003937238434392007,
-        "type": "noul"
-      },
-      "concerns_reader": {
-        "confidence": 0.9871499054547473,
-        "noul": 0.9871499054547473,
-        "type": "noul"
-      },
-      "automated": {
-        "confidence": 0.9949784301961085,
-        "noul": 0.005021569803891527,
-        "type": "noul"
-      },
       "campaign": {
-        "confidence": 0.9908413625485257,
-        "noul": 0.00915863745147423,
-        "type": "noul"
-      },
-      "promises_follow_up": {
-        "confidence": 0.9913357261114291,
-        "noul": 0.008664273888570924,
-        "type": "noul"
-      },
-      "expects_reply": {
-        "confidence": 0.993929945568487,
-        "noul": 0.993929945568487,
+        "confidence": 0.9913056632270545,
+        "noul": 0.008694336772945553,
         "type": "noul"
       },
       "still_open": {
-        "confidence": 0.9867131435908963,
-        "noul": 0.9867131435908963,
+        "confidence": 0.988750749324159,
+        "noul": 0.988750749324159,
+        "type": "noul"
+      },
+      "expects_reply": {
+        "confidence": 0.9940022732276839,
+        "noul": 0.9940022732276839,
+        "type": "noul"
+      },
+      "automated": {
+        "confidence": 0.9960105910431429,
+        "noul": 0.003989408956857078,
+        "type": "noul"
+      },
+      "bulk": {
+        "confidence": 0.9971327973955958,
+        "noul": 0.00286720260440411,
+        "type": "noul"
+      },
+      "concerns_reader": {
+        "confidence": 0.9869227654994862,
+        "noul": 0.9869227654994862,
+        "type": "noul"
+      },
+      "promises_follow_up": {
+        "confidence": 0.994093635219613,
+        "noul": 0.00590636478038683,
         "type": "noul"
       }
     },
     "usage": {
-      "total_tokens": 924,
-      "total_input_tokens": 924,
+      "total_tokens": 1037,
+      "total_input_tokens": 1037,
       "input_tokens_by_modality": [
         {
           "modality": "text",
-          "tokens": 924
+          "tokens": 1037
         }
       ],
       "total_output_tokens": 0

@@ -1,9 +1,6 @@
 /** Google's decision model. It has no dated versions, so an override goes through the client. */
 export const GEMINI_MODEL = "gemini-decision-2";
 
-/** Pinned so an alias move can't shift answers under tuned thresholds. Override per client. */
-export const JEV_MODEL = "jev-1.14.0";
-
 export const NOUL_YES = 0.7;
 export const NOUL_NO = 0.3;
 
@@ -13,16 +10,16 @@ export const NOUL_NO = 0.3;
  */
 export const UNSETTLED_CONFIDENCE_CAP = 0.5;
 
-/** Token budget for `latest_message`. Jev reads up to 32k tokens per question. */
-export const JEV_LATEST_MESSAGE_TOKENS = 8_000;
+/** Token budget for `latest_message`. Decision 2 reads up to 262k tokens per request. */
+export const LATEST_MESSAGE_TOKENS = 8_000;
 /** Token budget for each earlier message in `thread.earlier_messages`. */
-export const JEV_EARLIER_MESSAGE_TOKENS = 400;
+export const EARLIER_MESSAGE_TOKENS = 400;
 /** How many earlier messages, newest first, give the latest one its context. */
-export const JEV_EARLIER_MESSAGES = 2;
+export const EARLIER_MESSAGES = 2;
 
 /** Shared facts every question can lean on. Goes into the state once. */
 export const READER_NOTE =
-  "The reader owns this inbox. `latest_message` is the newest message in the thread and was sent to the reader.";
+  "The reader owns this inbox. `latest_message` is the newest message in the thread and was sent to the reader (check `reader_in` and `to`/`cc` to see if the reader was addressed directly or only CC'd).";
 
 export interface NoulQuestion {
   type: "noul";
@@ -30,14 +27,22 @@ export interface NoulQuestion {
   criteria?: { true: string; false: string };
 }
 
+export interface ChoiceQuestion {
+  type: "choice";
+  instructions: string;
+  criteria: Record<string, string>;
+}
+
+export type DecisionQuestion = NoulQuestion | ChoiceQuestion;
+
 export const TRIAGE_QUESTIONS = {
   expects_reply: {
     type: "noul",
     instructions: "Does the sender of `latest_message` expect the reader to reply?",
     criteria: {
-      true: "The sender asks the reader a question, asks them to decide or confirm something, or asks for something only the reader can send.",
+      true: "The sender asks the reader (not just another recipient while the reader is only CC'd) a question, asks them to decide or confirm something, or asks for something only the reader can send.",
       false:
-        "The sender informs, confirms, or thanks the reader and would not be waiting for an answer.",
+        "The sender informs, confirms, or thanks the reader, is addressing someone else while the reader is only CC'd, or would not be waiting for an answer from the reader.",
     },
   },
   automated: {
@@ -138,7 +143,7 @@ export function stillOpenQuestion(days: number, latestFromUs: boolean) {
   const who = latestFromUs ? "the recipients" : "the reader";
   const result: NoulQuestion = {
     type: "noul",
-    instructions: `\`latest_message\` was sent ${days} days ago and has had no answer. Is an answer from ${who} still needed?`,
+    instructions: `\`latest_message\` was sent ${days} days ago and has had no answer (see \`sent_date\` and \`today\`). Is an answer from ${who} still needed?`,
     criteria: {
       true: "The question, decision or request is still open and an answer would still be useful now.",
       false:
@@ -155,26 +160,62 @@ export const MAX_ADDED_LABELS = 3;
 /** Above `NOUL_YES`: a label nobody asked for costs more than one left off. */
 export const LABEL_YES = 0.8;
 
-/** One Noul per label a member made. The name, and the label it sits under, ride in the question. */
-export function labelQuestion(name: string, parent?: string | null) {
+/** One Noul per label a member made. The name, parent, and optional criteria ride in the question. */
+export function labelQuestion(name: string, parent?: string | null, description?: string | null) {
   const path = parent ? `${parent} / ${name}` : name;
+  const note = description?.trim();
   const result: NoulQuestion = {
     type: "noul",
     instructions: `Does this email thread belong under the reader's mail label "${path}"?`,
     criteria: {
-      true: `Someone who keeps a label named "${path}" would file this thread under it.`,
-      false: `The thread is about something else, or only mentions "${path}" in passing.`,
+      true: note
+        ? `Someone who keeps a label named "${path}" (${note}) would file this thread under it.`
+        : `Someone who keeps a label named "${path}" would file this thread under it.`,
+      false: note
+        ? `The thread is about something else, does not fit "${path}" (${note}), or only mentions it in passing.`
+        : `The thread is about something else, or only mentions "${path}" in passing.`,
     },
   };
   return result;
 }
 
-/** Shared facts for every relevance question. `{today}` is filled in by `search.ts`. */
+/** High bar so receipts and order numbers never offer Copy code. */
+export const OTP_YES = 0.85;
+/** Minimum top-choice probability when disambiguating among multiple candidate codes. */
+export const OTP_CHOICE_MIN = 0.7;
+
+export const IS_VERIFICATION_CODE_QUESTION: NoulQuestion = {
+  type: "noul",
+  instructions:
+    "Does `latest_message` give the reader a one-time verification, sign-in, or security code to enter?",
+  criteria: {
+    true: "The message contains a one-time code, PIN, or passcode the reader needs to type or copy to sign in, verify an email or phone, or confirm an action.",
+    false:
+      "The message is a receipt, order confirmation, shipping notice, marketing offer, promo code, or conversation with no one-time verification or sign-in code to enter.",
+  },
+};
+
+export function verificationCodeChoiceQuestion(candidates: readonly string[]) {
+  const result: ChoiceQuestion = {
+    type: "choice",
+    instructions:
+      "Which value in `code_candidates` is the one-time verification or sign-in code the reader should enter?",
+    criteria: Object.fromEntries(
+      candidates.map((code) => [
+        code,
+        `The code "${code}" is the verification or sign-in code the reader should enter.`,
+      ]),
+    ),
+  };
+  return result;
+}
+
+/** Shared facts for every mail relevance question. `{today}` is filled in by `search.ts`. */
 export const SEARCH_NOTE =
   "A person typed `query` into the search box of their email inbox to find an email thread. Today is {today}.";
 
 export const RELEVANCE_INSTRUCTIONS =
-  "Is `thread` the email thread the person who typed `query` is looking for?";
+  "Is this email thread the one the person who typed `query` is looking for?";
 
 export const RELEVANCE_CRITERIA = {
   true: "The thread is about what `query` describes, and fits any person, company, kind of email, or time `query` names.",
@@ -182,7 +223,7 @@ export const RELEVANCE_CRITERIA = {
     "The thread only shares some words with `query`, or it is from a different person or company, a different kind of email, or a different time than `query` names.",
 };
 
-/** Token budget for each candidate's `excerpt`. */
+/** Token budget for each candidate's `excerpt` in search and view backfill. */
 export const SEARCH_EXCERPT_TOKENS = 300;
 
 /** Shared facts for every Drive relevance question. `{today}` is filled in by `search.ts`. */
@@ -190,10 +231,14 @@ export const FILE_SEARCH_NOTE =
   "A person, or an AI assistant working for them, searched their company's Drive for `query` to find a file. Today is {today}.";
 
 export const FILE_RELEVANCE_INSTRUCTIONS =
-  "Is `file` the file the person who searched for `query` is looking for?";
+  "Is this file the one the person who searched for `query` is looking for?";
 
 export const FILE_RELEVANCE_CRITERIA = {
   true: "The file is about what `query` describes, in any language, and fits any person, company, kind of document, or time `query` names.",
   false:
     "The file only shares some words with `query`, or it is about a different person, company, kind of document, or time than `query` names.",
 };
+
+/** Shared facts for backfilling one custom view (label) over existing threads. */
+export const BACKFILL_NOTE =
+  "A person created or refreshed the mail view `view` to group matching email threads from their inbox. Today is {today}.";

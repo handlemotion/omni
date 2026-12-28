@@ -9,7 +9,7 @@ import { triage } from "./triage.ts";
 const steps = await scenarioSteps();
 const recorded = createGeminiClient({ apiKey: "recorded" });
 
-describe.each(steps)("$id ($eml)", ({ id, input, view, labels }) => {
+describe.each(steps)("$id ($eml)", ({ id, input, view, labels, verificationCode }) => {
   const recording = JSON.parse(readFileSync(recordingUrl(id), "utf8")) as {
     request: unknown;
     response: unknown;
@@ -28,5 +28,6 @@ describe.each(steps)("$id ($eml)", ({ id, input, view, labels }) => {
     const outcome = shouldMarkSpam(result) ? "spam" : viewFor(result);
     expect(outcome).toBe(view);
     expect(result.labelIds).toEqual(labels);
+    expect(result.verificationCode ?? null).toBe(verificationCode ?? null);
   });
 });

@@ -1,14 +1,14 @@
 {
   "request": {
     "model": "gemini-decision-2",
-    "input": "{\"reader_note\":\"The reader owns this inbox. `latest_message` is the newest message in the thread and was sent to the reader.\",\"sender\":{\"name\":\"Paperline Billing\",\"address\":\"no-reply@billing.paperline.example\"},\"subject\":\"Your Paperline receipt for October\",\"latest_message\":\"Receipt PL-20261031-0042\\n\\nThanks for your payment.\\n\\nPlan: Team (5 seats)\\nAmount: $60.00\\nCharged to: Visa ending 4242\\nDate: October 31, 2026\\n\\nDownload invoices any time from your billing settings.\\n\\nThis is an automated message. Replies to this address are not monitored.\",\"thread\":{\"message_count\":1,\"reader_has_replied_before\":false},\"mail_headers\":{\"has_list_unsubscribe\":false,\"auto_submitted\":\"auto-generated\"}}",
+    "input": "{\"reader_note\":\"The reader owns this inbox. `latest_message` is the newest message in the thread and was sent to the reader (check `reader_in` and `to`/`cc` to see if the reader was addressed directly or only CC'd).\",\"sender\":{\"name\":\"Paperline Billing\",\"address\":\"no-reply@billing.paperline.example\"},\"to\":[\"the reader\"],\"reader_in\":\"to\",\"subject\":\"Your Paperline receipt for October\",\"sent_date\":\"Saturday, October 31, 2026\",\"latest_message\":\"Receipt PL-20261031-0042\\n\\nThanks for your payment.\\n\\nPlan: Team (5 seats)\\nAmount: $60.00\\nCharged to: Visa ending 4242\\nDate: October 31, 2026\\n\\nDownload invoices any time from your billing settings.\\n\\nThis is an automated message. Replies to this address are not monitored.\",\"code_candidates\":[\"4242\"],\"thread\":{\"message_count\":1,\"reader_has_replied_before\":false},\"mail_headers\":{\"has_list_unsubscribe\":false,\"auto_submitted\":\"auto-generated\"}}",
     "questions": {
       "expects_reply": {
         "type": "noul",
         "instructions": "Does the sender of `latest_message` expect the reader to reply?",
         "criteria": {
-          "true_description": "The sender asks the reader a question, asks them to decide or confirm something, or asks for something only the reader can send.",
-          "false_description": "The sender informs, confirms, or thanks the reader and would not be waiting for an answer."
+          "true_description": "The sender asks the reader (not just another recipient while the reader is only CC'd) a question, asks them to decide or confirm something, or asks for something only the reader can send.",
+          "false_description": "The sender informs, confirms, or thanks the reader, is addressing someone else while the reader is only CC'd, or would not be waiting for an answer from the reader."
         }
       },
       "automated": {
@@ -50,49 +50,62 @@
           "true_description": "A receipt for the reader's purchase, a security alert on their account, or an update on work they take part in.",
           "false_description": "General news, marketing, or activity the reader has no part in."
         }
+      },
+      "is_verification_code": {
+        "type": "noul",
+        "instructions": "Does `latest_message` give the reader a one-time verification, sign-in, or security code to enter?",
+        "criteria": {
+          "true_description": "The message contains a one-time code, PIN, or passcode the reader needs to type or copy to sign in, verify an email or phone, or confirm an action.",
+          "false_description": "The message is a receipt, order confirmation, shipping notice, marketing offer, promo code, or conversation with no one-time verification or sign-in code to enter."
+        }
       }
     }
   },
   "response": {
     "answers": {
-      "expects_reply": {
-        "confidence": 0.9961525951192044,
-        "noul": 0.0038474048807956617,
-        "type": "noul"
-      },
-      "promises_follow_up": {
-        "confidence": 0.9963476754245661,
-        "noul": 0.0036523245754339143,
-        "type": "noul"
-      },
-      "bulk": {
-        "confidence": 0.9942555548552181,
-        "noul": 0.0057444451447819225,
-        "type": "noul"
-      },
-      "automated": {
-        "confidence": 0.9948430786995623,
-        "noul": 0.9948430786995623,
-        "type": "noul"
-      },
-      "campaign": {
-        "confidence": 0.9612711497999884,
-        "noul": 0.03872885020001152,
+      "is_verification_code": {
+        "confidence": 0.9981434655219164,
+        "noul": 0.001856534478083542,
         "type": "noul"
       },
       "concerns_reader": {
-        "confidence": 0.9873020394172977,
-        "noul": 0.9873020394172977,
+        "confidence": 0.9869111184464044,
+        "noul": 0.9869111184464044,
+        "type": "noul"
+      },
+      "promises_follow_up": {
+        "confidence": 0.9967731632572333,
+        "noul": 0.0032268367427667525,
+        "type": "noul"
+      },
+      "bulk": {
+        "confidence": 0.9959157591166872,
+        "noul": 0.004084240883312914,
+        "type": "noul"
+      },
+      "campaign": {
+        "confidence": 0.9741876444407344,
+        "noul": 0.025812355559265674,
+        "type": "noul"
+      },
+      "expects_reply": {
+        "confidence": 0.9970224569961662,
+        "noul": 0.0029775430038337432,
+        "type": "noul"
+      },
+      "automated": {
+        "confidence": 0.9967870348400455,
+        "noul": 0.9967870348400455,
         "type": "noul"
       }
     },
     "usage": {
-      "total_tokens": 867,
-      "total_input_tokens": 867,
+      "total_tokens": 1093,
+      "total_input_tokens": 1093,
       "input_tokens_by_modality": [
         {
           "modality": "text",
-          "tokens": 867
+          "tokens": 1093
         }
       ],
       "total_output_tokens": 0

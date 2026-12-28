@@ -111,9 +111,14 @@ function threadsByMailbox(entries: [mailboxId: string, threadIds: string[]][]) {
   return byMailbox;
 }
 
-function aiJobsFor(events: MailEvent[], requestId: string) {
+function aiJobsFor(
+  events: MailEvent[],
+  requestId: string,
+  notifyByThread: ReadonlyMap<string, string>,
+) {
   const threads = new Map<string, AiJob>();
-  const add = (event: { orgId: string; mailboxId: string }, threadId: string) =>
+  const add = (event: { orgId: string; mailboxId: string }, threadId: string) => {
+    const notifyMessageId = notifyByThread.get(threadId);
     threads.set(threadId, {
       kind: "thread",
       threadId,
@@ -121,7 +126,9 @@ function aiJobsFor(events: MailEvent[], requestId: string) {
       orgId: event.orgId,
       jobId: crypto.randomUUID(),
       requestId,
+      ...(notifyMessageId ? { notifyMessageId } : {}),
     });
+  };
   for (const event of events) {
     if (event.type === "message.created") add(event, event.threadId);
     if (event.type === "messages.pruned") for (const id of event.threadIds) add(event, id);
@@ -167,6 +174,7 @@ function tellModulesMailArrived({ c, log }: Delivery, created: Created[]) {
 
 async function applyCreated(delivery: Delivery, created: Created[]) {
   const { c, db, config, log } = delivery;
+  const notifyByThread = new Map<string, string>();
   let queuedActions = 0;
   const fresh = new Set<string>();
   const landed: string[] = [];
@@ -177,7 +185,10 @@ async function applyCreated(delivery: Delivery, created: Created[]) {
     });
     if (applied.applied || applied.fresh) {
       fresh.add(event.mailboxId);
-      if (event.folderRole === "inbox") landed.push(event.messageId);
+      if (event.folderRole === "inbox") {
+        landed.push(event.messageId);
+        notifyByThread.set(event.threadId, event.messageId);
+      }
     }
     if (!applied.applied) continue;
     queuedActions += applied.queuedActions;
@@ -185,16 +196,20 @@ async function applyCreated(delivery: Delivery, created: Created[]) {
   if (queuedActions > 0) {
     c.executionCtx.waitUntil(pingMailService({ config, log, requestId: c.var.requestId }));
   }
-  if (!created.length) return;
-  const previews = await newArrivalPreviews(db, landed);
-  const arrived = new Map(
-    [...previews.entries()].map(([mailboxId, items]) => [
-      mailboxId,
-      new Set(items.map((item) => item.threadId)),
-    ]),
-  );
+  if (!created.length) return notifyByThread;
   const changed = threadsByMailbox(created.map((e) => [e.mailboxId, [e.threadId]]));
-  await fanOut(c.env, db, config, changed, { push: fresh, arrived, previews });
+  if (config.GEMINI_API_KEY) {
+    await fanOut(c.env, db, config, changed);
+  } else {
+    const previews = await newArrivalPreviews(db, landed);
+    const arrived = new Map(
+      [...previews.entries()].map(([mailboxId, items]) => [
+        mailboxId,
+        new Set(items.map((item) => item.threadId)),
+      ]),
+    );
+    await fanOut(c.env, db, config, changed, { push: fresh, arrived, previews });
+  }
   const customers = (async () => {
     for (const event of created) await recordCustomer(db, event);
   })();
@@ -205,6 +220,7 @@ async function applyCreated(delivery: Delivery, created: Created[]) {
     ),
     customers,
   ]);
+  return notifyByThread;
 }
 
 async function resolveDiscardedThreads(
@@ -228,7 +244,7 @@ async function deliver(delivery: Delivery, events: MailEvent[]) {
   const { c, db, config } = delivery;
   const created = ofType(events, "message.created");
   if (created.length) tellModulesMailArrived(delivery, created);
-  await applyCreated(delivery, created);
+  const notifyByThread = await applyCreated(delivery, created);
   for (const listed of [ofType(events, "messages.pruned"), ofType(events, "threads.changed")]) {
     const threads = threadsByMailbox(listed.map((e) => [e.mailboxId, e.threadIds]));
     if (listed.length) await fanOut(c.env, db, config, threads);
@@ -245,6 +261,7 @@ async function deliver(delivery: Delivery, events: MailEvent[]) {
   if (discarded.length) await resolveDiscardedThreads(delivery, discarded);
   await notifySucceededActions(c.env, ofType(events, "action.succeeded"));
   await notifyFailedActions(c.env, ofType(events, "action.failed"));
+  return notifyByThread;
 }
 
 export const internal = new Hono<AppEnv>().post(MAIL_EVENTS_PATH, async (c) => {
@@ -254,12 +271,14 @@ export const internal = new Hono<AppEnv>().post(MAIL_EVENTS_PATH, async (c) => {
   const events = parseEvents(body);
 
   const log = c.var.log.child({ component: "internal" });
-  const jobs = aiJobsFor(events, c.var.requestId);
-  log.info("mail_events.received", { events: events.length, jobs: jobs.length });
   logFailures(log, ofType(events, "action.failed"));
   const { db, close } = openDb(c.env);
+  let jobs: AiJob[] = [];
   try {
-    await Promise.all([queueAiJobs(c, jobs), deliver({ c, db, config, log }, events)]);
+    const notifyByThread = await deliver({ c, db, config, log }, events);
+    jobs = aiJobsFor(events, c.var.requestId, config.GEMINI_API_KEY ? notifyByThread : new Map());
+    log.info("mail_events.received", { events: events.length, jobs: jobs.length });
+    await queueAiJobs(c, jobs);
   } finally {
     c.executionCtx.waitUntil(close());
   }

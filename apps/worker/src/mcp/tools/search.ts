@@ -139,7 +139,7 @@ async function searchByWords(
       unread: hit.unread,
       lane: laneOf(hit),
     })),
-    ranking: ranking === "jev" ? ("relevance" as const) : ("text" as const),
+    ranking,
     ...(ignored.length
       ? { note: `With a query, ${ignored.join(", ")} are ignored. Search without one to use them.` }
       : {}),

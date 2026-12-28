@@ -1,7 +1,7 @@
 /* oxlint-disable no-console -- a CLI report */
 import { writeFileSync } from "node:fs";
-import { createJevClient } from "../src/jev.ts";
-import { jevSearchRequest, judgeRelevance, rankByRelevance } from "../src/search.ts";
+import { createGeminiClient } from "../src/gemini.ts";
+import { judgeRelevance, rankByRelevance, searchRequest } from "../src/search.ts";
 import {
   searchCandidates,
   searchFixture,
@@ -9,18 +9,18 @@ import {
   searchRecordingUrl,
 } from "./search-scenarios.ts";
 
-const apiKey = process.env.TYPESAFE_API_KEY;
+const apiKey = process.env.GEMINI_API_KEY;
 if (!apiKey) {
-  console.error("Set TYPESAFE_API_KEY to record.");
+  console.error("Set GEMINI_API_KEY to record.");
   process.exit(1);
 }
 
-let jevTop1 = 0;
+let top1 = 0;
 let newestTop1 = 0;
 let reciprocalRank = 0;
 for (const { id, query, best } of searchFixture.queries) {
   let response: unknown = null;
-  const client = createJevClient({
+  const client = createGeminiClient({
     apiKey,
     fetch: async (url, init) => {
       const live = await fetch(url, init);
@@ -33,7 +33,7 @@ for (const { id, query, best } of searchFixture.queries) {
     now: searchNow,
   });
   const ms = Math.round(performance.now() - started);
-  const request = jevSearchRequest(query, searchCandidates, {
+  const request = searchRequest(query, searchCandidates, {
     now: searchNow,
     model: client.model,
   });
@@ -41,7 +41,7 @@ for (const { id, query, best } of searchFixture.queries) {
 
   const ranked = rankByRelevance(searchCandidates, relevance);
   const rank = ranked.findIndex((c) => c.id === best) + 1;
-  if (rank === 1) jevTop1++;
+  if (rank === 1) top1++;
   if (searchCandidates[0]?.id === best) newestTop1++;
   reciprocalRank += 1 / rank;
   console.log(
@@ -52,5 +52,5 @@ for (const { id, query, best } of searchFixture.queries) {
 }
 const n = searchFixture.queries.length;
 console.log(
-  `\nTop-1: Jev ${jevTop1}/${n}, newest-first ${newestTop1}/${n}. Jev MRR ${(reciprocalRank / n).toFixed(2)}.`,
+  `\nTop-1: Decision 2 ${top1}/${n}, newest-first ${newestTop1}/${n}. MRR ${(reciprocalRank / n).toFixed(2)}.`,
 );

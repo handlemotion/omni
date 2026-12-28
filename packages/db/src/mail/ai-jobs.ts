@@ -17,6 +17,7 @@ import type { Db } from "../client.ts";
 import type { Ex } from "../pg.ts";
 import {
   aiUsage,
+  attachments,
   labels,
   listUnsubscribes,
   mailboxAccess,
@@ -88,13 +89,15 @@ export async function loadThreadForAi(db: Db, threadId: string) {
     .where(eq(threads.id, threadId));
   if (!thread) return null;
 
-  const [rows, own] = await Promise.all([
+  const [rows, own, files] = await Promise.all([
     db
       .select({
         id: messages.id,
         subject: messages.subject,
         fromName: messages.fromName,
         fromAddress: messages.fromAddress,
+        to: messages.to,
+        cc: messages.cc,
         cleanText: messages.cleanText,
         sentAt: messages.sentAt,
         automated: messages.automated,
@@ -121,12 +124,29 @@ export async function loadThreadForAi(db: Db, threadId: string) {
       .where(eq(messages.threadId, threadId))
       .orderBy(asc(messages.sentAt), asc(messages.id)),
     addressesFor(db, thread),
+    db
+      .select({
+        messageId: attachments.messageId,
+        filename: attachments.filename,
+        mimeType: attachments.mimeType,
+      })
+      .from(attachments)
+      .innerJoin(messages, eq(messages.id, attachments.messageId))
+      .where(and(eq(messages.threadId, threadId), eq(attachments.inline, false))),
   ]);
+  const filesByMessage = new Map<string, Array<{ filename: string; mimeType: string }>>();
+  for (const file of files) {
+    const list = filesByMessage.get(file.messageId) ?? [];
+    list.push({ filename: file.filename, mimeType: file.mimeType });
+    filesByMessage.set(file.messageId, list);
+  }
   const self = new Set(own.map((m) => m.address.toLowerCase()));
   return {
     ...thread,
+    selfAddresses: self,
     messages: rows.map(({ sent, ...row }) => ({
       ...row,
+      attachments: filesByMessage.get(row.id) ?? [],
       fromUs: sent || self.has(row.fromAddress.toLowerCase()),
     })),
   };
@@ -149,6 +169,7 @@ export async function labelsForAi(db: Db, thread: { id: string; mailboxId: strin
       memberId: labels.memberId,
       name: labels.name,
       parent: parent.name,
+      description: labels.description,
     })
     .from(labels)
     .innerJoin(
@@ -203,6 +224,47 @@ export async function addAiLabels(db: Ex, threadId: string, labelIds: readonly s
 }
 
 /**
+ * Applies one label to a batch of threads during view backfill, skipping any thread the member
+ * dismissed from the label or if the label was deleted mid-run. Returns the thread ids added.
+ */
+export async function addAiLabelToThreads(db: Ex, labelId: string, threadIds: readonly string[]) {
+  if (threadIds.length === 0) return [];
+  const rows = await db
+    .insert(threadLabels)
+    .select(
+      db
+        .select({
+          orgId: labels.orgId,
+          threadId: threads.id,
+          labelId: labels.id,
+          memberId: labels.memberId,
+          createdAt: sql<Date>`now()`.as("created_at"),
+        })
+        .from(threads)
+        .innerJoin(labels, eq(labels.id, labelId))
+        .where(
+          and(
+            inArray(threads.id, [...new Set(threadIds)]),
+            notExists(
+              db
+                .select({ one: sql`1` })
+                .from(threadLabelDismissals)
+                .where(
+                  and(
+                    eq(threadLabelDismissals.labelId, labels.id),
+                    eq(threadLabelDismissals.threadId, threads.id),
+                  ),
+                ),
+            ),
+          ),
+        ),
+    )
+    .onConflictDoNothing()
+    .returning({ threadId: threadLabels.threadId });
+  return rows.map((row) => row.threadId);
+}
+
+/**
  * Threads the AI filed under Needs reply or Awaiting reply and last judged before `before` (or
  * before that was recorded), longest unchecked first. A person's own filing is never re-checked.
  */
@@ -237,6 +299,7 @@ export async function saveTriage(
     bucket: ThreadLane | null;
     confidence: number;
     messageId: string;
+    verificationCode?: string | null;
   },
 ) {
   const triaged = alias(messages, "triaged");
@@ -274,6 +337,12 @@ export async function saveTriage(
       ),
     )
     .returning({ id: threads.id });
+  if (rows.length > 0 && result.verificationCode !== undefined) {
+    await db
+      .update(messages)
+      .set({ verificationCode: result.verificationCode, updatedAt: new Date() })
+      .where(eq(messages.id, result.messageId));
+  }
   return rows.length > 0;
 }
 

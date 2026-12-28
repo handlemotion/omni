@@ -4,9 +4,9 @@ import type { Config } from "./env.ts";
 import type { Logger } from "./log.ts";
 import { cachedJudge, MEANING_MATCH } from "./rerank.ts";
 
-/** How many of the best full-text candidates Jev judges. The rest keep their text order. */
+/** How many of the best full-text candidates Decision 2 judges. The rest keep their text order. */
 export const RERANK_CANDIDATES = 30;
-/** How many of the member's newest threads Jev also judges, whatever their words. */
+/** How many of the member's newest threads Decision 2 also judges, whatever their words. */
 export const SEMANTIC_CANDIDATES = 200;
 
 type Hit = Awaited<ReturnType<MemberQueries["search"]>>[number];
@@ -26,7 +26,7 @@ export const smartSearch: (
   config: Config,
   query: string,
   options: { mailboxId?: string; limit: number; log: Logger; filters?: MessageFilters },
-) => Promise<{ hits: Hit[]; ranking: "jev" | "text" }> = async (
+) => Promise<{ hits: Hit[]; ranking: "relevance" | "text" }> = async (
   queries,
   config,
   query,
@@ -38,7 +38,7 @@ export const smartSearch: (
       filters: options.filters,
       limit: Math.max(options.limit, RERANK_CANDIDATES),
     }),
-    config.TYPESAFE_API_KEY && !options.filters
+    config.GEMINI_API_KEY && !options.filters
       ? queries.searchRecent({ mailboxId: options.mailboxId, limit: SEMANTIC_CANDIDATES })
       : [],
   ]);
@@ -46,7 +46,7 @@ export const smartSearch: (
   const matched = new Set(hits.map((hit) => hit.threadId));
   const unmatched = recent.filter((hit) => !matched.has(hit.threadId));
   const pool = [...hits.slice(0, RERANK_CANDIDATES), ...unmatched];
-  if (!config.TYPESAFE_API_KEY || (pool.length < 2 && !unmatched.length)) return text;
+  if (!config.GEMINI_API_KEY || (pool.length < 2 && !unmatched.length)) return text;
 
   const relevance = await judge(config, query, pool, options.log);
   if (!relevance) return text;
@@ -55,7 +55,7 @@ export const smartSearch: (
     [...hits, ...byMeaning].map((hit) => ({ ...hit, id: hit.threadId })),
     relevance,
   );
-  return { hits: ranked.slice(0, options.limit), ranking: "jev" };
+  return { hits: ranked.slice(0, options.limit), ranking: "relevance" };
 };
 
 function candidate(hit: Hit) {

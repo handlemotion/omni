@@ -1,12 +1,14 @@
 import {
   labelCreateBodySchema,
   labelUpdateBodySchema,
+  type LabelBackfillResponse,
   type LabelsResponse,
   type ThreadLabelResponse,
 } from "@omni/contracts";
 import {
   createLabel,
   deleteLabel,
+  getLabelForBackfill,
   listLabels,
   setThreadLabel,
   updateLabel,
@@ -18,6 +20,7 @@ import { apiError } from "../errors.ts";
 import { limitPerMember } from "../rate-limiter.ts";
 import { announceToMember } from "../realtime-announce.ts";
 import { idempotencyHeader, zValidator } from "../validator.ts";
+import type { LabelBackfillJob } from "./jobs.ts";
 
 function answer(c: Context<AppEnv>, written: LabelWrite) {
   if ("label" in written) return c.json({ label: written.label }, written.created ? 201 : 200);
@@ -26,6 +29,20 @@ function answer(c: Context<AppEnv>, written: LabelWrite) {
     return apiError(c, "too_deep", "a label nests only under a top-level label of yours");
   }
   return apiError(c, "name_taken", "a label with that name is already there");
+}
+
+async function queueBackfill(c: Context<AppEnv>, labelId: string) {
+  if (!c.var.config.GEMINI_API_KEY) return false;
+  const job: LabelBackfillJob = {
+    kind: "label_backfill",
+    orgId: c.var.member.orgId,
+    memberId: c.var.member.id,
+    labelId,
+    jobId: crypto.randomUUID(),
+    requestId: c.var.requestId,
+  };
+  await c.env.AI_QUEUE.send(job);
+  return true;
 }
 
 async function markThread(c: Context<AppEnv>, on: boolean) {
@@ -50,13 +67,24 @@ export const mailLabels = new Hono<AppEnv>()
     c.json({ labels: await listLabels(c.var.db, c.var.member.id) } satisfies LabelsResponse),
   )
 
-  .post("/labels", zValidator("json", labelCreateBodySchema), async (c) =>
-    answer(c, await createLabel(c.var.db, c.var.member.id, c.req.valid("json"))),
-  )
+  .post("/labels", zValidator("json", labelCreateBodySchema), async (c) => {
+    const written = await createLabel(c.var.db, c.var.member.id, c.req.valid("json"));
+    if ("label" in written && written.created) {
+      c.executionCtx.waitUntil(queueBackfill(c, written.label.id));
+    }
+    return answer(c, written);
+  })
 
   .patch("/labels/:id", zValidator("json", labelUpdateBodySchema), async (c) =>
     answer(c, await updateLabel(c.var.db, c.var.member.id, c.req.param("id"), c.req.valid("json"))),
   )
+
+  .post("/labels/:id/backfill", limitPerMember("actions"), async (c) => {
+    const label = await getLabelForBackfill(c.var.db, c.var.member.id, c.req.param("id"));
+    if (!label) return apiError(c, "not_found", "label not found");
+    const queued = await queueBackfill(c, label.id);
+    return c.json({ queued } satisfies LabelBackfillResponse, 202);
+  })
 
   .delete("/labels/:id", async (c) => {
     if (!(await deleteLabel(c.var.db, c.var.member.id, c.req.param("id")))) {

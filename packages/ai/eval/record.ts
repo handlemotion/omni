@@ -25,22 +25,27 @@ for (const step of await scenarioSteps()) {
   });
   const result = await triage(client, step.input);
   const outcome = shouldMarkSpam(result) ? "spam" : viewFor(result);
+  const codeOk =
+    step.verificationCode === undefined || result.verificationCode === step.verificationCode;
   const ok =
-    outcome === step.view && JSON.stringify(result.labelIds) === JSON.stringify(step.labels);
+    outcome === step.view &&
+    JSON.stringify(result.labelIds) === JSON.stringify(step.labels) &&
+    codeOk;
   if (!ok) misses++;
 
   if (result.source === "rule") {
-    console.log(`${step.id.padEnd(16)} rule → ${outcome}`);
+    console.log(`${step.id.padEnd(18)} rule → ${outcome}`);
     continue;
   }
   const request = triageBody(client, step.input);
   writeFileSync(recordingUrl(step.id), JSON.stringify({ request, response }, null, 2) + "\n");
-  const answers = (response as { answers: Record<string, { noul: number }> }).answers;
-  const nouls = Object.entries(answers)
-    .map(([k, a]) => `${k}=${a.noul.toFixed(3)}`)
+  const answers = (response as { answers: Record<string, { noul?: number; choice?: string }> })
+    .answers;
+  const summary = Object.entries(answers)
+    .map(([k, a]) => (a.choice !== undefined ? `${k}=${a.choice}` : `${k}=${a.noul?.toFixed(3)}`))
     .join(" ");
   console.log(
-    `${ok ? "PASS" : "MISS"} ${step.id.padEnd(16)} ${outcome ?? "inbox"} @ ${result.confidence.toFixed(3)} (expected ${step.view ?? "inbox"})\n     ${nouls}`,
+    `${ok ? "PASS" : "MISS"} ${step.id.padEnd(18)} ${outcome ?? "inbox"} @ ${result.confidence.toFixed(3)} (expected ${step.view ?? "inbox"}${step.verificationCode !== undefined ? ` otp=${step.verificationCode} got=${result.verificationCode}` : ""})\n     ${summary}`,
   );
 }
 console.log(misses === 0 ? "\nAll steps in their expected view." : `\n${misses} step(s) missed.`);

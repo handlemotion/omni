@@ -1,262 +1,166 @@
 {
   "request": {
-    "model": "jev-1.14.0",
-    "state": {
-      "search_note": "A person typed `query` into the search box of their email inbox to find an email thread. Today is Tuesday, November 3, 2026.",
-      "query": "the invoice from Nightwatch last month"
-    },
+    "model": "gemini-decision-2",
+    "input": "{\"search_note\":\"A person typed `query` into the search box of their email inbox to find an email thread. Today is Tuesday, November 3, 2026.\",\"query\":\"the invoice from Nightwatch last month\"}",
     "questions": {
       "candidate_0": {
         "type": "noul",
-        "instructions": {
-          "question": "Is `thread` the email thread the person who typed `query` is looking for?",
-          "thread": {
-            "subject": "482913 is your Fernway sign-in code",
-            "from": "Fernway <no-reply@fernway.example>",
-            "sent": "November 2, 2026 (yesterday)",
-            "mailbox": "sam@example.com",
-            "messages_in_thread": 1,
-            "excerpt": "Enter 482913 to finish signing in to Fernway. The code expires in 10 minutes. If you didn't try to sign in, you can ignore this email."
-          }
-        },
+        "instructions": "Is this email thread the one the person who typed `query` is looking for?\n{\"subject\":\"482913 is your Fernway sign-in code\",\"from\":\"Fernway <no-reply@fernway.example>\",\"sent\":\"November 2, 2026 (yesterday)\",\"mailbox\":\"sam@example.com\",\"messages_in_thread\":1,\"excerpt\":\"Enter 482913 to finish signing in to Fernway. The code expires in 10 minutes. If you didn't try to sign in, you can ignore this email.\"}",
         "criteria": {
-          "true": "The thread is about what `query` describes, and fits any person, company, kind of email, or time `query` names.",
-          "false": "The thread only shares some words with `query`, or it is from a different person or company, a different kind of email, or a different time than `query` names."
+          "true_description": "The thread is about what `query` describes, and fits any person, company, kind of email, or time `query` names.",
+          "false_description": "The thread only shares some words with `query`, or it is from a different person or company, a different kind of email, or a different time than `query` names."
         }
       },
       "candidate_1": {
         "type": "noul",
-        "instructions": {
-          "question": "Is `thread` the email thread the person who typed `query` is looking for?",
-          "thread": {
-            "subject": "Reset your password",
-            "from": "Lumen Hosting <no-reply@lumenhost.example>",
-            "sent": "October 31, 2026 (3 days ago)",
-            "mailbox": "sam@example.com",
-            "messages_in_thread": 1,
-            "excerpt": "Someone asked to reset the password for your Lumen Hosting account. If it was you, follow the link below within an hour. If not, you can ignore this email."
-          }
-        },
+        "instructions": "Is this email thread the one the person who typed `query` is looking for?\n{\"subject\":\"Reset your password\",\"from\":\"Lumen Hosting <no-reply@lumenhost.example>\",\"sent\":\"October 31, 2026 (3 days ago)\",\"mailbox\":\"sam@example.com\",\"messages_in_thread\":1,\"excerpt\":\"Someone asked to reset the password for your Lumen Hosting account. If it was you, follow the link below within an hour. If not, you can ignore this email.\"}",
         "criteria": {
-          "true": "The thread is about what `query` describes, and fits any person, company, kind of email, or time `query` names.",
-          "false": "The thread only shares some words with `query`, or it is from a different person or company, a different kind of email, or a different time than `query` names."
+          "true_description": "The thread is about what `query` describes, and fits any person, company, kind of email, or time `query` names.",
+          "false_description": "The thread only shares some words with `query`, or it is from a different person or company, a different kind of email, or a different time than `query` names."
         }
       },
       "candidate_2": {
         "type": "noul",
-        "instructions": {
-          "question": "Is `thread` the email thread the person who typed `query` is looking for?",
-          "thread": {
-            "subject": "Completed: Brightside services contract",
-            "from": "Signwell <notifications@signwell.example>",
-            "sent": "October 30, 2026 (4 days ago)",
-            "mailbox": "sam@example.com",
-            "messages_in_thread": 1,
-            "excerpt": "All parties have signed \"Brightside services contract\". Signed by Lena Park and Sam Rivera. Download the completed document from your Signwell dashboard."
-          }
-        },
+        "instructions": "Is this email thread the one the person who typed `query` is looking for?\n{\"subject\":\"Completed: Brightside services contract\",\"from\":\"Signwell <notifications@signwell.example>\",\"sent\":\"October 30, 2026 (4 days ago)\",\"mailbox\":\"sam@example.com\",\"messages_in_thread\":1,\"excerpt\":\"All parties have signed \\\"Brightside services contract\\\". Signed by Lena Park and Sam Rivera. Download the completed document from your Signwell dashboard.\"}",
         "criteria": {
-          "true": "The thread is about what `query` describes, and fits any person, company, kind of email, or time `query` names.",
-          "false": "The thread only shares some words with `query`, or it is from a different person or company, a different kind of email, or a different time than `query` names."
+          "true_description": "The thread is about what `query` describes, and fits any person, company, kind of email, or time `query` names.",
+          "false_description": "The thread only shares some words with `query`, or it is from a different person or company, a different kind of email, or a different time than `query` names."
         }
       },
       "candidate_3": {
         "type": "noul",
-        "instructions": {
-          "question": "Is `thread` the email thread the person who typed `query` is looking for?",
-          "thread": {
-            "subject": "Lunch Friday?",
-            "from": "Omar Haddad <omar@example.com>",
-            "sent": "October 29, 2026 (5 days ago)",
-            "mailbox": "sam@example.com",
-            "messages_in_thread": 2,
-            "excerpt": "Sounds good. I'm stuck on the contract review for the office lease until noon, so could we do lunch at 12:30 at the usual place?"
-          }
-        },
+        "instructions": "Is this email thread the one the person who typed `query` is looking for?\n{\"subject\":\"Lunch Friday?\",\"from\":\"Omar Haddad <omar@example.com>\",\"sent\":\"October 29, 2026 (5 days ago)\",\"mailbox\":\"sam@example.com\",\"messages_in_thread\":2,\"excerpt\":\"Sounds good. I'm stuck on the contract review for the office lease until noon, so could we do lunch at 12:30 at the usual place?\"}",
         "criteria": {
-          "true": "The thread is about what `query` describes, and fits any person, company, kind of email, or time `query` names.",
-          "false": "The thread only shares some words with `query`, or it is from a different person or company, a different kind of email, or a different time than `query` names."
+          "true_description": "The thread is about what `query` describes, and fits any person, company, kind of email, or time `query` names.",
+          "false_description": "The thread only shares some words with `query`, or it is from a different person or company, a different kind of email, or a different time than `query` names."
         }
       },
       "candidate_4": {
         "type": "noul",
-        "instructions": {
-          "question": "Is `thread` the email thread the person who typed `query` is looking for?",
-          "thread": {
-            "subject": "Re: Website redesign proposal",
-            "from": "Lena Park <lena@brightside.example>",
-            "sent": "October 28, 2026 (6 days ago)",
-            "mailbox": "sam@example.com",
-            "messages_in_thread": 4,
-            "excerpt": "Thanks Sam, the proposal looks great. Before we sign, could you clarify the termination clause in the contract? We'd prefer 30 days' notice instead of 60. Also, does the fixed price include the two rounds of revisions?"
-          }
-        },
+        "instructions": "Is this email thread the one the person who typed `query` is looking for?\n{\"subject\":\"Re: Website redesign proposal\",\"from\":\"Lena Park <lena@brightside.example>\",\"sent\":\"October 28, 2026 (6 days ago)\",\"mailbox\":\"sam@example.com\",\"messages_in_thread\":4,\"excerpt\":\"Thanks Sam, the proposal looks great. Before we sign, could you clarify the termination clause in the contract? We'd prefer 30 days' notice instead of 60. Also, does the fixed price include the two rounds of revisions?\"}",
         "criteria": {
-          "true": "The thread is about what `query` describes, and fits any person, company, kind of email, or time `query` names.",
-          "false": "The thread only shares some words with `query`, or it is from a different person or company, a different kind of email, or a different time than `query` names."
+          "true_description": "The thread is about what `query` describes, and fits any person, company, kind of email, or time `query` names.",
+          "false_description": "The thread only shares some words with `query`, or it is from a different person or company, a different kind of email, or a different time than `query` names."
         }
       },
       "candidate_5": {
         "type": "noul",
-        "instructions": {
-          "question": "Is `thread` the email thread the person who typed `query` is looking for?",
-          "thread": {
-            "subject": "Question about pricing for the starter plan",
-            "from": "Priya Nair <priya@fernway.example>",
-            "sent": "October 26, 2026 (8 days ago)",
-            "mailbox": "sam@example.com",
-            "messages_in_thread": 1,
-            "excerpt": "Hi, we're a team of four and wondering whether the starter plan covers shared inboxes, or whether we'd need the team plan. Is there a discount for annual billing?"
-          }
-        },
+        "instructions": "Is this email thread the one the person who typed `query` is looking for?\n{\"subject\":\"Question about pricing for the starter plan\",\"from\":\"Priya Nair <priya@fernway.example>\",\"sent\":\"October 26, 2026 (8 days ago)\",\"mailbox\":\"sam@example.com\",\"messages_in_thread\":1,\"excerpt\":\"Hi, we're a team of four and wondering whether the starter plan covers shared inboxes, or whether we'd need the team plan. Is there a discount for annual billing?\"}",
         "criteria": {
-          "true": "The thread is about what `query` describes, and fits any person, company, kind of email, or time `query` names.",
-          "false": "The thread only shares some words with `query`, or it is from a different person or company, a different kind of email, or a different time than `query` names."
+          "true_description": "The thread is about what `query` describes, and fits any person, company, kind of email, or time `query` names.",
+          "false_description": "The thread only shares some words with `query`, or it is from a different person or company, a different kind of email, or a different time than `query` names."
         }
       },
       "candidate_6": {
         "type": "noul",
-        "instructions": {
-          "question": "Is `thread` the email thread the person who typed `query` is looking for?",
-          "thread": {
-            "subject": "What's new in Nightwatch: October release",
-            "from": "Nightwatch <news@nightwatch.example>",
-            "sent": "October 21, 2026 (13 days ago)",
-            "mailbox": "sam@example.com",
-            "messages_in_thread": 1,
-            "excerpt": "This month we shipped status pages with custom domains, faster alerting, and a new invoice history view in billing. Read the full release notes on our blog. You are receiving this because you subscribed to product updates. Unsubscribe."
-          }
-        },
+        "instructions": "Is this email thread the one the person who typed `query` is looking for?\n{\"subject\":\"What's new in Nightwatch: October release\",\"from\":\"Nightwatch <news@nightwatch.example>\",\"sent\":\"October 21, 2026 (13 days ago)\",\"mailbox\":\"sam@example.com\",\"messages_in_thread\":1,\"excerpt\":\"This month we shipped status pages with custom domains, faster alerting, and a new invoice history view in billing. Read the full release notes on our blog. You are receiving this because you subscribed to product updates. Unsubscribe.\"}",
         "criteria": {
-          "true": "The thread is about what `query` describes, and fits any person, company, kind of email, or time `query` names.",
-          "false": "The thread only shares some words with `query`, or it is from a different person or company, a different kind of email, or a different time than `query` names."
+          "true_description": "The thread is about what `query` describes, and fits any person, company, kind of email, or time `query` names.",
+          "false_description": "The thread only shares some words with `query`, or it is from a different person or company, a different kind of email, or a different time than `query` names."
         }
       },
       "candidate_7": {
         "type": "noul",
-        "instructions": {
-          "question": "Is `thread` the email thread the person who typed `query` is looking for?",
-          "thread": {
-            "subject": "Your Lumen Hosting invoice is ready",
-            "from": "Lumen Hosting <accounts@lumenhost.example>",
-            "sent": "October 14, 2026 (2 weeks ago)",
-            "mailbox": "sam@example.com",
-            "messages_in_thread": 1,
-            "excerpt": "Your invoice for October is ready: 3 servers, $96.00, charged to the card ending 4242 on October 15. Download the PDF from your account."
-          }
-        },
+        "instructions": "Is this email thread the one the person who typed `query` is looking for?\n{\"subject\":\"Your Lumen Hosting invoice is ready\",\"from\":\"Lumen Hosting <accounts@lumenhost.example>\",\"sent\":\"October 14, 2026 (2 weeks ago)\",\"mailbox\":\"sam@example.com\",\"messages_in_thread\":1,\"excerpt\":\"Your invoice for October is ready: 3 servers, $96.00, charged to the card ending 4242 on October 15. Download the PDF from your account.\"}",
         "criteria": {
-          "true": "The thread is about what `query` describes, and fits any person, company, kind of email, or time `query` names.",
-          "false": "The thread only shares some words with `query`, or it is from a different person or company, a different kind of email, or a different time than `query` names."
+          "true_description": "The thread is about what `query` describes, and fits any person, company, kind of email, or time `query` names.",
+          "false_description": "The thread only shares some words with `query`, or it is from a different person or company, a different kind of email, or a different time than `query` names."
         }
       },
       "candidate_8": {
         "type": "noul",
-        "instructions": {
-          "question": "Is `thread` the email thread the person who typed `query` is looking for?",
-          "thread": {
-            "subject": "Your booking is confirmed: Boston to Lisbon, November 18",
-            "from": "Aerolinea <bookings@aerolinea.example>",
-            "sent": "October 9, 2026 (3 weeks ago)",
-            "mailbox": "sam@example.com",
-            "messages_in_thread": 1,
-            "excerpt": "Booking reference QX7P2L. Flight AE 214 departs Boston (BOS) on Wednesday, November 18 at 21:40 and arrives in Lisbon (LIS) at 09:35 the next day. Seat 23A. Check in online 24 hours before departure."
-          }
-        },
+        "instructions": "Is this email thread the one the person who typed `query` is looking for?\n{\"subject\":\"Your booking is confirmed: Boston to Lisbon, November 18\",\"from\":\"Aerolinea <bookings@aerolinea.example>\",\"sent\":\"October 9, 2026 (3 weeks ago)\",\"mailbox\":\"sam@example.com\",\"messages_in_thread\":1,\"excerpt\":\"Booking reference QX7P2L. Flight AE 214 departs Boston (BOS) on Wednesday, November 18 at 21:40 and arrives in Lisbon (LIS) at 09:35 the next day. Seat 23A. Check in online 24 hours before departure.\"}",
         "criteria": {
-          "true": "The thread is about what `query` describes, and fits any person, company, kind of email, or time `query` names.",
-          "false": "The thread only shares some words with `query`, or it is from a different person or company, a different kind of email, or a different time than `query` names."
+          "true_description": "The thread is about what `query` describes, and fits any person, company, kind of email, or time `query` names.",
+          "false_description": "The thread only shares some words with `query`, or it is from a different person or company, a different kind of email, or a different time than `query` names."
         }
       },
       "candidate_9": {
         "type": "noul",
-        "instructions": {
-          "question": "Is `thread` the email thread the person who typed `query` is looking for?",
-          "thread": {
-            "subject": "Invoice NW-2291 for October",
-            "from": "Nightwatch Billing <billing@nightwatch.example>",
-            "sent": "October 6, 2026 (4 weeks ago)",
-            "mailbox": "sam@example.com",
-            "messages_in_thread": 1,
-            "excerpt": "Hi Sam, attached is invoice NW-2291 for October uptime monitoring (Team plan, 25 checks). Amount due: $1,240.00, payable by November 5. Pay online from your billing page or by bank transfer. Thanks for being a Nightwatch customer."
-          }
-        },
+        "instructions": "Is this email thread the one the person who typed `query` is looking for?\n{\"subject\":\"Invoice NW-2291 for October\",\"from\":\"Nightwatch Billing <billing@nightwatch.example>\",\"sent\":\"October 6, 2026 (4 weeks ago)\",\"mailbox\":\"sam@example.com\",\"messages_in_thread\":1,\"excerpt\":\"Hi Sam, attached is invoice NW-2291 for October uptime monitoring (Team plan, 25 checks). Amount due: $1,240.00, payable by November 5. Pay online from your billing page or by bank transfer. Thanks for being a Nightwatch customer.\"}",
         "criteria": {
-          "true": "The thread is about what `query` describes, and fits any person, company, kind of email, or time `query` names.",
-          "false": "The thread only shares some words with `query`, or it is from a different person or company, a different kind of email, or a different time than `query` names."
+          "true_description": "The thread is about what `query` describes, and fits any person, company, kind of email, or time `query` names.",
+          "false_description": "The thread only shares some words with `query`, or it is from a different person or company, a different kind of email, or a different time than `query` names."
         }
       },
       "candidate_10": {
         "type": "noul",
-        "instructions": {
-          "question": "Is `thread` the email thread the person who typed `query` is looking for?",
-          "thread": {
-            "subject": "Invoice NW-1874 for August",
-            "from": "Nightwatch Billing <billing@nightwatch.example>",
-            "sent": "August 4, 2026 (2 months ago)",
-            "mailbox": "sam@example.com",
-            "messages_in_thread": 1,
-            "excerpt": "Hi Sam, attached is invoice NW-1874 for August uptime monitoring (Team plan, 25 checks). Amount due: $1,240.00, payable by September 5. Thanks for being a Nightwatch customer."
-          }
-        },
+        "instructions": "Is this email thread the one the person who typed `query` is looking for?\n{\"subject\":\"Invoice NW-1874 for August\",\"from\":\"Nightwatch Billing <billing@nightwatch.example>\",\"sent\":\"August 4, 2026 (2 months ago)\",\"mailbox\":\"sam@example.com\",\"messages_in_thread\":1,\"excerpt\":\"Hi Sam, attached is invoice NW-1874 for August uptime monitoring (Team plan, 25 checks). Amount due: $1,240.00, payable by September 5. Thanks for being a Nightwatch customer.\"}",
         "criteria": {
-          "true": "The thread is about what `query` describes, and fits any person, company, kind of email, or time `query` names.",
-          "false": "The thread only shares some words with `query`, or it is from a different person or company, a different kind of email, or a different time than `query` names."
+          "true_description": "The thread is about what `query` describes, and fits any person, company, kind of email, or time `query` names.",
+          "false_description": "The thread only shares some words with `query`, or it is from a different person or company, a different kind of email, or a different time than `query` names."
         }
       }
     }
   },
   "response": {
-    "model": "jev-1.14.0",
     "answers": {
-      "candidate_0": {
-        "type": "noul",
-        "noul": 0.01
-      },
-      "candidate_1": {
-        "type": "noul",
-        "noul": 0.01
-      },
-      "candidate_2": {
-        "type": "noul",
-        "noul": 0.01
-      },
-      "candidate_3": {
-        "type": "noul",
-        "noul": 0.01
-      },
-      "candidate_4": {
-        "type": "noul",
-        "noul": 0.01
-      },
-      "candidate_5": {
-        "type": "noul",
-        "noul": 0.01
-      },
-      "candidate_6": {
-        "type": "noul",
-        "noul": 0.03
-      },
       "candidate_7": {
-        "type": "noul",
-        "noul": 0.01
+        "confidence": 0.9925797704590171,
+        "noul": 0.007420229540982858,
+        "type": "noul"
       },
       "candidate_8": {
-        "type": "noul",
-        "noul": 0.01
+        "confidence": 0.9949091255699067,
+        "noul": 0.005090874430093227,
+        "type": "noul"
       },
-      "candidate_9": {
-        "type": "noul",
-        "noul": 0.97
+      "candidate_2": {
+        "confidence": 0.9952290125915979,
+        "noul": 0.004770987408402221,
+        "type": "noul"
+      },
+      "candidate_6": {
+        "confidence": 0.9882045390054679,
+        "noul": 0.011795460994532079,
+        "type": "noul"
+      },
+      "candidate_1": {
+        "confidence": 0.995408412346057,
+        "noul": 0.004591587653943056,
+        "type": "noul"
+      },
+      "candidate_0": {
+        "confidence": 0.9964110595360816,
+        "noul": 0.003588940463918539,
+        "type": "noul"
+      },
+      "candidate_5": {
+        "confidence": 0.9946381404984983,
+        "noul": 0.005361859501501683,
+        "type": "noul"
+      },
+      "candidate_4": {
+        "confidence": 0.9947214215079768,
+        "noul": 0.005278578492023106,
+        "type": "noul"
+      },
+      "candidate_3": {
+        "confidence": 0.9940584466560702,
+        "noul": 0.005941553343929791,
+        "type": "noul"
       },
       "candidate_10": {
-        "type": "noul",
-        "noul": 0.08
+        "confidence": 0.9857265992692864,
+        "noul": 0.0142734007307137,
+        "type": "noul"
+      },
+      "candidate_9": {
+        "confidence": 0.9854034896476739,
+        "noul": 0.9854034896476739,
+        "type": "noul"
       }
     },
     "usage": {
-      "input_tokens": 3004,
-      "output_tokens": 203
+      "total_tokens": 2549,
+      "total_input_tokens": 2549,
+      "input_tokens_by_modality": [
+        {
+          "modality": "text",
+          "tokens": 2549
+        }
+      ],
+      "total_output_tokens": 0
     }
   }
 }

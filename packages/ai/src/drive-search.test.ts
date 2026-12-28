@@ -6,8 +6,8 @@ import {
   driveSearchNow,
   driveSearchRecordingUrl,
 } from "../eval/drive-search-scenarios.ts";
-import { createJevClient } from "./jev.ts";
-import { jevFileSearchRequest, judgeFileRelevance, rankByRelevance } from "./search.ts";
+import { createGeminiClient } from "./gemini.ts";
+import { fileSearchRequest, judgeFileRelevance, rankByRelevance } from "./search.ts";
 
 function recorded(id: string) {
   return JSON.parse(readFileSync(driveSearchRecordingUrl(id), "utf8")) as {
@@ -17,14 +17,14 @@ function recorded(id: string) {
 }
 
 function replay(response: unknown) {
-  return createJevClient({ apiKey: "recorded", fetch: async () => Response.json(response) });
+  return createGeminiClient({ apiKey: "recorded", fetch: async () => Response.json(response) });
 }
 
 describe.each(driveSearchFixture.queries)('"$query"', ({ id, query, best }) => {
   const recording = recorded(id);
 
   it("still sends the request the answers were recorded for", () => {
-    expect(jevFileSearchRequest(query, driveSearchCandidates, { now: driveSearchNow })).toEqual(
+    expect(fileSearchRequest(query, driveSearchCandidates, { now: driveSearchNow })).toEqual(
       recording.request,
     );
   });

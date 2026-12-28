@@ -75,6 +75,8 @@ export const AI_LABELS = [
 export interface MailLabel {
   id: string;
   name: string;
+  /** Optional member-written criteria for what mail belongs under this view. */
+  description?: string | null;
   color: LabelColor;
   /** A member's own label only: each client draws the AI ones its own way. */
   icon?: LabelIcon;
@@ -86,7 +88,12 @@ export interface LabelsResponse {
   labels: MailLabel[];
 }
 
+export interface LabelBackfillResponse {
+  queued: boolean;
+}
+
 const labelName = z.string().trim().min(1).max(60);
+const labelDescription = z.string().trim().max(300).nullable().optional();
 
 /**
  * `POST /api/labels`: makes a label, or answers the one with the same name under the same parent
@@ -95,6 +102,7 @@ const labelName = z.string().trim().min(1).max(60);
  */
 export const labelCreateBodySchema = z.object({
   name: labelName,
+  description: labelDescription,
   color: z.enum(LABEL_COLORS).optional(),
   icon: z.enum(LABEL_ICONS).optional(),
   parentId: z.string().min(1).max(64).nullable().optional(),

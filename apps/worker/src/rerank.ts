@@ -1,36 +1,34 @@
-import { createJevClient } from "@omni/ai";
+import { createGeminiClient, type GeminiClient } from "@omni/ai";
 import type { Config } from "./env.ts";
 import type { Logger } from "./log.ts";
 
 /** The probability at or above which an item found only by meaning counts as a match. */
 export const MEANING_MATCH = 0.5;
-const JUDGE_BATCH = 100;
+const JUDGE_BATCH = 250;
 const BUDGET_MS = 1_500;
 const CACHE_TTL_MS = 120_000;
 const CACHE_MAX_ENTRIES = 20_000;
 
-type JevClient = ReturnType<typeof createJevClient>;
-
 export interface JudgePolicy<T> {
   judge: (
-    client: JevClient,
+    client: GeminiClient,
     query: string,
     batch: T[],
     options: { now: Date; signal: AbortSignal },
   ) => Promise<{ relevance: ReadonlyMap<string, number> }>;
-  /** The id Jev answers by, and the key of the returned relevance map. */
+  /** The id Decision 2 answers by, and the key of the returned relevance map. */
   idOf: (item: T) => string;
   /** What makes a cached judgment stale besides the model and the query, e.g. a content version. */
   keyOf: (item: T) => string;
-  /** Names the warning logged when Jev fails or runs out of time. */
+  /** Names the warning logged when Decision 2 fails or runs out of time. */
   event: string;
   component: string;
 }
 
 /**
- * A Jev judge with its own short-lived cache. It returns each item's relevance by `idOf`, judging
- * the uncached ones in parallel batches within one time budget, or null when Jev fails or is slow
- * so the caller falls back to text order.
+ * A Decision 2 judge with its own short-lived cache. It returns each item's relevance by `idOf`,
+ * judging the uncached ones in parallel batches within one time budget, or null when the call
+ * fails or is slow so the caller falls back to text order.
  */
 export function cachedJudge<T>(policy: JudgePolicy<T>) {
   const judgments = new Map<string, { p: number; expires: number }>();
@@ -45,10 +43,10 @@ export function cachedJudge<T>(policy: JudgePolicy<T>) {
   }
 
   return async (config: Config, query: string, pool: readonly T[], log: Logger) => {
-    const client = createJevClient({
-      apiKey: config.TYPESAFE_API_KEY!,
-      model: config.JEV_MODEL,
-      baseUrl: config.TYPESAFE_API_URL,
+    const client = createGeminiClient({
+      apiKey: config.GEMINI_API_KEY!,
+      model: config.GEMINI_MODEL,
+      baseUrl: config.GEMINI_API_URL,
     });
     const cacheKey = (item: T) => `${client.model}\n${query}\n${policy.keyOf(item)}`;
     const now = Date.now();

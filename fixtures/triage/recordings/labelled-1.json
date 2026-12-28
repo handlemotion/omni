@@ -1,14 +1,14 @@
 {
   "request": {
     "model": "gemini-decision-2",
-    "input": "{\"reader_note\":\"The reader owns this inbox. `latest_message` is the newest message in the thread and was sent to the reader.\",\"sender\":{\"name\":\"Lucía Ortega\",\"address\":\"lucia@northwind.example\"},\"subject\":\"Kickoff for the new Northwind site\",\"latest_message\":\"Hi Sam,\\n\\nWe're ready to start on the new site. Could you confirm which week works\\nfor the kickoff workshop, and send over the signed statement of work when\\nyou have a moment?\\n\\nThanks,\\nLucía\",\"thread\":{\"message_count\":1,\"reader_has_replied_before\":false},\"mail_headers\":{\"has_list_unsubscribe\":false}}",
+    "input": "{\"reader_note\":\"The reader owns this inbox. `latest_message` is the newest message in the thread and was sent to the reader (check `reader_in` and `to`/`cc` to see if the reader was addressed directly or only CC'd).\",\"sender\":{\"name\":\"Lucía Ortega\",\"address\":\"lucia@northwind.example\"},\"to\":[\"the reader\"],\"reader_in\":\"to\",\"subject\":\"Kickoff for the new Northwind site\",\"sent_date\":\"Monday, October 26, 2026\",\"latest_message\":\"Hi Sam,\\n\\nWe're ready to start on the new site. Could you confirm which week works\\nfor the kickoff workshop, and send over the signed statement of work when\\nyou have a moment?\\n\\nThanks,\\nLucía\",\"thread\":{\"message_count\":1,\"reader_has_replied_before\":false},\"mail_headers\":{\"has_list_unsubscribe\":false}}",
     "questions": {
       "expects_reply": {
         "type": "noul",
         "instructions": "Does the sender of `latest_message` expect the reader to reply?",
         "criteria": {
-          "true_description": "The sender asks the reader a question, asks them to decide or confirm something, or asks for something only the reader can send.",
-          "false_description": "The sender informs, confirms, or thanks the reader and would not be waiting for an answer."
+          "true_description": "The sender asks the reader (not just another recipient while the reader is only CC'd) a question, asks them to decide or confirm something, or asks for something only the reader can send.",
+          "false_description": "The sender informs, confirms, or thanks the reader, is addressing someone else while the reader is only CC'd, or would not be waiting for an answer from the reader."
         }
       },
       "automated": {
@@ -71,54 +71,54 @@
   },
   "response": {
     "answers": {
-      "promises_follow_up": {
-        "confidence": 0.9916222087248838,
-        "noul": 0.00837779127511626,
-        "type": "noul"
-      },
-      "bulk": {
-        "confidence": 0.996062761565608,
-        "noul": 0.003937238434392007,
+      "concerns_reader": {
+        "confidence": 0.9863402610386882,
+        "noul": 0.9863402610386882,
         "type": "noul"
       },
       "automated": {
-        "confidence": 0.9949784301961085,
-        "noul": 0.005021569803891527,
-        "type": "noul"
-      },
-      "label_0": {
-        "confidence": 0.9829367159382917,
-        "noul": 0.9829367159382917,
-        "type": "noul"
-      },
-      "campaign": {
-        "confidence": 0.9908413625485257,
-        "noul": 0.00915863745147423,
-        "type": "noul"
-      },
-      "label_1": {
-        "confidence": 0.9921511768554452,
-        "noul": 0.007848823144554758,
-        "type": "noul"
-      },
-      "concerns_reader": {
-        "confidence": 0.9871499054547473,
-        "noul": 0.9871499054547473,
+        "confidence": 0.9958850466622831,
+        "noul": 0.004114953337716941,
         "type": "noul"
       },
       "expects_reply": {
-        "confidence": 0.993929945568487,
-        "noul": 0.993929945568487,
+        "confidence": 0.994759083293664,
+        "noul": 0.994759083293664,
+        "type": "noul"
+      },
+      "promises_follow_up": {
+        "confidence": 0.993927252218671,
+        "noul": 0.00607274778132893,
+        "type": "noul"
+      },
+      "bulk": {
+        "confidence": 0.9969607778671685,
+        "noul": 0.003039222132831573,
+        "type": "noul"
+      },
+      "label_1": {
+        "confidence": 0.9926087200820441,
+        "noul": 0.007391279917955778,
+        "type": "noul"
+      },
+      "campaign": {
+        "confidence": 0.991340754508791,
+        "noul": 0.008659245491208934,
+        "type": "noul"
+      },
+      "label_0": {
+        "confidence": 0.983926693181566,
+        "noul": 0.983926693181566,
         "type": "noul"
       }
     },
     "usage": {
-      "total_tokens": 983,
-      "total_input_tokens": 983,
+      "total_tokens": 1069,
+      "total_input_tokens": 1069,
       "input_tokens_by_modality": [
         {
           "modality": "text",
-          "tokens": 983
+          "tokens": 1069
         }
       ],
       "total_output_tokens": 0

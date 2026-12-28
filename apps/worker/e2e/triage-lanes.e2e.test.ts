@@ -46,28 +46,101 @@ const keyring = parseKeyring(keyringText);
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
 let gemini: Awaited<ReturnType<typeof startGeminiReplay>>;
+let expo: Awaited<ReturnType<typeof startExpoPush>>;
 let worker: Awaited<ReturnType<typeof startWorker>>;
 let mail: { service: MailService; http: ReturnType<typeof serve> };
 
+async function startExpoPush() {
+  const payloads: Array<Array<{ to: string; title: string; body: string }>> = [];
+  const server: Server = createServer(async (req, res) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) chunks.push(chunk as Buffer);
+    const batch = JSON.parse(Buffer.concat(chunks).toString()) as Array<{
+      to: string;
+      title: string;
+      body: string;
+    }>;
+    payloads.push(batch);
+    res
+      .writeHead(200, { "content-type": "application/json" })
+      .end(JSON.stringify({ data: batch.map(() => ({ status: "ok" })) }));
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return {
+    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/push`,
+    payloads,
+    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+  };
+}
+
+function normalizeDynamicDates(request: unknown) {
+  const copy = structuredClone(request) as {
+    input?: string;
+    questions?: Record<string, unknown>;
+  };
+  if (copy.input) {
+    const parsed = JSON.parse(copy.input) as Record<string, unknown>;
+    delete parsed.sent_date;
+    delete parsed.today;
+    copy.input = JSON.stringify(parsed);
+  }
+  return copy;
+}
+
 async function startGeminiReplay() {
   const dir = new URL("triage/recordings/", fixtures);
-  const recordings = readdirSync(dir).map((file) => ({
-    id: file.replace(/\.json$/, ""),
-    ...(JSON.parse(readFileSync(new URL(file, dir), "utf8")) as {
+  const recordings = readdirSync(dir).map((file) => {
+    const raw = JSON.parse(readFileSync(new URL(file, dir), "utf8")) as {
       request: unknown;
       response: unknown;
-    }),
-  }));
+    };
+    return {
+      id: file.replace(/\.json$/, ""),
+      request: raw.request,
+      normalized: normalizeDynamicDates(raw.request),
+      response: raw.response,
+    };
+  });
   const hits: string[] = [];
   const unmatched: unknown[] = [];
   const server: Server = createServer(async (req, res) => {
     const chunks: Buffer[] = [];
     for await (const chunk of req) chunks.push(chunk as Buffer);
-    const body = JSON.parse(Buffer.concat(chunks).toString() || "null");
+    const body = JSON.parse(Buffer.concat(chunks).toString() || "null") as {
+      input?: string;
+      questions?: Record<string, { instructions?: string }>;
+    } | null;
+    if (
+      req.url === "/v1beta/decisions" &&
+      req.headers["x-goog-api-key"] === "recorded" &&
+      body?.input &&
+      body.input.includes('"backfill_note"') &&
+      body.questions
+    ) {
+      const state = JSON.parse(body.input) as { view?: { name?: string } };
+      const needle = (state.view?.name ?? "").toLowerCase();
+      const answers = Object.fromEntries(
+        Object.entries(body.questions).map(([id, q]) => {
+          const instructions = q.instructions ?? "";
+          const facts = instructions.slice(instructions.indexOf("\n") + 1).toLowerCase();
+          const match = Boolean(needle && facts.includes(needle));
+          return [id, { type: "noul", noul: match ? 0.96 : 0.04 }];
+        }),
+      );
+      hits.push(`backfill:${state.view?.name ?? ""}`);
+      res.writeHead(200, { "content-type": "application/json" }).end(
+        JSON.stringify({
+          answers,
+          usage: { total_input_tokens: 350, total_output_tokens: 0 },
+        }),
+      );
+      return;
+    }
+    const normalized = body ? normalizeDynamicDates(body) : null;
     const found =
       req.url === "/v1beta/decisions" &&
       req.headers["x-goog-api-key"] === "recorded" &&
-      recordings.find((r) => isDeepStrictEqual(r.request, body));
+      recordings.find((r) => isDeepStrictEqual(r.normalized, normalized));
     if (!found) {
       unmatched.push(body);
       res.writeHead(500).end("no recording for this request");
@@ -115,11 +188,16 @@ async function createTestBucket() {
 beforeAll(async () => {
   database = await createTestDatabase();
   gemini = await startGeminiReplay();
+  expo = await startExpoPush();
   const mailPort = await freePort();
   worker = await startWorker({
     databaseUrl: database.url,
     mailServiceUrl: `http://127.0.0.1:${mailPort}`,
-    vars: { GEMINI_API_URL: gemini.url },
+    vars: {
+      GEMINI_API_URL: gemini.url,
+      EXPO_PUSH_ENABLED: "true",
+      EXPO_PUSH_URL: expo.url,
+    },
     secrets: { GEMINI_API_KEY: "recorded" },
   });
   const bucket = await createTestBucket();
@@ -155,6 +233,7 @@ afterAll(async () => {
   await new Promise((resolve) => (mail?.http ? mail.http.close(resolve) : resolve(undefined)));
   await mail?.service.stop();
   await worker?.server.close();
+  await expo?.close();
   await gemini?.close();
   await database?.teardown();
 });
@@ -193,7 +272,13 @@ async function setUpReader() {
     20_000,
     { intervalMs: 100, detail: replayDetail },
   );
-  return { address, mailboxId: id, orgId: org.id, cookie: await signIn(worker, db, address) };
+  return {
+    address,
+    mailboxId: id,
+    orgId: org.id,
+    memberId: member.id,
+    cookie: await signIn(worker, db, address),
+  };
 }
 
 async function withImap<T>(user: string, task: (client: ImapFlow) => Promise<T>) {
@@ -551,4 +636,92 @@ test("the daily re-check keeps what is still open and clears what is over, stale
   expect(await lanesOf(other, stale.id)).toEqual([]);
   expect(await lanesOf(sorter, byHand.id)).toEqual(["needs_reply"]);
   expect(gemini.hits.slice(calls).toSorted()).toEqual(["event-over-1", "still-open-1"]);
+});
+
+test("CC'd mail stays out of Needs reply and multi-number OTP emails save the verified code", async () => {
+  const reader = await setUpReader();
+
+  const cc = await triagedOn(reader.mailboxId, await arrives("triage-cc-other.eml", reader));
+  expect(cc).toMatchObject({ triage: null, triageSource: "ai" });
+  expect(await lanesOf(reader, cc.id)).toEqual([]);
+
+  const otp = await triagedOn(reader.mailboxId, await arrives("triage-otp-multi.eml", reader));
+  expect(otp).toMatchObject({ triage: null, triageSource: "ai" });
+  const detail = await fetch(new URL(`/api/threads/${otp.id}`, worker.url), {
+    headers: { cookie: reader.cookie },
+  });
+  expect(detail.status).toBe(200);
+  const body = (await detail.json()) as {
+    messages: Array<{ verificationCode: string | null }>;
+  };
+  expect(body.messages[0]?.verificationCode).toBe("482913");
+});
+
+test("push notifications fire after Decision 2 confirms non-spam and stay silent on campaign spam", async () => {
+  const { db } = database;
+  const reader = await setUpReader();
+  const token = `ExponentPushToken[${randomUUID()}]`;
+  await db.insert(schema.pushTokens).values({
+    orgId: reader.orgId,
+    memberId: reader.memberId,
+    expoToken: token,
+    device: "ios",
+  });
+  const recentRaw = (fixtureName: string) =>
+    eml(fixtureName, reader.address).replace(/^Date:.*$/m, `Date: ${new Date().toUTCString()}`);
+  const pushesForReader = () => expo.payloads.flat().filter((item) => item.to === token);
+
+  const spamRaw = recentRaw("triage-campaign-check-in.eml");
+  await smtp(spamRaw, "casey@relayforge.example", reader.address);
+  const spamThread = await triagedOn(reader.mailboxId, header(spamRaw, "Message-ID"));
+  expect(spamThread).toMatchObject({ triage: null, archived: true });
+  expect(pushesForReader()).toHaveLength(0);
+
+  const realRaw = recentRaw("triage-inbound-request.eml");
+  await smtp(realRaw, "lucia@northwind.example", reader.address);
+  const realThread = await triagedOn(reader.mailboxId, header(realRaw, "Message-ID"));
+  expect(realThread).toMatchObject({ triage: "needs_reply", archived: false });
+  await waitFor(() => pushesForReader().length === 1, 10_000, { intervalMs: 100 });
+  expect(pushesForReader()[0]).toMatchObject({
+    to: token,
+    title: reader.address,
+    body: "New message",
+  });
+});
+
+test("creating a view or triggering backfill labels matching existing threads", async () => {
+  const reader = await setUpReader();
+  const thread = await triagedOn(
+    reader.mailboxId,
+    await arrives("triage-inbound-request.eml", reader),
+  );
+  const other = await triagedOn(
+    reader.mailboxId,
+    await arrives("triage-inbound-dinner.eml", reader),
+  );
+  expect(await labelsOn(thread.id)).toEqual([]);
+
+  const created = await api(reader, "POST", "/labels", {
+    name: "Northwind",
+    description: "Anything about the Northwind project",
+  });
+  await waitFor(async () => (await labelsOn(thread.id)).includes("Northwind"), 20_000, {
+    intervalMs: 100,
+    detail: replayDetail,
+  });
+  expect(await labelsOn(other.id)).toEqual([]);
+
+  await api(reader, "DELETE", `/threads/${thread.id}/labels/${created.label.id}`);
+  const backfillRes = await fetch(new URL(`/api/labels/${created.label.id}/backfill`, worker.url), {
+    method: "POST",
+    headers: { cookie: reader.cookie },
+  });
+  expect(backfillRes.status).toBe(202);
+  expect(await backfillRes.json()).toEqual({ queued: true });
+  await waitFor(
+    async () => gemini.hits.filter((h) => h === "backfill:Northwind").length >= 2,
+    20_000,
+    { intervalMs: 100, detail: replayDetail },
+  );
+  expect(await labelsOn(thread.id)).toEqual([]);
 });

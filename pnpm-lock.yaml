@@ -833,13 +833,12 @@ importers:
       '@anthropic-ai/sdk':
         specifier: ^1.14.0
         version: 1.14.0(zod@4.6.7)
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
-    devDependencies:
       '@omni/mail-core':
         specifier: workspace:*
         version: link:../mail-core
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
 
   packages/auth:
     dependencies:

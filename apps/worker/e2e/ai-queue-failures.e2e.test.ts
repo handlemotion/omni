@@ -17,10 +17,10 @@ import {
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
 let mailService: Awaited<ReturnType<typeof startMailServiceEndpoint>>;
-let typesafe: Awaited<ReturnType<typeof startTypesafe>>;
+let gemini: Awaited<ReturnType<typeof startGemini>>;
 let worker: Awaited<ReturnType<typeof startWorker>>;
 
-async function startTypesafe() {
+async function startGemini() {
   const state = { status: 503, requests: 0 };
   const server: Server = createServer(async (req, res) => {
     const chunks: Buffer[] = [];
@@ -31,13 +31,12 @@ async function startTypesafe() {
       Object.keys(asked.questions ?? {}).map((name) => [name, { type: "noul", noul: 0.1 }]),
     );
     const answer = {
-      model: "e2e",
       answers,
-      usage: { input_tokens: 100, output_tokens: 10 },
+      usage: { total_input_tokens: 100, total_output_tokens: 0 },
     };
     res
       .writeHead(state.status, { "content-type": "application/json" })
-      .end(JSON.stringify(state.status === 200 ? answer : { error: "e2e" }));
+      .end(JSON.stringify(state.status === 200 ? answer : { error: { code: "invalid" } }));
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address() as AddressInfo;
@@ -51,18 +50,18 @@ async function startTypesafe() {
 beforeAll(async () => {
   database = await createTestDatabase();
   mailService = await startMailServiceEndpoint();
-  typesafe = await startTypesafe();
+  gemini = await startGemini();
   worker = await startWorker({
     databaseUrl: database.url,
     mailServiceUrl: mailService.url,
-    vars: { TYPESAFE_API_URL: typesafe.url },
-    secrets: { TYPESAFE_API_KEY: "e2e" },
+    vars: { GEMINI_API_URL: gemini.url },
+    secrets: { GEMINI_API_KEY: "e2e" },
   });
 });
 
 afterAll(async () => {
   await worker?.server.close();
-  await typesafe?.close();
+  await gemini?.close();
   await mailService?.close();
   await database?.teardown();
 });
@@ -92,8 +91,8 @@ const deadLetter = async (jobId: string) =>
   )[0];
 
 test("a job no retry can fix is dead-lettered on its first attempt, not retried for 15 minutes", async () => {
-  typesafe.state.status = 400;
-  typesafe.state.requests = 0;
+  gemini.state.status = 400;
+  gemini.state.requests = 0;
   const refused = { ...(await threadToTriage("refused")), jobId: randomUUID() };
   await enqueue(refused);
   const malformed = { ...(await threadToTriage("malformed")), jobId: randomUUID() };
@@ -113,8 +112,8 @@ test("a job no retry can fix is dead-lettered on its first attempt, not retried 
         attempts: 1,
       });
   }
-  expect((await deadLetter(refused.jobId))?.error).toContain("TypeSafe returned 400");
-  expect(typesafe.state.requests).toBe(1);
+  expect((await deadLetter(refused.jobId))?.error).toContain("Gemini returned 400");
+  expect(gemini.state.requests).toBe(1);
   expect(
     workerEvents(worker).filter(
       (e) =>
@@ -124,8 +123,8 @@ test("a job no retry can fix is dead-lettered on its first attempt, not retried 
 });
 
 test("a job that may pass later is retried in the invocation, then by Queues, and not dead-lettered", async () => {
-  typesafe.state.status = 503;
-  typesafe.state.requests = 0;
+  gemini.state.status = 503;
+  gemini.state.requests = 0;
   const job = { ...(await threadToTriage("overloaded")), jobId: randomUUID() };
   await enqueue(job);
 
@@ -134,7 +133,7 @@ test("a job that may pass later is retried in the invocation, then by Queues, an
     (e) => e.event === "ai.job_failed" && e.jobId === job.jobId,
   );
   expect(failed).toMatchObject({ attempts: 1, permanent: false, step: "triage" });
-  expect(typesafe.state.requests).toBe(3);
+  expect(gemini.state.requests).toBe(3);
   expect(await deadLetter(job.jobId)).toBeUndefined();
   expect(
     workerEvents(worker).filter((e) => e.event === "ai.job_dead" && e.jobId === job.jobId),
@@ -147,7 +146,7 @@ test("a job that may pass later is retried in the invocation, then by Queues, an
 });
 
 test("a triage that could not be saved adds no AI usage, and its retry adds it once", async () => {
-  typesafe.state.status = 200;
+  gemini.state.status = 200;
   const job = { ...(await threadToTriage("unsaved")), jobId: randomUUID() };
   const usage = () =>
     database.db
@@ -173,5 +172,5 @@ test("a triage that could not be saved adds no AI usage, and its retry adds it o
   const again = { ...job, jobId: randomUUID() };
   await enqueue(again);
   await waitForEvents(worker, (e) => e.event === "ai.job" && e.threadId === job.threadId);
-  expect(await usage()).toEqual([{ tokensIn: 100, tokensOut: 10 }]);
+  expect(await usage()).toEqual([{ tokensIn: 100, tokensOut: 0 }]);
 });
