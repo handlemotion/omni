@@ -41,8 +41,8 @@ export function DropdownSection<T extends object>({
 
 export const dropdownItemStyles = tv({
   base: [
-    "min-w-0 [--me-icon:--spacing(2)] sm:[--me-icon:--spacing(1.5)]",
-    "col-span-full grid min-h-8 grid-cols-[auto_1fr_1.5rem_0.5rem_auto] ps-2 pe-6 py-1.5 supports-[grid-template-columns:subgrid]:grid-cols-subgrid",
+    "min-w-0 [--me-icon:--spacing(2.5)] sm:[--me-icon:--spacing(2)]",
+    "col-span-full grid min-h-7.5 grid-cols-[auto_1fr_1.5rem_0.5rem_auto] ps-2 pe-6 py-1 supports-[grid-template-columns:subgrid]:grid-cols-subgrid",
     "transition-[background-color] duration-150 ease-out motion-reduce:transition-none",
     "not-has-[[slot=description]]:items-center",
     "group relative cursor-default select-none rounded-[6px] outline-0",
@@ -153,7 +153,7 @@ export function DropdownSeparator({ className, ...props }: Omit<SeparatorProps, 
   return (
     <Separator
       orientation="horizontal"
-      className={cn("col-span-full mx-2 my-1 h-px bg-border", className)}
+      className={cn("col-span-full -mx-1 my-1 h-px bg-border", className)}
       {...props}
     />
   );

@@ -402,7 +402,7 @@ export function MenuSection({ className, labelClassName, label, children }: Menu
 /** Inset hairline dividing groups inside the menu's `p-1` frame. */
 export function MenuSeparator({ className }: { className?: string }) {
   return (
-    <MenuSeparatorPrimitive className={cn("col-span-full mx-1.5 my-1 h-px bg-border", className)} />
+    <MenuSeparatorPrimitive className={cn("col-span-full -mx-1 my-1 h-px bg-border", className)} />
   );
 }
 export const MenuShortcut = DropdownKeyboard;

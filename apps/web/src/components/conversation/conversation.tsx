@@ -47,27 +47,80 @@ export function Conversation({ threadId }: { threadId: string }) {
       } as never),
   );
   const scroller = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
   const reader = useReaderView(threadId, thread, isSingleEmail(thread, pending.length));
   const single = reader.view === "email";
   const atBottom = useRef(true);
+  const chasingBottom = useRef(false);
+  const chaseAttempts = useRef(0);
   const [isAtBottom, setIsAtBottom] = useState(true);
+  const [isScrolled, setIsScrolled] = useState(false);
 
-  const toEnd = (behavior: ScrollBehavior = "auto") =>
-    scroller.current?.scrollTo({ top: single ? 0 : scroller.current.scrollHeight, behavior });
+  const toEnd = (behavior: ScrollBehavior = "auto") => {
+    const el = scroller.current;
+    if (!el) return;
+    const top = single ? 0 : Math.max(0, el.scrollHeight - el.clientHeight);
+    el.scrollTo({ top, behavior });
+  };
+  const jumpToLatest = () => {
+    if (single) return toEnd("smooth");
+    chasingBottom.current = true;
+    chaseAttempts.current = 0;
+    toEnd("smooth");
+  };
   useLayoutEffect(() => {
     atBottom.current = true;
+    chasingBottom.current = false;
     setIsAtBottom(true);
     toEnd();
+    setIsScrolled((scroller.current?.scrollTop ?? 0) > 4);
   }, [threadId, reader.view, single ? reader.email?.id : undefined]);
   useLayoutEffect(() => {
     if (atBottom.current) toEnd();
   }, [thread?.messages.length, pending.length]);
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    const body = content.current;
+    if (!el || !body || single) return;
+    const cancel = () => {
+      chasingBottom.current = false;
+    };
+    const settle = () => {
+      if (!chasingBottom.current) return;
+      if (el.scrollHeight - el.scrollTop - el.clientHeight <= 4) {
+        chasingBottom.current = false;
+        return;
+      }
+      if (++chaseAttempts.current > 4) {
+        chasingBottom.current = false;
+        return;
+      }
+      toEnd(chaseAttempts.current === 1 ? "smooth" : "auto");
+    };
+    const observer = new ResizeObserver(() => {
+      if (chasingBottom.current || atBottom.current) toEnd("auto");
+    });
+    observer.observe(body);
+    el.addEventListener("wheel", cancel, { passive: true });
+    el.addEventListener("touchstart", cancel, { passive: true });
+    el.addEventListener("pointerdown", cancel, { passive: true });
+    el.addEventListener("scrollend", settle);
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("wheel", cancel);
+      el.removeEventListener("touchstart", cancel);
+      el.removeEventListener("pointerdown", cancel);
+      el.removeEventListener("scrollend", settle);
+    };
+  }, [threadId, single]);
   const onScroll = () => {
     const el = scroller.current;
     if (!el) return;
     const bottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
     atBottom.current = bottom;
+    if (el.scrollHeight - el.scrollTop - el.clientHeight <= 4) chasingBottom.current = false;
     setIsAtBottom(bottom);
+    setIsScrolled(el.scrollTop > 4);
   };
 
   if (!thread) return <ConversationPlaceholder fetchStatus={fetchStatus} error={error} />;
@@ -75,7 +128,7 @@ export function Conversation({ threadId }: { threadId: string }) {
 
   return (
     <section aria-label="Conversation" className={SECTION}>
-      <ConversationHeader thread={thread} single={single} />
+      <ConversationHeader thread={thread} single={single} scrolled={isScrolled} />
       <ComposerProvider
         key={threadId}
         threadId={threadId}
@@ -85,9 +138,9 @@ export function Conversation({ threadId }: { threadId: string }) {
         <div
           ref={scroller}
           onScroll={onScroll}
-          className={`${SCROLLER} overflow-y-auto ${single ? "" : "scroll-pt-bar"}`}
+          className={`${SCROLLER} overflow-y-auto ${single ? "" : "scroll-pt-14"}`}
         >
-          <Column single={single}>
+          <Column ref={content} single={single}>
             <Timeline
               key={threadId}
               thread={thread}
@@ -103,7 +156,7 @@ export function Conversation({ threadId }: { threadId: string }) {
             thread={thread}
             reader={single ? reader : undefined}
             showLatest={!single && !isAtBottom}
-            onScrollToLatest={() => toEnd("smooth")}
+            onScrollToLatest={jumpToLatest}
           />
         </div>
       </ComposerProvider>
@@ -155,12 +208,21 @@ const SCROLLER = "flex min-h-0 flex-1 flex-col";
 const COLUMN_SINGLE = `flex grow flex-col ${READING}`;
 const COLUMN_THREAD = `flex grow flex-col gap-3 px-3 ${READING}`;
 
-function Column({ single, children }: { single: boolean; children: ReactNode }) {
+function Column({
+  ref,
+  single,
+  children,
+}: {
+  ref?: React.Ref<HTMLDivElement>;
+  single: boolean;
+  children: ReactNode;
+}) {
   const composer = useComposerState();
   const replying = !single && composer.email;
   return (
     <div
-      className={`${single ? COLUMN_SINGLE : `${COLUMN_THREAD} pt-bar`} ${replying ? "pb-6" : "pb-20"}`}
+      ref={ref}
+      className={`${single ? COLUMN_SINGLE : `${COLUMN_THREAD} pt-14`} ${replying ? "pb-6" : "pb-20"}`}
     >
       {children}
     </div>

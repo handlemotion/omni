@@ -29,7 +29,15 @@ import { leavesView } from "@/lib/threads.ts";
  * actions over the cards; single-message emails unify thread actions into the message header and
  * keep this bar only for phone navigation (Back / previous / next).
  */
-export function ConversationHeader({ thread, single }: { thread: Thread; single?: boolean }) {
+export function ConversationHeader({
+  thread,
+  single,
+  scrolled,
+}: {
+  thread: Thread;
+  single?: boolean;
+  scrolled?: boolean;
+}) {
   if (single) {
     return (
       <header className="shrink-0 bg-background md:hidden">
@@ -40,21 +48,26 @@ export function ConversationHeader({ thread, single }: { thread: Thread; single?
     );
   }
   const count = thread.messages.length;
+  const islandBorder = scrolled ? "border-foreground/6" : "border-transparent";
   return (
     <header className="pointer-events-none absolute inset-x-0 top-0 z-20 shrink-0">
-      <div className="flex h-bar items-center gap-2 px-2 md:px-3">
-        <div className="pointer-events-auto flex h-8 min-w-0 items-center gap-1.5 rounded-full border border-foreground/6 bg-background px-3 md:hidden">
+      <div className="flex items-center gap-2 p-2 md:p-3">
+        <div
+          className={`pointer-events-auto flex h-8 min-w-0 items-center gap-1.5 rounded-full border bg-background px-3 transition-colors duration-150 md:hidden ${islandBorder}`}
+        >
           <Steps threadId={thread.id} />
         </div>
-        <div className="pointer-events-auto flex h-8 min-w-0 items-center rounded-full border border-foreground/6 bg-background px-3">
-          <span className="truncate text-xs font-medium text-muted-foreground tabular-nums">
+        <div
+          className={`pointer-events-auto flex h-8 min-w-0 items-center gap-2 rounded-full border bg-background ps-3 pe-3 transition-colors duration-150 has-[[data-slot=thread-labels]]:pe-1.5 ${islandBorder}`}
+        >
+          <span className="shrink-0 truncate text-xs font-medium text-muted-foreground tabular-nums">
             {count} {count === 1 ? "Message" : "Messages"}
           </span>
-        </div>
-        <div className="pointer-events-auto flex min-w-0 items-center">
           <ThreadLabels thread={thread} />
         </div>
-        <div className="pointer-events-auto ms-auto flex h-8 shrink-0 items-center gap-0.5 rounded-full border border-foreground/6 bg-background p-0.5">
+        <div
+          className={`pointer-events-auto ms-auto flex h-8 shrink-0 items-center gap-0.5 rounded-full border bg-background px-1.5 py-0.5 transition-colors duration-150 ${islandBorder}`}
+        >
           <ThreadActions thread={thread} />
         </div>
       </div>
@@ -69,7 +82,7 @@ export function ThreadLabels({ thread }: { thread: Thread }) {
   const labels = row ? rowLabels(allLabels, row) : [];
   if (!labels.length) return null;
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+    <div data-slot="thread-labels" className="flex min-w-0 flex-wrap items-center gap-1.5">
       {labels.map((label) => (
         <LabelPill key={label.id} label={label} />
       ))}

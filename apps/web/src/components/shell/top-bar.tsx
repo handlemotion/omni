@@ -25,7 +25,7 @@ export function TopBar() {
       className={cn(
         "relative z-20 flex shrink-0 flex-wrap items-center gap-x-1.5 px-2 md:h-bar md:flex-nowrap",
         controls && "md:pe-36.5",
-        desktop.platform === "mac" && "md:ps-22.5",
+        desktop.platform === "mac" && "md:ps-23.5",
       )}
     >
       <div className="me-1.5 flex h-bar items-center gap-0.5">
