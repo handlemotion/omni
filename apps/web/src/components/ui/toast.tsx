@@ -1,16 +1,11 @@
-import {
-  CheckCircleIcon,
-  ExclamationTriangleIcon,
-  InformationCircleIcon,
-  XCircleIcon,
-} from "@heroicons/react/20/solid";
 import { cn } from "cn";
 import type { CSSProperties, ReactNode } from "react";
 import { Toaster as Sonner, toast, type ToasterProps } from "sonner";
+import { IconCircleCheck, IconCircleX, IconTriangleAlert } from "@/components/icons/central";
 
 const MAX_TOAST_LENGTH = 160;
-const NOTICE_DURATION_MS = 4_000;
-const ERROR_DURATION_MS = 6_000;
+const NOTICE_DURATION_MS = 3_500;
+const ERROR_DURATION_MS = 5_000;
 
 type ToastId = string | number;
 
@@ -64,13 +59,16 @@ export function Toaster({
     <Sonner
       className={cn("toaster group font-sans", setup && "setup-toaster")}
       closeButton={setup}
-      {...(setup && { icons: { error: <XCircleIcon className="size-4" /> } })}
+      {...(setup && { icons: { error: <IconCircleX className="size-4" /> } })}
       duration={NOTICE_DURATION_MS}
-      position="bottom-center"
+      gap={8}
+      offset={24}
+      position="bottom-right"
       theme="system"
-      style={{ "--width": "min(356px, calc(100vw - 2rem))", ...style } as CSSProperties}
+      style={{ "--width": "min(420px, calc(100vw - 32px))", ...style } as CSSProperties}
       toastOptions={{
         ...toastOptions,
+        style: { width: "100%", ...toastOptions?.style },
         classNames: {
           ...toastOptions?.classNames,
           toast: cn("!w-(--width) !max-w-[calc(100vw-2rem)]", toastOptions?.classNames?.toast),
@@ -83,19 +81,32 @@ export function Toaster({
   );
 }
 
-const toneIconClassName = "aspect-square h-[1.56cap] w-auto shrink-0 translate-y-[0.28cap]";
+function IconBadge({ children }: { children: ReactNode }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none inline-flex size-[34px] shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-toast-badge select-none [&_svg]:block [&_svg]:size-4"
+    >
+      {children}
+    </span>
+  );
+}
 
-const TONE_ICONS: Record<ToastTone, ReactNode> = {
-  success: <CheckCircleIcon aria-hidden className={cn(toneIconClassName, "text-success")} />,
-  error: <XCircleIcon aria-hidden className={cn(toneIconClassName, "text-danger")} />,
-  warning: (
-    <ExclamationTriangleIcon
-      aria-hidden
-      className={cn(toneIconClassName, "text-warning-subtle-foreground")}
-    />
+const TONE_BADGES: Partial<Record<ToastTone, ReactNode>> = {
+  success: (
+    <IconBadge>
+      <IconCircleCheck aria-hidden className="text-success" />
+    </IconBadge>
   ),
-  info: (
-    <InformationCircleIcon aria-hidden className={cn(toneIconClassName, "text-muted-foreground")} />
+  error: (
+    <IconBadge>
+      <IconTriangleAlert aria-hidden className="text-danger" />
+    </IconBadge>
+  ),
+  warning: (
+    <IconBadge>
+      <IconTriangleAlert aria-hidden className="text-warning-subtle-foreground" />
+    </IconBadge>
   ),
 };
 
@@ -106,19 +117,20 @@ function shorten(message: string) {
 
 function ToastButton(props: {
   action: ToastAction;
-  emphasis: "primary" | "quiet";
+  emphasis: "ink" | "default";
   onDone?: () => void;
 }) {
   return (
     <button
       type="button"
       className={cn(
-        "inline-flex h-6 shrink-0 cursor-pointer items-center rounded-sm px-2 text-sm leading-5 font-medium tracking-[-0.01em]",
+        "inline-flex h-[30px] shrink-0 cursor-pointer items-center justify-center rounded-full px-3 text-[13px] leading-none font-normal whitespace-nowrap select-none",
         "outline-none focus-visible:inset-ring focus-visible:inset-ring-ring",
-        "disabled:cursor-not-allowed disabled:opacity-50",
-        props.emphasis === "primary"
-          ? "bg-primary-button text-primary-foreground hover:bg-primary-button/90"
-          : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+        "transition-[background-color,color,transform,opacity] duration-150 ease-out active:scale-[0.98]",
+        "disabled:cursor-not-allowed disabled:opacity-45",
+        props.emphasis === "ink"
+          ? "bg-toast-ink text-toast-ink-foreground hover:bg-toast-ink-hover active:opacity-90"
+          : "bg-toast-action text-foreground hover:bg-toast-action-hover active:bg-toast-action-active",
       )}
       onClick={() => {
         props.action.onClick();
@@ -138,45 +150,48 @@ interface ToastCardProps {
 }
 
 /**
- * The toast card, in the page's theme: foreground text on the background with a hairline border,
- * the tone carried by the icon alone. Stacked behind the front toast, a card's text fades.
- *
- * Room, in ink: 8px above and below the 24px action (12px to the icon's shape and the text),
- * 12px from the left edge to the icon, 8px from the right edge to the action.
+ * The toast card (copied from eevee): elevated card with hairline edge and soft drop, an icon
+ * badge for success/error/warning (none for neutral info), and pill actions on the right.
  */
 export function ToastCard({ tone, message, description, children }: ToastCardProps) {
+  const isError = tone === "error";
+  const badge = TONE_BADGES[tone];
   return (
     <div
       data-slot="toast"
       data-tone={tone}
-      className={cn(
-        "relative flex h-full w-full flex-col overflow-hidden rounded-lg border border-border bg-background text-foreground shadow-overlay",
-      )}
+      role={isError ? "alert" : "status"}
+      className="relative flex min-h-[56px] w-full items-center justify-between gap-3 overflow-hidden rounded-[16px] border-[0.75px] border-toast-border bg-toast px-3 py-2.5 text-foreground [box-shadow:var(--toast-shadow)] select-none"
     >
       <div
         className={cn(
-          "flex flex-1 items-baseline gap-2.5 py-2 ps-3 pe-2 text-sm transition-opacity duration-200",
+          "flex w-full min-w-0 flex-1 items-center justify-between gap-3 transition-opacity duration-200",
           "[[data-expanded=false][data-front=false]_&]:opacity-0",
         )}
       >
-        {TONE_ICONS[tone]}
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <p
-            data-slot="toast-message"
-            className="line-clamp-3 text-sm leading-5 tracking-[-0.01em] text-pretty break-words"
-          >
-            {message}
-          </p>
-          {description && (
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          {badge}
+          <div className="flex min-w-0 flex-col gap-0.5">
             <p
-              data-slot="toast-description"
-              className="line-clamp-2 text-sm leading-5 tracking-[-0.01em] break-words text-muted-foreground"
+              data-slot="toast-message"
+              className="line-clamp-3 text-[13.5px] leading-[1.3] font-medium break-words text-foreground"
             >
-              {description}
+              {message}
             </p>
-          )}
+            {description && (
+              <p
+                data-slot="toast-description"
+                className={cn(
+                  "text-[12px] leading-[1.35] font-normal break-words text-muted-foreground",
+                  isError ? "line-clamp-6" : "line-clamp-2",
+                )}
+              >
+                {description}
+              </p>
+            )}
+          </div>
         </div>
-        {children && <div className="flex shrink-0 items-baseline gap-0.5">{children}</div>}
+        {children && <div className="flex shrink-0 items-center gap-1.5">{children}</div>}
       </div>
     </div>
   );
@@ -192,7 +207,11 @@ function notice(tone: ToastTone, message: string, options: NoticeOptions = {}) {
         description={options.description ? shorten(options.description) : undefined}
       >
         {options.action && (
-          <ToastButton action={options.action} emphasis="quiet" onDone={() => toast.dismiss(id)} />
+          <ToastButton
+            action={options.action}
+            emphasis={tone === "error" ? "ink" : "default"}
+            onDone={() => toast.dismiss(id)}
+          />
         )}
       </ToastCard>
     ),
@@ -223,8 +242,8 @@ export const appToast = {
           message={shorten(message)}
           description={options.description ? shorten(options.description) : undefined}
         >
-          {options.secondary && <ToastButton action={options.secondary} emphasis="quiet" />}
-          <ToastButton action={options.primary} emphasis="primary" />
+          {options.secondary && <ToastButton action={options.secondary} emphasis="default" />}
+          <ToastButton action={options.primary} emphasis="ink" />
         </ToastCard>
       ),
       { id: options.id, duration: Number.POSITIVE_INFINITY, dismissible: false },
