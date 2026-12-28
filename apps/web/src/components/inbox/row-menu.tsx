@@ -34,9 +34,11 @@ export function RowMenu(props: {
   actions: RefObject<ThreadListActions | null>;
   /** Mail already in Trash has nowhere further to go. */
   inTrash?: boolean;
+  /** Called after dismissing a row from the current view so an open thread can move to the next one. */
+  onDismiss?: (id: string) => void;
   children: ReactNode;
 }) {
-  const run = useRowActions(props.href, props.actions);
+  const run = useRowActions(props.href, props.actions, props.onDismiss);
   const labels = useLabels().data ?? [];
   const labelItems = (row: ListRow) =>
     labels.map((label) => {
@@ -84,6 +86,7 @@ export function RowMenu(props: {
 function useRowActions(
   href: (threadId: string) => string,
   actions: RefObject<ThreadListActions | null>,
+  onDismiss?: (id: string) => void,
 ) {
   const navigate = useNavigate();
   const markRead = useMarkRead();
@@ -97,6 +100,7 @@ function useRowActions(
     label: toggleLabel,
     dismiss: (row: ListRow, view: MailLabel) => {
       toggleLabel(row, view);
+      onDismiss?.(row.id);
       const without = { ...row, lane: null, labels: row.labels?.filter((id) => id !== view.id) };
       offerUndo(`Dismissed from ${view.name}`, () => toggleLabel(without, view));
     },

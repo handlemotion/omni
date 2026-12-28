@@ -173,9 +173,9 @@ function WorkspaceMenu(props: {
           id={workspace.id}
           textValue={label(workspace)}
           onAction={() => props.onChoose(workspace)}
-          className="ps-1.5 pe-1.5"
+          className="pe-2"
         >
-          <WorkspaceMark workspace={workspace} size={20} />
+          <WorkspaceMark workspace={workspace} size={18} />
           <Label name={label(workspace)} current={workspace.id === props.currentId} />
         </MenuItem>
       ))}

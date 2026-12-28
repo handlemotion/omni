@@ -110,9 +110,13 @@ test("a view made in the tabs goes on a row from its menu, shows as a pill, and 
   await page.getByRole("row", { name: /Invoice 42/ }).waitFor();
 
   const billed = page.getByRole("row", { name: /Invoice 42/ });
-  await billed.click({ button: "right" });
+  await billed.click({ position: { x: 180, y: 20 } });
+  const reader = page.getByRole("region", { name: "Conversation" });
+  await reader.waitFor();
+  await billed.click({ button: "right", position: { x: 180, y: 20 } });
   await menu.getByRole("menuitem", { name: "Dismiss" }).click();
   await billed.waitFor({ state: "detached" });
+  await reader.waitFor({ state: "detached" });
   await expect
     .poll(async () => (await db.select().from(schema.threadLabelDismissals)).length)
     .toBe(1);

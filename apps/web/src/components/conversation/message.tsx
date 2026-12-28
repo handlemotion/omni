@@ -253,7 +253,7 @@ function EmailHeader(props: {
           size="lg"
           who={byAddress(message.fromAddress)}
           name={sender}
-          className="bg-accent text-foreground outline-0 mix-blend-tint [--avatar-size:38px]"
+          className="bg-foreground/7 text-foreground outline-0 [--avatar-size:38px]"
         />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <div className="flex items-center justify-between gap-2 leading-[18px]">
@@ -279,7 +279,7 @@ function EmailHeader(props: {
               )}
             </div>
           </div>
-          <div className="flex items-baseline justify-between gap-3 leading-[18px]">
+          <div className="flex items-start justify-between gap-3 leading-[18px]">
             {isFirst ? (
               <Heading
                 level={2}
@@ -296,14 +296,6 @@ function EmailHeader(props: {
                 {subject}
               </p>
             )}
-            {threadActions && (
-              <time
-                dateTime={message.sentAt}
-                className="shrink-0 text-xs text-subtle-foreground tabular-nums"
-              >
-                {messageTime(message.sentAt)}
-              </time>
-            )}
           </div>
           <div className="flex flex-wrap items-center gap-2 leading-[18px]">
             <Button
@@ -318,6 +310,14 @@ function EmailHeader(props: {
               <IconChevronDown className={open ? "rotate-180" : ""} />
             </Button>
             {threadLabels}
+            {threadActions && (
+              <time
+                dateTime={message.sentAt}
+                className="ms-auto shrink-0 text-xs text-subtle-foreground tabular-nums"
+              >
+                {messageTime(message.sentAt)}
+              </time>
+            )}
           </div>
         </div>
       </div>

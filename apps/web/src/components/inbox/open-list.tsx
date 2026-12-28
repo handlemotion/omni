@@ -18,6 +18,16 @@ export const OpenListContext = createContext<OpenList | null>(null);
 /** The list behind the open thread, so it can be switched without the list on screen. */
 export const useOpenList = () => use(OpenListContext);
 
+/** Where to navigate when `threadId` leaves `list`: the next row, the previous one, or the empty list. */
+export function nextThreadHref(
+  list: Pick<OpenList, "href" | "closeHref"> & { rows: readonly { id: string }[] },
+  threadId: string,
+) {
+  const at = list.rows.findIndex((row) => row.id === threadId);
+  const next = at === -1 ? undefined : (list.rows[at + 1] ?? list.rows[at - 1]);
+  return next ? list.href(next.id) : list.closeHref;
+}
+
 const AHEAD = [1, 2, -1];
 
 /**

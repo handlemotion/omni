@@ -121,16 +121,18 @@ function pageBehind(frame: HTMLIFrameElement) {
 
 function edgeColour(doc: Document) {
   let el: Element | null = doc.body;
-  for (let depth = 0; el && depth < 8; depth++) {
+  for (let depth = 0; el && depth < 16; depth++) {
     const style = styleOf(el);
-    if (style.backgroundImage !== "none") return null;
     const color = parseColor(style.backgroundColor);
-    if (color && color.a > 0) return color.a === 1 ? style.backgroundColor : null;
+    if (color && color.a === 1) return style.backgroundColor;
+    if (style.backgroundImage !== "none" || (color && color.a > 0)) return null;
     const box = el.getBoundingClientRect();
     el =
       [...el.children].find((child) => {
         const inner = child.getBoundingClientRect();
-        return inner.width >= box.width - 1 && inner.height >= box.height * 0.9 && inner.height > 0;
+        return (
+          inner.width >= box.width - 4 && inner.height >= box.height * 0.85 && inner.height > 0
+        );
       }) ?? null;
   }
   return null;

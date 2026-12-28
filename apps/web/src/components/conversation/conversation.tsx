@@ -1,12 +1,11 @@
 import type { Message, Thread } from "@omni/client";
 import type { FetchStatus } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Skeleton, SkeletonBox } from "skullet/react";
 import { IconArrowDown } from "@/components/icons/central";
 import { Button } from "@/components/ui/button";
 import { ShowMore } from "@/components/ui/show-more";
-import { TopFade, useSlidingFade } from "@/components/ui/top-fade";
 import { usePrefetchNeighbours } from "@/components/inbox/open-list";
 import { OfflineState } from "@/components/errors/error-screen";
 import { useRetryNow } from "@/hooks/use-connectivity.ts";
@@ -86,7 +85,7 @@ export function Conversation({ threadId }: { threadId: string }) {
         <div
           ref={scroller}
           onScroll={onScroll}
-          className={`${SCROLLER} overflow-y-auto overscroll-none ${single ? "" : "scroll-pt-bar"}`}
+          className={`${SCROLLER} overflow-y-auto ${single ? "" : "scroll-pt-bar"}`}
         >
           <Column single={single}>
             <Timeline
@@ -107,7 +106,6 @@ export function Conversation({ threadId }: { threadId: string }) {
             onScrollToLatest={() => toEnd("smooth")}
           />
         </div>
-        {!single && <ConversationFade scroller={scroller} />}
       </ComposerProvider>
     </section>
   );
@@ -156,11 +154,6 @@ const SECTION = "relative flex min-w-0 flex-1 flex-col";
 const SCROLLER = "flex min-h-0 flex-1 flex-col";
 const COLUMN_SINGLE = `flex grow flex-col ${READING}`;
 const COLUMN_THREAD = `flex grow flex-col gap-3 px-3 ${READING}`;
-
-function ConversationFade({ scroller }: { scroller: RefObject<HTMLDivElement | null> }) {
-  const fade = useSlidingFade(scroller);
-  return <TopFade ref={fade.ref} style={{ ...fade.style, top: 0 }} />;
-}
 
 function Column({ single, children }: { single: boolean; children: ReactNode }) {
   const composer = useComposerState();
