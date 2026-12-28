@@ -10,8 +10,8 @@ import { SettingsToggleRow } from "./kit/settings-toggle-row";
 const DESCRIPTIONS = {
   unsupported: "This browser can't show notifications.",
   blocked: "Blocked for Wok in this browser's site settings.",
-  on: "When someone comments on your files or joins the workspace.",
-  off: "When someone comments on your files or joins the workspace.",
+  on: "When new mail arrives.",
+  off: "When new mail arrives.",
 } as const;
 
 export function NotificationsPage() {

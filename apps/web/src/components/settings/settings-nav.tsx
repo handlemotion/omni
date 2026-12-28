@@ -2,7 +2,7 @@ import type { Workspace } from "@omni/client";
 import { useLocation } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { IconChevronLeft } from "@/components/icons/central";
-import { moduleHome, WorkspaceSwitcher } from "@/components/shell/module-switcher";
+import { WorkspaceSwitcher } from "@/components/shell/workspace-switcher";
 import { SearchField, SearchInput } from "@/components/ui/search-field";
 import {
   Sidebar,
@@ -16,8 +16,7 @@ import { appToast } from "@/components/ui/toast";
 import { useMember } from "@/hooks/use-session.ts";
 import { rememberAppHref, settingsBackHref } from "@/hooks/use-settings.ts";
 import { useOpenWorkspace, useWorkspaceSlug } from "@/hooks/use-workspaces.ts";
-import { RailSidebar } from "@/components/shell/module-rail";
-import { workspaceHref } from "@/lib/workspaces.ts";
+import { workspaceHome, workspaceHref } from "@/lib/workspaces.ts";
 import { matches, type PageDefinition, useAccountPages, useWorkspacePages } from "./settings-pages";
 
 export function SettingsNav() {
@@ -43,7 +42,20 @@ export function SettingsNav() {
       <Group label="Workspace" pages={shownWorkspace} switcher={<SettingsWorkspaceSwitcher />} />
     </>
   );
-  if (!isMobile) return <RailSidebar title="Settings">{items}</RailSidebar>;
+  if (!isMobile) {
+    return (
+      <Sidebar
+        collapsible="none"
+        closeButton={false}
+        className="shrink-0 border-e bg-background p-2"
+      >
+        <SidebarContent className="*:shrink-0">
+          {back}
+          {items}
+        </SidebarContent>
+      </Sidebar>
+    );
+  }
   return (
     <Sidebar closeButton={false}>
       <SidebarContent className="*:shrink-0">
@@ -79,12 +91,8 @@ function SettingsWorkspaceSwitcher() {
   const openWorkspace = useOpenWorkspace();
   const choose = (target: Workspace) => {
     if (target.id === member.orgId) return;
-    const back = moduleHome(
-      new URL(settingsBackHref(), window.location.origin).pathname,
-      target.slug,
-    );
     openWorkspace.mutate(target, {
-      onSuccess: () => rememberAppHref(back),
+      onSuccess: () => rememberAppHref(workspaceHome(target.slug)),
       onError: () => appToast.error("The workspace could not be opened."),
     });
   };

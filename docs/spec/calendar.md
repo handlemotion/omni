@@ -1,5 +1,7 @@
 # Wok Calendar: meetings beside the mail they came in
 
+> Dormant since Dec 28, 2026: the web app and `/mcp` are mail only (`docs/spec/modules.md`).
+
 Nov 22, 2026 · Draft for review · Extends `docs/spec/v1.md` and `docs/spec/modules.md`
 
 ## Summary

@@ -1,10 +1,6 @@
 import { currentWorkspaceId } from "./current-workspace.ts";
 import type { ThreadFilter } from "./types.ts";
 
-interface NotificationFilter {
-  unread: boolean;
-}
-
 const root = ["omni"] as const;
 const inOrg = <const B extends string>(orgId: string, branch: B) =>
   [...root, orgId, branch] as const;
@@ -13,8 +9,6 @@ const mail = () => scoped("mail");
 const org = () => scoped("org");
 const storage = () => scoped("storage");
 const calendar = () => scoped("calendar");
-const talk = () => scoped("talk");
-const meetings = () => scoped("meetings");
 const local = [...root, "local"] as const;
 const preview = [...root, "preview"] as const;
 
@@ -48,18 +42,10 @@ export const keys = {
   pendingInvitations: () => [...root, "pending-invitations"] as const,
   /** One invitation as its `/invite/<id>` link shows it to the signed-in person. */
   invitationStatus: (id: string) => [...root, "invitation-status", id] as const,
-  /** Drive sync on this computer, as the desktop shell reports it. */
-  desktopSync: () => [...root, "desktop-sync"] as const,
   /** A sender's avatar picture and its edge, by address or company domain. The same everywhere. */
   senderLogo: (who: string) => [...root, "sender-logo", who] as const,
   /** An agent asking to connect over OAuth. */
   oauthClients: () => [...root, "oauth-clients"] as const,
-
-  /** Talk: the teammates with their threads, and one thread's notes. */
-  talk: () => talk(),
-  talkPeople: () => [...talk(), "people"] as const,
-  talkMessages: (threadId: string) => [...talk(), "messages", threadId] as const,
-  talkThread: (memberId: string) => [...talk(), "thread", memberId] as const,
 
   org: () => org(),
   organizations: () => [...org(), "organizations"] as const,
@@ -96,10 +82,8 @@ export const keys = {
   threadLists: () => [...mail(), "threads"] as const,
   threads: (filter: ThreadFilter) => [...mail(), "threads", normalize(filter)] as const,
   thread: (id: string) => [...mail(), "thread", id] as const,
-  /** Your notifications: every list (all, unread only). Under `mail`, so a reconnect refetches them. */
-  notifications: () => [...mail(), "notifications"] as const,
-  notificationList: (filter: NotificationFilter) =>
-    [...mail(), "notifications", { unread: filter.unread }] as const,
+  /** The calendar invitations in threads. */
+  invites: () => [...mail(), "invites"] as const,
   searches: () => [...mail(), "search"] as const,
   search: (q: string, mailbox?: string) =>
     [...mail(), "search", { q, ...(mailbox ? { mailbox } : {}) }] as const,
@@ -128,9 +112,6 @@ export const keys = {
   storageSearch: (q: string, filter?: { drive?: string; type?: string }) =>
     [...storage(), "search", q, ...(filter ? [filter] : [])] as const,
   storageUsage: () => [...storage(), "usage"] as const,
-  /** Under `storageUsage`, so what refreshes usage refreshes the breakdown too. */
-  storageBreakdown: () => [...storage(), "usage", "breakdown"] as const,
-  storageFavorites: () => [...storage(), "favorites"] as const,
   /** The workspace's teamspaces the member reaches. */
   storageTeamspaces: () => [...storage(), "teamspaces"] as const,
   /** Who is in one teamspace. */
@@ -157,18 +138,10 @@ export const keys = {
   storageLinkUploading: (shareId: string, nodeId: string | undefined) =>
     [...storage(), "link-uploading", shareId, nodeId ?? null] as const,
 
-  /** Everything the calendar caches, in the current workspace. */
-  calendar: () => calendar(),
   /** The member's booking links. */
   bookingLinks: () => [...calendar(), "booking-links"] as const,
   /** A booking link's public page, by its slug: no workspace, no sign-in. */
   bookingPage: (slug: string) => [...root, "booking", slug] as const,
-  meetings: () => meetings(),
-  /** The member's own and assigned tasks: every list, open or done, and one task. */
-  calendarTasks: () => [...calendar(), "tasks"] as const,
-  calendarTaskLists: () => [...calendar(), "tasks", "list"] as const,
-  calendarTaskList: (status: "open" | "done") => [...calendar(), "tasks", "list", status] as const,
-  calendarTask: (id: string) => [...calendar(), "tasks", "one", id] as const,
   /**
    * A file's preview: `image`, `thumbnail`, `text` or `sheets`, by the URL it is read
    * through and the file's `updatedAt`, so a new version is a new key.
@@ -190,12 +163,4 @@ export const keys = {
 export const filterOf: (queryKey: readonly unknown[]) => ThreadFilter | undefined = (queryKey) => {
   const filter = queryKey[4];
   return typeof filter === "object" && filter !== null ? (filter as ThreadFilter) : undefined;
-};
-
-/** Reads the filter back out of a `keys.notificationList(...)` key. */
-export const notificationFilterOf: (
-  queryKey: readonly unknown[],
-) => NotificationFilter | undefined = (queryKey) => {
-  const filter = queryKey[4];
-  return typeof filter === "object" && filter !== null ? (filter as NotificationFilter) : undefined;
 };

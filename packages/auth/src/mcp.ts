@@ -11,25 +11,6 @@ export const MAIL_TRIAGE_SCOPE = "mail:triage";
 /** Write drafts for the person to send: `draft_reply`. */
 export const MAIL_DRAFT_SCOPE = "mail:draft";
 
-/** Read Drive: `drive_search`, `drive_list`, `drive_fetch`. */
-export const DRIVE_READ_SCOPE = "drive:read";
-/** Write and edit docs in Drive, never delete: `drive_create_doc`, `drive_edit_doc`. */
-export const DRIVE_WRITE_SCOPE = "drive:write";
-
-/** Read recorded meetings: `meetings_search`, `meetings_fetch`, `meetings_group`. */
-export const MEETINGS_READ_SCOPE = "meetings:read";
-/**
- * Decide a meeting's actions (a task, or a follow-up as a draft: never sent), rename its speakers
- * and share it: `meetings_decide`, `meetings_rename_speaker`, `meetings_share`.
- */
-export const MEETINGS_WRITE_SCOPE = "meetings:write";
-
-/** Read the calendar: `calendar_events`, `calendar_find_times`. Never sends or books. */
-export const CALENDAR_READ_SCOPE = "calendar:read";
-
-/** Add, move and delete the person's own events with no guests: `calendar_create_event`, `calendar_update_event`, `calendar_delete_event`. Never sends. */
-export const CALENDAR_WRITE_SCOPE = "calendar:write";
-
 /**
  * Sync Storage with the desktop app's Finder folder. Only the first-party Wok
  * Desktop client holds it: it is not among the scopes a registered agent may ask for.
@@ -46,16 +27,20 @@ export function storageSyncResource(baseURL: string) {
   return new URL("/api/storage/sync", baseURL).toString();
 }
 
-export const MCP_SCOPES = [
-  MAIL_READ_SCOPE,
-  MAIL_TRIAGE_SCOPE,
-  MAIL_DRAFT_SCOPE,
-  DRIVE_READ_SCOPE,
-  DRIVE_WRITE_SCOPE,
-  MEETINGS_READ_SCOPE,
-  MEETINGS_WRITE_SCOPE,
-  CALENDAR_READ_SCOPE,
-  CALENDAR_WRITE_SCOPE,
+/** Every scope a tool needs: what `/mcp` advertises and asks for. */
+export const MCP_SCOPES = [MAIL_READ_SCOPE, MAIL_TRIAGE_SCOPE, MAIL_DRAFT_SCOPE] as const;
+
+/**
+ * Scopes of tools `/mcp` no longer has (Drive, meetings, calendar). Never advertised, but still
+ * accepted, so a connection made while they existed keeps refreshing and reconnecting.
+ */
+export const RETIRED_MCP_SCOPES = [
+  "drive:read",
+  "drive:write",
+  "meetings:read",
+  "meetings:write",
+  "calendar:read",
+  "calendar:write",
 ] as const;
 
 /** The scopes an agent's client registers with, and may always ask for. */
@@ -65,6 +50,7 @@ export const AGENT_CLIENT_SCOPES = [
   "email",
   "offline_access",
   ...MCP_SCOPES,
+  ...RETIRED_MCP_SCOPES,
 ] as const;
 
 /** The access-token claim naming the one workspace a grant reaches; absent for every workspace. */
@@ -109,7 +95,7 @@ export function mcpPlugins(env: McpAuthEnv) {
       resource: mcpResource(env.baseURL),
       loginPage: new URL("/api/oauth/login", env.baseURL).toString(),
       consentPage: new URL("/oauth/consent", env.webAppURL ?? env.baseURL).toString(),
-      scopes: ["openid", "profile", "email", "offline_access", ...MCP_SCOPES, STORAGE_SYNC_SCOPE],
+      scopes: [...AGENT_CLIENT_SCOPES, STORAGE_SYNC_SCOPE],
       advertisedMetadata: {
         scopes_supported: ["openid", "profile", "email", "offline_access", ...MCP_SCOPES],
       },

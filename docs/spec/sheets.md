@@ -1,5 +1,7 @@
 # Wok sheets: Drive's own spreadsheets
 
+> Dormant since Dec 28, 2026: the web app and `/mcp` are mail only (`docs/spec/modules.md`).
+
 Nov 22, 2026 · Draft for review · Extends `docs/spec/docs.md` and `docs/spec/mcp.md` ("Docs");
 builds on the live layer of #705 (snaps), #706 (versions by editing session) and #707
 (`drive_versions`)

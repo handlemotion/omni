@@ -1,5 +1,5 @@
 import { opensFull, type Message } from "@omni/client";
-import { carriesInvite, InviteCard } from "@/components/calendar/invite-card";
+import { carriesInvite, InviteCard } from "./invite-card.tsx";
 import { type ReactNode, useState } from "react";
 import { linkSegments } from "@omni/mail-core/links";
 import { SenderAvatar, byAddress } from "@/components/avatar/sender-avatar";

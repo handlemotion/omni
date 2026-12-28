@@ -1,9 +1,6 @@
-import { notificationSubject, notificationTitle, type NotificationPage } from "@omni/client";
 import { useSyncExternalStore } from "react";
 import { currentWorkspaceId } from "./current-workspace.ts";
 import { desktop } from "./desktop.ts";
-
-type Notice = NotificationPage["notifications"][number];
 
 const STORAGE_KEY = "omni.desktop-notifications";
 
@@ -67,7 +64,7 @@ export const setDesktopNotifications: (on: boolean) => Promise<DesktopNotificati
 /** Notifications are on for this device. */
 export const desktopNotificationsOn = () => currentState() === "on";
 
-export const inBackground = () =>
+const inBackground = () =>
   desktop.isDesktop ? !document.hasFocus() : document.visibilityState !== "visible";
 
 /**
@@ -80,9 +77,8 @@ export const shouldShow = (orgId: string) =>
 const recentThreads = new Map<string, number>();
 const SAME_NEWS_MS = 30_000;
 
-/** True the first time `threadId` is claimed within `SAME_NEWS_MS`; null threads always are. */
-export function claimThread(threadId: string | null, now = Date.now()) {
-  if (!threadId) return true;
+/** True the first time `threadId` is claimed within `SAME_NEWS_MS`. */
+export function claimThread(threadId: string, now = Date.now()) {
   for (const [id, at] of recentThreads) if (now - at > SAME_NEWS_MS) recentThreads.delete(id);
   if (recentThreads.has(threadId)) return false;
   recentThreads.set(threadId, now);
@@ -105,28 +101,4 @@ export function showNotification(
     open();
     shown.close();
   });
-}
-
-/**
- * Remembers which notifications of workspace `orgId` it has seen, and shows the new unread ones.
- * The first list only sets the baseline, so opening Wok never replays old ones.
- */
-export function createNotifier(orgId: string, open: (notice: Notice) => void) {
-  let seen: Set<string> | null = null;
-  return (notices: readonly Notice[]) => {
-    const fresh = seen ? notices.filter((n) => !n.readAt && !seen?.has(n.id)) : [];
-    seen = new Set([...(seen ?? []), ...notices.map((n) => n.id)]);
-    if (!shouldShow(orgId)) return;
-    for (const notice of fresh) {
-      if (notice.kind === "customer_reply" && !claimThread(notice.threadId)) continue;
-      showNotification(
-        {
-          tag: notice.id,
-          title: notificationTitle(notice),
-          body: notificationSubject(notice) ?? "",
-        },
-        () => open(notice),
-      );
-    }
-  };
 }

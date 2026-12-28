@@ -28,6 +28,14 @@ function storedValue<T>(
   return { get, set, subscribe };
 }
 
+/** A list of ids, empty until something is added; `get` and `subscribe` fit `useSyncExternalStore`. */
+export const storedIds = (key: string) =>
+  storedValue(
+    key,
+    (stored) => (stored ? stored.split(",").filter(Boolean) : []),
+    (ids: string[]) => ids.join(","),
+  );
+
 /** A hook for `[on, toggle]`, off until the person turns it on. */
 export function storedToggle(key: string) {
   const store = storedValue(

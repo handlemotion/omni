@@ -1,5 +1,7 @@
 # Live co-editing through shared links
 
+> Dormant since Dec 28, 2026: the web app and `/mcp` are mail only (`docs/spec/modules.md`).
+
 Nov 22, 2026 · Draft for review · Extends `docs/spec/docs.md` ("The live document", "Shared
 links") · Builds on the live-layer stack (#705 snaps and orphan saves, #706 versions by session,
 #707 agents read the live text)

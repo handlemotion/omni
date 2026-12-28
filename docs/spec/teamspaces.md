@@ -1,5 +1,7 @@
 # Teamspaces: Drive organized like Notion
 
+> Dormant since Dec 28, 2026: the web app and `/mcp` are mail only (`docs/spec/modules.md`).
+
 Nov 22, 2026 · Draft · Extends `docs/spec/v1.md` (Drive)
 
 [Wok pages in Drive](pages.md) specifies how pages and their attachments show in Drive.

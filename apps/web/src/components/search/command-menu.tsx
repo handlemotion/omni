@@ -7,6 +7,7 @@ import {
   IconMailOpen,
   IconReply,
   IconRestore,
+  IconSearch,
   IconX,
 } from "@/components/icons/central";
 import { IconWrite } from "@/components/icons/sidebar";
@@ -28,22 +29,21 @@ import {
   CommandShortcut,
 } from "@/components/ui/command";
 import { EmptyState } from "@/components/empty/empty-state";
-import { useStorageLinks } from "@/hooks/use-storage-links.ts";
-import { useCommandSearch, useWarmCommandSearch } from "@/hooks/use-command-search.ts";
+import { useAccounts } from "@/hooks/use-accounts.ts";
+import { toHit, useCommandSearch, useWarmCommandSearch } from "@/hooks/use-command-search.ts";
 import { useThreads } from "@/hooks/use-mail.ts";
 import { runShortcut, useAvailableShortcuts, useShortcut } from "@/hooks/use-shortcuts.ts";
 import { useWorkspaceSlug } from "@/hooks/use-workspaces.ts";
 import { COMMAND_IDS, keyLabel, SHORTCUTS, type ShortcutId } from "@/lib/shortcuts.ts";
-import type { FileHit } from "@/hooks/use-command-search.ts";
 import { workspaceHref } from "@/lib/workspaces.ts";
-import { drivePages, MAIL_PAGES, type Page } from "./command-pages";
-import { RecordGroups, ResultBones } from "./command-results.tsx";
+import { MAIL_PAGES, type Page } from "./command-pages";
+import { MessageGroup } from "./command-results.tsx";
 
-export type Scope = "all" | "mail" | "files" | "settings";
+export type Scope = "all" | "mail" | "settings";
 
 /**
  * What search opens holding: the words already searched, the mailbox they were scoped to, and
- * the pill it starts on (Drive's Search opens on Drive).
+ * the pill it starts on.
  */
 export interface SearchSeed {
   q: string;
@@ -71,7 +71,6 @@ const COMMANDS = COMMAND_IDS.filter((id) => id in COMMAND_ICONS);
 const SCOPES: { id: Scope; label: string }[] = [
   { id: "all", label: "All" },
   { id: "mail", label: "Mail" },
-  { id: "files", label: "Drive" },
   { id: "settings", label: "Settings" },
 ];
 
@@ -83,9 +82,9 @@ const FOOTER = [
 
 const keysOf = (id: ShortcutId) => (SHORTCUTS[id].keys[0] ?? []).flatMap(keyLabel);
 
-const RECORD = /^(node|company|person|deal|task|thread):/;
+const RECORD = /^thread:/;
 const filter = (value: string, search: string, keywords?: string[]) =>
-  RECORD.test(value) ? 1 : defaultFilter("", search, keywords);
+  RECORD.test(value) ? 1 : value === "search:mail" ? 1e-6 : defaultFilter("", search, keywords);
 
 /** Mounted once by the workspace shell: binds `/` and ⌘K and renders the menu. */
 export function CommandMenu() {
@@ -117,7 +116,6 @@ function sections(scope: Scope, query: string) {
   const all = scope === "all";
   return {
     mail: all || scope === "mail",
-    files: all || scope === "files",
     commands: all || scope === "mail",
     messages: (all && !!query) || scope === "mail",
     settings: (all && !!query) || scope === "settings",
@@ -130,8 +128,7 @@ function MenuPanel({ seed, onClose }: { seed?: SearchSeed | undefined; onClose: 
   const router = useRouter();
   const available = useAvailableShortcuts();
   const settingsPages = [...useAccountPages(), ...useWorkspacePages()];
-  const links = useStorageLinks();
-  const { threads: inbox } = useThreads({ view: "inbox" });
+  const { threads: inbox } = useThreads({ view: "inbox", mailboxes: useAccounts().filter });
   const [q, setQ] = useState(seed?.q ?? "");
   const [scope, setScope] = useState<Scope>(seed?.scope ?? "all");
   useWarmCommandSearch();
@@ -164,14 +161,6 @@ function MenuPanel({ seed, onClose }: { seed?: SearchSeed | undefined; onClose: 
     onClose();
     void navigate({ to: "/$workspace/mail/inbox/$threadId", params: { workspace, threadId } });
   };
-  const openNode = (node: FileHit) => {
-    onClose();
-    if (node.shareId) {
-      void router.navigate({ href: `/s/${encodeURIComponent(node.shareId)}` });
-      return;
-    }
-    void router.navigate({ href: links.node(node) });
-  };
 
   return (
     <Command label="Search and commands" loop filter={filter} vimBindings={false}>
@@ -185,24 +174,17 @@ function MenuPanel({ seed, onClose }: { seed?: SearchSeed | undefined; onClose: 
         }}
       />
       <CommandList>
-        <CommandEmpty className={hits.searching ? undefined : "absolute inset-0 flex py-0"}>
-          {hits.searching ? (
-            <ResultBones />
-          ) : (
-            <EmptyState figure="loupe" title="Nothing matches" className="p-4 pb-10" />
-          )}
+        <CommandEmpty className="absolute inset-0 flex py-0">
+          <EmptyState figure="loupe" title="Nothing matches" className="p-4 pb-10" />
         </CommandEmpty>
         {show.mail && <PageGroup heading="Mail" pages={MAIL_PAGES} onOpen={openPage} />}
-        {show.files && <PageGroup heading="Drive" pages={drivePages()} onOpen={openPage} />}
-        <RecordGroups
-          show={show}
-          query={query}
-          hits={hits}
-          inbox={inbox}
-          onNode={openNode}
-          onPath={go}
-          onThread={openThread}
-        />
+        {show.messages && (
+          <MessageGroup
+            heading={query ? "Mail" : "Inbox"}
+            threads={query ? hits : inbox.map(toHit)}
+            onOpen={openThread}
+          />
+        )}
         {show.commands && (
           <CommandGroup heading="Commands">
             {COMMANDS.filter((id) => available.has(id)).map((id) => (
@@ -221,6 +203,17 @@ function MenuPanel({ seed, onClose }: { seed?: SearchSeed | undefined; onClose: 
         )}
         {show.settings && (
           <SettingsGroup pages={settingsPages} onOpen={(id) => go(`/settings/${id}`)} />
+        )}
+        {show.messages && query && (
+          <CommandGroup>
+            <CommandItem
+              value="search:mail"
+              onSelect={() => go(`/mail/search?q=${encodeURIComponent(query)}`)}
+            >
+              <IconSearch />
+              <span className="min-w-0 truncate">Search all mail for “{query}”</span>
+            </CommandItem>
+          </CommandGroup>
         )}
       </CommandList>
       <CommandFooter hints={FOOTER} />

@@ -14,7 +14,6 @@ import {
 import { LabelDot, LabelPill } from "@/components/inbox/label-chip";
 import { useOpenList } from "@/components/inbox/open-list";
 import type { ListRow } from "@/components/inbox/thread-list";
-import { PageNav } from "@/components/shell/page-nav";
 import { Button } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
 import { Menu, MenuItem, MenuLabel, MenuTrigger } from "@/components/ui/menu";
@@ -40,7 +39,6 @@ export function ConversationHeader({ thread, subject }: { thread: Thread; subjec
   return (
     <header className="shrink-0 bg-background">
       <div className="flex h-bar items-center gap-1.5 px-2">
-        <PageNav />
         <Steps threadId={thread.id} />
         <div className="ms-auto flex shrink-0 items-center gap-1.5">
           <ReadAction threadId={thread.id} unread={row?.unread ?? !thread.read} />

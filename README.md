@@ -1,8 +1,8 @@
 # Wok
 
-One AI-first inbox, plus Drive, over the mail you already have. Wok reads any
+One AI-first inbox over the mail you already have. Wok reads any
 IMAP/SMTP mailbox (Purelymail, Fastmail, Google Workspace, your own server) as conversations,
-sorts what needs a reply, and keeps a team's mail, files and clients in one place. It runs on the
+sorts what needs a reply, and keeps a team's shared inboxes in one place. It runs on the
 web, macOS, Windows and iPhone, and you can host it yourself.
 
 ## Run it locally

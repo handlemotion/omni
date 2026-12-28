@@ -5,7 +5,6 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNod
 import { SkeletonBox } from "skullet/react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useReportEditing } from "@/hooks/use-file-presence.ts";
 import type { LiveDoc, SharedLive } from "@/lib/live-doc.ts";
 import { keys } from "@/lib/query-keys.ts";
 import { storageChanged, type StorageNode } from "@/lib/storage.ts";
@@ -63,7 +62,7 @@ export function canEditFile(node: StorageNode) {
 export interface LiveSetup {
   orgId: string;
   /** Opened through its share link by someone outside the workspace. */
-  shared?: SharedLive | undefined;
+  shared: SharedLive;
   contentVersion: number;
   /** The live document, once joined; null when the live layer is off, or on close. */
   onLive: (doc: LiveDoc | null) => void;
@@ -197,8 +196,6 @@ export function useEditSession(
     withResolver: true,
     disabled: !dirty,
   });
-
-  useReportEditing(editing && !shareId ? node : undefined);
 
   const save = () => {
     if (inFlight.current) {
@@ -351,23 +348,21 @@ export function useEditSession(
         if (live.current || autosaves) fold();
       },
       live:
-        isMarkdown(node) && (!shareId || sharedLive) && base.current !== undefined
+        isMarkdown(node) && shareId && sharedLive && base.current !== undefined
           ? ({
               orgId: node.orgId,
-              shared: shareId
-                ? {
-                    shareId,
-                    onAccess: (role) => {
-                      const queryKey = keys.storageLink(shareId, undefined).slice(0, -1);
-                      if (role === null) void client.resetQueries({ queryKey });
-                      else void client.invalidateQueries({ queryKey });
-                    },
-                    onReconnected: () => {
-                      const queryKey = keys.storageLink(shareId, undefined).slice(0, -1);
-                      void client.invalidateQueries({ queryKey });
-                    },
-                  }
-                : undefined,
+              shared: {
+                shareId,
+                onAccess: (role) => {
+                  const queryKey = keys.storageLink(shareId, undefined).slice(0, -1);
+                  if (role === null) void client.resetQueries({ queryKey });
+                  else void client.invalidateQueries({ queryKey });
+                },
+                onReconnected: () => {
+                  const queryKey = keys.storageLink(shareId, undefined).slice(0, -1);
+                  void client.invalidateQueries({ queryKey });
+                },
+              },
               contentVersion: base.current,
               onLive: (doc: LiveDoc | null) => {
                 live.current = doc;

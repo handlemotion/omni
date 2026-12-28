@@ -1,5 +1,7 @@
 # Meetings: record a call, get a transcript with names, and notes that remember
 
+> Dormant since Dec 28, 2026: the web app and `/mcp` are mail only (`docs/spec/modules.md`).
+
 Nov 22, 2026 · Draft for review · Extends `docs/spec/modules.md`, `docs/spec/calendar.md`
 ("Recording, later", now this document)
 

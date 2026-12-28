@@ -30,21 +30,6 @@ export const inboxSearch = z.extend(filterSearch, {
 
 export const listSearch = z.extend(filterSearch, { mailbox: optionalId });
 
-/** A Drive folder: the file open beside it (`file`), or the one whose comments are (`comments`). */
-export const filesSearch = z.object({
-  mailbox: optionalId,
-  file: optionalId,
-  comments: optionalId,
-});
-
-/** A page: as a Drive folder, and the sidebar's view of it (`view`; its contents without one). */
-export const pageSearch = z.extend(filesSearch, {
-  view: optional(z.enum(["attachments", "tasks"])),
-});
-
-/** Pages' home: `space` narrows it to one space's pages. */
-export const pagesHomeSearch = z.object({ mailbox: optionalId, space: optionalId });
-
 export const draftsSearch = z.object({
   mailbox: optionalId,
   /** A new message's draft to open in the compose dialog; dropped once it has. */
@@ -71,12 +56,4 @@ export const linkSearch = z.object({
   file: optionalId,
   comments: optionalId,
   view: optional(z.literal("attachments")),
-});
-
-export const calendarSearch = z.object({
-  /** The day shown, `YYYY-MM-DD`; today when left out. */
-  date: optional(z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/))),
-  view: optional(z.enum(["week", "day", "month"])),
-  /** A to-do open beside the calendar. */
-  task: optional(z.string()),
 });

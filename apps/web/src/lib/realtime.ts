@@ -1,11 +1,4 @@
-import {
-  connectRealtime,
-  type Realtime,
-  type RealtimeClientMessage,
-  type RealtimeEvent,
-  type RealtimeStatus,
-  ApiError,
-} from "@omni/client";
+import { connectRealtime, type RealtimeEvent, type RealtimeStatus, ApiError } from "@omni/client";
 import type { QueryClient } from "@tanstack/react-query";
 import { onWake, reportAnswer } from "./connectivity.ts";
 import {
@@ -16,74 +9,15 @@ import {
   outstandingSends,
   settleOutstanding,
 } from "./pending.ts";
-import { classify, reportFailure } from "./failure.ts";
-import { applyFilePresence, clearFilePresence } from "./file-presence.ts";
 import { actionQuery } from "./mail-queries.ts";
-import { calendarChangedElsewhere } from "./calendar.ts";
-import { meetingsChangedElsewhere } from "./meetings.ts";
+import { invitesChangedElsewhere } from "./invites.ts";
 import { keys } from "./query-keys.ts";
-import { storageDrivesChanged, type StorageDriveChange } from "./storage-cache.ts";
-import { listingsFilling } from "./storage-uploads.ts";
-import { setOnline } from "./talk.ts";
-import { addMessage, fetchNewest, noteWentBy, setReactions, threadRead } from "./talk-cache.ts";
-import { talkWindow } from "./talk-window.ts";
-import { inBackground } from "./desktop-notifications.ts";
 
-const TALK_MIN_WIDTH = 768;
 const FLUSH_MS = 150;
 const MAX_HOLD_MS = 3_000;
 
-let sockets = new Map<string, Realtime>();
-const openListeners = new Set<(orgId: string) => void>();
 type MergedEvent = Extract<RealtimeEvent, { type: "merged" }>;
-type ModuleChange = Extract<RealtimeEvent, { type: "calendar.changed" }>;
 const mergeListeners = new Set<(event: MergedEvent) => void>();
-type DocEvent = Extract<
-  RealtimeEvent,
-  {
-    type:
-      | "doc.record"
-      | "doc.appended"
-      | "doc.refused"
-      | "doc.presence"
-      | "doc.access"
-      | "doc.comments";
-  }
->;
-const docListeners = new Set<(event: DocEvent) => void>();
-type TalkMessageEvent = Extract<RealtimeEvent, { type: "talk.message" }>;
-const talkListeners = new Set<(event: TalkMessageEvent) => void>();
-
-type DriveEvent = Extract<RealtimeEvent, { type: "storage.changed" | "storage.teamspaces" }>;
-type FileEvent = DocEvent | Extract<RealtimeEvent, { type: "file.presence" }>;
-type StorageEvent = FileEvent | DriveEvent;
-const isStorageEvent = (event: RealtimeEvent): event is StorageEvent =>
-  event.type === "file.presence" ||
-  event.type === "storage.changed" ||
-  event.type === "storage.teamspaces" ||
-  event.type.startsWith("doc.");
-
-type TalkEvent = Extract<RealtimeEvent, { type: `talk.${string}` }>;
-const isTalkEvent = (event: RealtimeEvent): event is TalkEvent => event.type.startsWith("talk.");
-
-function onFileEvent(orgId: string, event: FileEvent) {
-  if (event.type === "file.presence") return applyFilePresence(orgId, event);
-  for (const listener of docListeners) listener(event);
-}
-
-const reportFetchFailure = (error: unknown) => reportFailure(classify(error));
-
-function talkChanged(client: QueryClient, event: Extract<TalkEvent, { type: "talk.changed" }>) {
-  if (event.read) return threadRead(client, event.threadId, event.readAt);
-  const { reactions } = event;
-  if (reactions) {
-    const { messageId, version } = reactions;
-    if (setReactions(client, event.threadId, messageId, reactions.reactions, version)) return;
-    return void fetchNewest(client, event.threadId).catch(reportFetchFailure);
-  }
-  void client.invalidateQueries({ queryKey: keys.talkPeople() });
-  void client.invalidateQueries({ queryKey: keys.talkMessages(event.threadId) });
-}
 
 export interface RealtimeConnections {
   /** Keeps a socket open for exactly these orgs besides the active one, opening or closing. */
@@ -119,50 +53,13 @@ export function startRealtime(client: QueryClient, activeOrgId: string) {
     void client.invalidateQueries({ queryKey: keys.searches() });
   };
 
-  let driveChanges: StorageDriveChange[] = [];
-  let driveTimer: ReturnType<typeof setTimeout> | undefined;
-  const driveChanged = (orgId: string, change: StorageDriveChange) => {
-    if (orgId !== activeOrgId) return;
-    driveChanges.push(change);
-    driveTimer ??= setTimeout(() => {
-      driveTimer = undefined;
-      const batch = driveChanges;
-      driveChanges = [];
-      void storageDrivesChanged(client, batch, listingsFilling());
-    }, FLUSH_MS);
-  };
-
-  const onStorage = (orgId: string, event: StorageEvent) => {
-    if (event.type === "storage.changed") return driveChanged(orgId, event);
-    if (event.type !== "storage.teamspaces") return onFileEvent(orgId, event);
-    if (orgId !== activeOrgId) return;
-    void client.invalidateQueries({ queryKey: keys.storageTeamspaces() }, { cancelRefetch: false });
-  };
-
   const changed = (mailboxId: string, threadIds: readonly string[]) => {
     changedMailboxes.add(mailboxId);
     for (const id of threadIds) changedThreads.add(id);
     timer ??= setTimeout(flush, FLUSH_MS);
   };
 
-  const onModuleChange = (orgId: string, event: ModuleChange) => {
-    if (orgId !== activeOrgId) return;
-    if (event.type === "calendar.changed") return calendarChangedElsewhere(client);
-  };
-
-  const handledBeside = (orgId: string, event: RealtimeEvent) => {
-    if (isStorageEvent(event)) onStorage(orgId, event);
-    else if (event.type === "calendar.changed") {
-      onModuleChange(orgId, event);
-    } else if (event.type === "meetings.changed") {
-      if (orgId === activeOrgId) meetingsChangedElsewhere(client);
-    } else if (!isTalkEvent(event)) return false;
-    else if (orgId === activeOrgId) onTalk(event);
-    return true;
-  };
-
   const onEvent = (orgId: string, event: RealtimeEvent) => {
-    if (handledBeside(orgId, event)) return;
     switch (event.type) {
       case "changed":
       case "thread.changed":
@@ -175,9 +72,9 @@ export function startRealtime(client: QueryClient, activeOrgId: string) {
       case "merged":
         for (const listener of mergeListeners) listener(event);
         return changed(event.mailboxId, [event.intoThreadId, ...event.fromThreadIds]);
-      case "notification":
-      case "notification.removed":
-        return void client.invalidateQueries({ queryKey: keys.notifications() });
+      case "calendar.changed":
+        if (orgId === activeOrgId) invitesChangedElsewhere(client);
+        return;
       case "action.succeeded": {
         settleOutstanding(event.actionId);
         const pending = allPending(client).find((p) => p.actionId === event.actionId);
@@ -193,55 +90,23 @@ export function startRealtime(client: QueryClient, activeOrgId: string) {
     }
   };
 
-  const onTalk = (event: TalkEvent) => {
-    if (event.type === "talk.online") return setOnline(client, event.memberId, event.online);
-    if (event.type === "talk.changed") return talkChanged(client, event);
-    if (event.message) addMessage(client, { reactionsVersion: 0, ...event.message });
-    else void fetchNewest(client, event.threadId).catch(reportFetchFailure);
-    const looking = talkWindow.get() === event.fromMemberId && !inBackground();
-    noteWentBy(client, { ...event, createdAt: event.message?.createdAt }, looking);
-    for (const listener of talkListeners) listener(event);
-  };
-
   const connect = (orgId: string) =>
     connectRealtime({
       baseUrl: window.location.origin,
       orgId,
-      talk: orgId === activeOrgId && wide.matches,
       onEvent: (event) => onEvent(orgId, event),
       onStatus: (next, { reconnected, resumed }) => onStatus(orgId, next, reconnected && !resumed),
     });
   const onStatus = (orgId: string, next: RealtimeStatus, missed: boolean) => {
-    if (next === "closed") clearFilePresence(orgId);
     if (next !== "open") return;
-    for (const listener of openListeners) listener(orgId);
     void recheckOutstanding(client, orgId);
     reportAnswer();
     if (missed) {
       void client.invalidateQueries({ queryKey: keys.mail() }, { cancelRefetch: false });
-      if (orgId === activeOrgId) {
-        void client.invalidateQueries({ queryKey: keys.storage() }, { cancelRefetch: false });
-      }
       void recheckPendingSends(client);
     }
-    if (orgId === activeOrgId) {
-      // WARNING: a Talk fetch already in flight may predate the socket; start it again after.
-      void client.invalidateQueries({ queryKey: keys.talk() });
-      // WARNING: teamspace changes send no realtime event, so a resumed socket can't replay them.
-      void client.invalidateQueries(
-        { queryKey: keys.storageTeamspaces() },
-        { cancelRefetch: false },
-      );
-    }
   };
-  const wide = window.matchMedia(`(min-width: ${TALK_MIN_WIDTH}px)`);
   const connections = new Map([[activeOrgId, connect(activeOrgId)]]);
-  sockets = connections;
-  const reconnectActive = () => {
-    connections.get(activeOrgId)?.close();
-    connections.set(activeOrgId, connect(activeOrgId));
-  };
-  wide.addEventListener("change", reconnectActive);
   const stopWaking = onWake(() => {
     for (const connection of connections.values()) connection.wake();
   });
@@ -253,18 +118,13 @@ export function startRealtime(client: QueryClient, activeOrgId: string) {
         if (id === activeOrgId || wanted.has(id)) continue;
         connection.close();
         connections.delete(id);
-        clearFilePresence(id);
       }
       for (const id of wanted) if (!connections.has(id)) connections.set(id, connect(id));
     },
     stop() {
       clearTimeout(timer);
-      clearTimeout(driveTimer);
       stopWaking();
-      wide.removeEventListener("change", reconnectActive);
-      if (sockets === connections) sockets = new Map();
       for (const connection of connections.values()) connection.close();
-      clearFilePresence();
     },
   } satisfies RealtimeConnections;
 }
@@ -283,37 +143,12 @@ export function trackSends(client: QueryClient) {
   }) satisfies () => void;
 }
 
-/** Sends on the workspace's socket. False when it is not open (the message is dropped). */
-export function sendRealtime(orgId: string, message: RealtimeClientMessage) {
-  return sockets.get(orgId)?.send(message) ?? false;
-}
-
 /** Calls `listener(event)` when threads are merged, before their queries refetch. */
 export const onThreadsMerged: (listener: (event: MergedEvent) => void) => () => void = (
   listener,
 ) => {
   mergeListeners.add(listener);
   return () => mergeListeners.delete(listener);
-};
-
-/** Calls `listener(event)` for every live document event, from any workspace. */
-export const onDocEvent: (listener: (event: DocEvent) => void) => () => void = (listener) => {
-  docListeners.add(listener);
-  return () => docListeners.delete(listener);
-};
-
-/** Calls `listener(event)` for each Talk note in the active workspace, the member's own included. */
-export const onTalkMessage: (listener: (event: TalkMessageEvent) => void) => () => void = (
-  listener,
-) => {
-  talkListeners.add(listener);
-  return () => talkListeners.delete(listener);
-};
-
-/** Calls `listener(orgId)` whenever a workspace's socket opens, including after a reconnect. */
-export const onRealtimeOpen: (listener: (orgId: string) => void) => () => void = (listener) => {
-  openListeners.add(listener);
-  return () => openListeners.delete(listener);
 };
 
 function onActionFailed(

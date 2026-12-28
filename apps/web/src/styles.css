@@ -72,6 +72,7 @@
   --card-foreground: var(--foreground);
   --overlay: var(--background);
   --overlay-foreground: var(--foreground);
+  --overlay-border: var(--border);
   --tooltip: #2b2b2b; /* Coal: softer than the near-black foreground. */
   --tooltip-foreground: var(--background);
   --navbar: var(--surface);
@@ -220,6 +221,7 @@ html[data-theme="dark"] {
   --secondary: #4a3f37;
   --muted: #4a3f37;
   --overlay: #3c332c;
+  --overlay-border: color-mix(in oklab, var(--foreground) 10%, transparent);
   --tooltip: #4a4038;
   --tooltip-foreground: #f2f2f2;
   --shell: #29221c;

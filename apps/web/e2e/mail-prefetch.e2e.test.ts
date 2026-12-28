@@ -36,7 +36,7 @@ afterAll(async () => {
   await database?.teardown();
 });
 
-test("after Done, the next email paints without going back to the network", async () => {
+test("the next email paints without going back to the network", async () => {
   const email = "ana@prefetch.test";
   const system = await createOrg(db, "prefetch-system");
   await createMailbox(db, system.id, SYSTEM_MAIL_FROM);
@@ -83,7 +83,7 @@ test("after Done, the next email paints without going back to the network", asyn
   await (await warmed).finished();
 
   await context.setOffline(true);
-  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "Next email" }).click();
   await expect.poll(() => page.url()).toContain(next.threadId);
   await frame.getByText("Second sale body").waitFor({ timeout: 5_000 });
   await context.close();

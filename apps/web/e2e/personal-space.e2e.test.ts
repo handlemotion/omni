@@ -77,7 +77,7 @@ async function signedIn(email: string, path: string, { personal = true } = {}) {
 async function settingsPages(page: Page) {
   const link = (title: string) => page.getByRole("link", { name: title, exact: true });
   await link("Inboxes").waitFor();
-  const titles = ["General", "People", "Inboxes", "Shared", "Helpdesk"];
+  const titles = ["General", "People", "Inboxes", "Shared"];
   const shown: string[] = [];
   for (const title of titles) {
     if ((await link(title).count()) > 0) shown.push(title);
@@ -118,25 +118,13 @@ test("an empty Personal space offers to connect Google or set up a company", asy
 
 test("a Personal space's settings have every page a company's has", async () => {
   const personal = await signedIn(`me-${Date.now()}@gmail.test`, "/settings");
-  expect(await settingsPages(personal)).toEqual([
-    "General",
-    "People",
-    "Inboxes",
-    "Shared",
-    "Helpdesk",
-  ]);
+  expect(await settingsPages(personal)).toEqual(["General", "People", "Inboxes", "Shared"]);
   await context?.close();
 
   const email = `owner-${Date.now()}@company.test`;
   await createOrgWithOwner(db, { name: "Acme", slug: `acme-${Date.now()}`, ownerEmail: email });
   const company = await signedIn(email, "/settings");
-  expect(await settingsPages(company)).toEqual([
-    "General",
-    "People",
-    "Inboxes",
-    "Shared",
-    "Helpdesk",
-  ]);
+  expect(await settingsPages(company)).toEqual(["General", "People", "Inboxes", "Shared"]);
 });
 
 test("switching settings from a company's People page to the Personal space keeps People", async () => {

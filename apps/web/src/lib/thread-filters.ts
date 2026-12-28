@@ -11,8 +11,6 @@ export const filterSearch = z.object({
   labels: ids,
   /** Mail from any of these addresses. */
   from: ids,
-  /** Any of these mailboxes (`mailboxes.id`). */
-  mailboxes: ids,
   unread: optional(z.literal(true)),
   attachments: optional(z.literal(true)),
   /** First and last day shown, `YYYY-MM-DD`. */
@@ -23,7 +21,6 @@ export const filterSearch = z.object({
 export interface ListFilters {
   labels?: string[] | undefined;
   from?: string[] | undefined;
-  mailboxes?: string[] | undefined;
   unread?: true | undefined;
   attachments?: true | undefined;
   after?: string | undefined;
@@ -34,7 +31,6 @@ export interface ListFilters {
 export const CLEARED: Record<keyof ListFilters, undefined> = {
   labels: undefined,
   from: undefined,
-  mailboxes: undefined,
   unread: undefined,
   attachments: undefined,
   after: undefined,
@@ -45,7 +41,6 @@ export const CLEARED: Record<keyof ListFilters, undefined> = {
 export const activeCount = (filters: ListFilters) =>
   (filters.labels?.length ?? 0) +
   (filters.from?.length ?? 0) +
-  (filters.mailboxes?.length ?? 0) +
   (filters.unread ? 1 : 0) +
   (filters.attachments ? 1 : 0) +
   (filters.after || filters.before ? 1 : 0);

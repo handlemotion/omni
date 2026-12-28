@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet, useRouter } from "@tanstack/react-router";
-import { threadsQuery } from "../../../../lib/mail-queries.ts";
+import { prefetchThreads } from "../../../../lib/accounts.ts";
 import { inboxSearch } from "../../../../lib/search-params.ts";
 import { GoogleReconnectNotice } from "../../../../components/inbox/google-reconnect-notice.tsx";
 import { NoInboxes } from "../../../../components/inbox/no-inboxes.tsx";
@@ -10,8 +10,7 @@ import { useMailboxes } from "../../../../hooks/use-mail.ts";
 export const Route = createFileRoute("/_authed/$workspace/mail/inbox")({
   validateSearch: inboxSearch,
   loaderDeps: ({ search }) => search,
-  loader: ({ context, deps }) =>
-    void context.queryClient.prefetchInfiniteQuery(threadsQuery({ view: "inbox", ...deps })),
+  loader: ({ context, deps }) => prefetchThreads(context.queryClient, { view: "inbox", ...deps }),
   component: Inbox,
 });
 

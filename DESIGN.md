@@ -10,7 +10,7 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
 | The designs        | Figma, file [Wok](https://www.figma.com/design/TdBkazABvzieUn4TYp5wQk/Wok). Implement from it; when code and Figma disagree, ask.                                   |
 | Tokens             | `apps/web/src/styles.css`. Raw values in `:root` (dark ones in its `prefers-color-scheme: dark` block), exposed to Tailwind as semantic classes in `@theme inline`. |
 | Primitives         | `apps/web/src/components/ui/`: Intent UI components (React Aria + Tailwind), adapted to our tokens. Added with the shadcn CLI.                                      |
-| Icons              | `apps/web/src/components/icons/`: the app's own marks (sign-in arrow, dashed log out, the modules' marks in `modules.tsx`, drawn to `ICONS.md`), nothing else.      |
+| Icons              | `apps/web/src/components/icons/`: the app's own marks (sign-in arrow, dashed log out), nothing else.                                                                |
 | Icon set           | Central Icons (round outlined, radius 3, stroke 1.5), minimal glyphs: `@/components/icons/central`, `Icon<Name>`.                                                   |
 | Feature components | `apps/web/src/components/<feature>/` (for example `auth/`): compositions of primitives. Routes render these and stay thin.                                          |
 | Registry config    | `apps/web/components.json`. Add a primitive with `npx shadcn@latest add @intentui/<name>` from `apps/web`.                                                          |
@@ -38,30 +38,17 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   What senders or files draw for a light page (an email's HTML, a logo) sits on `paper`, white
   in both themes. Check a change in both themes.
 - **Background vs. surface.** `background` is the app canvas. `surface` is anything raised on it:
-  cards, sidebars. Menus and popovers are solid `overlay` (white in light, a step above the card in dark).
-- **The shell is a grey frame around a white island.** A 44px title bar runs across the
-  window's top and a module rail down its left, both on the window's material (`shell`: a solid
-  grey, the same in a browser and the desktop app, never see-through). Under the bar
-  and right of the rail, one white island (`background`) holds the module's nav, the page and a
-  page's right panel, edge to edge and parted only by 1px hairlines in `border`; its top-left
-  corner is rounded and a hairline runs along its top. The title bar holds the workspace
-  switcher, then Notifications (a drawer at the island's left, exactly its height); Search is a row in
-  every module's nav. The
-  rail holds one tile per module, its own mark, the shown one on a white tile, and at its foot the
-  teammates over Settings (`ModuleRail`, `components/shell/module-rail.tsx`). Hovers and the current tile on
-  the material use `shell-hover` and `shell-current`; rows inside the island use the
-  sidebar's own accent. A page fills the island's height (`--shell-height`), never `h-svh`.
-  A page's own title row (the mail list's, Drive's, Calendar's, Settings') is plain
-  `background` with no line under it. A right panel's header (a file's, an event's) is `BAR`: white like the island,
-  with a hairline under it. A page's right panel goes in `ShellPanel`
-  (`components/shell/shell-panel.tsx`). A column's resize grip (`ResizeGrip`) is a small pill
-  floating just left of the hairline beside it, shown on hover, focus and drag; the hairline
-  never changes. Rows, cards, pills, buttons and inputs inside a surface keep their rounding.
-  The desktop app and a browser draw the same shell, with no tab row.
-- **One top row.** The title bar is 44px; under it, the island's first row (the nav's first
-  item, the page's header and a right panel's header) is level.
-- **A module's nav opens with its name**, as plain text level with the page's title. Calendar's
-  opens with its month instead, and on a phone the switcher names the module.
+  cards. Menus and popovers are solid `overlay` (white in light, a step above the card in dark).
+- **The shell is one white page.** No frame, rail or sidebar: `background` runs edge to edge. One
+  44px top bar (`TopBar`, `components/shell/top-bar.tsx`) holds the workspace's mark (its menu),
+  Mail's views as tabs, then Search, the accounts shown and Compose. The current tab takes the
+  `accent` fill; tabs that don't fit scroll sideways, and on a phone they take a second row. In
+  the desktop app the bar is the window's title bar. A page fills the height left
+  (`--shell-height`), never `h-svh`. Settings keeps a nav of its own at the left, parted by a
+  hairline.
+- **New mail floats.** The composer (`ComposePane`) is a window at the bottom right, over the page,
+  with `--shadow-overlay`: it minimizes to a bar and expands to the middle. On a phone it fills the
+  screen.
 - **An open email fills the page.** It takes the list's place at any width, never a panel beside
   it; back returns to the list where it was left.
   The subject and the emails share one 768px column, centred on the page. Each email, and the
@@ -70,9 +57,9 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
 - **An open email's header is two rows, with no line under them.** The bar, in bare icons: back, previous and next on
   the left, what to do with the thread on the right. Under it, the subject in full (two lines at
   most) and the thread's labels. It stays put while the messages scroll.
-- **Buttons in a page.** A page's own bars (a module's header, a panel's header) use bordered
-  buttons (`outline`) or `primary`, icon-only ones included; an open email's bar is the exception. A bare icon (`plain`, `ghost`) is
-  for the outer shell and the rails only.
+- **Buttons in a page.** A page's own bars use bordered buttons (`outline`) or `primary`,
+  icon-only ones included; an open email's bar and the composer's are the exceptions. In the top
+  bar, Search and "⋯" are bare icons; the accounts and Compose are bordered.
 - **Brand.** The brand is orange (`brand`): sign-in, onboarding and its toasts. A primary
   button is light blue (`primary-button`). `primary` is the accent color: selected and active components, with
   `primary-foreground` text on it. Use it sparingly; most controls are neutral.
@@ -81,28 +68,21 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   one. Pick the size the frame shows; don't resize a control with classes.
 - **Destructive actions.** `<Button intent="danger">`: filled red with a darker edge. Use it only
   for actions that delete or can't be undone, and say what happens on the button itself.
-- **Icons come from Central Icons.** Except the module marks above, every icon is a Central glyph exported from
+- **Icons come from Central Icons.** Every icon is a Central glyph exported from
   `@/components/icons/central` under our own `Icon<Name>` (add one there if it's missing). Never
   draw an icon inline, paste SVG paths, or add a one-off icon file; when a glyph looks wrong, pick
   another Central glyph. Where a glyph comes in sizes (`Small`, `Medium`, `Large`), use `Medium`,
   always: it matches the rest of the set. The glyphs come from Central's npm packages, never from
   this repository: copying a glyph's SVG into the repo would publish it, which Central's licence
   forbids.
-- **Module marks.** A module itself (its tile in the module strip, a tab showing one of its pages)
-  is drawn with its mark: the app's own flat two-tone icon in the module's colours
-  (`components/icons/modules.tsx`, the `mark-*` tokens), at `size-icon`, in colour whatever the
-  state. Draw a new module's mark to `ICONS.md`. They are for modules only; every other icon is
-  Central.
-- **Line glyphs in the sidebar.** Sidebar rows (each module's places, lists and trees, Drive's
-  folders and Favorites included) and the rows of the menu the sidebar's New opens use Central's
-  outlined glyphs (`central-icons-outlined`), at `size-icon`, in the row's text colour, as every
-  other icon is. Filled glyphs (`Icon<Name>Filled`) are for a few marked states only.
+- **Line glyphs in the settings nav.** Its rows use Central's outlined glyphs
+  (`central-icons-outlined`), at `size-icon`, in the row's text colour. Filled glyphs
+  (`Icon<Name>Filled`) are for a few marked states only.
 - **File types a brand owns show its mark.** PDF, Word, Excel and PowerPoint files show their
   brand's icon from svgl (`@ridemountainpig/svgl-react`), in its own colours, wherever a file's
   type is drawn: `FileGlyph` and `FileTile` for files, `AttachmentGlyph` for attachment chips
   (`components/storage/file-glyph.tsx`). Every other type stays a Central glyph. Add a brand mark
-  there, never at the call site. The one exception is the sidebar: its file and folder rows take
-  the type's line glyph (`SidebarGlyph`), no brand marks.
+  there, never at the call site.
 - **Keys.** A shortcut is printed with `Keys` (`components/ui/keys.tsx`, from dorks): one `Kbd`
   chip per key, ⌘ ⇧ ⌥ as glyphs. Never a bare letter or a hand-styled key.
 - **Menus.** Every menu item leads with an icon (14px, muted, the label after it); a menu
@@ -123,7 +103,7 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
 - **Optical alignment.** Center things where they look centered, not where the math puts them
   (a card sits slightly above the true middle; an icon aligns to the text's cap height). When you
   nudge for optics, leave a short comment saying so.
-- **Surfaces.** Lists, card grids, sections, sidebar trees, detail panels and page headers follow
+- **Surfaces.** Lists, card grids, sections, detail panels and page headers follow
   the `surface-patterns` skill (`.claude/skills/surface-patterns`): two type sizes per surface,
   the gap scale, floating rows, one card, and the layout traps it lists.
 - **Tactility.** Depth, press and motion follow the `tactile-design` skill

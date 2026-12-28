@@ -20,7 +20,7 @@ function changed() {
 /**
  * Binds `run` to shortcut `id` while the component is mounted and `enabled`, and only while the
  * app is in the shortcut's place (`SHORTCUTS[id].place`): a shell-wide binding of a Mail key does
- * nothing in Drive, and neither the ⌘K menu nor `?` offers it there.
+ * nothing in settings, and neither the ⌘K menu nor `?` offers it there.
  */
 export function useShortcut(id: ShortcutId, run: () => void, enabled = true) {
   const place = shortcutPlace(id);

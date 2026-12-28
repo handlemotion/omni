@@ -1,5 +1,5 @@
-import { useCallback, useEffect } from "react";
-import type { ComposerFile } from "./use-compose.ts";
+import { useSyncExternalStore } from "react";
+import type { ComposerFile, Draft } from "./use-compose.ts";
 
 /** A sent message's content, handed back to a fresh composer when its send is undone. */
 export interface NewMessageDraft {
@@ -13,65 +13,80 @@ export interface NewMessageDraft {
   files: ComposerFile[];
 }
 
-let open = false;
-let launch: (() => void) | undefined;
-let draft: NewMessageDraft | undefined;
-let addressedTo: string[] | undefined;
-
-/** The shell's way to the compose page; mount once in the shell. */
-export function useComposeLauncher(go: () => void) {
-  useEffect(() => {
-    launch = go;
-    return () => {
-      if (launch === go) launch = undefined;
-    };
-  }, [go]);
+/** What new mail opens with: an address and subject, an undone send, or a saved draft. */
+export interface ComposeStart {
+  mailboxId?: string | undefined;
+  to?: string[] | undefined;
+  subject?: string | undefined;
+  restored?: NewMessageDraft | undefined;
+  draft?: Draft | undefined;
 }
 
-/** Marks the compose page as open while it is mounted, so a hand-back doesn't replace it. */
-export function useComposePageOpen() {
-  useEffect(() => {
-    open = true;
-    return () => {
-      open = false;
-    };
-  }, []);
+export type ComposeSize = "open" | "minimized" | "expanded";
+
+interface ComposeWindow {
+  id: number;
+  start: ComposeStart;
+  size: ComposeSize;
+  asked: number;
 }
 
-/** Opens new mail on its own page in Mail. */
-export function useOpenCompose() {
-  return useCallback(() => launch?.(), []);
+let current: ComposeWindow | undefined;
+let last = 0;
+let editing: (() => string | undefined) | undefined;
+const listeners = new Set<() => void>();
+
+function set(next: ComposeWindow | undefined) {
+  current = next;
+  for (const listener of listeners) listener();
 }
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+};
+
+/** The new-mail window, floating over the app; undefined while there is none. */
+export const useComposeWindow = () => useSyncExternalStore(subscribe, () => current);
 
 /**
- * Opens the compose page again with an undone send's content. False while the page is already
- * open (a new message begun since): that one is kept, and the caller hands this one back another way.
+ * Opens new mail. Asked for with nothing to start from, or with the draft it already edits, an
+ * open window comes back up as it is; else the message in it is kept as a draft and this one
+ * takes its place.
  */
-export function reopenCompose(content: NewMessageDraft) {
-  if (open || !launch) return false;
-  draft = content;
-  launch();
+export function openCompose(start?: ComposeStart) {
+  const same = !start || (start.draft && start.draft.id === editing?.());
+  if (current && same) {
+    set({
+      ...current,
+      size: current.size === "minimized" ? "open" : current.size,
+      asked: current.asked + 1,
+    });
+    return;
+  }
+  set({ id: ++last, start: start ?? {}, size: "open", asked: 0 });
+}
+
+/** Opens an undone send again. False while another message is open: that one is kept. */
+export function reopenCompose(restored: NewMessageDraft) {
+  if (current) return false;
+  openCompose({ restored });
   return true;
 }
 
-/** The handed-back draft, once, for the composer that opens with it. */
-export function takeComposeDraft() {
-  const taken = draft;
-  draft = undefined;
-  return taken;
+export function resizeCompose(size: ComposeSize) {
+  if (current) set({ ...current, size });
 }
 
-/** Opens new mail addressed to `to`. False while the compose page is already open. */
-export function openComposeTo(to: string[]) {
-  if (open || !launch) return false;
-  addressedTo = to;
-  launch();
-  return true;
+/** Closes the window, or only the message `id` when one is named. */
+export function closeCompose(id?: number) {
+  if (current && (id === undefined || current.id === id)) set(undefined);
 }
 
-/** The recipients new mail was opened for, once, for the composer that opens with them. */
-export function takeComposeTo() {
-  const taken = addressedTo;
-  addressedTo = undefined;
-  return taken;
+/** The open window tells which saved draft it edits. Returns the way to stop. */
+export function editsDraft(currentId: () => string | undefined) {
+  editing = currentId;
+  return () => {
+    if (editing === currentId) editing = undefined;
+  };
 }

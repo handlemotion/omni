@@ -25,12 +25,8 @@ import {
   useDocCommentsState,
   type DocComments,
 } from "@/hooks/use-doc-comments.ts";
-import { useFileEditors } from "@/hooks/use-file-presence.ts";
 import { useShowDetails } from "@/hooks/use-show-details.ts";
-import { useMembers } from "@/hooks/use-organization.ts";
-import { useMember } from "@/hooks/use-session.ts";
 import { type StorageNode } from "@/lib/storage.ts";
-import { TalkFace } from "@/components/talk/presence-stack";
 import { TypeBadge } from "../file-glyph.tsx";
 import { FIELD_OFFSET, NameField } from "../name-field.tsx";
 import { PdfMarksContext } from "./pdf-marks.tsx";
@@ -194,7 +190,6 @@ function PanelHeader(props: {
       {props.fullScreen && props.shell && <PageNav />}
       <Title node={node} rename={props.rename} trail={page ? props.trail : undefined} />
       <div className="flex shrink-0 items-center gap-1.5">
-        {props.shell && <FileEditors nodeId={node.id} />}
         <PageBarActions bare={page && session.editing}>
           {page && exports && (
             <DocBarActions
@@ -284,39 +279,6 @@ function Details(props: { node: StorageNode; border: boolean; shown: boolean }) 
         </div>
       ))}
     </DescriptionList>
-  );
-}
-
-function FileEditors(props: { nodeId: string }) {
-  const me = useMember().member.id;
-  const editors = useFileEditors(props.nodeId).filter((editor) => editor.memberId !== me);
-  const members = useMembers().data?.members ?? [];
-  if (editors.length === 0) return null;
-  return (
-    <div className="me-1 flex items-center">
-      {editors.map((editor) => {
-        const member = members.find((m) => m.id === editor.memberId);
-        const name = member?.user.name || member?.user.email || "Someone";
-        return (
-          <TooltipTrigger key={editor.memberId} delay={400}>
-            <Button
-              intent="plain"
-              size="sq-sm"
-              isCircle
-              aria-label={`${name} is editing`}
-              className="relative -ms-2 first:ms-0 hover:z-10"
-            >
-              <TalkFace
-                person={{ name, image: member?.user.image ?? null }}
-                size={24}
-                className="ring-2 ring-background"
-              />
-            </Button>
-            <Tooltip>{name} is editing</Tooltip>
-          </TooltipTrigger>
-        );
-      })}
-    </div>
   );
 }
 

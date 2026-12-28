@@ -16,8 +16,6 @@ import {
   type TestDb,
 } from "../../worker/e2e/support.ts";
 
-const place = (url: URL | string) => `/${new URL(url).pathname.split("/").slice(2).join("/")}`;
-
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
 let db: TestDb;
 let mailService: Awaited<ReturnType<typeof startMailServiceEndpoint>>;
@@ -96,15 +94,6 @@ test("a thread row's right-click opens its actions, and Move to trash takes it o
   await row.waitFor({ state: "hidden" });
 });
 
-test("a sidebar list's right-click opens it", async () => {
-  const page = await inbox("ctx-sidebar");
-  await page.getByRole("link", { name: "Sent" }).click({ button: "right" });
-  const menu = page.getByRole("menu", { name: "Mail" });
-  expect(await names(menu)).toEqual(["Open", "New message"]);
-  await menu.getByRole("menuitem", { name: "Open" }).click();
-  await page.waitForURL((url) => place(url) === "/mail/sent");
-});
-
 test("a message's right-click offers Reply and Forward, though its header shows them as buttons", async () => {
   const page = await inbox("ctx-message");
   await page.getByRole("row", { name: /Quarterly numbers/ }).click();
@@ -122,7 +111,7 @@ test("a right-click on a part of the page with no actions shows no menu, the sys
     const seen = window as unknown as { prevented?: boolean };
     window.addEventListener("contextmenu", (event) => (seen.prevented = event.defaultPrevented));
   });
-  await page.getByRole("heading", { name: "Inbox" }).click({ button: "right" });
+  await page.getByRole("banner").click({ button: "right" });
   const prevented = await page.evaluate(
     () => (window as unknown as { prevented?: boolean }).prevented,
   );

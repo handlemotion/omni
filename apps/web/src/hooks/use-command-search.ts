@@ -1,62 +1,32 @@
 import type { ThreadSummary } from "@omni/client";
-import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { threadsQuery } from "../lib/mail-queries.ts";
 import { keys } from "../lib/query-keys.ts";
-import type { StorageNode } from "../lib/storage.ts";
-import { storageSearchQuery } from "../lib/storage-find.ts";
 import { senderLabel } from "../lib/threads.ts";
-import { useDebouncedValue } from "./use-debounced-value.ts";
 
 const LIMIT = 8;
-const SERVER_DELAY_MS = 120;
 
-/** A file or folder; one shared with the member from elsewhere carries the link that opens it. */
-export type FileHit = StorageNode & { shareId?: string };
-
-type SharedItem = { node: StorageNode; shareId: string | null };
-
-export interface CommandHits {
-  files: FileHit[];
-  threads: ThreadSummary[];
-  /** True while a server search for the current text is still on its way. */
-  searching: boolean;
+/** A thread as the menu lists it. */
+export interface MailHit {
+  id: string;
+  subject: string;
+  sender: string;
 }
 
-function cached<T>(client: QueryClient, prefix: readonly unknown[], field: string) {
-  const out: T[] = [];
-  for (const query of client.getQueryCache().findAll({ queryKey: prefix })) {
+export const toHit = (thread: ThreadSummary) => {
+  const hit: MailHit = { id: thread.id, subject: thread.subject, sender: senderLabel(thread) };
+  return hit;
+};
+
+function cachedThreads(client: QueryClient) {
+  const out: ThreadSummary[] = [];
+  for (const query of client.getQueryCache().findAll({ queryKey: keys.threadLists() })) {
     if (query.state.isInvalidated) continue;
-    const data: unknown = query.state.data;
-    const pages =
-      data && typeof data === "object" && "pages" in data && Array.isArray(data.pages)
-        ? data.pages
-        : [data];
-    for (const page of pages) {
-      const list =
-        page && typeof page === "object" ? (page as Record<string, unknown>)[field] : null;
-      if (Array.isArray(list)) out.push(...(list as T[]));
-    }
+    const data = query.state.data as { pages?: { threads?: ThreadSummary[] }[] } | undefined;
+    for (const page of data?.pages ?? []) out.push(...(page.threads ?? []));
   }
-  return out satisfies T[];
-}
-
-function pick<T extends { id: string }>(
-  items: Iterable<T>,
-  found: readonly T[] | undefined,
-  needle: string,
-  text: (item: T) => string,
-) {
-  const seen = new Set<string>();
-  const out: T[] = [];
-  const add = (item: T) => {
-    if (out.length >= LIMIT || seen.has(item.id)) return;
-    seen.add(item.id);
-    out.push(item);
-  };
-  for (const item of items) if (text(item).toLowerCase().includes(needle)) add(item);
-  for (const item of found ?? []) add(item);
-  return out satisfies T[];
+  return out;
 }
 
 function useCacheVersion(client: QueryClient) {
@@ -75,8 +45,6 @@ function useCacheVersion(client: QueryClient) {
   return version;
 }
 
-const threadText = (t: ThreadSummary) => `${t.subject} ${senderLabel(t)}`;
-
 /** Warms the cache for immediate inbox search. */
 export function useWarmCommandSearch() {
   const client = useQueryClient();
@@ -85,54 +53,21 @@ export function useWarmCommandSearch() {
   }, [client]);
 }
 
-function split<T>(query: { data?: T | undefined; isPlaceholderData: boolean }, fresh: boolean) {
-  return fresh && !query.isPlaceholderData
-    ? { found: query.data, stale: undefined }
-    : { found: undefined, stale: query.data };
-}
-
-/** Records named like `text`: local ones at once, the server's merged in as they arrive. */
+/** The threads on hand whose subject or sender holds `text`; `/mail/search` asks the server. */
 export function useCommandSearch(text: string) {
   const client = useQueryClient();
   const version = useCacheVersion(client);
   const needle = text.trim().toLowerCase();
-  const settled = useDebouncedValue(needle, SERVER_DELAY_MS);
-  const files = useQuery({
-    ...storageSearchQuery(settled),
-    placeholderData: (prev) => prev,
-  });
 
   return useMemo(() => {
     void version;
-    if (!needle) {
-      return {
-        files: [],
-        threads: [],
-        searching: false,
-      };
+    const hits = new Map<string, MailHit>();
+    if (!needle) return [];
+    for (const thread of cachedThreads(client)) {
+      if (hits.size === LIMIT) break;
+      const hit = toHit(thread);
+      if (`${hit.subject} ${hit.sender}`.toLowerCase().includes(needle)) hits.set(hit.id, hit);
     }
-    const fresh = settled === needle;
-    const drive = split(files, fresh);
-    return {
-      files: pick(
-        [
-          ...cached<StorageNode>(client, keys.storageLists(), "nodes"),
-          ...cached<SharedItem>(client, keys.storageSharedWithMe(), "items").flatMap((item) =>
-            item.shareId ? [{ ...item.node, shareId: item.shareId }] : [],
-          ),
-          ...(drive.stale?.nodes ?? []),
-        ],
-        drive.found?.nodes,
-        needle,
-        (n) => n.name,
-      ),
-      threads: pick(
-        cached<ThreadSummary>(client, keys.threadLists(), "threads"),
-        undefined,
-        needle,
-        threadText,
-      ),
-      searching: !fresh || files.isFetching,
-    };
-  }, [version, client, needle, settled, files]) satisfies CommandHits;
+    return [...hits.values()];
+  }, [version, client, needle]);
 }

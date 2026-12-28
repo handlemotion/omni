@@ -3,7 +3,6 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { useDesktopNotificationState } from "../lib/desktop-notifications.ts";
 import { watchWorkspaces, type WatchTarget } from "../lib/workspace-watch.ts";
-import { openNotificationsPanel } from "./use-notifications-panel.ts";
 import { useWorkspaces } from "./use-workspaces.ts";
 
 export {
@@ -26,7 +25,7 @@ export function useDesktopNotifications() {
   useEffect(() => {
     if (!on || !ids) return;
     const find = (orgId: string) => latest.current?.find((w) => w.id === orgId);
-    const open = ({ orgId, threadId, panel }: WatchTarget) => {
+    const open = ({ orgId, threadId }: WatchTarget) => {
       const workspace = find(orgId)?.slug;
       if (!workspace) return;
       if (threadId) {
@@ -34,7 +33,6 @@ export function useDesktopNotifications() {
         return;
       }
       void navigate({ to: "/$workspace/mail/inbox", params: { workspace } });
-      if (panel) openNotificationsPanel();
     };
     return watchWorkspaces(client, ids.split(","), { nameOf: (id) => find(id)?.name, open });
   }, [on, ids, client, navigate]);

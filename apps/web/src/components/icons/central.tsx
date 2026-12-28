@@ -180,3 +180,5 @@ export { IconCircleHalfFill as IconCircleHalf } from "central-icons-outlined/Ico
 export { IconChevronDoubleRight } from "central-icons-outlined/IconChevronDoubleRight";
 export { IconAlignmentLeft as IconDescription } from "central-icons-outlined/IconAlignmentLeft";
 export { IconMinusMedium as IconMinus } from "central-icons-outlined/IconMinusMedium";
+export { IconUnderline } from "central-icons-outlined/IconUnderline";
+export { IconEraserSimple as IconClearFormat } from "central-icons-outlined/IconEraserSimple";

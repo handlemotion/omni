@@ -1,10 +1,7 @@
-import { mailboxName } from "@omni/client";
 import { useNavigate } from "@tanstack/react-router";
 import { IconX } from "@/components/icons/central";
 import { Button } from "@/components/ui/button";
 import { useLabels } from "@/hooks/use-labels.ts";
-import { useMailboxes } from "@/hooks/use-mail.ts";
-import { useMember } from "@/hooks/use-session.ts";
 import { activeCount, CLEARED, type ListFilters } from "@/lib/thread-filters.ts";
 
 type Patch = Partial<ListFilters>;
@@ -33,16 +30,6 @@ function Dot({ color }: { color: string }) {
   return (
     <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: color }} />
   );
-}
-
-function useMailboxChoices() {
-  const { user } = useMember();
-  const you = user.name || user.email;
-  return (useMailboxes().data ?? []).map((mailbox) => ({
-    id: mailbox.id,
-    name: mailboxName(mailbox, you),
-    kind: mailbox.kind,
-  }));
 }
 
 const shortDay = (day: string) =>
@@ -75,7 +62,6 @@ function Chip(props: { label: string; dot?: string | undefined; onRemove: () => 
 export function ThreadFilterChips({ filter }: { filter: ListFilters }) {
   const apply = useFilterPatch();
   const labels = useLabels().data ?? [];
-  const mailboxes = useMailboxChoices();
   if (activeCount(filter) === 0) return null;
   return (
     <div className="flex flex-wrap items-center gap-1.5 px-5.5 pb-2" aria-label="Active filters">
@@ -95,13 +81,6 @@ export function ThreadFilterChips({ filter }: { filter: ListFilters }) {
           key={`from-${address}`}
           label={`From ${address}`}
           onRemove={() => apply({ from: without(filter.from, address) })}
-        />
-      ))}
-      {filter.mailboxes?.map((id) => (
-        <Chip
-          key={`mailbox-${id}`}
-          label={mailboxes.find((box) => box.id === id)?.name ?? "Mailbox"}
-          onRemove={() => apply({ mailboxes: without(filter.mailboxes, id) })}
         />
       ))}
       {filter.unread && <Chip label="Unread" onRemove={() => apply({ unread: undefined })} />}

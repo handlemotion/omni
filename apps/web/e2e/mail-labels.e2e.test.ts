@@ -82,12 +82,12 @@ async function inbox(slug: string, subjects: string[]) {
   return page;
 }
 
-test("a label made in the sidebar goes on a row from its menu, shows as a pill, and filters the list", async () => {
+test("a label made in the tabs goes on a row from its menu, shows as a pill, and filters the list", async () => {
   const page = await inbox("labels-web", ["Invoice 42", "Lunch plans"]);
   await page.getByRole("link", { name: /^Needs reply/ }).waitFor();
   await page.getByRole("link", { name: /^Awaiting reply/ }).waitFor();
 
-  await page.getByRole("link", { name: "Add label" }).click();
+  await page.getByRole("button", { name: "Add label" }).click();
   const dialog = page.getByRole("dialog", { name: "New label" });
   await dialog.getByRole("textbox", { name: "Name" }).fill("Billing");
   await dialog.getByRole("button", { name: "Save" }).click();
@@ -109,7 +109,6 @@ test("a label made in the sidebar goes on a row from its menu, shows as a pill, 
   await expect.poll(() => page.getByRole("row", { name: /Lunch plans/ }).count()).toBe(0);
   await page.getByRole("row", { name: /Invoice 42/ }).waitFor();
 
-  await link.hover();
   await page.getByRole("button", { name: "Actions for Billing" }).click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
   await page.getByRole("button", { name: "Delete label" }).click();

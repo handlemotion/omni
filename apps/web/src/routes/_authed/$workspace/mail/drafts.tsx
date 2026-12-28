@@ -1,10 +1,10 @@
 import { createFileRoute, Outlet, useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
-import { filesFromDraft } from "../../../../components/compose/composer.tsx";
 import { EmptyState } from "../../../../components/empty/empty-state.tsx";
 import { List, ListFailed, type ListRow } from "../../../../components/inbox/thread-list.tsx";
+import { useAccounts } from "../../../../hooks/use-accounts.ts";
 import { useDrafts } from "../../../../hooks/use-compose.ts";
-import { reopenCompose } from "../../../../hooks/use-compose-pane.ts";
+import { openCompose } from "../../../../hooks/use-compose-pane.ts";
 import { draftsQuery } from "../../../../lib/compose.ts";
 import { draftsSearch } from "../../../../lib/search-params.ts";
 
@@ -22,10 +22,12 @@ function Drafts() {
   const { workspace } = Route.useParams();
   const navigate = Route.useNavigate();
   const { data: drafts, isPending, isError, isSuccess, refetch } = useDrafts(undefined);
+  const { filter } = useAccounts();
 
   const rows = useMemo(() => {
     const seen = new Set<string>();
     return (drafts ?? []).flatMap((draft) => {
+      if (filter && !filter.includes(draft.mailboxId)) return [];
       const id = draft.threadId ?? `${NEW}${draft.id}`;
       if (seen.has(id)) {
         const result: ListRow[] = [];
@@ -43,20 +45,12 @@ function Drafts() {
       ];
       return result;
     });
-  }, [drafts]);
+  }, [drafts, filter]);
 
   const opened = search.draft && drafts?.find((d) => d.id === search.draft);
   useEffect(() => {
     if (!opened) return;
-    reopenCompose({
-      mailboxId: opened.mailboxId,
-      to: opened.to.map((a) => a.address),
-      cc: opened.cc.map((a) => a.address),
-      bcc: opened.bcc.map((a) => a.address),
-      subject: opened.subject,
-      text: opened.bodyText,
-      files: filesFromDraft(opened),
-    });
+    openCompose({ draft: opened });
     void navigate({ search: ({ draft: _draft, ...rest }) => rest, replace: true });
   }, [opened, navigate]);
 

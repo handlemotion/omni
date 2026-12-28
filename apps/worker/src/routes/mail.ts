@@ -49,11 +49,13 @@ function reader(c: Context<AppEnv>) {
   return forMember(c.var.db, c.var.member.id);
 }
 
-const listParam = z
-  .string()
-  .transform((value) => value.split(",").filter(Boolean))
-  .pipe(z.array(z.string().min(1).max(320)).max(20))
-  .optional();
+const listOf = (max: number) =>
+  z
+    .string()
+    .transform((value) => value.split(",").filter(Boolean))
+    .pipe(z.array(z.string().min(1).max(320)).max(max))
+    .optional();
+const listParam = listOf(20);
 
 const flag = z
   .enum(["true"])
@@ -65,7 +67,7 @@ const DAY_MS = 86_400_000;
 const listQuery = z.object({
   scope: scopeParam,
   mailboxId: z.string().min(1).optional(),
-  mailboxIds: listParam,
+  mailboxIds: listOf(200),
   lane: z.enum(LANES).optional(),
   label: z.string().min(1).max(64).optional(),
   labels: listParam,
