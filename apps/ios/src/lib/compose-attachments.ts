@@ -1,12 +1,11 @@
-import { toApiError, type Message, ApiError } from "@omni/client";
+import { toApiError, type Message, type Thread, ApiError } from "@omni/client";
 import { File, UploadType } from "expo-file-system";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
-import { api, call } from "./api.ts";
+import { api, call, sessionHeaders } from "./api.ts";
 import type { SendAttachment } from "./compose.ts";
-import { storageHeaders } from "./drive.ts";
-import { pickDocuments, pickMedia } from "./drive-uploads.ts";
-import type { PickedFile } from "./drive-upload.ts";
+import type { Draft } from "./drafts.ts";
+import { pickDocuments, pickMedia, type PickedFile } from "./pick-files.ts";
 import { currentWorkspaceId } from "./workspace-id.ts";
 
 /** One file on a message being written: uploading, ready to send, or failed. */
@@ -26,7 +25,7 @@ let next = 0;
 async function upload(file: PickedFile, mailboxId: string) {
   const url = api.uploads.$url({ query: { mailboxId, filename: file.name } }).toString();
   const headers = {
-    ...(await storageHeaders(currentWorkspaceId())),
+    ...(await sessionHeaders(currentWorkspaceId())),
     "content-type": file.mimeType ?? "application/octet-stream",
   };
   const result = await new File(file.uri).upload(url, {
@@ -59,6 +58,28 @@ export function originalAttachments(message: Message | undefined, mailboxId: str
           attachmentId: a.id,
         }) satisfies ComposeAttachment,
     );
+}
+
+/** The files a draft carries, named from its conversation where they came from an original. */
+export function draftAttachments(draft: Draft | undefined, thread?: Thread) {
+  const originals = (thread?.messages ?? []).flatMap((m) => m.attachments);
+  return (draft?.attachments ?? []).map((a) => {
+    const { uploadId, attachmentId } = a as { uploadId?: string; attachmentId?: string };
+    const original = originals.find((one) => one.id === attachmentId);
+    return {
+      key: `a${++next}`,
+      file: {
+        uri: "",
+        name: original?.filename ?? "Attached file",
+        size: original?.size ?? 0,
+        mimeType: original?.mimeType ?? null,
+      },
+      mailboxId: draft?.mailboxId ?? "",
+      state: "ready",
+      uploadId,
+      attachmentId,
+    } satisfies ComposeAttachment;
+  });
 }
 
 /**

@@ -4,7 +4,7 @@ import { Avatar } from "@/components/ui/avatar.tsx";
 import { PressableRow, type PressableRowProps } from "@/components/ui/pressable-row.tsx";
 import { Text } from "@/components/ui/text.tsx";
 import { listTime } from "@/lib/mail.ts";
-import { colors, iconSize, radius, space, unreadDot } from "@/theme/tokens.ts";
+import { colors, gutter, iconSize, radius, space, unreadDot } from "@/theme/tokens.ts";
 
 /** What a row shows of a thread: a list's summary or a search hit. */
 export interface ThreadRowData {
@@ -114,8 +114,18 @@ function Trail({ thread, sharedInbox }: Pick<ThreadRowProps, "thread" | "sharedI
   );
 }
 
+const INSET = space(2);
+
 const styles = StyleSheet.create({
-  row: { gap: space(3), paddingVertical: space(4), alignItems: "flex-start" },
+  row: {
+    gap: space(3),
+    marginHorizontal: INSET,
+    paddingHorizontal: gutter - INSET,
+    borderRadius: radius.row,
+    borderCurve: "continuous",
+    paddingVertical: space(3.5),
+    alignItems: "flex-start",
+  },
   body: { flex: 1, minWidth: 0, gap: space(0.5) },
   dot: {
     flexShrink: 0,

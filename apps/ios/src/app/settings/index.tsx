@@ -2,7 +2,7 @@ import { Stack, router } from "expo-router";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { IconChevronLeft } from "@/components/icons.ts";
-import { FloatingButton } from "@/components/ui/floating.tsx";
+import { HeaderButton } from "@/components/ui/header-button.tsx";
 import { IdentitySection } from "@/components/settings/identity-section.tsx";
 import { InboxesSection } from "@/components/settings/inboxes-section.tsx";
 import { SettingsRow, SettingsSection } from "@/components/settings/settings-list.tsx";
@@ -17,7 +17,7 @@ export default function Settings() {
     <>
       <Stack.Screen options={{ headerShown: false }} />
       <View style={[styles.top, { paddingTop: insets.top + space(2) }]}>
-        <FloatingButton icon={IconChevronLeft} label="Back" compact onPress={() => router.back()} />
+        <HeaderButton icon={IconChevronLeft} label="Back" onPress={() => router.back()} />
       </View>
       <ScrollView
         keyboardDismissMode="on-drag"
@@ -42,6 +42,6 @@ export default function Settings() {
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: "row", paddingHorizontal: space(4), paddingBottom: space(2.5) },
+  top: { flexDirection: "row", paddingHorizontal: space(2.5), paddingBottom: space(2.5) },
   content: { padding: space(4), paddingBottom: space(12), gap: space(6) },
 });

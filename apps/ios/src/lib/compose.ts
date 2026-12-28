@@ -85,13 +85,15 @@ export interface NewMailVariables extends Recipients {
 
 const optional = (list: string[]) => (list.length ? list : undefined);
 
-function useSent() {
+/** What follows every send: its haptic, and the lists, counts and conversation it changed. */
+export function useSent() {
   const client = useQueryClient();
   return {
     onSuccess: () => void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
     onError: () => void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error),
     settle: (threadId?: string) => {
       void client.invalidateQueries({ queryKey: keys.threadLists() });
+      void client.invalidateQueries({ queryKey: keys.draftLists() });
       void client.invalidateQueries({ queryKey: keys.counts() });
       if (threadId) void client.invalidateQueries({ queryKey: keys.thread(threadId) });
     },

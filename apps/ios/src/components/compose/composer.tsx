@@ -1,18 +1,9 @@
 import { type Mailbox, type Thread, ApiError } from "@omni/client";
-import { notAddresses, parseAddresses } from "@omni/mail-core/compose";
 import { router } from "expo-router";
 import { useRef, useState, type ReactNode } from "react";
-import { ActionSheetIOS, Alert, StyleSheet, View } from "react-native";
-import {
-  IconImage,
-  IconPaperclip,
-  IconReply,
-  IconReplyAll,
-  IconTrash,
-} from "@/components/icons.ts";
-import { ChipButton } from "@/components/ui/chip-button.tsx";
+import { ActionSheetIOS, Alert, StyleSheet } from "react-native";
+import { IconImage, IconPaperclip, IconReply, IconReplyAll } from "@/components/icons.ts";
 import { IconButton } from "@/components/ui/icon-button.tsx";
-import { Text } from "@/components/ui/text.tsx";
 import { TextField } from "@/components/ui/text-field.tsx";
 import {
   forwardStart,
@@ -22,7 +13,13 @@ import {
   useSendNew,
   useSendReply,
 } from "@/lib/compose.ts";
-import { originalAttachments, useComposeAttachments } from "@/lib/compose-attachments.ts";
+import {
+  draftAttachments,
+  originalAttachments,
+  useComposeAttachments,
+  type ComposeAttachment,
+} from "@/lib/compose-attachments.ts";
+import { useDraftOf, type ComposerDraft, type Draft, type DraftContent } from "@/lib/drafts.ts";
 import { idempotencyKey } from "@/lib/ids.ts";
 import { useMailboxes } from "@/lib/mail.ts";
 import { currentWorkspaceId } from "@/lib/workspace-id.ts";
@@ -31,7 +28,7 @@ import { AttachmentChips } from "./attachment-chips.tsx";
 import { ComposePage } from "./compose-page.tsx";
 import { FromPicker } from "./from-picker.tsx";
 import { HeaderRow } from "./header-field.tsx";
-import { RecipientField } from "./recipient-field.tsx";
+import { Recipients, useRecipients } from "./recipients.tsx";
 
 const BODY_MAX = 1_000_000;
 const SUBJECT_MAX = 998;
@@ -41,54 +38,6 @@ const KINDS = {
   replyAll: { icon: IconReplyAll, label: "Reply all" },
 } as const;
 type Kind = keyof typeof KINDS;
-
-interface Copies {
-  to: string[];
-  cc: string[];
-  bcc: string[];
-}
-
-type Typed = Record<keyof Copies, string>;
-const NOTHING_TYPED: Typed = { to: "", cc: "", bcc: "" };
-
-const withTyped = (list: string[], typed: string) => [
-  ...list,
-  ...parseAddresses(typed).filter((a) => !list.some((v) => v.toLowerCase() === a.toLowerCase())),
-];
-
-function useRecipients(start: { to: string[]; cc: string[] }) {
-  const [list, setList] = useState<Copies>({ to: start.to, cc: start.cc, bcc: [] });
-  const [typed, setTyped] = useState<Typed>(NOTHING_TYPED);
-  const [initial, setInitial] = useState<Copies>(list);
-  const [showCopies, setShowCopies] = useState(start.cc.length > 0);
-  const final: Copies = {
-    to: withTyped(list.to, typed.to),
-    cc: withTyped(list.cc, typed.cc),
-    bcc: withTyped(list.bcc, typed.bcc),
-  };
-  return {
-    list,
-    typed,
-    type: (field: keyof Copies, text: string) => setTyped((now) => ({ ...now, [field]: text })),
-    final,
-    unsendable: Object.values(typed).some((text) => notAddresses(text).length > 0),
-    showCopies,
-    showAll: () => setShowCopies(true),
-    set: (next: Partial<Copies>) => setList((now) => ({ ...now, ...next })),
-    changed:
-      JSON.stringify(list) !== JSON.stringify(initial) ||
-      Object.values(typed).some((text) => text.trim()),
-    reset: (next: { to: string[]; cc: string[] }) => {
-      const fresh = { to: next.to, cc: next.cc, bcc: [] };
-      setList(fresh);
-      setTyped(NOTHING_TYPED);
-      setInitial(fresh);
-      if (next.cc.length) setShowCopies(true);
-    },
-  };
-}
-
-type RecipientsState = ReturnType<typeof useRecipients>;
 
 function useSendKey() {
   const last = useRef<{ payload: string; key: string } | null>(null);
@@ -101,59 +50,45 @@ function useSendKey() {
 
 type Files = ReturnType<typeof useComposeAttachments>;
 
-function confirmDiscard(dirty: boolean, then: () => void) {
-  if (!dirty) return then();
-  Alert.alert("Discard this message?", undefined, [
+function closeComposer(props: {
+  dirty: boolean;
+  files: Files;
+  draft: ComposerDraft;
+  content: DraftContent;
+}) {
+  const { dirty, files, draft, content } = props;
+  if (!dirty) return router.back();
+  const save = () => {
+    if (files.list.some((one) => one.state === "uploading"))
+      return Alert.alert("A file is still uploading");
+    draft.save.mutate(
+      { content, workspace: currentWorkspaceId() },
+      {
+        onSuccess: () => router.back(),
+        onError: (error) => Alert.alert("Not saved", error.message),
+      },
+    );
+  };
+  const { resumed } = draft;
+  Alert.alert(resumed ? "Save your changes?" : "Save as a draft?", undefined, [
+    { text: "Save", onPress: save },
+    {
+      text: resumed ? "Discard changes" : "Discard",
+      style: "destructive",
+      onPress: () => router.back(),
+    },
     { text: "Keep editing", style: "cancel" },
-    { text: "Discard", style: "destructive", onPress: then },
   ]);
 }
 
-function Recipients(props: {
-  state: RecipientsState;
-  autoFocus?: boolean;
-  names?: ReadonlyMap<string, string>;
-}) {
-  const { state, names } = props;
-  return (
-    <>
-      <RecipientField
-        label="To"
-        value={state.list.to}
-        text={state.typed.to}
-        onText={(text) => state.type("to", text)}
-        autoFocus={props.autoFocus}
-        onChange={(to) => state.set({ to })}
-        names={names}
-        end={
-          state.showCopies ? null : (
-            <ChipButton label="Cc Bcc" tone="mutedForeground" onPress={state.showAll} />
-          )
-        }
-      />
-      {state.showCopies ? (
-        <>
-          <RecipientField
-            label="Cc"
-            value={state.list.cc}
-            text={state.typed.cc}
-            onText={(text) => state.type("cc", text)}
-            onChange={(cc) => state.set({ cc })}
-            names={names}
-          />
-          <RecipientField
-            label="Bcc"
-            value={state.list.bcc}
-            text={state.typed.bcc}
-            onText={(text) => state.type("bcc", text)}
-            onChange={(bcc) => state.set({ bcc })}
-            names={names}
-          />
-        </>
-      ) : null}
-    </>
-  );
-}
+const startOf = (draft: Draft | undefined) => ({
+  text: draft?.bodyText ?? "",
+  subject: draft?.subject ?? "",
+  recipients: draft
+    ? { to: listOf(draft.to), cc: listOf(draft.cc), bcc: listOf(draft.bcc) }
+    : { to: [], cc: [] },
+});
+const listOf = (people: { address: string }[]) => people.map((one) => one.address);
 
 function Body(props: {
   label: string;
@@ -184,7 +119,7 @@ function KindMenu({ kind, onChange }: { kind: Kind; onChange: (next: Kind) => vo
   return (
     <IconButton
       size="toolbar"
-      tone="foreground"
+      tone="mutedForeground"
       icon={current.icon}
       label={`${current.label}, change`}
       onPress={() =>
@@ -203,26 +138,24 @@ function KindMenu({ kind, onChange }: { kind: Kind; onChange: (next: Kind) => vo
   );
 }
 
-function Toolbar(props: { files: Files; kind?: ReactNode; onDiscard: () => void }) {
+function Toolbar(props: { files: Files; kind?: ReactNode }) {
   return (
     <>
       <IconButton
         size="toolbar"
-        tone="foreground"
+        tone="mutedForeground"
         icon={IconPaperclip}
         label="Attach file"
         onPress={props.files.attachFiles}
       />
       <IconButton
         size="toolbar"
-        tone="foreground"
+        tone="mutedForeground"
         icon={IconImage}
         label="Attach photo"
         onPress={props.files.attachMedia}
       />
       {props.kind}
-      <View style={styles.fill} />
-      <IconButton size="toolbar" icon={IconTrash} label="Discard" onPress={props.onDiscard} />
     </>
   );
 }
@@ -238,31 +171,70 @@ function notSent(error: Error, sendAnyway?: () => void) {
   Alert.alert("Not sent", error.message);
 }
 
-/** The web's reply composer as a page: From, To (Cc, Bcc), the subject, the reply, files, Send. */
-export function ReplyComposer(props: { thread: Thread; replyAll: boolean }) {
+const filesChanged = (files: Files, start: ComposeAttachment[]) =>
+  files.list.length !== start.length || files.list.some((one, at) => one.key !== start[at]?.key);
+
+const sendResumed = (draft: ComposerDraft, content: DraftContent, key: string) =>
+  draft.send.mutate(
+    { content, key, workspace: currentWorkspaceId() },
+    { onSuccess: () => router.back(), onError: (error) => notSent(error) },
+  );
+
+/** The web's reply composer on its own page: the subject over To (Cc, Bcc), From, the reply and files. */
+export function ReplyComposer(props: { thread: Thread; replyAll: boolean; draft?: Draft }) {
+  const [resumed] = useState(props.draft);
+  const [was] = useState(() => startOf(resumed));
   const [thread] = useState(props.thread);
   const [kind, setKind] = useState<Kind>(props.replyAll ? "replyAll" : "reply");
   const start = replyStart(thread, kind === "replyAll");
-  const recipients = useRecipients(start);
+  const recipients = useRecipients(resumed ? was.recipients : start);
   const [names] = useState(() => participantNames(thread));
   const mailboxes = useMailboxes();
-  const files = useComposeAttachments(thread.mailboxId);
-  const [text, setText] = useState("");
+  const [kept] = useState(() => draftAttachments(resumed, thread));
+  const files = useComposeAttachments(thread.mailboxId, kept);
+  const [text, setText] = useState(was.text);
   const send = useSendReply();
   const keyFor = useSendKey();
   const message = start.message;
+  const answered = resumed?.sourceMessageId ?? message?.id;
+  const draft = useDraftOf(
+    {
+      mailboxId: thread.mailboxId,
+      kind: "reply",
+      threadId: thread.id,
+      sourceMessageId: answered,
+    },
+    resumed,
+  );
+  const isSending = send.isPending || draft.send.isPending;
   const written = text.trim().length > 0;
-  const dirty = written || recipients.changed || files.list.length > 0;
+  const dirty = text !== was.text || recipients.changed || filesChanged(files, kept);
+  const content = {
+    ...recipients.final,
+    subject: start.subject,
+    text,
+    attachments: files.attachments,
+  };
   const canSend =
     !!message &&
     recipients.final.to.length > 0 &&
     !recipients.unsendable &&
     written &&
     !files.pending &&
-    !send.isPending;
-  const close = () => confirmDiscard(dirty, () => router.back());
+    !isSending;
+  const close = () => closeComposer({ dirty, files, draft, content });
   const submit = (checkLatest: boolean) => {
     if (!message) return;
+    const after = {
+      onSuccess: () => router.back(),
+      onError: (error: Error) => notSent(error, checkLatest ? () => submit(false) : undefined),
+    };
+    if (resumed) {
+      const basedOnMessageId = checkLatest ? answered : undefined;
+      const key = keyFor({ content, basedOnMessageId });
+      draft.send.mutate({ content, basedOnMessageId, key, workspace: currentWorkspaceId() }, after);
+      return;
+    }
     const reply = {
       threadId: thread.id,
       messageId: message.id,
@@ -273,30 +245,19 @@ export function ReplyComposer(props: { thread: Thread; replyAll: boolean }) {
     };
     send.mutate(
       { ...reply, key: keyFor(reply), workspace: currentWorkspaceId(), checkLatest },
-      {
-        onSuccess: () => router.back(),
-        onError: (error) => notSent(error, checkLatest ? () => submit(false) : undefined),
-      },
+      after,
     );
   };
   return (
     <ComposePage
-      dirty={dirty}
-      from={
-        <FromPicker
-          mailboxes={mailboxes.data ?? []}
-          value={thread.mailboxId}
-          address={thread.mailboxAddress}
-        />
-      }
+      title={start.subject || "Reply"}
       canSend={canSend}
-      isSending={send.isPending}
+      isSending={isSending || draft.save.isPending}
       onSend={() => submit(true)}
       onClose={close}
       toolbar={
         <Toolbar
           files={files}
-          onDiscard={close}
           kind={
             <KindMenu
               kind={kind}
@@ -310,51 +271,66 @@ export function ReplyComposer(props: { thread: Thread; replyAll: boolean }) {
       }
     >
       <Recipients state={recipients} names={names} />
-      <Subject subject={start.subject} />
+      <FromPicker
+        mailboxes={mailboxes.data ?? []}
+        value={thread.mailboxId}
+        address={thread.mailboxAddress}
+      />
       <Body label="Reply" value={text} onChange={setText} autoFocus />
       <AttachmentChips list={files.list} onRemove={files.remove} />
     </ComposePage>
   );
 }
 
-function Subject({ subject }: { subject: string }) {
-  if (!subject) return null;
-  return (
-    <HeaderRow>
-      <Text size="body" numberOfLines={1} style={styles.fill}>
-        {subject}
-      </Text>
-    </HeaderRow>
-  );
-}
-
 /**
- * The web's forward composer as a page: From, an empty To (Cc, Bcc), the "Fwd:" subject, what
- * the person adds, the original's files (each can come off), Send. The Worker quotes the original.
+ * The web's forward composer on its own page: the "Fwd:" subject over an empty To (Cc, Bcc), From, what
+ * the person adds and the original's files (each can come off). The Worker quotes the original.
  */
-export function ForwardComposer(props: { thread: Thread }) {
+export function ForwardComposer(props: { thread: Thread; draft?: Draft }) {
+  const [resumed] = useState(props.draft);
+  const [was] = useState(() => startOf(resumed));
   const [thread] = useState(props.thread);
   const [start] = useState(() => forwardStart(thread));
-  const recipients = useRecipients({ to: [], cc: [] });
+  const recipients = useRecipients(was.recipients);
   const [names] = useState(() => participantNames(thread));
   const mailboxes = useMailboxes();
-  const [originals] = useState(() => originalAttachments(start.message, thread.mailboxId));
+  const [originals] = useState(() =>
+    resumed
+      ? draftAttachments(resumed, thread)
+      : originalAttachments(start.message, thread.mailboxId),
+  );
   const files = useComposeAttachments(thread.mailboxId, originals);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(was.text);
   const send = useSendForward();
   const keyFor = useSendKey();
   const message = start.message;
-  const dirty =
-    text.trim().length > 0 || recipients.changed || files.list.length !== originals.length;
+  const draft = useDraftOf(
+    {
+      mailboxId: thread.mailboxId,
+      kind: "forward",
+      threadId: thread.id,
+      sourceMessageId: message?.id,
+    },
+    resumed,
+  );
+  const isSending = send.isPending || draft.send.isPending;
+  const dirty = text !== was.text || recipients.changed || filesChanged(files, originals);
+  const content = {
+    ...recipients.final,
+    subject: start.subject,
+    text,
+    attachments: files.attachments,
+  };
   const canSend =
     !!message &&
     recipients.final.to.length > 0 &&
     !recipients.unsendable &&
     !files.pending &&
-    !send.isPending;
-  const close = () => confirmDiscard(dirty, () => router.back());
+    !isSending;
+  const close = () => closeComposer({ dirty, files, draft, content });
   const submit = () => {
     if (!message) return;
+    if (resumed) return sendResumed(draft, content, keyFor(content));
     const mail = {
       threadId: thread.id,
       messageId: message.id,
@@ -369,46 +345,59 @@ export function ForwardComposer(props: { thread: Thread }) {
   };
   return (
     <ComposePage
-      dirty={dirty}
-      from={
-        <FromPicker
-          mailboxes={mailboxes.data ?? []}
-          value={thread.mailboxId}
-          address={thread.mailboxAddress}
-        />
-      }
+      title={start.subject || "Forward"}
       canSend={canSend}
-      isSending={send.isPending}
+      isSending={isSending || draft.save.isPending}
       onSend={submit}
       onClose={close}
-      toolbar={<Toolbar files={files} onDiscard={close} />}
+      toolbar={<Toolbar files={files} />}
     >
       <Recipients state={recipients} names={names} autoFocus />
-      <Subject subject={start.subject} />
+      <FromPicker
+        mailboxes={mailboxes.data ?? []}
+        value={thread.mailboxId}
+        address={thread.mailboxAddress}
+      />
       <Body label="Message" value={text} onChange={setText} />
       <AttachmentChips list={files.list} onRemove={files.remove} />
     </ComposePage>
   );
 }
 
-/** The web's new-message composer as a page: From, To (Cc, Bcc), Subject, the message, files, Send. */
-export function NewComposer(props: { mailboxes: Mailbox[]; mailboxId?: string }) {
+const firstFrom = (mailboxes: Mailbox[], wanted: string | undefined) =>
+  (mailboxes.find((m) => m.id === wanted) ?? mailboxes[0])?.id ?? "";
+
+/** The web's new-message composer on its own page: To (Cc, Bcc), From, Subject, the message, files. */
+export function NewComposer(props: { mailboxes: Mailbox[]; mailboxId?: string; draft?: Draft }) {
   const { mailboxes } = props;
-  const recipients = useRecipients({ to: [], cc: [] });
-  const [subject, setSubject] = useState("");
-  const [text, setText] = useState("");
+  const [resumed] = useState(props.draft);
+  const [was] = useState(() => startOf(resumed));
+  const recipients = useRecipients(was.recipients);
+  const [subject, setSubject] = useState(was.subject);
+  const [text, setText] = useState(was.text);
   const send = useSendNew();
   const keyFor = useSendKey();
   const [fromId, setFromId] = useState(
-    mailboxes.find((m) => m.id === props.mailboxId)?.id ?? mailboxes[0]?.id ?? "",
+    () => resumed?.mailboxId ?? firstFrom(mailboxes, props.mailboxId),
   );
-  const files = useComposeAttachments(fromId);
+  const [kept] = useState(() => draftAttachments(resumed));
+  const files = useComposeAttachments(fromId, kept);
+  const draft = useDraftOf({ mailboxId: fromId, kind: "new" }, resumed);
+  const isSending = send.isPending || draft.send.isPending;
   const { to } = recipients.final;
-  const dirty = !!(text.trim() || subject.trim()) || recipients.changed || files.list.length > 0;
+  const dirty =
+    text !== was.text || subject !== was.subject || recipients.changed || filesChanged(files, kept);
+  const content = {
+    ...recipients.final,
+    subject: subject.trim(),
+    text,
+    attachments: files.attachments,
+  };
   const canSend =
-    !!fromId && to.length > 0 && !recipients.unsendable && !files.pending && !send.isPending;
-  const close = () => confirmDiscard(dirty, () => router.back());
+    !!fromId && to.length > 0 && !recipients.unsendable && !files.pending && !isSending;
+  const close = () => closeComposer({ dirty, files, draft, content });
   const submit = () => {
+    if (resumed) return sendResumed(draft, content, keyFor(content));
     const mail = {
       mailboxId: fromId,
       subject: subject.trim(),
@@ -423,15 +412,14 @@ export function NewComposer(props: { mailboxes: Mailbox[]; mailboxId?: string })
   };
   return (
     <ComposePage
-      dirty={dirty}
-      from={<FromPicker mailboxes={mailboxes} value={fromId} onChange={setFromId} />}
       canSend={canSend}
-      isSending={send.isPending}
+      isSending={isSending || draft.save.isPending}
       onSend={submit}
       onClose={close}
-      toolbar={<Toolbar files={files} onDiscard={close} />}
+      toolbar={<Toolbar files={files} />}
     >
-      <Recipients state={recipients} autoFocus />
+      <Recipients state={recipients} autoFocus={!resumed} />
+      <FromPicker mailboxes={mailboxes} value={fromId} onChange={resumed ? undefined : setFromId} />
       <HeaderRow>
         <TextField
           variant="bare"
@@ -452,5 +440,5 @@ export function NewComposer(props: { mailboxes: Mailbox[]; mailboxId?: string })
 
 const styles = StyleSheet.create({
   fill: { flex: 1, minWidth: 0 },
-  body: { ...type.body, lineHeight: space(6), flex: 1, minHeight: space(24), padding: gutter },
+  body: { ...type.md, lineHeight: space(6), flex: 1, minHeight: space(24), padding: gutter },
 });

@@ -16,12 +16,13 @@ export interface ChipButtonProps extends Omit<PressableProps, "children" | "styl
   /** After the label: a chevron for a picker. */
   trailing?: ReactNode;
   /**
-   * `chip`: a 32pt pill with a hairline edge and no fill, its lead inset 4pt (a recipient).
+   * `chip`: a 32pt pill with a hairline edge and no fill (an attachment).
+   * `person`: a pill in the brand's ink on its subtle fill (a recipient).
    * `inline`: the label and its marks alone, no frame (the composer's From).
    */
-  variant?: "chip" | "inline";
-  /** `mutedForeground` for a secondary action in a row (Cc Bcc). */
-  tone?: "foreground" | "mutedForeground";
+  variant?: "chip" | "person" | "inline";
+  /** `mutedForeground` for a secondary action in a row (Cc/Bcc in `primary`). */
+  tone?: "foreground" | "mutedForeground" | "primary";
   /** Working on it (an upload): dimmed until it settles. */
   isPending?: boolean;
   /** The chip picked among its row (a list's filter, a board's stage): the accent fill. */
@@ -50,7 +51,7 @@ export function ChipButton({
       {...props}
       style={({ pressed }) => [
         styles.base,
-        variant === "chip" ? styles.chip : styles.inline,
+        styles[variant],
         variant === "chip" && !lead && styles.chipNoLead,
         variant === "chip" && Icon && styles.chipGlyph,
         isSelected && styles.selected,
@@ -77,6 +78,13 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
+  },
+  person: {
+    height: chipHeight,
+    paddingHorizontal: space(2.5),
+    borderRadius: radius.control,
+    borderCurve: "continuous",
+    backgroundColor: colors.primarySubtle,
   },
   chipNoLead: { paddingLeft: space(3) },
   chipGlyph: { gap: space(1.5), paddingLeft: space(2.5) },

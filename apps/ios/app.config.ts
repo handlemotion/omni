@@ -44,7 +44,7 @@ const config: ExpoConfig = {
       : []),
     [
       "expo-splash-screen",
-      { backgroundColor: "#ffffff", image: "./assets/splash-icon.png", imageWidth: 88 },
+      { backgroundColor: "#0e6fff", image: "./assets/splash-icon.png", imageWidth: 200 },
     ],
     ["expo-image-picker", { cameraPermission: false, microphonePermission: MICROPHONE_USE }],
     [

@@ -1,6 +1,7 @@
+import { isLiquidGlassAvailable } from "expo-glass-effect";
 import type { Stack } from "expo-router";
 import type { ComponentProps } from "react";
-import { colors, fonts } from "@/theme/tokens.ts";
+import { colors, fonts, radius } from "@/theme/tokens.ts";
 
 type Options = NonNullable<ComponentProps<typeof Stack>["screenOptions"]>;
 
@@ -16,3 +17,19 @@ export const stackOptions: Extract<Options, object> = {
   scrollEdgeEffects: { top: "hidden" },
   contentStyle: { backgroundColor: colors.background },
 };
+
+const corner = isLiquidGlassAvailable() ? {} : { sheetCornerRadius: radius.sheet };
+
+/**
+ * A native drawer (`UISheetPresentationController`): at a smaller detent it floats inset from the
+ * screen's edges, and pulled up to the largest it fills them.
+ */
+export const sheetOptions = (detents: number[]) => ({
+  presentation: "formSheet" as const,
+  headerShown: false,
+  sheetAllowedDetents: detents,
+  sheetGrabberVisible: true,
+  sheetExpandsWhenScrolledToEdge: true,
+  ...corner,
+  contentStyle: { backgroundColor: colors.background },
+});

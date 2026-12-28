@@ -1,12 +1,11 @@
 import type { Thread } from "@omni/client";
 import { router, useIsPreview, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { MessageItem } from "@/components/conversation/message-item.tsx";
-import { CardScrollView, ThreadCard } from "@/components/conversation/thread-card.tsx";
 import { ThreadBottomBar, ThreadTopBar } from "@/components/conversation/thread-bars.tsx";
 import { useThreadActions } from "@/components/conversation/use-thread-actions.ts";
-import { IconCircleCheck, IconClock, IconInbox } from "@/components/icons.ts";
+import { IconInbox } from "@/components/icons.ts";
 import { FLOATING_BAR_SPACE } from "@/components/shell/floating-bar.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { EmptyState } from "@/components/ui/empty-state.tsx";
@@ -20,69 +19,37 @@ import { colors, gutter, space } from "@/theme/tokens.ts";
 /**
  * A conversation, read top to bottom under its own bar (back, ⋯) and properties rail, its
  * actions floating at the bottom. Opening it marks it read, as on the web; a long-press peek at
- * it does not. It zooms open from its row. The whole page is a card: dragged right it is Done,
- * left it is Later, and either one brings in the list's next conversation; only a drag down
- * closes it back to the list.
+ * it does not. It zooms open from its row.
  */
 export default function ThreadScreen() {
-  const { id, page, mailbox } = useLocalSearchParams<{
-    id: string;
-    page?: string;
-    mailbox?: string;
-  }>();
+  const { id, page } = useLocalSearchParams<{ id: string; page?: string }>();
   const thread = useThread(id);
-  const actions = useThreadActions(page, mailbox);
+  const actions = useThreadActions(page);
   useMarkReadOnOpen(id, thread.data?.read);
-  const loaded = thread.data?.id === id ? thread.data : undefined;
 
   return (
     <Screen edges={[]}>
-      <ThreadCard
-        cardKey={id}
-        onDismiss={() => (router.canGoBack() ? router.back() : router.replace("/mail"))}
-        right={
-          !loaded || loaded.done
-            ? null
-            : {
-                label: "Done",
-                icon: IconCircleCheck,
-                run: () => actions.swipeAway(loaded, "done", openNext),
-              }
-        }
-        left={
-          !loaded || loaded.later
-            ? null
-            : {
-                label: "Later",
-                icon: IconClock,
-                run: () => actions.swipeAway(loaded, "later", openNext),
-              }
-        }
-      >
-        <ThreadTopBar thread={thread.data} page={page} actions={actions} />
-        {thread.isPending ? (
-          <View style={styles.loading}>
-            <Skeleton width="85%" height={28} />
-            <Skeleton width="55%" height={28} />
-            <Skeleton width="40%" height={16} />
-            <Skeleton width="75%" height={72} />
-          </View>
-        ) : thread.isError ? (
-          <EmptyState icon={IconInbox} title="This conversation didn't load">
-            <Button intent="plain" label="Try again" onPress={() => void thread.refetch()} />
-          </EmptyState>
-        ) : (
-          <>
-            <Conversation key={thread.data.id} thread={thread.data} />
-            <ThreadBottomBar thread={thread.data} page={page} actions={actions} />
-          </>
-        )}
-      </ThreadCard>
+      <ThreadTopBar thread={thread.data} page={page} actions={actions} />
+      {thread.isPending ? (
+        <View style={styles.loading}>
+          <Skeleton width="85%" height={28} />
+          <Skeleton width="55%" height={28} />
+          <Skeleton width="40%" height={16} />
+          <Skeleton width="75%" height={72} />
+        </View>
+      ) : thread.isError ? (
+        <EmptyState icon={IconInbox} title="This conversation didn't load">
+          <Button intent="plain" label="Try again" onPress={() => void thread.refetch()} />
+        </EmptyState>
+      ) : (
+        <>
+          <Conversation key={thread.data.id} thread={thread.data} />
+          <ThreadBottomBar thread={thread.data} page={page} actions={actions} />
+        </>
+      )}
     </Screen>
   );
 }
-
-const openNext = (next: string) => router.setParams({ id: next });
 
 function Conversation({ thread }: { thread: Thread }) {
   const last = thread.messages.at(-1)?.id;
@@ -94,7 +61,7 @@ function Conversation({ thread }: { thread: Thread }) {
       return next;
     });
   return (
-    <CardScrollView
+    <ScrollView
       style={styles.body}
       contentContainerStyle={styles.content}
       maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
@@ -126,7 +93,7 @@ function Conversation({ thread }: { thread: Thread }) {
           }
         />
       ))}
-    </CardScrollView>
+    </ScrollView>
   );
 }
 

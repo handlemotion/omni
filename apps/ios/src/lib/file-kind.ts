@@ -42,20 +42,6 @@ const NATIVE = new Set([
   "pptx",
   "key",
 ]);
-const HASH_COMMENTS = new Set([
-  "py",
-  "rb",
-  "sh",
-  "bash",
-  "zsh",
-  "yml",
-  "yaml",
-  "toml",
-  "dockerfile",
-  "ex",
-  "exs",
-]);
-const OMNI_NON_DOC_MIME = /^text\/vnd\.omni\.(?!doc\b)/i;
 
 /** The extension or, failing it, the MIME type, as a way to preview. */
 export function previewKindOf(file: { name: string; mimeType: string | null; size: number }) {
@@ -76,20 +62,3 @@ export function previewKindOf(file: { name: string; mimeType: string | null; siz
 /** What a file is: which glyph its tile draws. */
 export const fileKindOf = (file: { name: string; mimeType: string | null }) =>
   fileType(file.name, file.mimeType).kind;
-
-/** Short uppercase label for a file card's metadata: the extension, else the MIME subtype. */
-export const fileLabelOf = (file: { name: string; mimeType: string | null }) =>
-  fileType(file.name, file.mimeType).label;
-
-/** Whether a file card renders a mini page preview (doc, code, plain text, or CSV/TSV). */
-export function hasCardPage(file: { name: string; mimeType: string | null }) {
-  const mime = (file.mimeType ?? "").toLowerCase();
-  if (OMNI_NON_DOC_MIME.test(mime)) return false;
-  const kind = fileKindOf(file);
-  return kind === "doc" || kind === "code" || kind === "text" || kind === "csv";
-}
-
-/** Whether a code file uses `#` for line comments (for syntax tinting on its card). */
-export function usesHashComments(name: string) {
-  return HASH_COMMENTS.has(extensionOf(name));
-}

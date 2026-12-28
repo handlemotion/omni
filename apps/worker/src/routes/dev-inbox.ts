@@ -53,7 +53,7 @@ body{margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
   <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%">
     <tr><td style="background:#000;color:#fff;padding:32px 24px">
-      <div style="font-size:14px">Rides</div>
+      <div style="font-size:14px">Uber</div>
       <div style="font-size:28px;font-weight:700;padding-top:16px">Thanks for riding, Dev</div>
     </td></tr>
     <tr><td style="padding:24px;color:#111">
@@ -75,12 +75,18 @@ interface Mail {
 }
 
 const mail = (from: string, address: string, subject: string, text: string, more?: Partial<Mail>) =>
-  ({ from, address: `${address}.example.com`, subject, text, ...more }) satisfies Mail;
+  ({
+    from,
+    address: address.includes(".") ? address : `${address}.example.com`,
+    subject,
+    text,
+    ...more,
+  }) satisfies Mail;
 
 const LATEST: Mail[] = [
   mail(
-    "Acme DB",
-    "reports@acme",
+    "PlanetScale",
+    "reports@planetscale.com",
     "[acme/app/main] Weekly database report",
     "Weekly report: 21 December 2026 - 28 December 2026",
     { html: REPORT_HTML },
@@ -93,9 +99,9 @@ const LATEST: Mail[] = [
     { lane: "needs_reply" },
   ),
   mail(
-    "Rides",
-    "noreply@rides",
-    "Your Friday morning trip with Rides",
+    "Uber",
+    "noreply@uber.com",
+    "Your Friday morning trip with Uber",
     "Thanks for riding, Dev. Total: €8.15",
     { html: RECEIPT_HTML },
   ),
@@ -110,14 +116,14 @@ const LATEST: Mail[] = [
     },
   ),
   mail(
-    "Codehost",
-    "notifications@codehost",
+    "GitHub",
+    "notifications@github.com",
     "[acme/app] Fix flaky upload retry (#482)",
     "Lena Fischer requested your review on this pull request.",
   ),
   mail(
-    "Stayhaus",
-    "bookings@stayhaus",
+    "Airbnb",
+    "automated@airbnb.com",
     "Booking confirmed: Lisbon, 14 to 18 January",
     "Your room is booked. Check-in from 15:00, check-out by 11:00.",
   ),
@@ -129,9 +135,9 @@ const LATEST: Mail[] = [
     { lane: "needs_reply" },
   ),
   mail(
-    "Paperplane",
-    "receipts@paperplane",
-    "Your receipt from Paperplane, €24.00",
+    "Linear",
+    "receipts@linear.app",
+    "Your receipt from Linear, €24.00",
     "Paid with the card ending 4242. Plan: Team, monthly.",
   ),
   mail(
@@ -142,9 +148,9 @@ const LATEST: Mail[] = [
     { lane: "needs_reply" },
   ),
   mail(
-    "Northline Air",
-    "checkin@northline",
-    "Check-in is open for NL 1482",
+    "KLM",
+    "noreply@klm.com",
+    "Check-in is open for KL 1482",
     "Your flight to Lisbon leaves at 09:35 from gate B12. Choose a seat.",
   ),
   mail(
@@ -154,8 +160,8 @@ const LATEST: Mail[] = [
     "Three directions this time. I lean towards the second one, the spacing holds up at small sizes.\n\nHana",
   ),
   mail(
-    "Parcelway",
-    "track@parcelway",
+    "UPS",
+    "noreply@ups.com",
     "Out for delivery today",
     "Your parcel arrives between 13:00 and 16:00.",
   ),
@@ -173,8 +179,8 @@ const LATEST: Mail[] = [
     { lane: "waiting_on_them", reply: "Thursday at 15:00 works. I'll send an invite.\n\nDev" },
   ),
   mail(
-    "Monitor",
-    "alerts@monitor",
+    "Sentry",
+    "noreply@sentry.io",
     "Resolved: API latency above 800 ms",
     "The alert cleared after 6 minutes. Peak: 1,120 ms.",
   ),
@@ -192,14 +198,14 @@ const LATEST: Mail[] = [
     { lane: "needs_reply" },
   ),
   mail(
-    "Greenbank",
-    "service@greenbank",
+    "Wise",
+    "noreply@wise.com",
     "Your December statement is ready",
     "Sign in to read it. We never ask for your password by email.",
   ),
   mail(
-    "Design Weekly",
-    "editor@designweekly",
+    "Smashing Magazine",
+    "newsletter@smashingmagazine.com",
     "Quiet interfaces, loud ideas",
     "This week: why density is back, a typeface for timetables, and five readers' home screens.",
   ),
@@ -210,8 +216,8 @@ const LATEST: Mail[] = [
     "Everything is in the doc. The one open question is proration on yearly plans.\n\nJonas",
   ),
   mail(
-    "Ticketbox",
-    "orders@ticketbox",
+    "Eventbrite",
+    "orders@eventbrite.com",
     "Your tickets: Night Trains, live",
     "2 tickets, row F, seats 11 and 12. Doors open at 19:30.",
   ),
@@ -229,9 +235,9 @@ const LATEST: Mail[] = [
     "Reply to this email if you need to move it.",
   ),
   mail(
-    "Cloudyard",
-    "billing@cloudyard",
-    "Invoice CY-20417",
+    "Cloudflare",
+    "billing@cloudflare.com",
+    "Invoice CF-20417",
     "Amount due: €312.40. We will charge your card on 3 January.",
   ),
   mail(
@@ -252,15 +258,15 @@ const LATEST: Mail[] = [
 const REGULARS: ((week: number) => Mail)[] = [
   (week) =>
     mail(
-      "Design Weekly",
-      "editor@designweekly",
+      "Smashing Magazine",
+      "newsletter@smashingmagazine.com",
       `Issue ${212 - week}: ${["Grids that bend", "The case for borders", "Small type, big rooms", "Colour after dark"][week % 4]}`,
       "Six links, one long read and a poster worth printing.",
     ),
   (week) =>
     mail(
-      "Codehost",
-      "notifications@codehost",
+      "GitHub",
+      "notifications@github.com",
       `[acme/app] ${["Speed up the thread list", "Bump the date library", "Retry failed webhooks", "Tidy the settings form"][week % 4]} (#${470 - week * 3})`,
       "Merged into main by Lena Fischer.",
     ),
@@ -278,16 +284,16 @@ const REGULARS: ((week: number) => Mail)[] = [
     ),
   (week) =>
     mail(
-      "Rides",
-      "noreply@rides",
-      `Your trip with Rides, €${(6 + week * 0.85).toFixed(2)}`,
+      "Uber",
+      "noreply@uber.com",
+      `Your trip with Uber, €${(6 + week * 0.85).toFixed(2)}`,
       "Thanks for riding, Dev.",
       { html: RECEIPT_HTML },
     ),
   (week) =>
     mail(
-      "Acme DB",
-      "reports@acme",
+      "PlanetScale",
+      "reports@planetscale.com",
       "[acme/app/main] Weekly database report",
       `${276 + week * 12} slow queries, ${week % 3} new recommendations.`,
       { html: REPORT_HTML },
@@ -306,15 +312,15 @@ const REGULARS: ((week: number) => Mail)[] = [
     ),
   (week) =>
     mail(
-      "Parcelway",
-      "track@parcelway",
-      `Delivered: parcel PW-${88120 - week * 41}`,
+      "UPS",
+      "noreply@ups.com",
+      `Delivered: parcel 1Z-${88120 - week * 41}`,
       "Left with a neighbour.",
     ),
   (week) =>
     mail(
-      "Monitor",
-      "alerts@monitor",
+      "Sentry",
+      "noreply@sentry.io",
       [
         "Resolved: queue backlog",
         "Certificate renews in 14 days",
@@ -325,9 +331,9 @@ const REGULARS: ((week: number) => Mail)[] = [
     ),
   (week) =>
     mail(
-      "Cloudyard",
-      "billing@cloudyard",
-      `Invoice CY-${20380 - week * 37}`,
+      "Cloudflare",
+      "billing@cloudflare.com",
+      `Invoice CF-${20380 - week * 37}`,
       `Paid: €${(298 - week * 3.6).toFixed(2)}.`,
     ),
   (week) =>

@@ -28,9 +28,7 @@ function refetchAfterMissedEvents(client: QueryClient) {
   );
   void client.invalidateQueries({ queryKey: ["search"] }, quiet);
   void client.invalidateQueries({ queryKey: keys.counts() }, quiet);
-  void client.invalidateQueries({ queryKey: keys.notifications() }, quiet);
   void client.invalidateQueries({ queryKey: keys.mailboxes() }, quiet);
-  void client.invalidateQueries({ queryKey: keys.driveAll() }, quiet);
 }
 
 function invalidateOnEvents(client: QueryClient) {
@@ -85,11 +83,6 @@ function invalidateOnEvents(client: QueryClient) {
       case "action":
         if (event.status === "failed") refetchAfterMissedEvents(client);
         return;
-      case "storage.changed":
-        return void client.invalidateQueries({ queryKey: keys.driveAll() });
-      case "notification":
-      case "notification.removed":
-        return void client.invalidateQueries({ queryKey: keys.notifications() });
     }
   };
 
@@ -119,8 +112,6 @@ function openWhileInForeground(client: QueryClient, orgId: string) {
       onStatus: (status, { reconnected, resumed }) => {
         if (status !== "open") return;
         if (missed || (reconnected && !resumed)) refetchAfterMissedEvents(client);
-        // WARNING: teamspace changes send no realtime event, so a resumed socket can't replay them.
-        else if (reconnected) void client.invalidateQueries({ queryKey: keys.driveTeamspaces() });
         missed = false;
       },
     });
@@ -150,7 +141,7 @@ function openWhileInForeground(client: QueryClient, orgId: string) {
 
 /**
  * Hears the workspace's realtime events and refetches what they changed: mail lists, threads and
- * counts, Drive folders, CRM records. Reconnects when the workspace or the person changes; closes
+ * counts. Reconnects when the workspace or the person changes; closes
  * when signed out (`orgId` undefined). Mount once, in the signed-in layout.
  */
 export function useRealtime(orgId: string | undefined, userId: string | undefined) {

@@ -1,13 +1,10 @@
 import type { Thread } from "@omni/client";
-import { router } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   IconArchive,
   IconBellOff,
   IconChevronLeft,
-  IconCircleCheck,
-  IconClock,
   IconEllipsis,
   IconForward,
   IconInbox,
@@ -21,14 +18,21 @@ import {
 import { MenuRow, SheetDivider } from "@/components/shell/menu-row.tsx";
 import { BarFade } from "@/components/ui/edge-blur.tsx";
 import { BottomSheet, useSheet } from "@/components/ui/bottom-sheet.tsx";
-import { FloatingButton, FloatingGroup } from "@/components/ui/floating.tsx";
+import { FloatingGroup } from "@/components/ui/floating.tsx";
+import { HeaderButton } from "@/components/ui/header-button.tsx";
 import { canReplyAll } from "@/lib/compose.ts";
 import { floatingControl, space } from "@/theme/tokens.ts";
-import { forward, listMessage, reply, type ThreadActions } from "./use-thread-actions.ts";
+import {
+  backToList,
+  forward,
+  listMessage,
+  reply,
+  type ThreadActions,
+} from "./use-thread-actions.ts";
 
 const SIDE = space(4);
 
-/** Back and ⋯ in round 44pt slots, as the shell's top bar draws its ☰ and workspace. */
+/** Back and ⋯ as bare icons, their glyphs on the page's gutter. */
 export function ThreadTopBar(props: {
   thread: Thread | undefined;
   page: string | undefined;
@@ -38,15 +42,10 @@ export function ThreadTopBar(props: {
   const sheet = useSheet();
   return (
     <View style={[styles.top, { paddingTop: insets.top + space(2) }]}>
-      <FloatingButton
-        icon={IconChevronLeft}
-        label="Back"
-        compact
-        onPress={() => (router.canGoBack() ? router.back() : router.replace("/mail"))}
-      />
+      <HeaderButton icon={IconChevronLeft} label="Back" onPress={backToList} />
       {props.thread ? (
         <>
-          <FloatingButton icon={IconEllipsis} label="More" compact onPress={sheet.open} />
+          <HeaderButton icon={IconEllipsis} label="More" onPress={sheet.open} />
           <MoreSheet
             thread={props.thread}
             page={props.page}
@@ -119,7 +118,7 @@ function MoreSheet(props: {
 
 /**
  * Two flat pills floating over the bottom edge, the page fading out behind them: Reply, Reply
- * all and Forward; Later, Done and Trash.
+ * all and Forward; Mark as unread and Trash.
  */
 export function ThreadBottomBar(props: {
   thread: Thread;
@@ -148,14 +147,9 @@ export function ThreadBottomBar(props: {
         <FloatingGroup
           actions={[
             {
-              icon: IconClock,
-              label: thread.later ? "Back to inbox" : "Later",
-              onPress: () => act.later(id, !thread.later),
-            },
-            {
-              icon: IconCircleCheck,
-              label: thread.done ? "Not done" : "Done",
-              onPress: () => act.toggleDone(thread),
+              icon: thread.read ? IconMailUnread : IconMail,
+              label: thread.read ? "Mark as unread" : "Mark as read",
+              onPress: () => act.markUnread.mutate({ threadId: id, read: !thread.read }),
             },
             {
               icon: IconTrash,
@@ -173,7 +167,7 @@ const styles = StyleSheet.create({
   top: {
     flexDirection: "row",
     justifyContent: "space-between",
-    paddingHorizontal: SIDE,
+    paddingHorizontal: space(2.5),
     paddingBottom: space(2.5),
   },
   bottom: {

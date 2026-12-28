@@ -1,11 +1,11 @@
 import { StyleSheet, View } from "react-native";
-import { colors, gutter, space } from "@/theme/tokens.ts";
+import { gutter, space } from "@/theme/tokens.ts";
 import { Text } from "./text.tsx";
 
 /**
  * A run of rows' heading in a list: a day, a kind of record. Plain muted words, no rule. A
- * `group` (the inbox's Today, Yesterday) reads dark and regular, Spark's way: the label, a count at the
- * other gutter when given, 44pt tall over an edge-to-edge hairline.
+ * `group` (the inbox's Today, Yesterday) reads muted over its rows: the
+ * label, a count at the other gutter when given, 44pt tall.
  */
 export function SectionHeading({
   label,
@@ -32,7 +32,13 @@ export function SectionHeading({
   }
   return (
     <View accessibilityRole="header" accessible style={[styles.heading, styles.group]}>
-      <Text size="subhead" numberOfLines={1} style={styles.grow}>
+      <Text
+        size="subhead"
+        weight="medium"
+        tone="mutedForeground"
+        numberOfLines={1}
+        style={styles.grow}
+      >
         {label}
       </Text>
       {count ? (
@@ -53,8 +59,6 @@ const styles = StyleSheet.create({
     height: space(11),
     paddingTop: 0,
     paddingBottom: 0,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
   },
   grow: { flex: 1, minWidth: 0 },
 });

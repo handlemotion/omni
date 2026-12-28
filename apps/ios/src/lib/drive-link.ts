@@ -1,16 +1,26 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { STORAGE_LINK_KEY_HEADER, type Api, ApiError } from "@omni/client";
+import {
+  ApiError,
+  errorText,
+  STORAGE_ERROR_TEXT,
+  STORAGE_LINK_KEY_HEADER,
+  type Api,
+} from "@omni/client";
 import { File, Directory, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import type { InferResponseType } from "hono/client";
-import { api, call } from "./api.ts";
+import { api, call, sessionHeaders } from "./api.ts";
 import { config } from "./config.ts";
-import { safeName } from "./drive-files.ts";
-import { storageHeaders } from "./drive.ts";
 import { keys } from "./query-keys.ts";
 
 export type DriveLink = InferResponseType<Api["storage"]["shared"][":shareId"]["$get"], 200>;
 export type DriveLinkUpload = NonNullable<DriveLink["uploading"]>[number];
+
+/** Why `error` refused the action, or `fallback`. */
+export const driveErrorText = (error: unknown, fallback: string) =>
+  errorText(STORAGE_ERROR_TEXT, error, fallback);
+
+const safeName = (name: string) => name.replace(/[/\\:]/g, "_").trim() || "File";
 
 const UPLOADING_POLL_MS = 2_000;
 
@@ -82,7 +92,7 @@ export async function shareLinkFile(
   if (folder.exists) folder.delete();
   folder.create({ intermediates: true });
   const url = `${config.apiUrl}/api/storage/shared/${encodeURIComponent(shareId)}/files/${encodeURIComponent(file.id)}/content`;
-  const headers = { ...(await storageHeaders(null)), ...keyHeaders(shareId) };
+  const headers = { ...(await sessionHeaders(null)), ...keyHeaders(shareId) };
   const saved = await File.downloadFileAsync(url, new File(folder, safeName(file.name)), {
     headers,
   });

@@ -1,4 +1,4 @@
-import type { Workspace, Workspaces } from "@omni/client";
+import type { Workspaces } from "@omni/client";
 import { queryOptions, useQuery, type Query } from "@tanstack/react-query";
 import { useEffect, useSyncExternalStore } from "react";
 import { api, call } from "./api.ts";
@@ -67,6 +67,3 @@ export function useWorkspace() {
   }, [settled, chosenByWorker, next]);
   return { workspaces, active, ready: !!active && settled, all: data?.workspaces ?? [] };
 }
-
-/** A known workspace has a Shared drive. */
-export const hasWorkspace = (workspace: Pick<Workspace, "kind"> | undefined) => !!workspace;

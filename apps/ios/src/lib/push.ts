@@ -83,7 +83,7 @@ function openFromResponse(response: Notifications.NotificationResponse | null) {
     router.push({ pathname: "/mail/thread/[id]", params: { id: data.threadId } });
     return;
   }
-  router.push("/mail/notifications");
+  router.navigate("/mail");
 }
 
 /**

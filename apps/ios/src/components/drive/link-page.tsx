@@ -10,8 +10,8 @@ import { ListSkeleton } from "@/components/ui/list-skeleton.tsx";
 import { LoadingPage } from "@/components/ui/loading-page.tsx";
 import { Text } from "@/components/ui/text.tsx";
 import { TextField } from "@/components/ui/text-field.tsx";
-import { driveErrorText } from "@/lib/drive-actions.ts";
 import {
+  driveErrorText,
   isGone,
   isLocked,
   shareLinkFile,

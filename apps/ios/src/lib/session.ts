@@ -2,10 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import * as Linking from "expo-linking";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { api, auth, call } from "./api.ts";
-import { forgetDriveFiles } from "./drive-files.ts";
-import { cancelUploads } from "./drive-uploads.ts";
+import { forgetDriveFiles } from "./drive-leftovers.ts";
 import { unregisterPushToken } from "./push.ts";
-import { persistOptions, queryClient } from "./query-client.ts";
+import { queryClient } from "./query-client.ts";
 import { resetCache } from "./workspace.ts";
 import { storeWorkspaceId } from "./workspace-id.ts";
 
@@ -51,13 +50,11 @@ export function useSignInMethods() {
 }
 
 export async function signOut() {
-  await cancelUploads();
   await unregisterPushToken();
   await auth.signOut();
   await queryClient.cancelQueries();
   queryClient.clear();
   forgetDriveFiles();
-  persistOptions.persister.removeClient();
   storeWorkspaceId(null);
 }
 
@@ -81,10 +78,8 @@ export function useClearCacheOnUserChange() {
   const last = useRef(userId);
   useEffect(() => {
     if (last.current !== null && last.current !== userId) {
-      void cancelUploads();
       queryClient.getMutationCache().clear();
       forgetDriveFiles();
-      persistOptions.persister.removeClient();
       resetCache(null);
     }
     last.current = userId;

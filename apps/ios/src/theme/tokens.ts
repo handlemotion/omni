@@ -24,52 +24,20 @@ export const colors = {
   brandCream: "#dcc7a8",
   /** `primary` at 12% on white, as `--primary-subtle` mixes it. */
   primarySubtle: "#e4eefc",
-  /** Each module's mark (`--module-*`): its tile behind a white filled glyph. */
-  moduleMail: "#1d72e8",
-  moduleDrive: "#15924f",
-  moduleCrm: "#7a4fd1",
-  moduleCalendar: "#ef4444",
-  moduleMeetings: "#0e7c86",
-  moduleForeground: "#ffffff",
   /** What dims the page under a sheet: the foreground at 18%. */
   scrim: "rgba(23, 23, 23, 0.18)",
+  /** What whitens the blurred page under the root's menu. */
+  menuWash: "rgba(255, 255, 255, 0.62)",
+  /** The page shown, in the root's menu. */
+  menuCurrent: "rgba(0, 0, 0, 0.06)",
   danger: "#ef2a51",
   dangerForeground: "#ffffff",
-  /** `--success`: Done, as a row's swipe shows it. */
+  /** `--success`. */
   success: "#009966",
   successForeground: "#ffffff",
-  /** `--warning`: Later, as a row's swipe shows it. */
+  /** `--warning`. */
   warning: "#ffb900",
   warningForeground: "#461901",
-  /** A conversation's page swiped right for Done: a solid, lighter green under white ink. */
-  swipeDone: "#34c46e",
-  /** A conversation's page swiped left for Later: a solid grey, not the list's amber. */
-  swipeLater: "#8e8e93",
-  /** The label and badge drawn on a swipe's fill. */
-  swipeForeground: "#ffffff",
-  /** The surface under a module's root page card: its dock and its pages. */
-  under: "#f5f5f5",
-  /** Text and current glyphs on `under`. */
-  underForeground: "#171717",
-  /** Labels, section names and resting glyphs on `under`. */
-  underMuted: "#858585",
-  /** The current or pressed row and the current module's pill on `under`. */
-  underFill: "#e8e8e8",
-  /** Hairlines between groups on `under`, and the page card's edge. */
-  underLine: "#e5e5e5",
-  /** `--tooltip`: dark surface behind code card previews. */
-  tooltip: "#2b2b2b",
-  /** `--chart-3`: `primary` mixed 60% into white, for keywords on code card previews. */
-  chart3: "#7dadf5",
-  /** `mutedForeground` at 45%, for audio card waveform bars. */
-  waveform: "rgba(133, 133, 133, 0.45)",
-  /** A folder card's pocket (`folder-art.tsx`), mirroring `--folder-*` on the web. */
-  folderBackTop: "#efefef",
-  folderBackBottom: "#e2e2e2",
-  folderFrontTop: "rgba(250, 250, 250, 0.86)",
-  folderFrontBottom: "rgba(242, 242, 242, 0.94)",
-  folderEdge: "#e2e2e2",
-  folderShine: "rgba(255, 255, 255, 0.75)",
 } as const;
 
 export type ColorToken = keyof typeof colors;
@@ -122,10 +90,10 @@ export const radius = {
   field: 12,
   row: 14,
   card: 16,
-  /** A bottom sheet's top corners. */
-  sheet: 28,
-  /** The phone's display corner: a whole page lifted off as a card (a conversation's swipe). */
-  screen: 44,
+  /** The floating New message button. */
+  compose: 18,
+  /** A sheet's corners before iOS 26, which rounds its own. */
+  sheet: 32,
   full: 999,
 } as const;
 
@@ -139,10 +107,13 @@ export const iconSize = { sm: 15, field: 18, md: 20, menu: 22, lg: 24 } as const
 export const rowLead = 44;
 /** The floating bar's round buttons and its search pill (matches login's 48pt buttons). */
 export const floatingControl = 48;
+/** The top bar's height below the status bar, and its round buttons. */
+export const headerBar = 60;
+export const headerControl = 44;
+/** The New message button floating over the mail page. */
+export const composeControl = 52;
 /** The bar's controls while its field is open over the keyboard. */
 export const searchControl = 44;
-/** The fade behind the floating bar and module dock, where the page dissolves before them. */
-export const floatingFade = 176;
 /** The dot beside an unread thread's sender, or on the bell. */
 export const unreadDot = 7;
 export const gutter = space(5);

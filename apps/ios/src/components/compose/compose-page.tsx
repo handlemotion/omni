@@ -1,44 +1,49 @@
-import { Stack } from "expo-router";
-import { useEffect, useState, type ReactNode } from "react";
-import {
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
+import { useState, type ReactNode } from "react";
+import { Keyboard, ScrollView, StyleSheet, View } from "react-native";
+import Animated, {
+  useAnimatedKeyboard,
+  useAnimatedReaction,
+  useAnimatedStyle,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { IconArrowUp, IconChevronLeft } from "@/components/icons.ts";
-import { FloatingButton } from "@/components/ui/floating.tsx";
-import { colors, iconSize, space } from "@/theme/tokens.ts";
+import { scheduleOnRN } from "react-native-worklets";
+import { IconChevronDown } from "@/components/icons.ts";
+import { Button } from "@/components/ui/button.tsx";
+import { HeaderButton } from "@/components/ui/header-button.tsx";
+import { Text } from "@/components/ui/text.tsx";
+import { colors, gutter, headerControl, space } from "@/theme/tokens.ts";
 
-function useKeyboardShown() {
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    const ios = Platform.OS === "ios";
-    const show = Keyboard.addListener(ios ? "keyboardWillShow" : "keyboardDidShow", () =>
-      setShown(true),
-    );
-    const hide = Keyboard.addListener(ios ? "keyboardWillHide" : "keyboardDidHide", () =>
-      setShown(false),
-    );
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
-  return shown;
+/** The composer's frame: a full page that slides up, Cancel at the top left and `action` across from it. */
+export function ComposeFrame(props: {
+  title?: string;
+  onClose: () => void;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  const { top } = useSafeAreaInsets();
+  return (
+    <View style={[styles.page, { paddingTop: top }]}>
+      <View style={styles.header}>
+        <View style={styles.side}>
+          <Button intent="quiet" label="Cancel" hitSlop={space(2)} onPress={props.onClose} />
+        </View>
+        <Text weight="medium" numberOfLines={1} accessibilityRole="header" style={styles.title}>
+          {props.title}
+        </Text>
+        <View style={[styles.side, styles.end]}>{props.action}</View>
+      </View>
+      {props.children}
+    </View>
+  );
 }
 
 /**
- * The composer as a page, like a conversation: a header row (a round Back, `from` in the middle,
- * a round blue Send), the fields scrolling under it, and `toolbar` riding on the keyboard over a
- * hairline. While `dirty`, the page won't swipe back; Back asks before throwing the draft away.
+ * A message being written: Cancel (which asks whether to keep a draft) and Send at the top, the
+ * fields scrolling under them, and `toolbar` as bare icons resting on the keyboard, which the
+ * chevron across from them puts away. A reply or forward names its subject in the middle.
  */
 export function ComposePage(props: {
-  dirty: boolean;
-  from: ReactNode;
+  title?: string;
   canSend: boolean;
   isSending: boolean;
   onSend: () => void;
@@ -46,48 +51,49 @@ export function ComposePage(props: {
   toolbar: ReactNode;
   children: ReactNode;
 }) {
-  const insets = useSafeAreaInsets();
-  const keyboard = useKeyboardShown();
+  const { bottom } = useSafeAreaInsets();
+  const keyboard = useAnimatedKeyboard();
+  const [typing, setTyping] = useState(false);
+  useAnimatedReaction(
+    () => keyboard.height.value > 0,
+    (up, was) => {
+      if (up !== was) scheduleOnRN(setTyping, up);
+    },
+  );
+  const ride = useAnimatedStyle(() => ({
+    paddingBottom: Math.max(keyboard.height.value, bottom),
+  }));
   return (
-    <KeyboardAvoidingView
-      style={styles.page}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
-      <Stack.Screen options={{ gestureEnabled: !props.dirty }} />
-      <View style={[styles.header, { paddingTop: insets.top + space(2) }]}>
-        <FloatingButton
-          icon={IconChevronLeft}
-          label="Back"
-          compact
-          glyph={iconSize.field}
-          onPress={props.onClose}
-        />
-        <View style={styles.from}>{props.from}</View>
-        <FloatingButton
-          icon={IconArrowUp}
+    <ComposeFrame
+      title={props.title}
+      onClose={props.onClose}
+      action={
+        <Button
           label="Send"
-          compact
-          primary
-          glyph={iconSize.field}
           disabled={!props.canSend}
           isPending={props.isSending}
           onPress={props.onSend}
         />
-      </View>
+      }
+    >
       <ScrollView
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
+        contentInsetAdjustmentBehavior="never"
         contentContainerStyle={styles.content}
-        style={styles.page}
+        style={styles.fields}
       >
         {props.children}
       </ScrollView>
-      <View
-        style={[styles.toolbar, { paddingBottom: keyboard ? space(2) : insets.bottom + space(2) }]}
-      >
-        {props.toolbar}
-      </View>
-    </KeyboardAvoidingView>
+      <Animated.View style={ride}>
+        <View style={styles.toolbar}>
+          <View style={styles.tools}>{props.toolbar}</View>
+          {typing ? (
+            <HeaderButton icon={IconChevronDown} label="Hide keyboard" onPress={Keyboard.dismiss} />
+          ) : null}
+        </View>
+      </Animated.View>
+    </ComposeFrame>
   );
 }
 
@@ -96,19 +102,21 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    gap: space(3),
-    paddingHorizontal: space(4),
-    paddingVertical: space(2),
+    gap: space(2),
+    height: headerControl + space(2),
+    paddingHorizontal: gutter,
   },
-  from: { flex: 1, minWidth: 0, alignItems: "center" },
+  side: { width: space(20), alignItems: "flex-start" },
+  end: { alignItems: "flex-end" },
+  title: { flex: 1, minWidth: 0, textAlign: "center" },
+  fields: { flex: 1 },
   content: { flexGrow: 1 },
   toolbar: {
     flexDirection: "row",
     alignItems: "center",
-    gap: space(1),
+    justifyContent: "space-between",
+    height: headerControl,
     paddingHorizontal: space(2.5),
-    paddingTop: space(2),
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
   },
+  tools: { flexDirection: "row", alignItems: "center" },
 });
