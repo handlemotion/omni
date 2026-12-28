@@ -124,19 +124,14 @@ const cases: Case[] = [
   { name: "listThreads inbox (2 boxes)", run: () => few.listThreads() },
   { name: "listThreads inbox one mailbox", run: () => all.listThreads({ mailboxId: box.id }) },
   { name: "listThreads archive (all mail)", run: () => all.listThreads({ view: "archive" }) },
-  { name: "listThreads queue", run: () => all.listThreads({ view: "later" }) },
-  { name: "listThreads done", run: () => all.listThreads({ view: "done" }) },
   { name: "listThreads all", run: () => all.listThreads({ view: "all" }) },
   {
     name: "listThreads all one mailbox",
     run: () => all.listThreads({ view: "all", mailboxId: box.id }),
   },
   { name: "counts (12 boxes)", run: () => all.counts() },
-  { name: "getConversation", run: () => all.getConversation(typical.id) },
   { name: "user: listThreads inbox", run: () => user.listThreads() },
-  { name: "user: listThreads done", run: () => user.listThreads({ view: "done" }) },
   { name: "user: listThreads page 41", run: () => user.listThreads({ before: deepCursor }) },
-  { name: "user: listThreads queue", run: () => user.listThreads({ view: "later" }) },
   { name: "user: listThreads all", run: () => user.listThreads({ view: "all" }) },
   {
     name: "user: lane needs_reply",
@@ -149,11 +144,6 @@ const cases: Case[] = [
   { name: "user: counts", run: () => user.counts() },
   { name: "listThreads page 41 (cursor)", run: () => all.listThreads({ before: deepCursor }) },
   { name: "listThreads lane needs_reply", run: () => all.listThreads({ lane: "needs_reply" }) },
-  { name: "listThreads lane unsure", run: () => all.listThreads({ lane: "unsure" }) },
-  {
-    name: "listThreads lane fyi one mailbox",
-    run: () => all.listThreads({ lane: "fyi", mailboxId: box.id }),
-  },
   { name: "getThread (3 messages)", run: () => all.getThread(typical.id) },
   { name: "getThread (longest thread)", run: () => all.getThread(longest.id) },
   {
@@ -229,15 +219,6 @@ const cases: Case[] = [
     name: "setThreadState",
     write: true,
     run: (tx) => forMember(tx, memberAll).setThreadState(typical.id, { read: false }),
-  },
-  {
-    name: "setThreadState done",
-    write: true,
-    run: (tx) =>
-      forMember(tx, memberAll).setThreadState(typical.id, {
-        doneThrough: new Date(),
-        later: false,
-      }),
   },
   { name: "listMemberMailboxes", run: () => listMemberMailboxes(db, memberAll) },
   { name: "threadActionTargets", run: () => threadActionTargets(db, memberAll, typical.id) },
@@ -327,7 +308,11 @@ const cases: Case[] = [
     name: "saveTriage",
     write: true,
     run: (tx) =>
-      saveTriage(tx, typical.id, { bucket: "fyi", confidence: 0.9, messageId: typicalMessage.id }),
+      saveTriage(tx, typical.id, {
+        bucket: "waiting_on_them",
+        confidence: 0.9,
+        messageId: typicalMessage.id,
+      }),
   },
   { name: "mailboxAudience", run: () => mailboxAudience(db, [box.id]) },
 ];

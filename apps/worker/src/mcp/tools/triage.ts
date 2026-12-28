@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { sha256, toHex } from "@omni/crypto";
-import { LANES, resortThread, schema } from "@omni/db";
+import { LANES, resortThread } from "@omni/db";
 import { z } from "zod";
 import { inGoodStanding } from "../../billing.ts";
 import { pingMailService } from "../../mail-service.ts";
@@ -22,9 +22,10 @@ const changeSchema = z.object({
   read: z.boolean().optional(),
   archived: z.literal(true).optional().describe("Archive it (moves the mail out of the inbox)."),
   lane: z
-    .enum(schema.triageBucket.enumValues)
+    .enum(LANES)
+    .nullable()
     .optional()
-    .describe("File it in a triage lane, as the person (overrides the AI)."),
+    .describe("File it in an AI view (or null to clear it), as the person."),
 });
 
 type Change = z.infer<typeof changeSchema>;
@@ -82,7 +83,7 @@ async function applyPersonal(context: ToolContext, target: Target, change: Chang
     if (marked?.actionIds.length) effects.queued = true;
     applied.push("read");
   }
-  if (change.lane) {
+  if (change.lane !== undefined) {
     await resortThread(context.db, member.id, threadId, change.lane);
     applied.push("lane");
   }
@@ -177,7 +178,7 @@ export function registerTriage(server: McpServer, context: ToolContext) {
     "triage",
     {
       title: "Triage threads",
-      description: `Change up to ${MAX_CHANGES} threads in one call, each by id: read, archived (true only), lane (${LANES.filter((l) => l !== "unsure").join(", ")}). Every value is absolute, so repeating a call is safe. Each change answers on its own. Nothing is sent or deleted.`,
+      description: `Change up to ${MAX_CHANGES} threads in one call, each by id: read, archived (true only), lane (${LANES.join(", ")} or null to clear). Every value is absolute, so repeating a call is safe. Each change answers on its own. Nothing is sent or deleted.`,
       inputSchema,
       outputSchema,
       annotations: {

@@ -72,8 +72,7 @@ export const markReadMutation = (client: QueryClient) =>
   });
 
 /**
- * Files the thread under an AI label (its lane) as the member's choice. Taking an AI label off
- * files it as `fyi`, which no label shows.
+ * Files the thread under an AI view (its lane) as the member's choice. `null` clears it.
  */
 export const threadLaneMutation = (client: QueryClient) =>
   mutationOptions({
@@ -101,7 +100,7 @@ export const threadLaneMutation = (client: QueryClient) =>
 
 export interface ThreadLaneVariables extends Keyed {
   threadId: string;
-  lane: "needs_reply" | "waiting_on_them" | "fyi" | "noise";
+  lane: "needs_reply" | "waiting_on_them" | null;
 }
 
 /** Puts one of the member's labels on the thread (`on`) or takes it off. */

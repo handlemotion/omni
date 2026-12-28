@@ -783,7 +783,7 @@ test("agents read newsletters without tracking links, and word search keeps thre
   const byWords = await tool<SearchResult>(access_token, "search", { query: "weekly digest" });
   const listed = await tool<SearchResult>(access_token, "search", { query: "" });
   for (const found of [byWords.data.results[0], listed.data.results[0]]) {
-    expect(found).toMatchObject({ id: threadId, unread: true, lane: "fyi" });
+    expect(found).toMatchObject({ id: threadId, unread: true, lane: null });
     expect(found!.snippet).toMatch(/^Read the digest .*editor@letters\.test/);
     expect(found!.snippet).not.toContain("http");
   }
@@ -862,7 +862,7 @@ describe("changing mail", () => {
     const change = {
       thread_id: personal.threadId,
       read: true,
-      lane: "fyi",
+      lane: "waiting_on_them",
       archived: true,
     };
     const first = await tool<{ results: { ok: boolean; applied: string[] }[] }>(token, "triage", {
@@ -875,7 +875,11 @@ describe("changing mail", () => {
       .select()
       .from(schema.threads)
       .where(eq(schema.threads.id, personal.threadId));
-    expect(thread).toMatchObject({ archived: true, triage: "fyi", triageSource: "person" });
+    expect(thread).toMatchObject({
+      archived: true,
+      triage: "waiting_on_them",
+      triageSource: "person",
+    });
     const [state] = await db
       .select()
       .from(schema.threadState)
@@ -890,7 +894,7 @@ describe("changing mail", () => {
       .select()
       .from(schema.triageFeedback)
       .where(eq(schema.triageFeedback.threadId, personal.threadId));
-    expect(feedback).toMatchObject([{ toBucket: "fyi", memberId: member }]);
+    expect(feedback).toMatchObject([{ toBucket: "waiting_on_them", memberId: member }]);
     const queued = (await actionsFor(personal.threadId)).map((a) => a.kind).toSorted();
     expect(queued).toEqual(["archive", "mark_read"]);
     const audit = await db
@@ -935,7 +939,7 @@ describe("changing mail", () => {
       uid: 50,
       sentAt: new Date("2026-10-01T00:00:00Z"),
     });
-    await tool(token, "triage", { changes: [{ thread_id: threadId, lane: "fyi" }] });
+    await tool(token, "triage", { changes: [{ thread_id: threadId, lane: "waiting_on_them" }] });
     const { messageId: newer } = await seedMessage(db, box, {
       subject: "Re: Status report",
       fromAddress: "a@reports.test",
@@ -943,9 +947,13 @@ describe("changing mail", () => {
       threadId,
       sentAt: new Date("2026-10-02T00:00:00Z"),
     });
-    await tool(token, "triage", { changes: [{ thread_id: threadId, lane: "fyi" }] });
+    await tool(token, "triage", { changes: [{ thread_id: threadId, lane: "waiting_on_them" }] });
     const [thread] = await db.select().from(schema.threads).where(eq(schema.threads.id, threadId));
-    expect(thread).toMatchObject({ triage: "fyi", triageSource: "person", triageMessageId: newer });
+    expect(thread).toMatchObject({
+      triage: "waiting_on_them",
+      triageSource: "person",
+      triageMessageId: newer,
+    });
     expect(
       await db
         .select()

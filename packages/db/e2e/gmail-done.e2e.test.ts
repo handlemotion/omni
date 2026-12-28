@@ -91,7 +91,6 @@ test("mail read in Gmail is read in Wok and stays in the Inbox; unread there is 
   const { threadId, uid } = await deliver(null, at, []);
   expect(await inbox()).toContain(threadId);
 
-  await forMember(db, member.id).setThreadState(threadId, { later: true });
   await flag([uid], SEEN);
   expect(await stateOf(threadId)).toEqual({ read: true, doneThrough: at, snoozedUntil: null });
   expect(await inbox()).toContain(threadId);

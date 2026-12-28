@@ -1,10 +1,11 @@
-import { AI_LABELS } from "@omni/contracts";
+import { AI_LABELS, type ThreadLane } from "@omni/contracts";
 import {
   and,
   asc,
   eq,
   exists,
   inArray,
+  isNotNull,
   isNull,
   lt,
   notExists,
@@ -28,6 +29,7 @@ import {
   threadLabels,
   threads,
 } from "../schema/index.ts";
+import { groupFolderTargets } from "./member-mail.ts";
 
 const isDistinctFrom = (column: Column, value: string) => sql`${column} is distinct from ${value}`;
 
@@ -234,7 +236,7 @@ export async function saveTriage(
   db: Ex,
   threadId: string,
   result: {
-    bucket: typeof threads.$inferSelect.triage;
+    bucket: ThreadLane | null;
     confidence: number;
     messageId: string;
   },
@@ -321,7 +323,39 @@ export async function addAiUsage(
     });
 }
 
-/** Records why the thread's latest message went untriaged: the allowance resets at `until`. */
+/**
+ * Inbox copies of `threadId` that automated spam triage may move to Junk. Never includes Sent,
+ * Trash or Junk copies.
+ */
+export async function threadSpamTargets(db: Ex, threadId: string) {
+  const rows = await db
+    .select({
+      folder: mailboxFolders.path,
+      role: mailboxFolders.role,
+      uidValidity: mailboxFolders.uidvalidity,
+      uid: messageLocations.imapUid,
+    })
+    .from(messageLocations)
+    .innerJoin(messages, eq(messages.id, messageLocations.messageId))
+    .innerJoin(mailboxFolders, eq(mailboxFolders.id, messageLocations.folderId))
+    .where(
+      and(
+        eq(messages.threadId, threadId),
+        eq(mailboxFolders.role, "inbox"),
+        isNotNull(mailboxFolders.uidvalidity),
+      ),
+    )
+    .orderBy(asc(mailboxFolders.path), asc(messageLocations.imapUid));
+  return groupFolderTargets(rows);
+}
+
+export async function markThreadArchived(db: Ex, threadId: string) {
+  await db
+    .update(threads)
+    .set({ archived: true, updatedAt: new Date() })
+    .where(eq(threads.id, threadId));
+}
+
 export async function markTriagePaused(db: Db, threadId: string, until: Date) {
   await db
     .update(threads)

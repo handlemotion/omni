@@ -9,10 +9,7 @@ import { guarded, type ToolContext } from "../server.ts";
 
 const laneCounts = z.object({
   needs_reply: z.number(),
-  unsure: z.number(),
   waiting_on_them: z.number(),
-  fyi: z.number(),
-  noise: z.number(),
 });
 
 const outputSchema = z.object({
@@ -35,7 +32,7 @@ const outputSchema = z.object({
   ),
   attention: z
     .array(threadSummarySchema)
-    .describe("Inbox threads that need the person: needs reply, then unsure, then unread."),
+    .describe("Inbox threads that need the person: needs reply, then unread."),
   notifications: z.object({
     unread: z.number(),
     items: z.array(
@@ -69,7 +66,7 @@ export function registerInbox(server: McpServer, context: ToolContext) {
     {
       title: "Inbox overview",
       description:
-        "Start here. Returns the person's workspaces and inboxes with counts (inbox, unread, triage lanes), the inbox threads that need them most (needs reply first, then unsure, then unread) with snippets, and unread notifications. Use `search` to find other threads and `fetch` to read them.",
+        "Start here. Returns the person's workspaces and inboxes with counts (inbox, unread, AI views), the inbox threads that need them most (needs reply first, then unread) with snippets, and unread notifications. Use `search` to find other threads and `fetch` to read them.",
       inputSchema,
       outputSchema,
       annotations: {
@@ -111,9 +108,8 @@ async function overview(context: ToolContext, input: z.infer<typeof inputSchema>
     );
   }
   const mailboxId = mailbox?.id;
-  const [needsReply, unsure, recent, notifications] = await Promise.all([
+  const [needsReply, recent, notifications] = await Promise.all([
     reads.listThreads({ mailboxId, view: "inbox", lane: "needs_reply", limit: input.limit }),
-    reads.listThreads({ mailboxId, view: "inbox", lane: "unsure", limit: input.limit }),
     reads.listThreads({ mailboxId, view: "inbox", limit: input.limit * 2 }),
     reads.listNotifications({ unreadOnly: true, limit: 10 }),
   ]);
@@ -124,7 +120,7 @@ async function overview(context: ToolContext, input: z.infer<typeof inputSchema>
     mailboxAddress: (id: string) => addressOf.get(id) ?? "",
   };
   const seen = new Set<string>();
-  const attention = [...needsReply, ...unsure, ...recent.filter((t) => t.unread)]
+  const attention = [...needsReply, ...recent.filter((t) => t.unread)]
     .filter((t) => !seen.has(t.id) && seen.add(t.id))
     .slice(0, input.limit)
     .map((t) => threadSummary(t, format));
@@ -151,10 +147,7 @@ async function overview(context: ToolContext, input: z.infer<typeof inputSchema>
           unread: c?.unread ?? 0,
           lanes: {
             needs_reply: c?.lanes.needs_reply ?? 0,
-            unsure: c?.lanes.unsure ?? 0,
             waiting_on_them: c?.lanes.waiting_on_them ?? 0,
-            fyi: c?.lanes.fyi ?? 0,
-            noise: c?.lanes.noise ?? 0,
           },
         };
       }),

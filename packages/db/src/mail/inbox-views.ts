@@ -1,3 +1,4 @@
+import { THREAD_LANES, TRIAGE_AUTO_FILE_CONFIDENCE, type ThreadLane } from "@omni/contracts";
 import { and, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import {
   folderRole,
@@ -10,43 +11,24 @@ import {
   threadLabels,
   threadState,
   threads,
-  triageBucket,
 } from "../schema/index.ts";
 import type { GrantScope } from "./grants.ts";
 import { withLatest } from "./thread-preview.ts";
 import { conversationCondition, messageCondition, type ThreadFilters } from "./thread-filters.ts";
 
-/** Triage at or above this confidence files itself; below it lands in the Unsure lane. */
-export const TRIAGE_AUTO_FILE_CONFIDENCE = 0.7;
+export { TRIAGE_AUTO_FILE_CONFIDENCE };
 
-export type Lane = (typeof triageBucket.enumValues)[number] | "unsure";
+export type Lane = ThreadLane;
 
-export const LANES = [...triageBucket.enumValues, "unsure"] as const satisfies readonly Lane[];
+export const LANES = THREAD_LANES;
 
 /**
- * The views a thread list can show. Mail works like a plain client: the Inbox is every thread
- * still in INBOX, and the AI labels (a lane) and the member's own labels (`label`) narrow any view.
- *
- * - `inbox`: not archived. With no lane, only threads holding a message someone else sent: a new
- *   email you sent waits in Sent and under Awaiting reply until someone answers it.
- * - `later`, `done`: the member's old Later and Done marks (`thread_state.snoozed_until`,
- *   `done_through`). Nothing sets them from the web any more and the Inbox ignores them; they stay
- *   only while iOS builds that still show Later and Done are in use. Remove with those routes.
- * - `archive`: archived (moved out of INBOX on the server; shared by everyone on the mailbox).
- * - `all`: every thread the member can see, whatever its state.
- * - `sent`, `trash`, `spam`: threads with a message filed in the mailbox's Sent, Trash or Junk
- *   folder on the server (`message_locations`), whatever the member's own state.
+ * - `inbox`: not archived. With no lane or label, only threads holding a message someone else sent.
+ * - `archive`: archived (moved out of INBOX on the server).
+ * - `all`: every thread the member can see.
+ * - `sent`, `trash`, `spam`: threads with a message filed in that server folder.
  */
-export const THREAD_VIEWS = [
-  "inbox",
-  "later",
-  "done",
-  "archive",
-  "all",
-  "sent",
-  "trash",
-  "spam",
-] as const;
+export const THREAD_VIEWS = ["inbox", "archive", "all", "sent", "trash", "spam"] as const;
 export type ThreadView = (typeof THREAD_VIEWS)[number];
 
 export interface ThreadCursor {
@@ -57,13 +39,9 @@ export interface ThreadCursor {
 export interface ListThreadsOptions {
   mailboxId?: string;
   lane?: Lane;
-  /** One of the member's own labels (`labels.id`). */
   label?: string;
-  /** Any of the member's own labels: a thread with at least one of them. */
   labels?: string[];
-  /** Any of these mailboxes (`mailboxId` is the one-mailbox form). */
   mailboxIds?: string[];
-  /** Threads holding a message from any of these addresses. */
   senders?: string[];
   view?: ThreadView;
   before?: ThreadCursor;
@@ -73,31 +51,23 @@ export interface ListThreadsOptions {
 }
 
 function laneFilter(lane: Lane) {
-  return (
-    lane === "unsure"
-      ? sql`(${threads.triageSource} = 'ai' and ${threads.triageConfidence} < ${TRIAGE_AUTO_FILE_CONFIDENCE})`
-      : sql`(${threads.triage} = ${lane} and (${threads.triageSource} = 'person' or ${threads.triageConfidence} >= ${TRIAGE_AUTO_FILE_CONFIDENCE}))`
-  ) satisfies SQL;
+  return sql`(${threads.triage} = ${lane} and (${threads.triageSource} = 'person' or ${threads.triageConfidence} >= ${TRIAGE_AUTO_FILE_CONFIDENCE}))` satisfies SQL;
 }
+
+const activeLaneSql = sql`case when ${threads.triage} in (${sql.join(
+  LANES.map((lane) => sql`${lane}`),
+  sql`, `,
+)}) and (${threads.triageSource} = 'person' or ${threads.triageConfidence} >= ${TRIAGE_AUTO_FILE_CONFIDENCE}) then ${threads.triage} end`;
 
 const heardFrom = sql`exists (select 1 from ${messages} mh join ${mailboxes} mbh on mbh.id = mh.mailbox_id where mh.thread_id = ${threads.id} and lower(mh.from_address) <> lower(mbh.address))`;
 
 const myStateMatches = (filter: SQL) =>
   sql`exists (select 1 from ${threadState} s where s.thread_id = ${threads.id} and s.member_id = ${mailboxAccess.memberId} and (${filter}))`;
-const doneRule = sql`${threads.lastMessageAt} <= s.done_through`;
-const laterRule = sql`s.snoozed_until > now()`;
 const filedIn = (role: (typeof folderRole.enumValues)[number]) =>
   sql`coalesce((select true from ${messages} fm join ${messageLocations} fl on fl.message_id = fm.id join ${mailboxFolders} ff on ff.id = fl.folder_id where fm.thread_id = ${threads.id} and ff.role = ${role} limit 1), false)`;
 
 const viewFilters: Record<ThreadView, SQL[]> = {
   inbox: [eq(threads.archived, false)],
-  later: [
-    eq(threads.archived, false),
-    myStateMatches(sql`${laterRule} and not coalesce(${doneRule}, false)`),
-  ],
-  done: [
-    sql`${threads.lastMessageAt} <= (select s.done_through from ${threadState} s where s.thread_id = ${threads.id} and s.member_id = ${mailboxAccess.memberId})`,
-  ],
   archive: [eq(threads.archived, true)],
   all: [],
   sent: [filedIn("sent")],
@@ -174,7 +144,6 @@ function threadListConditions(options: ListThreadsOptions, view: ThreadView) {
   return filters;
 }
 
-/** The member's inbox: thread lists by view and lane, and the counts beside them. */
 export function inboxViewQueries({
   db,
   isGrantee,
@@ -216,11 +185,7 @@ export function inboxViewQueries({
       >`(select coalesce(array_agg(tl.label_id order by tl.created_at, tl.label_id), '{}'::text[]) from ${threadLabels} tl where tl.thread_id = ${threads.id} and tl.member_id = ${page.memberId})`.as(
         "labels",
       );
-      const lane = sql<
-        (typeof triageBucket.enumValues)[number] | null
-      >`case when ${threads.triageSource} = 'person' or ${threads.triageConfidence} >= ${TRIAGE_AUTO_FILE_CONFIDENCE} then ${threads.triage} end`.as(
-        "lane",
-      );
+      const lane = sql<Lane | null>`${activeLaneSql}`.as("lane");
       const rows = await db
         .select({ ...rowFields, labels: labelIds, lane })
         .from(page)
@@ -257,9 +222,6 @@ export function inboxViewQueries({
     },
 
     async counts() {
-      const done = sql`coalesce(${threads.lastMessageAt} <= ${threadState.doneThrough}, false)`;
-      const inLater = sql`coalesce(${threadState.snoozedUntil} > now(), false)`;
-      const later = sql`(${inLater} and not ${done})`;
       const heard = db
         .select({ threadId: messages.threadId })
         .from(messages)
@@ -281,7 +243,6 @@ export function inboxViewQueries({
           mailboxId: threads.mailboxId,
           inbox: count(inbox),
           unread: count(and(inbox, unread)!),
-          later: count(later),
           lanes: sql<Record<Lane, number>>`jsonb_build_object(${sql.join(
             LANES.map((lane) => sql`${lane}::text, ${count(laneFilter(lane))}`),
             sql`, `,

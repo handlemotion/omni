@@ -7,9 +7,8 @@ import {
   type Judgment,
   type SentJudgment,
 } from "./questions.ts";
-import type { Bucket } from "./types.ts";
+import type { AiView } from "./types.ts";
 
-/** A Noul read through the 0.7 / 0.3 bands: yes, no, or unsettled in between. */
 export type Reading = "yes" | "no" | "unsettled";
 
 export type Judgments = Record<Judgment, number>;
@@ -22,23 +21,22 @@ export const read: (noul: number) => Reading = (noul) => {
 };
 
 export interface Row<J extends string = string> {
-  /** Every listed judgment must read exactly this way. Unlisted judgments don't matter. */
   when: Partial<Record<J, "yes" | "no">>;
-  /** `null`: no lane. */
-  bucket: Bucket | null;
+  view: AiView | null;
+  spam: boolean;
 }
 
 /**
  * Someone else wrote the latest message. First match wins. Every settled combination matches a
- * row (see decide.test.ts). `needs_reply` lives only here: it means someone else wrote last. Mail
-that concerns the reader but asks nothing of them (a receipt, a notice) gets no lane (`null`);
-`concerns_reader` is what tells it from `noise`.
+ * row (see decide.test.ts). Receipts and personal FYIs stay in Inbox with `view: null, spam: false`;
+ * unwanted campaigns and bulk/automated mail that do not concern the reader set `spam: true`.
  */
 export const TRIAGE_TABLE: readonly Row<Judgment>[] = [
-  { when: { campaign: "yes" }, bucket: "noise" },
+  { when: { campaign: "yes" }, view: null, spam: true },
   {
     when: { expects_reply: "yes", automated: "no", bulk: "no", campaign: "no" },
-    bucket: "needs_reply",
+    view: "needs_reply",
+    spam: false,
   },
   {
     when: {
@@ -48,12 +46,13 @@ export const TRIAGE_TABLE: readonly Row<Judgment>[] = [
       bulk: "no",
       campaign: "no",
     },
-    bucket: "waiting_on_them",
+    view: "waiting_on_them",
+    spam: false,
   },
-  { when: { bulk: "yes", concerns_reader: "no" }, bucket: "noise" },
-  { when: { automated: "yes", concerns_reader: "no" }, bucket: "noise" },
-  { when: { bulk: "yes", concerns_reader: "yes" }, bucket: null },
-  { when: { automated: "yes", concerns_reader: "yes" }, bucket: null },
+  { when: { bulk: "yes", concerns_reader: "no" }, view: null, spam: true },
+  { when: { automated: "yes", concerns_reader: "no" }, view: null, spam: true },
+  { when: { bulk: "yes", concerns_reader: "yes" }, view: null, spam: false },
+  { when: { automated: "yes", concerns_reader: "yes" }, view: null, spam: false },
   {
     when: {
       expects_reply: "no",
@@ -62,26 +61,31 @@ export const TRIAGE_TABLE: readonly Row<Judgment>[] = [
       bulk: "no",
       campaign: "no",
     },
-    bucket: null,
+    view: null,
+    spam: false,
   },
 ];
 
-/**
- * The reader wrote the latest message. They wait on the other side only if a person wrote it and
- * it asks for something; a closer ("thanks!", "sounds good"), a note that asks nothing, or mail an
- * app sent from their address (a sign-in link) gets no lane (`null`).
- */
+/** The reader wrote the latest message: never spam, never `needs_reply`. */
 export const SENT_TABLE: readonly Row<SentJudgment>[] = [
-  { when: { sent_by_system: "yes" }, bucket: null },
-  { when: { reader_asks_question: "yes", sent_by_system: "no" }, bucket: "waiting_on_them" },
-  { when: { reader_requests_action: "yes", sent_by_system: "no" }, bucket: "waiting_on_them" },
-  { when: { reader_asks_question: "no", reader_requests_action: "no" }, bucket: null },
+  { when: { sent_by_system: "yes" }, view: null, spam: false },
+  {
+    when: { reader_asks_question: "yes", sent_by_system: "no" },
+    view: "waiting_on_them",
+    spam: false,
+  },
+  {
+    when: { reader_requests_action: "yes", sent_by_system: "no" },
+    view: "waiting_on_them",
+    spam: false,
+  },
+  { when: { reader_asks_question: "no", reader_requests_action: "no" }, view: null, spam: false },
 ];
 
 export interface Decision {
-  bucket: Bucket | null;
+  view: AiView | null;
+  spam: boolean;
   confidence: number;
-  /** The row that decided, or `unsettled` when a judgment it needed sat between the bands. */
   row: number | "unsettled";
 }
 
@@ -110,7 +114,8 @@ function decideWith<J extends string>(
   const row = table[index];
   if (row)
     return {
-      bucket: row.bucket,
+      view: row.view,
+      spam: row.spam,
       confidence: weakestLink(row, judgments),
       row: index,
     } satisfies Decision;
@@ -121,29 +126,23 @@ function decideWith<J extends string>(
   const guess = table.find((r) => matches(r, rounded));
   if (!guess) throw new Error("triage table has no row for a settled combination");
   return {
-    bucket: guess.bucket,
+    view: guess.view,
+    spam: guess.spam,
     confidence: Math.min(weakestLink(guess, judgments), UNSETTLED_CONFIDENCE_CAP),
     row: "unsettled",
   } satisfies Decision;
 }
 
-/** Someone else wrote the latest message. */
 export function decide(judgments: Judgments) {
   return decideWith(TRIAGE_TABLE, JUDGMENTS, judgments) satisfies Decision;
 }
 
-/**
- * A re-check: a settled "no answer needed any more" takes the thread out of its lane. Anything less
- * leaves the decision as it was.
- */
+/** A settled "no answer needed any more" clears the thread's AI view. */
 export function decideStillOpen(decision: Decision, stillOpen: number) {
-  if (decision.bucket === null || decision.bucket === "noise" || read(stillOpen) !== "no") {
-    return decision;
-  }
-  return { ...decision, bucket: null, confidence: 1 - stillOpen } satisfies Decision;
+  if (decision.view === null || read(stillOpen) !== "no") return decision;
+  return { ...decision, view: null, confidence: 1 - stillOpen } satisfies Decision;
 }
 
-/** The reader wrote the latest message. */
 export function decideSent(judgments: SentJudgments) {
   return decideWith(SENT_TABLE, SENT_JUDGMENTS, judgments) satisfies Decision;
 }

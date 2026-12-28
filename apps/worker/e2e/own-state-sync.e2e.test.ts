@@ -97,10 +97,8 @@ test("read, Done and Later reach every one of the member's apps at once, and no 
   const changed = { type: "changed", mailboxId: box.id, threadIds: [threadId] };
   const steps = [
     ["PATCH", `/threads/${threadId}/state`, { read: true }],
-    ["POST", `/threads/${threadId}/done`, { through: new Date().toISOString() }],
-    ["DELETE", `/threads/${threadId}/done`],
-    ["POST", `/threads/${threadId}/later`],
-    ["DELETE", `/threads/${threadId}/later`],
+    ["PATCH", `/threads/${threadId}/state`, { read: false }],
+    ["PATCH", `/threads/${threadId}/state`, { read: true }],
   ] as const;
   for (const [method, path, body] of steps) {
     expect((await api(anaCookie, method, path, body)).status).toBe(200);

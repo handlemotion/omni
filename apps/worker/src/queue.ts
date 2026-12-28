@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import * as Sentry from "@sentry/cloudflare";
 import {
   chooseTriageClient,
+  shouldMarkSpam,
   STALE_AFTER_DAYS,
   triage,
   triageByRule,
@@ -11,12 +12,15 @@ import {
 import {
   addAiLabels,
   addAiUsage,
+  enqueueAction,
   labelsForAi,
   loadThreadForAi,
+  markThreadArchived,
   markTriagePaused,
   recordDeadLetter,
   saveSummary,
   saveTriage,
+  threadSpamTargets,
   type Db,
 } from "@omni/db";
 import { Effect } from "effect";
@@ -31,6 +35,7 @@ import {
   scopedDb,
 } from "./job-effects.ts";
 import { createLogger, type Logger } from "./log.ts";
+import { pingMailService } from "./mail-service.ts";
 import { fanOut } from "./realtime-announce.ts";
 
 /**
@@ -242,12 +247,18 @@ function processAiJob(run: AiRun, job: AiJob) {
     if (typeof job?.threadId !== "string" || typeof job.mailboxId !== "string") {
       return yield* new Permanent({ step: "validate", cause: new Error("malformed AI job") });
     }
-    const outcome = yield* attempt("triage", () =>
+    const { outcome, movedToSpam } = yield* attempt("triage", () =>
       Sentry.withScope((scope) => {
         if (job.requestId) scope.setTag("request_id", job.requestId);
         return runAiJob(db, models, config, job);
       }),
     ).pipe(retryTransient);
+    if (movedToSpam) {
+      const log = jobLogger(run.queue, job);
+      yield* attempt("ping_mail", () =>
+        pingMailService({ config, log, requestId: job.requestId ?? crypto.randomUUID() }),
+      ).pipe(retryTransient);
+    }
     if (outcome === "triaged" || outcome === "triage_paused") {
       const changes = new Map([[job.mailboxId, new Set([job.threadId])]]);
       yield* attempt("fan_out", () => fanOut(env, db, config, changes)).pipe(retryTransient);
@@ -355,83 +366,120 @@ async function fileThread(
   thread: AiThread,
   latest: AiMessage,
   result: Awaited<ReturnType<typeof triage>>,
+  options: { allowSpamMove: boolean; requestId?: string },
 ) {
   return db.transaction(async (tx) => {
     await addAiUsage(tx, thread.orgId, new Date().toISOString().slice(0, 10), result.usage);
     const saved = await saveTriage(tx, thread.id, {
-      bucket: result.bucket,
+      bucket: result.view,
       confidence: result.confidence,
       messageId: latest.id,
     });
-    if (saved) await addAiLabels(tx, thread.id, result.labelIds ?? []);
-    return saved;
+    if (!saved) return { saved: false, movedToSpam: false };
+    if (!result.spam) await addAiLabels(tx, thread.id, result.labelIds ?? []);
+    let movedToSpam = false;
+    if (options.allowSpamMove && thread.triageSource !== "person" && shouldMarkSpam(result)) {
+      const targets = await threadSpamTargets(tx, thread.id);
+      if (targets.length > 0) {
+        await markThreadArchived(tx, thread.id);
+        for (const { role: _role, ...target } of targets) {
+          await enqueueAction(tx, {
+            orgId: thread.orgId,
+            mailboxId: thread.mailboxId,
+            memberId: null,
+            requestId: options.requestId ?? null,
+            idempotencyKey: `ai:spam:${latest.id}:${target.folder}`,
+            kind: "spam",
+            payload: target,
+          });
+        }
+        movedToSpam = true;
+      }
+    }
+    return { saved: true, movedToSpam };
   });
 }
 
-async function triageLatest(run: TriageRun, thread: AiThread, latest: AiMessage) {
+const jobResult = (outcome: AiJobOutcome, movedToSpam = false) => ({ outcome, movedToSpam });
+
+async function triageLatest(
+  run: TriageRun,
+  thread: AiThread,
+  latest: AiMessage,
+  requestId?: string,
+) {
   const { db, config } = run;
   const enabled = triageEnabled(config);
   const input = triageInputFor(thread.messages, (message) => message.fromUs);
   const byRule = triageByRule(input);
   if (enabled && !byRule) {
     const stopped = await modelGate(db, config, thread, latest.id);
-    if (stopped) return stopped;
+    if (stopped) return jobResult(stopped);
   }
   const result = byRule ?? (enabled ? await judge(run, thread, input) : null);
-  if (!result) return { triaged: false };
-  if (!(await fileThread(db, thread, latest, result))) return "superseded" satisfies AiJobOutcome;
-  return { triaged: true };
+  if (!result) return { triaged: false, movedToSpam: false };
+  const allowSpamMove = !input.latestFromUs && !input.repliedBefore;
+  const filed = await fileThread(db, thread, latest, result, { allowSpamMove, requestId });
+  if (!filed.saved) return jobResult("superseded");
+  return { triaged: true, movedToSpam: filed.movedToSpam };
 }
 
 const OUT_OF_LANE = {
-  bucket: null,
+  view: null,
+  spam: false,
   confidence: 1,
   source: "rule",
   usage: { tokensIn: 0, tokensOut: 0 },
 } as const;
 
-async function recheckThread(run: TriageRun, thread: AiThread, latest: AiMessage) {
+async function recheckThread(
+  run: TriageRun,
+  thread: AiThread,
+  latest: AiMessage,
+  requestId?: string,
+) {
   const { db, config } = run;
   const due = !thread.triageCheckedAt || Date.now() - +thread.triageCheckedAt >= RECHECK_AFTER_MS;
   const inLane = thread.triage === "needs_reply" || thread.triage === "waiting_on_them";
-  if (!due || !inLane || thread.triageSource !== "ai") {
-    return "done_already" satisfies AiJobOutcome;
-  }
+  if (!due || !inLane || thread.triageSource !== "ai") return jobResult("done_already");
   const quietDays = Math.max(0, Math.floor((Date.now() - +latest.sentAt) / DAY_MS));
   const input = triageInputFor(thread.messages, (message) => message.fromUs);
   let result = quietDays >= STALE_AFTER_DAYS ? OUT_OF_LANE : triageByRule(input);
   if (!result) {
-    if (!triageEnabled(config)) return "no_model" satisfies AiJobOutcome;
-    if (!(await inGoodStanding(db, config, thread.orgId))) {
-      return "billing_inactive" satisfies AiJobOutcome;
-    }
+    if (!triageEnabled(config)) return jobResult("no_model");
+    if (!(await inGoodStanding(db, config, thread.orgId))) return jobResult("billing_inactive");
     result = await judge(run, thread, { ...input, quietDays });
   }
-  const saved = await fileThread(db, thread, latest, result);
-  return (saved ? "triaged" : "superseded") satisfies AiJobOutcome;
+  const filed = await fileThread(db, thread, latest, result, {
+    allowSpamMove: !input.latestFromUs && !input.repliedBefore,
+    requestId,
+  });
+  return jobResult(filed.saved ? "triaged" : "superseded", filed.movedToSpam);
 }
 
 async function runAiJob(db: Db, models: { triage: TriageClient }, config: Config, job: AiJob) {
   const thread = await loadThreadForAi(db, job.threadId);
   const latest = thread?.messages.at(-1);
-  if (!thread || !latest) return "missing" satisfies AiJobOutcome;
-  if (job.recheck) return recheckThread({ db, models, config }, thread, latest);
-  if (thread.summaryMessageId === latest.id) return "done_already" satisfies AiJobOutcome;
+  if (!thread || !latest) return jobResult("missing");
+  if (job.recheck) return recheckThread({ db, models, config }, thread, latest, job.requestId);
+  if (thread.summaryMessageId === latest.id) return jobResult("done_already");
 
   let triaged = false;
+  let movedToSpam = false;
   if (thread.triageMessageId !== latest.id) {
-    const step = await triageLatest({ db, models, config }, thread, latest);
-    if (typeof step === "string") return step;
-    triaged = step.triaged;
+    const step = await triageLatest({ db, models, config }, thread, latest, job.requestId);
+    if ("outcome" in step) return jobResult(step.outcome, step.movedToSpam);
+    triaged = Boolean(step.triaged);
+    movedToSpam = step.movedToSpam;
   }
   const filed = triaged || thread.triage !== null || thread.triageMessageId !== null;
-  if (!filed) return "no_model" satisfies AiJobOutcome;
+  if (!filed) return jobResult("no_model");
 
   const saved = await saveSummary(db, thread.id, {
     summary: null,
     messageId: latest.id,
     messageCount: thread.messages.length,
   });
-  if (!saved) return "changed" satisfies AiJobOutcome;
-  return (triaged ? "triaged" : "done_already") satisfies AiJobOutcome;
+  if (!saved) return jobResult("changed", movedToSpam);
+  return jobResult(triaged ? "triaged" : "done_already", movedToSpam);
 }

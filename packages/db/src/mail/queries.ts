@@ -26,8 +26,8 @@ export function memberMail(db: Db, memberId: string) {
 
 /**
  * The same reads across every organization `userId` belongs to: the union of what
- * each of their members can see. Each row keeps its `org_id`, and per-member state (read, done,
- * Later) is the state of the member whose grant shows the row. The grant and org checks are
+ * each of their members can see. Each row keeps its `org_id`, and per-member read state is the
+ * state of the member whose grant shows the row. The grant and org checks are
  * the ones `memberMail` runs, so a user sees exactly what their members can, and nothing else.
  * With `scopeOrgId` (a session opened with a company's address), only their member in
  * that organization counts. `forUser` spreads it.

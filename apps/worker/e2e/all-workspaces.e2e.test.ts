@@ -194,13 +194,6 @@ test("a person in two workspaces sees only the active one's mail under All, its 
   expect(
     (await write(`/threads/${globexMid.threadId}/state`, "PATCH", { read: true })).status,
   ).toBe(200);
-  expect(
-    (
-      await write(`/threads/${globexMid.threadId}/done`, "POST", {
-        through: at(2).toISOString(),
-      })
-    ).status,
-  ).toBe(200);
   const archived = await write(`/threads/${globexMid.threadId}/archive`, "POST");
   expect(archived.status).toBe(200);
   const { actionIds } = (await archived.json()) as { actionIds: string[] };
@@ -211,7 +204,6 @@ test("a person in two workspaces sees only the active one's mail under All, its 
     .from(schema.threadState)
     .where(eq(schema.threadState.threadId, globexMid.threadId));
   expect(state).toMatchObject({ memberId: umaGlobex, orgId: globex.id, read: true });
-  expect(state!.doneThrough).toEqual(at(2));
   const [action] = await db
     .select()
     .from(schema.mailActions)
@@ -221,7 +213,7 @@ test("a person in two workspaces sees only the active one's mail under All, its 
 
   await activate(jar, globex.id);
   expect(await subjects(jar)).toEqual(["Globex late"]);
-  expect(await subjects(jar, "view=done")).toEqual(["Globex mid"]);
+  expect(await subjects(jar, "view=archive")).toEqual(["Globex mid"]);
   expect(await subjects(jar, "view=all")).toEqual(["Globex late", "Globex mid"]);
   expect(await counted(jar)).toEqual([[globexBox.id, 1, 1]]);
   expect(await searched(jar, "Globex")).toEqual(
@@ -290,8 +282,6 @@ test("the Personal space with no mailboxes shows none of the company's mail", as
     "view=inbox",
     "view=inbox&lane=needs_reply",
     "view=inbox&lane=waiting_on_them",
-    "view=later",
-    "view=done",
     "view=archive",
     "view=all",
     "view=sent",

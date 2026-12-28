@@ -4,14 +4,12 @@ export const GEMINI_MODEL = "gemini-decision-2";
 /** Pinned so an alias move can't shift answers under tuned thresholds. Override per client. */
 export const JEV_MODEL = "jev-1.14.0";
 
-/** A Noul at or above this reads as yes. */
 export const NOUL_YES = 0.7;
-/** A Noul at or below this reads as no. Between the two, the judgment is unsettled. */
 export const NOUL_NO = 0.3;
 
 /**
  * Confidence ceiling when a judgment the table needed sat between the bands. Below the 0.7
- * auto-file threshold, so `laneFor` sends the thread to Unsure.
+ * auto-file threshold, so `viewFor` leaves the thread with no AI view.
  */
 export const UNSETTLED_CONFIDENCE_CAP = 0.5;
 
@@ -186,92 +184,6 @@ export const RELEVANCE_CRITERIA = {
 
 /** Token budget for each candidate's `excerpt`. */
 export const SEARCH_EXCERPT_TOKENS = 300;
-
-export const PRIORITY_QUESTIONS = {
-  sender_blocked: {
-    type: "noul",
-    instructions:
-      "Does the sender of `latest_message` say they are unable to use the product or service right now?",
-    criteria: {
-      true: "They report an outage, an error that stops them, being locked out of their account, or an order or payment that will not go through.",
-      false:
-        "They ask a question, request a change, or describe a problem they can work around for now.",
-    },
-  },
-  time_sensitive: {
-    type: "noul",
-    instructions: "Does `latest_message` say something has to happen within the next day or two?",
-    criteria: {
-      true: "It names a deadline today or tomorrow, an event about to start, or says the matter is urgent.",
-      false: "It names no deadline, or one that is a week or more away.",
-    },
-  },
-  money_at_stake: {
-    type: "noul",
-    instructions:
-      "Is `latest_message` about a charge, payment, or refund that the sender says is wrong or missing?",
-    criteria: {
-      true: "A double or unexpected charge, a refund they are waiting for, or a payment that failed.",
-      false: "A question about prices or plans, or an invoice they only want a copy of.",
-    },
-  },
-  sender_upset: {
-    type: "noul",
-    instructions: "Does the sender of `latest_message` sound frustrated or angry?",
-    criteria: {
-      true: "They complain about the service, say they have asked before, or threaten to leave.",
-      false: "They write in a neutral or friendly tone, even when reporting a problem.",
-    },
-  },
-} as const satisfies Record<string, NoulQuestion>;
-
-export type PriorityJudgment = keyof typeof PRIORITY_QUESTIONS;
-export const PRIORITY_JUDGMENTS = Object.keys(PRIORITY_QUESTIONS) as PriorityJudgment[];
-
-/** At most this many of an inbox's tags are asked about; the rest are left to people. */
-export const MAX_TAG_QUESTIONS = 25;
-/** At most this many tags are added to one conversation, most likely first. */
-export const MAX_SUGGESTED_TAGS = 3;
-
-/**
- * One Noul per tag. The tag's name, and what the team files under it when they described it, ride
- * in the question, so no question has to look a tag up in a shared list; question ids (`tag_0`,
- * `tag_1`, ...) are never sent to the model. A tag without a description asks exactly what it
- * asked before descriptions existed.
- */
-export function tagQuestion(name: string, description?: string | null) {
-  const about = description?.trim();
-  const result: NoulQuestion = {
-    type: "noul",
-    instructions: `Does the tag "${name}" describe what \`latest_message\` is about?`,
-    criteria: {
-      true: about
-        ? `A support agent sorting this message would file it under "${name}", which the team uses for: ${about}`
-        : `A support agent sorting this message would file it under "${name}".`,
-      false: `The message is about something else, or only mentions "${name}" in passing.`,
-    },
-  };
-  return result;
-}
-
-/** At most this many teammates are asked about; members past it are left to people. */
-export const MAX_TEAMMATE_QUESTIONS = 10;
-
-/**
- * One Noul per teammate with a described role: does this message fall under it? Code picks the
- * assignee from the answers (`pickAssignee`). Only the role is sent, never a name or address.
- */
-export const teammateQuestion: (role: string) => NoulQuestion = (role) => {
-  return {
-    type: "noul",
-    instructions: `Is \`latest_message\` about work handled by the teammate whose role is: "${role}"?`,
-    criteria: {
-      true: "What the sender asks for is the kind of work that role describes.",
-      false:
-        "The sender asks for something that role does not cover, or mentions that work only in passing.",
-    },
-  };
-};
 
 /** Shared facts for every Drive relevance question. `{today}` is filled in by `search.ts`. */
 export const FILE_SEARCH_NOTE =

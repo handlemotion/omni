@@ -100,8 +100,7 @@ Returns:
 - `mailboxes`: `id`, `address`, `kind` (personal or shared), `workspace`, `status`.
 - A person in no workspace yet (Personal spaces are made on demand, `v1.md`) gets empty
   `workspaces` and `mailboxes`, not an error.
-- `counts` per mailbox: inbox, unread, and per lane (`needs_reply`, `unsure`,
-  `waiting_on_them`, `fyi`, `noise`).
+- `counts` per mailbox: inbox, unread, and per AI view (`needs_reply`, `waiting_on_them`).
 - `attention`: up to `limit` threads, needs-reply and Unsure first, then unread, newest first.
   Each has subject, participants, latest sender, snippet, lane, unread, `url`.
 - `notifications`: unread ones.
