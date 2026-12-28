@@ -12,32 +12,39 @@ focusManager.setEventListener((handleFocus) => {
 
 onlineManager.setEventListener((setOnline) => {
   let latest = 0;
-  const subscription = Network.addNetworkStateListener(() => {
+  const check = () => {
     const mine = ++latest;
     void Network.getNetworkStateAsync().then(
       (state) => {
         if (mine === latest) setOnline(state.isConnected !== false);
+        return undefined;
       },
       () => undefined,
     );
+  };
+  const netSub = Network.addNetworkStateListener(check);
+  const appSub = AppState.addEventListener("change", (state) => {
+    if (state === "active") check();
   });
   return () => {
     latest += 1;
-    subscription.remove();
+    netSub.remove();
+    appSub.remove();
   };
 });
 
 /**
- * The app's cache. Every call is tried once even when the phone says it is offline, since iOS can
- * say so wrongly and a call held back shows as a page that never loads; only its retries wait for
- * the network. The listener asks for the state again on each change, as changes can arrive out of
- * order.
+ * The app's cache. Reads always run and complete their bounded retries regardless of the phone's
+ * network monitor, since iOS can wrongly report offline and pausing retries leaves a conversation
+ * stuck on grey placeholders forever; if truly offline, they fail cleanly to the retry button.
+ * Mutations keep `offlineFirst` so actions taken offline resume once connectivity returns (or any
+ * request answers). The listener re-reads the monitor on each change and on foreground resume.
  */
 export const queryClient = new QueryClient({
   defaultOptions: {
     mutations: { networkMode: "offlineFirst" },
     queries: {
-      networkMode: "offlineFirst",
+      networkMode: "always",
       staleTime: 30_000,
       retry: (count, error) => !isAuthError(error) && count < 2,
     },

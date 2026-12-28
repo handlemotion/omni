@@ -1,6 +1,6 @@
 import { FlashList } from "@shopify/flash-list";
 import type { UseInfiniteQueryResult } from "@tanstack/react-query";
-import { useMemo, type ComponentType, type ReactElement } from "react";
+import { useCallback, useMemo, useState, type ComponentType, type ReactElement } from "react";
 import { RefreshControl, StyleSheet, View } from "react-native";
 import type { SvgProps } from "react-native-svg";
 import { colors, space } from "@/theme/tokens.ts";
@@ -37,9 +37,15 @@ interface Paged<T, R> {
  */
 export function InfiniteList<T, R = T>(props: Paged<T, R>) {
   const { query, rows: toRows } = props;
+  const { refetch } = query;
   const onScroll = useScrollEdge();
   const inset = useTopInset();
   const shown = usePaneShown();
+  const [refreshing, setRefreshing] = useState(false);
+  const handleRefresh = useCallback(() => {
+    setRefreshing(true);
+    void refetch().finally(() => setRefreshing(false));
+  }, [refetch]);
   const contentContainerStyle = useMemo(
     () => ({ paddingTop: space(1), paddingBottom: space(8) + (props.footerSpace ?? 0) }),
     [props.footerSpace],
@@ -51,8 +57,8 @@ export function InfiniteList<T, R = T>(props: Paged<T, R>) {
   if (query.isPending) return <LoadingPage>{props.skeleton ?? <ListSkeleton />}</LoadingPage>;
   const refresh = (
     <RefreshControl
-      refreshing={query.isRefetching && !query.isFetchingNextPage}
-      onRefresh={() => void query.refetch()}
+      refreshing={refreshing}
+      onRefresh={handleRefresh}
       tintColor={colors.mutedForeground}
     />
   );

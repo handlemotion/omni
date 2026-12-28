@@ -15,6 +15,7 @@ import { warmSessionCookie } from "@/lib/api.ts";
 import { queryClient } from "@/lib/query-client.ts";
 import { holdSplash } from "@/lib/splash.ts";
 import { useClearCacheOnUserChange } from "@/lib/session.ts";
+import { useFetchUpdatesOnForeground } from "@/lib/updates.ts";
 import {
   initErrorReporting,
   registerNavigation,
@@ -34,6 +35,7 @@ function RootLayout() {
   const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold });
   useScreenTracking();
   useClearCacheOnUserChange();
+  useFetchUpdatesOnForeground();
   if (!fontsLoaded) return null;
   return (
     <GestureHandlerRootView style={styles.root}>

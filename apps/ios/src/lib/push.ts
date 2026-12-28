@@ -11,6 +11,7 @@ import { currentWorkspaceId } from "./workspace-id.ts";
 
 const TOKEN_KEY = "omni_push_token";
 let handledResponseId: string | null = null;
+let lastRegistered: string | null = null;
 
 if (Platform.OS !== "web") {
   Notifications.setNotificationHandler({
@@ -45,21 +46,32 @@ async function ensurePermission() {
   return requested.granted;
 }
 
-async function registerToken(workspaceId: string, projectId: string) {
+async function registerToken(
+  workspaceId: string,
+  projectId: string,
+  devicePushToken?: Notifications.DevicePushToken,
+) {
   if (!(await ensurePermission())) return;
-  const { data: expoToken } = await Notifications.getExpoPushTokenAsync({ projectId });
+  const { data: expoToken } = await Notifications.getExpoPushTokenAsync({
+    projectId,
+    ...(devicePushToken ? { devicePushToken } : {}),
+  });
   if (!expoToken) return;
+  const registration = `${workspaceId}:${expoToken}`;
+  if (lastRegistered === registration) return;
   await call(
     api["push-tokens"].$post(
       { json: { expoToken, device: deviceLabel() } },
       inWorkspace(workspaceId),
     ),
   );
+  lastRegistered = registration;
   SecureStore.setItem(TOKEN_KEY, expoToken);
 }
 
 /** Removes the device's registered push token on sign-out. Never throws. */
 export async function unregisterPushToken() {
+  lastRegistered = null;
   const token = SecureStore.getItem(TOKEN_KEY);
   if (!token) return;
   await SecureStore.deleteItemAsync(TOKEN_KEY).catch(() => {});
@@ -97,14 +109,15 @@ export function usePushNotifications(orgId: string | undefined, userId: string |
     const projectId = easProjectId();
     if (!projectId) return;
     let active = true;
-    const sync = () => {
+    const sync = (devicePushToken?: Notifications.DevicePushToken) => {
       if (!active) return;
-      void registerToken(orgId, projectId).catch((error: unknown) => {
+      void registerToken(orgId, projectId, devicePushToken).catch((error: unknown) => {
         console.warn("push: registration failed", error);
       });
     };
     sync();
-    const tokenSub = Notifications.addPushTokenListener(sync);
+    // WARNING: always pass the listener's device token, or `getExpoPushTokenAsync` re-triggers this listener in a loop.
+    const tokenSub = Notifications.addPushTokenListener((devicePushToken) => sync(devicePushToken));
     return () => {
       active = false;
       tokenSub.remove();

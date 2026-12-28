@@ -354,12 +354,22 @@ test("a conversation opens, and is marked read, while the phone wrongly says it 
       uploadThroughput: -1,
     });
     await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false);
+    let failedOnce = false;
+    await page.route("**/api/threads/*", async (route) => {
+      if (!failedOnce && route.request().method() === "GET") {
+        failedOnce = true;
+        await route.fulfill({ status: 503, contentType: "application/json", body: "{}" });
+        return;
+      }
+      await route.continue();
+    });
     const read = page.waitForResponse(
       (response) => response.request().method() === "PATCH" && response.url().endsWith("/state"),
     );
     read.catch(() => undefined);
     await page.getByText("No name, no spaces", { exact: true }).first().dispatchEvent("click");
     await page.getByText(LONG.url, { exact: true }).last().waitFor({ timeout: 10_000 });
+    expect(failedOnce).toBe(true);
     expect((await read).ok()).toBe(true);
   } finally {
     await page.close();
