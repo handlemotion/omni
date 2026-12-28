@@ -2,7 +2,7 @@ import type { Message, Thread } from "@omni/client";
 import { isReplySubject, normalizeSubject } from "@omni/mail-core/subject";
 import type { FetchStatus } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Skeleton, SkeletonBox } from "skullet/react";
 import { IconArrowDown } from "@/components/icons/central";
 import { Button } from "@/components/ui/button";
@@ -15,13 +15,26 @@ import { useAllMailboxes, useThread } from "@/hooks/use-mail.ts";
 import { useFollowMerge } from "@/hooks/use-realtime.ts";
 import { useMarkReadOnOpen } from "@/hooks/use-mail-actions.ts";
 import { classify } from "@/lib/failure.ts";
-import { ReplyComposer } from "../compose/composer.tsx";
 import { ComposerProvider, useComposerState } from "../compose/composer-state.tsx";
 import { FloatingCopyCode } from "../compose/floating-actions.tsx";
 import { ConversationHeader, ThreadLabels } from "./conversation-header.tsx";
 import { FloatingPager, useReaderView } from "./email-view.tsx";
 import { AddedLine, MessageItem, PendingItem, scrollToMessage } from "./message.tsx";
 import { READING } from "./reading.ts";
+
+const LazyReplyComposer = lazy(() =>
+  import("../compose/composer.tsx").then((m) => ({ default: m.ReplyComposer })),
+);
+
+function ReplyComposerSlot(props: { thread: Thread; inline?: boolean }) {
+  const { email } = useComposerState();
+  if (!email) return null;
+  return (
+    <Suspense fallback={null}>
+      <LazyReplyComposer {...props} />
+    </Suspense>
+  );
+}
 
 const FOLD_OVER = 12;
 const KEEP_FIRST = 1;
@@ -208,7 +221,7 @@ function Foot({
         <FloatingPager index={reader.index} count={thread.messages.length} onMove={reader.move} />
       )}
       <FloatingCopyCode thread={thread} messageId={reader?.email?.id} />
-      {reader && <ReplyComposer thread={thread} />}
+      {reader && <ReplyComposerSlot thread={thread} />}
     </div>
   );
 }
@@ -347,7 +360,7 @@ function Timeline(props: {
           repliedTo={message.inReplyTo ? byHeader.get(message.inReplyTo) : undefined}
           onShow={show}
         />
-        {replyTargetId === message.id && <ReplyComposer thread={thread} inline />}
+        {replyTargetId === message.id && <ReplyComposerSlot thread={thread} inline />}
       </>
     ),
   }));

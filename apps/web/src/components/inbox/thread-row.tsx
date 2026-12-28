@@ -1,43 +1,60 @@
+import type { Mailbox } from "@omni/client";
 import { useParams } from "@tanstack/react-router";
-import { useRef } from "react";
+import { memo, useMemo, useRef } from "react";
 import { SkeletonBox } from "skullet/react";
 import { SenderAvatar, byAddress } from "@/components/avatar/sender-avatar";
 import { GridListHeader, GridListItem } from "@/components/ui/grid-list";
 import type { ListRow } from "@/components/inbox/thread-list";
-import { mailboxName } from "@omni/client";
 import { TopFade } from "@/components/ui/top-fade";
 import { MailboxAvatar } from "@/components/avatar/mailbox-avatar";
 import { LabelPill } from "@/components/inbox/label-chip";
-import { useLabels } from "@/hooks/use-labels.ts";
-import { useMailboxes, usePrefetchThread } from "@/hooks/use-mail.ts";
-import { useMember } from "@/hooks/use-session.ts";
 import { rowLabels } from "@/lib/labels.ts";
 import { rowTime } from "@/lib/dates.ts";
 import { easeSticky } from "@/lib/eased-sticky.ts";
+import type { MailLabel } from "@/lib/types.ts";
 
 const HOVER_INTENT = 80;
 const HEADER_EASE = 0.2;
 const SENDER = "w-[min(--spacing(44),25%)] shrink-0";
 const SUBJECT = "ms-3 min-w-0 flex-1 @2xl:w-[32%] @2xl:max-w-100 @2xl:flex-none";
 
-function useHoverIntent(threadId: string) {
-  const prefetch = usePrefetchThread();
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  return {
-    start: () => {
-      clearTimeout(timer.current);
-      timer.current = setTimeout(() => prefetch(threadId), HOVER_INTENT);
-    },
-    end: () => clearTimeout(timer.current),
-  };
+export interface RowMailboxInfo {
+  mailbox: Mailbox;
+  name: string;
 }
 
-export function ThreadRow({ thread, href }: { thread: ListRow; href: string }) {
+function useHoverIntent(threadId: string, prefetch: (id: string) => void) {
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  return useMemo(
+    () => ({
+      start: () => {
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => prefetch(threadId), HOVER_INTENT);
+      },
+      end: () => clearTimeout(timer.current),
+    }),
+    [prefetch, threadId],
+  );
+}
+
+export const ThreadRow = memo(function ThreadRow({
+  thread,
+  href,
+  allLabels,
+  mailbox,
+  prefetch,
+}: {
+  thread: ListRow;
+  href: string;
+  allLabels: MailLabel[] | undefined;
+  mailbox: RowMailboxInfo | undefined;
+  prefetch: (id: string) => void;
+}) {
   const sender = thread.sender;
   const tone = thread.unread ? "text-foreground" : "text-muted-foreground";
-  const hover = useHoverIntent(thread.id);
+  const hover = useHoverIntent(thread.id, prefetch);
   const isOpen = useParams({ strict: false, select: (p) => p.threadId === thread.id });
-  const labels = rowLabels(useLabels().data, thread).filter((l) => l.id !== thread.listLabel);
+  const labels = rowLabels(allLabels, thread).filter((l) => l.id !== thread.listLabel);
   return (
     <GridListItem
       id={thread.id}
@@ -79,7 +96,7 @@ export function ThreadRow({ thread, href }: { thread: ListRow; href: string }) {
         {thread.snippet}
       </span>
       <span className="flex shrink-0 items-center gap-1.5">
-        <RowMailbox mailboxId={thread.mailboxId} />
+        {mailbox && <RowMailbox info={mailbox} />}
         {thread.date && (
           <span className="min-w-13 text-end text-xs whitespace-nowrap text-subtle-foreground tabular-nums">
             {rowTime(thread.date)}
@@ -88,14 +105,56 @@ export function ThreadRow({ thread, href }: { thread: ListRow; href: string }) {
       </span>
     </GridListItem>
   );
+});
+
+interface StickyFadeEntry {
+  stuck: HTMLElement;
+  section: HTMLElement;
+  last: string;
 }
 
-function RowMailbox({ mailboxId }: { mailboxId: string | undefined }) {
-  const mailboxes = useMailboxes().data ?? [];
-  const { user } = useMember();
-  const mailbox = mailboxes.find((box) => box.id === mailboxId);
-  if (!mailbox || mailboxes.length < 2) return null;
-  const name = mailboxName(mailbox, user.name || user.email);
+interface ListFadeBatch {
+  entries: Set<StickyFadeEntry>;
+  raf: number | null;
+  flush: () => void;
+  schedule: () => void;
+}
+
+const listFadeBatches = new WeakMap<Element, ListFadeBatch>();
+
+function getFadeBatch(list: Element) {
+  const existing = listFadeBatches.get(list);
+  if (existing) return existing;
+  const entries = new Set<StickyFadeEntry>();
+  const batch: ListFadeBatch = {
+    entries,
+    raf: null,
+    flush() {
+      batch.raf = null;
+      if (entries.size === 0) return;
+      const listTop = list.getBoundingClientRect().top;
+      const reads: [StickyFadeEntry, string][] = [];
+      for (const entry of entries) {
+        const past = listTop - entry.section.getBoundingClientRect().top;
+        const next = `${Math.max(0, Math.min(past * 2, 40))}px`;
+        if (next !== entry.last) reads.push([entry, next]);
+      }
+      for (const [entry, next] of reads) {
+        entry.last = next;
+        entry.stuck.style.setProperty("--fade-in", next);
+      }
+    },
+    schedule() {
+      if (batch.raf !== null) return;
+      batch.raf = requestAnimationFrame(batch.flush);
+    },
+  };
+  list.addEventListener("scroll", batch.schedule, { passive: true });
+  listFadeBatches.set(list, batch);
+  return batch;
+}
+
+function RowMailbox({ info: { mailbox, name } }: { info: RowMailboxInfo }) {
   return (
     <span
       title={mailbox.address}
@@ -116,16 +175,21 @@ const stickHeader = (header: HTMLElement | null) => {
   const section = stuck?.parentElement;
   const list = header?.closest("[data-slot=grid-list]");
   if (!stuck || !section || !list) return undefined;
-  const fade = () => {
-    const past = list.getBoundingClientRect().top - section.getBoundingClientRect().top;
-    stuck.style.setProperty("--fade-in", `${Math.max(0, Math.min(past * 2, 40))}px`);
-  };
-  fade();
-  list.addEventListener("scroll", fade, { passive: true });
-  const stopEasing = easeSticky(stuck, { distance: HEADER_EASE, leave: false });
+  const batch = getFadeBatch(list);
+  const entry: StickyFadeEntry = { stuck, section, last: "" };
+  batch.entries.add(entry);
+  batch.schedule();
+  let cancelled = false;
+  let stopEasing: (() => void) | undefined;
+  const raf = requestAnimationFrame(() => {
+    if (cancelled || !stuck.isConnected) return;
+    stopEasing = easeSticky(stuck, { distance: HEADER_EASE, leave: false });
+  });
   return () => {
-    list.removeEventListener("scroll", fade);
-    stopEasing();
+    cancelled = true;
+    cancelAnimationFrame(raf);
+    batch.entries.delete(entry);
+    stopEasing?.();
   };
 };
 

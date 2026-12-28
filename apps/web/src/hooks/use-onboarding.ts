@@ -15,8 +15,8 @@ import { signOut } from "../lib/session.ts";
 import { openWorkspace, workspacesQuery } from "../lib/workspaces.ts";
 
 /** `{ canCreateOrganization, organization: { id, name, role, setup } | null, domains, mailboxes }`. */
-export function useOnboarding() {
-  return useQuery(onboardingQuery());
+export function useOnboarding(options?: { enabled?: boolean }) {
+  return useQuery({ ...onboardingQuery(), ...options });
 }
 
 /** `mutate(name)` creates the workspace, makes you its owner and switches to it. */

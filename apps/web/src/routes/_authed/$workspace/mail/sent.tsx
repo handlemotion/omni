@@ -1,4 +1,5 @@
 import { createFileRoute, Outlet, useRouter } from "@tanstack/react-router";
+import { useCallback } from "react";
 import { prefetchThreads } from "../../../../lib/accounts.ts";
 import { listSearch } from "../../../../lib/search-params.ts";
 import { ThreadList } from "../../../../components/inbox/thread-list.tsx";
@@ -14,18 +15,17 @@ function SentMail() {
   const search = Route.useSearch();
   const router = useRouter();
   const { workspace } = Route.useParams();
+  const href = useCallback(
+    (threadId: string) =>
+      router.buildLocation({
+        to: "/$workspace/mail/sent/$threadId",
+        params: { workspace, threadId },
+        search,
+      }).href,
+    [router, workspace, search],
+  );
   return (
-    <ThreadList
-      title="Sent"
-      filter={{ view: "sent", ...search }}
-      href={(threadId) =>
-        router.buildLocation({
-          to: "/$workspace/mail/sent/$threadId",
-          params: { workspace, threadId },
-          search,
-        }).href
-      }
-    >
+    <ThreadList title="Sent" filter={{ view: "sent", ...search }} href={href}>
       <Outlet />
     </ThreadList>
   );

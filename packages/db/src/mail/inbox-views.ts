@@ -80,7 +80,7 @@ function laneFilter(lane: Lane) {
   ) satisfies SQL;
 }
 
-const heardFrom = sql`exists (select 1 from ${messages} mh join ${mailboxes} mbh on mbh.id = mh.mailbox_id where mh.thread_id = ${threads.id} and lower(mh.from_address) <> lower(mbh.address))`;
+const heardFrom = sql`exists (select 1 from ${messages} mh where mh.thread_id = ${threads.id} and lower(mh.from_address) <> lower(${mailboxes.address}))`;
 
 const myStateMatches = (filter: SQL) =>
   sql`exists (select 1 from ${threadState} s where s.thread_id = ${threads.id} and s.member_id = ${mailboxAccess.memberId} and (${filter}))`;
@@ -201,6 +201,7 @@ export function inboxViewQueries({
         })
         .from(mailboxAccess)
         .innerJoin(members, eq(members.id, mailboxAccess.memberId))
+        .innerJoin(mailboxes, eq(mailboxes.id, mailboxAccess.mailboxId))
         .crossJoinLateral(candidates)
         .where(
           and(
@@ -263,7 +264,6 @@ export function inboxViewQueries({
       const heard = db
         .select({ threadId: messages.threadId })
         .from(messages)
-        .innerJoin(mailboxes, eq(mailboxes.id, messages.mailboxId))
         .where(
           and(
             eq(messages.threadId, threads.id),
@@ -290,6 +290,7 @@ export function inboxViewQueries({
         .from(threads)
         .innerJoin(...threadGrant)
         .innerJoin(...threadOrg)
+        .innerJoin(mailboxes, eq(mailboxes.id, threads.mailboxId))
         .leftJoin(threadState, myState)
         .leftJoinLateral(heard, sql`true`)
         .where(eq(threads.archived, false))

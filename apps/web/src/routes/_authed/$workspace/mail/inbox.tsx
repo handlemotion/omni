@@ -1,4 +1,5 @@
 import { createFileRoute, Outlet, useRouter } from "@tanstack/react-router";
+import { useCallback } from "react";
 import { prefetchThreads } from "../../../../lib/accounts.ts";
 import { isUnreadView } from "../../../../lib/thread-filters.ts";
 import { inboxSearch } from "../../../../lib/search-params.ts";
@@ -24,12 +25,15 @@ function Inbox() {
   const search = Route.useSearch();
   const router = useRouter();
   const { workspace } = Route.useParams();
-  const href = (threadId: string) =>
-    router.buildLocation({
-      to: "/$workspace/mail/inbox/$threadId",
-      params: { workspace, threadId },
-      search,
-    }).href;
+  const href = useCallback(
+    (threadId: string) =>
+      router.buildLocation({
+        to: "/$workspace/mail/inbox/$threadId",
+        params: { workspace, threadId },
+        search,
+      }).href,
+    [router, workspace, search],
+  );
   const mailboxes = useMailboxes().data;
   const labelName = useLabels().data?.find((label) => label.id === search.label)?.name;
   const filter = { view: "inbox" as const, ...search };

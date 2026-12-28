@@ -1,5 +1,5 @@
 import { createFileRoute, notFound, Outlet, redirect, useRouter } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { ComposePane } from "../../components/compose/compose-pane.tsx";
 import { ModuleBoundary } from "../../components/errors/error-boundary.tsx";
 import { ListSweepProvider } from "../../components/inbox/list-sweep.tsx";
@@ -7,8 +7,11 @@ import { CommandMenu } from "../../components/search/command-menu.tsx";
 import { KeyboardShortcuts } from "../../components/shell/keyboard-shortcuts.tsx";
 import { OfflineNotice } from "../../components/shell/offline-notice.tsx";
 import { Sidebar } from "../../components/shell/sidebar.tsx";
-import { TopBar } from "../../components/shell/top-bar.tsx";
 import { useWindowControls } from "../../components/shell/window-controls.tsx";
+
+const TopBar = lazy(() =>
+  import("../../components/shell/top-bar.tsx").then((m) => ({ default: m.TopBar })),
+);
 import { useDesktopNotifications } from "../../hooks/use-desktop-notifications.ts";
 import { useDesktopShortcuts } from "../../hooks/use-desktop-shortcuts.ts";
 import { useDockBadge } from "../../hooks/use-dock-badge.ts";
@@ -22,7 +25,12 @@ import { billingQuery } from "../../lib/billing.ts";
 import { resolveTheme, savedTheme, setTheme } from "../../lib/color-scheme.ts";
 import { currentWorkspaceId } from "../../lib/current-workspace.ts";
 import { requireMember, requireUser } from "../../lib/guards.ts";
-import { allMailboxesQuery, countsQuery, mailboxesQuery } from "../../lib/mail-queries.ts";
+import {
+  allMailboxesQuery,
+  countsQuery,
+  labelsQuery,
+  mailboxesQuery,
+} from "../../lib/mail-queries.ts";
 import {
   enterWorkspace,
   homeWorkspace,
@@ -73,6 +81,7 @@ export const Route = createFileRoute("/_authed/$workspace")({
     const client = context.queryClient;
     void client.prefetchQuery(billingQuery());
     void client.prefetchQuery(countsQuery());
+    void client.prefetchQuery(labelsQuery());
     const shell = Promise.all([
       client.ensureQueryData(mailboxesQuery()),
       client.ensureQueryData(allMailboxesQuery()),
@@ -104,7 +113,13 @@ function Shell() {
   return (
     <ListSweepProvider>
       <div className={SHELL}>
-        {isMobile ? <TopBar /> : <Sidebar />}
+        {isMobile ? (
+          <Suspense fallback={null}>
+            <TopBar />
+          </Suspense>
+        ) : (
+          <Sidebar />
+        )}
         <main className={`flex min-h-0 min-w-0 flex-1 flex-col ${controls ? UNDER_CONTROLS : ""}`}>
           <ModuleBoundary>
             <Outlet />
