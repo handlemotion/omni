@@ -1,5 +1,5 @@
 import type { ThreadSummary } from "@omni/client";
-import { useLocation, useParams } from "@tanstack/react-router";
+import { useLocation, useNavigate, useParams } from "@tanstack/react-router";
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { Selection } from "react-aria-components";
 import { Collection } from "react-aria-components/Collection";
@@ -9,7 +9,7 @@ import { Skeleton } from "skullet/react";
 import { DateHeader, RowBones, ThreadRow } from "@/components/inbox/thread-row";
 import { MailListLayout } from "@/components/inbox/list-layout";
 import { ListSweepSlot } from "@/components/inbox/list-sweep";
-import { OpenListContext } from "@/components/inbox/open-list";
+import { nextThreadHref, OpenListContext } from "@/components/inbox/open-list";
 import { ThreadFilterChips } from "@/components/inbox/thread-filter";
 import { RowMenu } from "@/components/inbox/row-menu";
 import { EmptyState } from "@/components/empty/empty-state";
@@ -194,9 +194,15 @@ export function List(
   const count = selected === "all" ? threads.length : selected.size;
   const { threadId } = useParams({ strict: false });
   const location = useLocation();
+  const navigate = useNavigate();
   const closeHref = threadId
     ? location.pathname.slice(0, location.pathname.lastIndexOf("/")) + location.searchStr
     : undefined;
+  const onDismiss = (id: string) => {
+    if (id !== threadId) return;
+    const to = nextThreadHref({ rows: threads, href: props.href, closeHref }, id);
+    if (to) void navigate({ href: to });
+  };
   const listRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!threadId) return;
@@ -275,6 +281,7 @@ export function List(
                   href={props.href}
                   actions={actions}
                   inTrash={props.shortcuts?.view === "trash"}
+                  onDismiss={onDismiss}
                 >
                   {rows}
                 </RowMenu>
@@ -338,7 +345,7 @@ const Rows = memo(function Rows(props: {
         <GridList
           ref={scroller}
           aria-label={props.label}
-          className="scroll-pt-15 scroll-pb-3 min-h-0 flex-1 overflow-y-auto bg-transparent pb-3 *:w-full *:*:w-full"
+          className="scroll-pt-15 scroll-pb-3 min-h-0 flex-1 overflow-y-auto bg-transparent *:w-full *:shrink-0 *:*:w-full"
           disallowTypeAhead
           selectionMode="multiple"
           selectionBehavior="toggle"

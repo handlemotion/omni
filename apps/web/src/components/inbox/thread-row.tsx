@@ -43,7 +43,7 @@ export function ThreadRow({ thread, href }: { thread: ListRow; href: string }) {
       onHoverEnd={hover.end}
       textValue={`${sender} ${thread.subject}`}
       checkbox={false}
-      className={`mx-2.5 h-10 gap-3 rounded-[14px] ps-[17px] pe-3 selected:bg-primary-subtle ${isOpen ? "bg-accent" : ""}`}
+      className={`mx-2.5 h-10 gap-3 rounded-[14px] ps-[17px] pe-3 selected:bg-primary-subtle selected:hover:bg-primary/18 ${isOpen ? "bg-accent hover:bg-secondary" : ""}`}
     >
       <span className="flex w-1.5 shrink-0">
         {thread.unread ? (
@@ -64,7 +64,7 @@ export function ThreadRow({ thread, href }: { thread: ListRow; href: string }) {
         isSquare
         who={byAddress(thread.senderAddress)}
         name={sender}
-        className="shrink-0 bg-accent text-foreground outline-0 mix-blend-tint [--avatar-radius:var(--radius-sm)] [--avatar-size:--spacing(5)]"
+        className="shrink-0 bg-foreground/7 text-foreground outline-0 [--avatar-radius:var(--radius-sm)] [--avatar-size:--spacing(5)]"
       />
       <span className={`${SUBJECT} flex items-center gap-2`}>
         {labels.map((label) => (
@@ -102,7 +102,7 @@ function RowMailbox({ mailboxId }: { mailboxId: string | undefined }) {
       <MailboxAvatar
         mailbox={mailbox}
         name={name}
-        className="bg-accent text-foreground outline-0 mix-blend-tint [--avatar-radius:9999px] [--avatar-size:--spacing(4)]"
+        className="bg-foreground/7 text-foreground outline-0 [--avatar-radius:9999px] [--avatar-size:--spacing(4)]"
       />
     </span>
   );

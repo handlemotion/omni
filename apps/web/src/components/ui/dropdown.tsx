@@ -41,16 +41,16 @@ export function DropdownSection<T extends object>({
 
 export const dropdownItemStyles = tv({
   base: [
-    "min-w-0 [--me-icon:--spacing(2.5)] sm:[--me-icon:--spacing(2)]",
-    "col-span-full grid min-h-7 grid-cols-[auto_1fr_1.5rem_0.5rem_auto] ps-2 pe-6 py-1 supports-[grid-template-columns:subgrid]:grid-cols-subgrid",
+    "min-w-0 [--me-icon:--spacing(2)] sm:[--me-icon:--spacing(1.5)]",
+    "col-span-full grid min-h-8 grid-cols-[auto_1fr_1.5rem_0.5rem_auto] ps-2 pe-6 py-1.5 supports-[grid-template-columns:subgrid]:grid-cols-subgrid",
     "transition-[background-color] duration-150 ease-out motion-reduce:transition-none",
     "not-has-[[slot=description]]:items-center",
     "group relative cursor-default select-none rounded-[6px] outline-0",
     "text-[13px] tracking-[-0.01em] text-foreground forced-colors:text-[CanvasText]",
-    "*:data-[slot=avatar]:*:me-(--me-icon) *:data-[slot=avatar]:me-(--me-icon) [&>[data-slot=avatar]:has(~[slot=description])]:row-span-2 *:data-[slot=avatar]:[--avatar-size:--spacing(5)] sm:*:data-[slot=avatar]:[--avatar-size:--spacing(4)]",
-    "[&_svg:not([class*='text-'])]:text-subtle-foreground *:[svg:not([data-slot='check-indicator'])]:col-start-1 *:[svg:not([data-slot='check-indicator'])]:row-start-1 *:[svg:not([data-slot='check-indicator'])]:-ms-0.5 *:[svg:not([data-slot='check-indicator'])]:me-(--me-icon) *:[svg]:shrink-0 *:[span[data-slot='icon']]:col-start-1 *:[span[data-slot='icon']]:row-start-1 *:[span[data-slot='icon']]:-ms-0.5 *:[span[data-slot='icon']]:me-(--me-icon)",
-    "[&>svg:not(:has(~[slot=description]))]:size-5 sm:[&>svg:not(:has(~[slot=description]))]:size-3.5",
-    "[&>svg:not([class*='w-']):has(~[slot=description])]:w-5 sm:[&>svg:not([class*='w-']):has(~[slot=description])]:w-3.5 [&>svg:has(~[slot=description])]:h-lh",
+    "*:data-[slot=avatar]:*:me-(--me-icon) *:data-[slot=avatar]:me-(--me-icon) [&>[data-slot=avatar]:has(~[slot=description])]:row-span-2 *:data-[slot=avatar]:[--avatar-size:--spacing(5)] sm:*:data-[slot=avatar]:[--avatar-size:--spacing(4.5)]",
+    "[&_svg:not([class*='text-'])]:text-subtle-foreground *:[svg:not([data-slot='check-indicator'])]:col-start-1 *:[svg:not([data-slot='check-indicator'])]:row-start-1 *:[svg:not([data-slot='check-indicator'])]:me-(--me-icon) *:[svg:not([data-slot='check-indicator'])]:justify-self-center *:[svg]:shrink-0 *:[span[data-slot='icon']]:col-start-1 *:[span[data-slot='icon']]:row-start-1 *:[span[data-slot='icon']]:me-(--me-icon) *:[span[data-slot='icon']]:justify-self-center",
+    "[&>svg:not(:has(~[slot=description]))]:size-5 sm:[&>svg:not(:has(~[slot=description]))]:size-4",
+    "[&>svg:not([class*='w-']):has(~[slot=description])]:w-5 sm:[&>svg:not([class*='w-']):has(~[slot=description])]:w-4 [&>svg:has(~[slot=description])]:h-lh",
     "[&>[slot=label]+svg:not([data-slot='check-indicator'])]:absolute [&>[slot=label]+svg:not([data-slot='check-indicator'])]:inset-e-0 [&>[slot=label]+svg:not([data-slot='check-indicator'])]:top-1",
     "selected:[&>svg:not([data-slot='check-indicator']):has(+svg:not([data-slot='check-indicator']))]:absolute selected:[&>svg:not([data-slot='check-indicator']):has(+svg:not([data-slot='check-indicator']))]:inset-e-0 selected:[&>svg:not([data-slot='check-indicator']):has(+svg:not([data-slot='check-indicator']))]:top-1",
     "selected:[&>svg:not([data-slot='check-indicator']):has(+[data-slot=avatar])]:absolute selected:[&>svg:not([data-slot='check-indicator']):has(+[data-slot=avatar])]:inset-e-0 selected:[&>svg:not([data-slot='check-indicator']):has(+[data-slot=avatar])]:top-1",

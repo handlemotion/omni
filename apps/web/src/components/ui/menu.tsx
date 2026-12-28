@@ -254,7 +254,7 @@ export function MenuItem({
           render={
             <CheckIcon
               data-slot="check-indicator"
-              className="absolute end-2.5 top-3.75 size-3.5 -translate-y-1/2 text-foreground"
+              className="absolute end-2.5 top-1/2 size-3.5 -translate-y-1/2 text-foreground"
             />
           }
         />
@@ -401,7 +401,9 @@ export function MenuSection({ className, labelClassName, label, children }: Menu
 
 /** Inset hairline dividing groups inside the menu's `p-1` frame. */
 export function MenuSeparator({ className }: { className?: string }) {
-  return <MenuSeparatorPrimitive className={cn("col-span-full my-1 h-px bg-border", className)} />;
+  return (
+    <MenuSeparatorPrimitive className={cn("col-span-full mx-1.5 my-1 h-px bg-border", className)} />
+  );
 }
 export const MenuShortcut = DropdownKeyboard;
 /** A row's label: one line, truncated once the menu reaches its max width. */

@@ -393,8 +393,8 @@ html[data-theme="dark"] {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     -webkit-tap-highlight-color: transparent;
-    /* No rubber-band bounce: the app's panes scroll, the page stays put. */
-    overscroll-behavior: none;
+    /* Keep the window from swiping back/forward on horizontal overscroll while panes bounce vertically. */
+    overscroll-behavior-x: none;
   }
   /* No visible scrollbars anywhere; every pane still scrolls by wheel, touch and keys. */
   * {
@@ -529,13 +529,13 @@ html .setup-toaster [data-sonner-toast][data-styled="true"] [data-description] {
   color: HighlightText;
 }
 
-/* What scrolls behind the top bar (TopFade): the page's fill eases out along an S curve, solid behind the labels and gone 40px under
-   the bar, over four backdrop blurs that weaken on the way down. Drawn for a 48px bar, so it sits 4px higher over this 44px one. `--fade-in` (0 to 40px) slides it out from behind the bar. */
+/* What scrolls behind the top bar (TopFade): the page's fill eases out along an S curve, solid at the top edge and gone 46px under
+   the bar, over four backdrop blurs that weaken on the way down. `--fade-in` (0 to 40px) slides it out from behind the bar. */
 [data-top-fade] {
   position: absolute;
-  inset: 2px 0 auto;
+  inset: 0 0 auto;
   z-index: 10;
-  height: 88px;
+  height: 90px;
   translate: 0 calc(var(--fade-in, 40px) - 40px);
   pointer-events: none;
 }
@@ -545,14 +545,14 @@ html .setup-toaster [data-sonner-toast][data-styled="true"] [data-description] {
   inset: 0;
   background-image: linear-gradient(
     to bottom,
-    var(--background) 24px,
-    color-mix(in oklab, var(--background) 95%, transparent) 32px,
-    color-mix(in oklab, var(--background) 84%, transparent) 40px,
-    color-mix(in oklab, var(--background) 66%, transparent) 48px,
-    color-mix(in oklab, var(--background) 45%, transparent) 56px,
-    color-mix(in oklab, var(--background) 25%, transparent) 64px,
-    color-mix(in oklab, var(--background) 10%, transparent) 72px,
-    color-mix(in oklab, var(--background) 2%, transparent) 80px,
+    var(--background) 26px,
+    color-mix(in oklab, var(--background) 95%, transparent) 34px,
+    color-mix(in oklab, var(--background) 84%, transparent) 42px,
+    color-mix(in oklab, var(--background) 66%, transparent) 50px,
+    color-mix(in oklab, var(--background) 45%, transparent) 58px,
+    color-mix(in oklab, var(--background) 25%, transparent) 66px,
+    color-mix(in oklab, var(--background) 10%, transparent) 74px,
+    color-mix(in oklab, var(--background) 2%, transparent) 82px,
     transparent
   );
 }
@@ -570,21 +570,21 @@ html .setup-toaster [data-sonner-toast][data-styled="true"] [data-description] {
 }
 [data-top-fade] > div:nth-child(1) {
   --fade-blur: 0.5px;
-  --fade-solid: 64px;
-  --fade-clear: 88px;
+  --fade-solid: 66px;
+  --fade-clear: 90px;
 }
 [data-top-fade] > div:nth-child(2) {
   --fade-blur: 1px;
-  --fade-solid: 48px;
-  --fade-clear: 76px;
+  --fade-solid: 50px;
+  --fade-clear: 78px;
 }
 [data-top-fade] > div:nth-child(3) {
   --fade-blur: 2px;
-  --fade-solid: 36px;
-  --fade-clear: 64px;
+  --fade-solid: 38px;
+  --fade-clear: 66px;
 }
 [data-top-fade] > div:nth-child(4) {
   --fade-blur: 4px;
-  --fade-solid: 20px;
-  --fade-clear: 52px;
+  --fade-solid: 22px;
+  --fade-clear: 54px;
 }

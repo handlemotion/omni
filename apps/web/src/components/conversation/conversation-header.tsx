@@ -13,7 +13,7 @@ import {
   IconX,
 } from "@/components/icons/central";
 import { LabelDot, LabelPill } from "@/components/inbox/label-chip";
-import { useOpenList } from "@/components/inbox/open-list";
+import { nextThreadHref, useOpenList } from "@/components/inbox/open-list";
 import type { ListRow } from "@/components/inbox/thread-list";
 import { Button } from "@/components/ui/button";
 import { Menu, MenuItem, MenuLabel, MenuTrigger } from "@/components/ui/menu";
@@ -41,14 +41,20 @@ export function ConversationHeader({ thread, single }: { thread: Thread; single?
   }
   const count = thread.messages.length;
   return (
-    <header className="absolute inset-x-0 top-0 z-20 shrink-0">
-      <div className="flex h-bar items-center gap-2 px-2 md:px-4">
-        <Steps threadId={thread.id} />
-        <span className="truncate text-xs font-medium text-muted-foreground tabular-nums">
-          {count} {count === 1 ? "Message" : "Messages"}
-        </span>
-        <ThreadLabels thread={thread} />
-        <div className="ms-auto flex shrink-0 items-center gap-1">
+    <header className="pointer-events-none absolute inset-x-0 top-0 z-20 shrink-0">
+      <div className="flex h-bar items-center gap-2 px-2 md:px-3">
+        <div className="pointer-events-auto flex h-8 min-w-0 items-center gap-1.5 rounded-full border border-foreground/6 bg-background px-3 md:hidden">
+          <Steps threadId={thread.id} />
+        </div>
+        <div className="pointer-events-auto flex h-8 min-w-0 items-center rounded-full border border-foreground/6 bg-background px-3">
+          <span className="truncate text-xs font-medium text-muted-foreground tabular-nums">
+            {count} {count === 1 ? "Message" : "Messages"}
+          </span>
+        </div>
+        <div className="pointer-events-auto flex min-w-0 items-center">
+          <ThreadLabels thread={thread} />
+        </div>
+        <div className="pointer-events-auto ms-auto flex h-8 shrink-0 items-center gap-0.5 rounded-full border border-foreground/6 bg-background p-0.5">
           <ThreadActions thread={thread} />
         </div>
       </div>
@@ -152,6 +158,8 @@ function ReadAction({
 }
 
 function LabelAction({ row, size = "sq-sm" }: { row: ListRow; size?: "sq-xs" | "sq-sm" }) {
+  const list = useOpenList();
+  const navigate = useNavigate();
   const labels = useLabels().data ?? [];
   const toggle = useToggleLabel();
   return (
@@ -166,7 +174,18 @@ function LabelAction({ row, size = "sq-sm" }: { row: ListRow; size?: "sq-xs" | "
       </Button>
       <Menu placement="bottom end" aria-label="Views">
         {labels.map((label) => (
-          <MenuItem key={label.id} textValue={label.name} onAction={() => toggle(row, label)}>
+          <MenuItem
+            key={label.id}
+            textValue={label.name}
+            onAction={() => {
+              const removingCurrentView = isLabelled(row, label) && row.listLabel === label.id;
+              toggle(row, label);
+              if (removingCurrentView && list) {
+                const to = nextThreadHref(list, row.id);
+                if (to) void navigate({ href: to });
+              }
+            }}
+          >
             {isLabelled(row, label) ? (
               <IconCheck data-slot="icon" />
             ) : (
@@ -188,9 +207,7 @@ function TrashAction({ threadId, size = "sq-sm" }: { threadId: string; size?: "s
     moveToTrash.mutate({ threadId });
     announce("Thread moved to Trash");
     if (!list || !leavesView("trash", list.view)) return;
-    const at = list.rows.findIndex((row) => row.id === threadId);
-    const next = at === -1 ? undefined : (list.rows[at + 1] ?? list.rows[at - 1]);
-    const to = next ? list.href(next.id) : list.closeHref;
+    const to = nextThreadHref(list, threadId);
     if (to) void navigate({ href: to });
   };
   return (
