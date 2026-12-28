@@ -125,13 +125,13 @@ export function WorkspaceSwitcher({
           className={
             workspacesOnly
               ? undefined
-              : "size-7 justify-center rounded-full p-0 transition-opacity hover:bg-transparent hover:opacity-80 aria-expanded:bg-transparent aria-expanded:opacity-80"
+              : "size-6 justify-center rounded-full p-0 transition-opacity hover:bg-transparent hover:opacity-80 aria-expanded:bg-transparent aria-expanded:opacity-80"
           }
         >
           <TriggerMark
             workspace={active}
             busy={openWorkspace.isPending || pending}
-            size={workspacesOnly ? 18 : 28}
+            size={workspacesOnly ? 18 : 24}
           />
           {workspacesOnly && <span className="min-w-0 truncate">{label(active)}</span>}
           {workspacesOnly && (

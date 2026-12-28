@@ -56,16 +56,16 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   app.
   Single-email threads fill the panel's full width on the page surface; multi-message threads
   render each message as an indented card on an elevated surface (`thread-card`). Each message's
-  header shows the sender's picture, name and address, its subject, and recipients, with Reply,
-  Forward, ⋯ and the time at the end, over a hairline.
+  header shows the sender's picture, name, its subject, and recipients (with the sender's address
+  in the expandable details), with Reply, Forward, ⋯ and the time at the end, over a hairline.
 - **An open email's header stays put while the messages scroll.** It shows the message count and
   thread labels on the left (on a phone, Back, previous and next as well) and the thread's actions
-  and Close on the right, over a hairline.
+  and Close on the right, as messages scroll beneath it under `TopFade`.
 - **Buttons in a page.** A page's own bars use bordered buttons (`outline`) or `primary`,
   icon-only ones included; an open email's bar and the composer's are the exceptions. Buttons are
   fully round. The top bar's controls are 32px tall pills: each view is a borderless text-only
   pill (filled `accent` when current), Search a filled field that searches mail on Enter, the
-  accounts bordered, Compose `primary`. The workspace's mark is a 28px circle with no ring or hover
+  accounts bordered, Compose `primary`. The workspace's mark is a 24px circle with no ring or hover
   backdrop, dimming slightly on hover.
 - **Lists scroll behind the top bar** under `TopFade`, and end 10px short of the window's edge.
 - **Brand.** The brand is orange (`brand`): sign-in, onboarding and its toasts. A primary
