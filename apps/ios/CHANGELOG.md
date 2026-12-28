@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/handlemotion/wok/compare/ios-v0.13.0...ios-v0.14.0) (2026-12-28)
+
+
+### Features
+
+* **ios:** rebuild the app around mail with one line of views ([#280](https://github.com/handlemotion/wok/issues/280)) ([4abc853](https://github.com/handlemotion/wok/commit/4abc853969b133dab4829df24a19b394e8b49faa))
+
 ## [0.13.0](https://github.com/handlemotion/wok/compare/ios-v0.12.0...ios-v0.13.0) (2026-12-28)
 
 
