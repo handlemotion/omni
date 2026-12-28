@@ -44,8 +44,8 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   Mail's views as tabs, then Search, the accounts shown and Compose. The current tab takes the
   `accent` fill; tabs that don't fit scroll sideways, and on a phone they take a second row. In
   the desktop app the bar is the window's title bar. A page fills the height left
-  (`--shell-height`), never `h-svh`. Settings keeps a nav of its own at the left, parted by a
-  hairline.
+  (`--shell-height`), never `h-svh`. Settings swaps the top bar's tabs for its own pages, with a
+  back button at the left, and its centered islands scroll beneath the bar under `TopFade`.
 - **New mail floats.** The composer (`ComposePane`) is a window at the bottom right, over the page,
   with `--shadow-overlay`: it minimizes to a bar and expands to the middle. On a phone it fills the
   screen.

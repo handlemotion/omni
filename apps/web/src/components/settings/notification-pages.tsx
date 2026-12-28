@@ -4,7 +4,7 @@ import {
   setDesktopNotifications,
   useDesktopNotificationState,
 } from "@/hooks/use-desktop-notifications.ts";
-import { SettingsGroup, SettingsSection, SettingsSections } from "./kit/settings-layout";
+import { SettingsGroup, SettingsSection } from "./kit/settings-layout";
 import { SettingsToggleRow } from "./kit/settings-toggle-row";
 
 const DESCRIPTIONS = {
@@ -14,31 +14,29 @@ const DESCRIPTIONS = {
   off: "When new mail arrives.",
 } as const;
 
-export function NotificationsPage() {
+export function NotificationsSection() {
   const state = useDesktopNotificationState();
   const [asking, setAsking] = useState(false);
   return (
-    <SettingsSections>
-      <SettingsSection
-        title="This device"
-        info="Shown while Wok is in the background. Other devices keep their own choice."
-      >
-        <SettingsGroup>
-          <SettingsToggleRow
-            id="desktop-notifications"
-            label="Desktop notifications"
-            description={DESCRIPTIONS[state]}
-            checked={state === "on"}
-            disabled={asking || state === "unsupported" || state === "blocked"}
-            onCheckedChange={async (on) => {
-              setAsking(true);
-              const next = await setDesktopNotifications(on);
-              setAsking(false);
-              if (on && next === "blocked") appToast.error("The browser blocked notifications.");
-            }}
-          />
-        </SettingsGroup>
-      </SettingsSection>
-    </SettingsSections>
+    <SettingsSection
+      title="Notifications"
+      info="Shown while Wok is in the background. Other devices keep their own choice."
+    >
+      <SettingsGroup>
+        <SettingsToggleRow
+          id="desktop-notifications"
+          label="Desktop notifications"
+          description={DESCRIPTIONS[state]}
+          checked={state === "on"}
+          disabled={asking || state === "unsupported" || state === "blocked"}
+          onCheckedChange={async (on) => {
+            setAsking(true);
+            const next = await setDesktopNotifications(on);
+            setAsking(false);
+            if (on && next === "blocked") appToast.error("The browser blocked notifications.");
+          }}
+        />
+      </SettingsGroup>
+    </SettingsSection>
   );
 }

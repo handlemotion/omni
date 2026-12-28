@@ -1,5 +1,6 @@
 import { workspaceLabel, type Workspace } from "@omni/client";
 import { useNavigate } from "@tanstack/react-router";
+import { useLocation } from "@tanstack/react-router";
 import { useMemo, useRef, type CSSProperties } from "react";
 import {
   IconChevronsUpDown,
@@ -21,9 +22,10 @@ import { isManager } from "@/components/settings/workspace-pages";
 import { useBilling } from "@/hooks/use-billing.ts";
 import { useOnboarding } from "@/hooks/use-onboarding";
 import { useMember, useSignOut } from "@/hooks/use-session.ts";
-import { useOpenSettings } from "@/hooks/use-settings.ts";
+import { isSettingsPath, rememberAppHref, useOpenSettings } from "@/hooks/use-settings.ts";
 import { ariaKeyShortcuts } from "@/lib/shortcuts.ts";
 import { useOpenWorkspace, useWorkspaces } from "@/hooks/use-workspaces.ts";
+import { workspaceHome } from "@/lib/workspaces.ts";
 
 export function WorkspaceMark({ workspace, size }: { workspace: Workspace; size: number }) {
   return (
@@ -83,6 +85,7 @@ export function WorkspaceSwitcher({
   const openWorkspace = useOpenWorkspace();
   const signOut = useSignOut();
   const navigate = useNavigate();
+  const inSettings = useLocation({ select: (location) => isSettingsPath(location.pathname) });
   const canCreate = useOnboarding().data?.canCreateOrganization === true;
   const active = workspaces.find((w) => w.id === member.orgId);
   const team = !!active && isManager(member.role);
@@ -98,6 +101,9 @@ export function WorkspaceSwitcher({
     if (onChoose) return onChoose(workspace);
     if (workspace.id === member.orgId) return;
     openWorkspace.mutate(workspace, {
+      onSuccess: () => {
+        if (inSettings) rememberAppHref(workspaceHome(workspace.slug));
+      },
       onError: () => appToast.error("The workspace could not be opened."),
     });
   };
@@ -202,7 +208,7 @@ function SettingsItems(props: { team: boolean; onLogOut: () => void }) {
   return (
     <>
       <MenuSeparator />
-      <MenuItem id="account" textValue="Account settings" onAction={() => openSettings("profile")}>
+      <MenuItem id="account" textValue="Account settings" onAction={() => openSettings("account")}>
         <IconUserRound data-slot="icon" />
         <MenuLabel>Account settings</MenuLabel>
       </MenuItem>
@@ -215,7 +221,7 @@ function SettingsItems(props: { team: boolean; onLogOut: () => void }) {
         <IconSettings data-slot="icon" />
         <MenuLabel>Workspace settings</MenuLabel>
       </MenuItem>
-      <MenuItem id="connections" textValue="Connections" onAction={() => openSettings("accounts")}>
+      <MenuItem id="connections" textValue="Connections" onAction={() => openSettings("inboxes")}>
         <IconConnections data-slot="icon" />
         <MenuLabel>Connections</MenuLabel>
       </MenuItem>

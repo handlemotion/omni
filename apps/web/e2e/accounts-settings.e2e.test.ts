@@ -76,14 +76,14 @@ test("sign-in addresses and inboxes: a Gmail address is an inbox switched off un
     }),
   );
   const page = await context.newPage();
-  await page.goto(new URL("/chowmein/settings/accounts", origin).toString());
+  await page.goto(new URL("/chowmein/settings/inboxes", origin).toString());
 
   const inbox = (address: string) => page.getByRole("switch", { name: address });
   await inbox(connected).waitFor();
   await expect.poll(() => inbox(connected).isChecked()).toBe(true);
   expect(await inbox(gmail).isChecked()).toBe(false);
-  expect(await inbox(email).isChecked()).toBe(true);
-  expect(await inbox(email).isDisabled()).toBe(true);
+  expect(await inbox(email).count()).toBe(0);
+  await page.getByRole("button", { name: `Inbox actions for ${email}` }).waitFor();
   expect(await page.getByText("Primary", { exact: true }).count()).toBe(0);
 
   await page.getByRole("button", { name: `Inbox actions for ${connected}` }).click();
@@ -132,7 +132,7 @@ test("sign-in addresses and inboxes: a Gmail address is an inbox switched off un
   await expect
     .poll(() => page.getByRole("button", { name: `From ${connected}` }).textContent())
     .toBe(connected);
-  await page.goto(new URL("/chowmein/settings/accounts", origin).toString());
+  await page.goto(new URL("/chowmein/settings/account", origin).toString());
 
   await page.getByRole("button", { name: `Actions for ${email}` }).click();
   await page.getByRole("menuitem", { name: "Stop signing in with it" }).click();
@@ -151,6 +151,7 @@ test("sign-in addresses and inboxes: a Gmail address is an inbox switched off un
     })
     .toEqual({ primary: gmail, extras: [] });
 
+  await page.goto(new URL("/chowmein/settings/inboxes", origin).toString());
   await page.route("https://accounts.google.com/**", (route) => route.abort());
   const consent = page.waitForRequest((request) =>
     request.url().startsWith("https://accounts.google.com/"),

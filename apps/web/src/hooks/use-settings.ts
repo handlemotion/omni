@@ -2,30 +2,34 @@ import { useLocation, useRouter } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { useWorkspaceSlug } from "./use-workspaces.ts";
 
-const SETTINGS_PAGES = [
-  "profile",
-  "security",
-  "shortcuts",
-  "notifications",
-  "accounts",
-  "forwarding",
-  "general",
-  "people",
-  "inboxes",
-  "shared",
-  "billing",
-] as const;
+const SETTINGS_PAGES = ["account", "general", "people", "inboxes", "billing"] as const;
 
 export type SettingsPageId = (typeof SETTINGS_PAGES)[number];
+
+const LEGACY_PAGES: Partial<Record<string, SettingsPageId>> = {
+  profile: "account",
+  security: "account",
+  notifications: "account",
+  forwarding: "account",
+  accounts: "inboxes",
+  shared: "inboxes",
+};
 
 export function isSettingsPage(page: string): page is SettingsPageId {
   return (SETTINGS_PAGES as readonly string[]).includes(page);
 }
 
+/** Maps a current or merged legacy settings slug to its active page id. */
+export function resolveSettingsPage(page: string) {
+  return (
+    isSettingsPage(page) ? page : (LEGACY_PAGES[page] ?? null)
+  ) satisfies SettingsPageId | null;
+}
+
 /** `/<workspace>/settings/…`. */
 export const isSettingsPath = (pathname: string) => pathname.split("/")[2] === "settings";
 
-let lastPage: SettingsPageId = "profile";
+let lastPage: SettingsPageId = "account";
 let appHref = "/";
 
 export function rememberSettingsPage(page: SettingsPageId) {

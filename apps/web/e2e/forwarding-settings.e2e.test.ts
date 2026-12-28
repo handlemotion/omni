@@ -73,14 +73,10 @@ test("an owner sets up forwarding for their mailbox in each workspace", async ()
   );
   const page = await context.newPage();
   await page.goto(new URL("/settings", origin).toString());
-  await page
-    .getByRole("link", { name: "Forwarding" })
-    .or(page.getByText("Forwarding", { exact: true }))
-    .first()
-    .click();
-  const row = page.getByText("rodrigo@chowmein.test", { exact: true });
+  const forwarding = page.locator("#settings-forwarding");
+  const row = forwarding.getByText("rodrigo@chowmein.test", { exact: true });
   await row.waitFor();
-  await page.getByText("rodrigo@side.test", { exact: true }).waitFor();
+  await forwarding.getByText("rodrigo@side.test", { exact: true }).waitFor();
 
   await page.getByRole("button", { name: "Options for rodrigo@chowmein.test" }).click();
   await page.getByRole("menuitem", { name: "Set up" }).click();

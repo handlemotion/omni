@@ -1,15 +1,19 @@
 import type { Mailbox, OrgMailbox } from "@omni/client";
-import { IconPlus, IconUserMinus } from "@/components/icons/central";
-import { lazy, useState } from "react";
-import { Skeleton, SkeletonSuspense } from "skullet/react";
-import { Contain } from "@/components/errors/error-boundary";
+import {
+  IconMailbox,
+  IconPlus,
+  IconTrash,
+  IconUserMinus,
+  IconUsers,
+} from "@/components/icons/central";
+import { useState } from "react";
+import { Skeleton } from "skullet/react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import type { ChartConfig } from "@/components/ui/chart";
 import { Label } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { appToast } from "@/components/ui/toast";
-import { useCounts, useMailboxes } from "@/hooks/use-mail.ts";
+import { useMailboxes } from "@/hooks/use-mail.ts";
 import {
   useAddMailboxMember,
   useMailboxMembers,
@@ -19,8 +23,9 @@ import {
 import { useOnboarding } from "@/hooks/use-onboarding.ts";
 import { useMembers } from "@/hooks/use-organization.ts";
 import { useMember } from "@/hooks/use-session.ts";
-import { LANES, type Lane } from "@/lib/types.ts";
+import { useRemoveInbox } from "@/hooks/use-workspace-admin.ts";
 import { PersonAvatar } from "./account-pages";
+import { InboxesSection } from "./inboxes-section";
 import { SettingsAddRow } from "./kit/settings-add-row";
 import {
   SettingsEmptyState,
@@ -28,34 +33,15 @@ import {
   SettingsSection,
   SettingsSections,
 } from "./kit/settings-layout";
-import { SettingsLinkRow } from "./kit/settings-link-row";
 import { SettingsRow } from "./kit/settings-row";
 import { SettingsRowMenu } from "./kit/settings-row-menu";
-import { SettingsSeriesRow } from "./kit/settings-series-row";
 import {
   SettingsConfirmDialog,
   SettingsFormDialog,
   SettingsListDialog,
 } from "./kit/settings-stacked-dialog";
-import { SettingsValueRow } from "./kit/settings-value-row";
 import { isManager } from "./workspace-pages";
-import { NewMailboxDialog, useOwnInboxCreation } from "./new-mailbox-dialog";
-
-const SettingsChart = lazy(() =>
-  import("./kit/settings-chart").then((module) => ({ default: module.SettingsChart })),
-);
-
-const LANE_LABELS: Record<Lane, string> = {
-  needs_reply: "Needs reply",
-  waiting_on_them: "Awaiting reply",
-  fyi: "FYI",
-  noise: "Noise",
-  unsure: "Unsure",
-};
-
-const LANE_CHART: ChartConfig = Object.fromEntries(
-  LANES.map((lane, i) => [lane, { label: LANE_LABELS[lane], color: `chart-${i + 1}` }]),
-);
+import { NewMailboxDialog } from "./new-mailbox-dialog";
 
 function mailboxName(mailbox: { address: string }) {
   const local = mailbox.address.split("@")[0] ?? mailbox.address;
@@ -79,20 +65,9 @@ function MailboxStatusBadge({ mailbox }: { mailbox: Pick<Mailbox, "status"> }) {
 }
 
 const people = (count: number) => `${count} ${count === 1 ? "person" : "people"}`;
-const threads = (count: number) => `${count} ${count === 1 ? "thread" : "threads"}`;
 
 type AccessList = NonNullable<ReturnType<typeof useMailboxMembers>["data"]>["members"];
 const SAMPLE_ADDRESSES = ["you@example.com", "hello@example.com", "billing@example.com"];
-const SAMPLE_MAILBOXES = SAMPLE_ADDRESSES.map((address, i) => ({
-  id: `sample-${i}`,
-  orgId: "sample",
-  address,
-  kind: i === 0 ? "personal" : "shared",
-  provider: "purelymail",
-  status: "active",
-  role: "member",
-})) as Mailbox[];
-const SAMPLE_ROWS = SAMPLE_MAILBOXES.map((mailbox) => ({ mailbox, row: undefined }));
 const SAMPLE_ORG_MAILBOXES = SAMPLE_ADDRESSES.map((address, i) => ({
   id: `sample-${i}`,
   address,
@@ -137,122 +112,13 @@ export function useMailboxDomains() {
   );
 }
 
+/** Unified inboxes management: connected/personal inboxes and shared workspace mailboxes. */
 export function InboxesPage() {
-  const mine = useOwnMailboxes();
-  const counts = useCounts();
-  const own = useOwnInboxCreation();
-  const rows =
-    mine && counts.data
-      ? mine.map((mailbox) => ({
-          mailbox,
-          row: counts.data.counts.find((count) => count.mailboxId === mailbox.id),
-        }))
-      : undefined;
-  const busy = rows?.flatMap(({ mailbox, row }) =>
-    row && row.inbox > 0 ? [{ mailbox, row }] : [],
-  );
-
   return (
     <SettingsSections>
-      <SettingsSection title="Mailboxes">
-        <Skeleton
-          id="settings-mailboxes"
-          data={rows}
-          sample={SAMPLE_ROWS}
-          label="Loading mailboxes"
-        >
-          {(list) =>
-            list.length === 0 ? (
-              <SettingsEmptyState
-                title="No mailboxes"
-                description={
-                  own.personal
-                    ? undefined
-                    : "An owner or admin can create your inbox or add you to a shared one."
-                }
-                action={
-                  own.personal &&
-                  own.domains.length > 0 && (
-                    <Button size="sm" intent="outline" onPress={own.open}>
-                      <IconPlus data-slot="icon" />
-                      Create an inbox
-                    </Button>
-                  )
-                }
-              />
-            ) : (
-              <SettingsGroup>
-                {own.personal && own.domains.length > 0 && (
-                  <SettingsAddRow label="Create an inbox" onPress={own.open} />
-                )}
-                {list.map(({ mailbox, row }) => (
-                  <OwnMailboxRow key={mailbox.id} mailbox={mailbox} unread={row?.unread ?? 0} />
-                ))}
-              </SettingsGroup>
-            )
-          }
-        </Skeleton>
-        {own.dialog}
-      </SettingsSection>
-
-      <SettingsSection
-        title="Inbox by lane"
-        info="Threads in each inbox now, by the lane triage put them in."
-      >
-        <Skeleton id="settings-inbox" data={busy} sample={[]} label="Loading counts">
-          {(list) =>
-            list.length === 0 ? (
-              <SettingsEmptyState
-                title="Inbox zero"
-                description="Nothing waits in any inbox right now."
-              />
-            ) : (
-              <SettingsGroup>
-                <Contain fallback={null}>
-                  <SkeletonSuspense skeleton={<div className="h-62" />}>
-                    <SettingsChart
-                      label="Threads in each inbox by lane"
-                      config={LANE_CHART}
-                      dataKey="mailbox"
-                      data={list.map(({ mailbox, row }) => ({
-                        mailbox: mailboxName(mailbox),
-                        ...row.lanes,
-                      }))}
-                    />
-                  </SkeletonSuspense>
-                </Contain>
-                {LANES.map((lane, i) => {
-                  const total = list.reduce((sum, { row }) => sum + row.lanes[lane], 0);
-                  return (
-                    <SettingsSeriesRow
-                      key={lane}
-                      color={`var(--chart-${i + 1})`}
-                      label={LANE_LABELS[lane]}
-                      value={threads(total)}
-                    />
-                  );
-                })}
-              </SettingsGroup>
-            )
-          }
-        </Skeleton>
-      </SettingsSection>
+      <InboxesSection />
+      <SharedMailboxesSection />
     </SettingsSections>
-  );
-}
-
-function OwnMailboxRow({ mailbox, unread }: { mailbox: Mailbox; unread: number }) {
-  const shared = mailbox.kind === "shared";
-  const count = useMailboxMembers(mailbox.id, shared).data?.members.length;
-  const who = shared ? (count === undefined ? null : people(count)) : "Only you";
-  return (
-    <SettingsValueRow
-      label={mailboxName(mailbox)}
-      badge={<MailboxStatusBadge mailbox={mailbox} />}
-      description={who ? `${mailbox.address} · ${who}` : mailbox.address}
-      value={unread > 0 ? <span className="tabular-nums">{unread} unread</span> : ""}
-      tone="muted"
-    />
   );
 }
 
@@ -263,13 +129,15 @@ interface SharedRow {
   people?: number;
 }
 
-export function SharedMailboxesPage() {
+function SharedMailboxesSection() {
   const { member } = useMember();
   const canManage = isManager(member.role);
   const all = useWorkspaceMailboxes(canManage);
   const mine = useOwnMailboxes();
   const domains = useMailboxDomains();
+  const remove = useRemoveInbox();
   const [openId, setOpenId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<SharedRow | null>(null);
   const [adding, setAdding] = useState(false);
   const shared: SharedRow[] | undefined = canManage
     ? all.data?.inboxes.filter((mailbox) => mailbox.kind === "shared")
@@ -278,66 +146,113 @@ export function SharedMailboxesPage() {
   const canAdd = canManage && !!domains && domains.length > 0;
 
   return (
-    <SettingsSections>
-      <SettingsSection
-        title="Access"
-        info="Each is seen by the people on it; read state stays per person."
+    <SettingsSection
+      title="Shared"
+      info="Each is seen by the people on it; read state stays per person."
+    >
+      <Skeleton
+        id="settings-shared-mailboxes"
+        data={shared}
+        sample={SAMPLE_ORG_MAILBOXES}
+        label="Loading shared mailboxes"
       >
-        <Skeleton
-          id="settings-shared-mailboxes"
-          data={shared}
-          sample={SAMPLE_ORG_MAILBOXES}
-          label="Loading shared mailboxes"
-        >
-          {(list) =>
-            list.length === 0 ? (
-              <SettingsEmptyState
-                title="No shared mailboxes"
-                description={canManage ? undefined : "An owner or admin can add you to one."}
-                action={
-                  canAdd && (
-                    <Button size="sm" intent="outline" onPress={() => setAdding(true)}>
-                      <IconPlus data-slot="icon" />
-                      Add a shared mailbox
-                    </Button>
-                  )
-                }
-              />
-            ) : (
-              <SettingsGroup>
-                {canAdd && (
-                  <SettingsAddRow label="Add a shared mailbox" onPress={() => setAdding(true)} />
-                )}
-                {list.map((mailbox) => (
-                  <SharedMailboxRow
-                    key={mailbox.id}
-                    mailbox={mailbox}
-                    onOpen={() => setOpenId(mailbox.id)}
-                  />
-                ))}
-              </SettingsGroup>
-            )
-          }
-        </Skeleton>
-      </SettingsSection>
+        {(list) =>
+          list.length === 0 ? (
+            <SettingsEmptyState
+              title="No shared mailboxes"
+              description={canManage ? undefined : "An owner or admin can add you to one."}
+              action={
+                canAdd && (
+                  <Button size="sm" intent="outline" onPress={() => setAdding(true)}>
+                    <IconPlus data-slot="icon" />
+                    Add a shared mailbox
+                  </Button>
+                )
+              }
+            />
+          ) : (
+            <SettingsGroup>
+              {canAdd && (
+                <SettingsAddRow label="Add a shared mailbox" onPress={() => setAdding(true)} />
+              )}
+              {list.map((mailbox) => (
+                <SharedMailboxRow
+                  key={mailbox.id}
+                  mailbox={mailbox}
+                  canManage={canManage}
+                  onOpen={() => setOpenId(mailbox.id)}
+                  onDelete={() => setDeleting(mailbox)}
+                />
+              ))}
+            </SettingsGroup>
+          )
+        }
+      </Skeleton>
       {open && (
         <MailboxAccessDialog mailbox={open} canManage={canManage} onClose={() => setOpenId(null)} />
       )}
       {adding && domains && <NewMailboxDialog domains={domains} onClose={() => setAdding(false)} />}
-    </SettingsSections>
+      <SettingsConfirmDialog
+        isOpen={deleting !== null}
+        onOpenChange={(isOpen) => !isOpen && setDeleting(null)}
+        title={`Delete ${deleting?.address ?? "inbox"}?`}
+        description="Wok stops syncing it and removes its threads from Wok. Your mail stays with your mail host."
+        action="Delete inbox"
+        saving={remove.isPending}
+        onConfirm={() =>
+          deleting &&
+          remove.mutate(deleting.id, {
+            onSuccess: () => setDeleting(null),
+            onError: (error) =>
+              appToast.error("Couldn't delete inbox", { description: error.message }),
+          })
+        }
+      />
+    </SettingsSection>
   );
 }
 
-function SharedMailboxRow({ mailbox, onOpen }: { mailbox: SharedRow; onOpen: () => void }) {
+function SharedMailboxRow({
+  mailbox,
+  canManage,
+  onOpen,
+  onDelete,
+}: {
+  mailbox: SharedRow;
+  canManage: boolean;
+  onOpen: () => void;
+  onDelete: () => void;
+}) {
   const counted = useMailboxMembers(mailbox.id, mailbox.people === undefined);
   const count = mailbox.people ?? counted.data?.members.length;
   return (
-    <SettingsLinkRow
+    <SettingsRow
+      icon={IconMailbox}
       label={mailboxName(mailbox)}
       badge={<MailboxStatusBadge mailbox={mailbox} />}
-      description={mailbox.address}
-      value={count !== undefined && <span className="tabular-nums">{people(count)}</span>}
-      onPress={onOpen}
+      description={count !== undefined ? `${mailbox.address} · ${people(count)}` : mailbox.address}
+      control={
+        <SettingsRowMenu
+          label={`Actions for ${mailbox.address}`}
+          items={[
+            {
+              icon: IconUsers,
+              label: canManage ? "Manage access" : "Who can see it",
+              onAction: onOpen,
+            },
+            ...(canManage
+              ? [
+                  {
+                    icon: IconTrash,
+                    label: "Delete inbox",
+                    danger: true,
+                    onAction: onDelete,
+                  },
+                ]
+              : []),
+          ]}
+        />
+      }
     />
   );
 }

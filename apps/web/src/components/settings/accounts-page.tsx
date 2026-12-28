@@ -1,47 +1,24 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Skeleton } from "skullet/react";
 import { IconMail, IconTrash } from "@/components/icons/central";
 import { appToast } from "@/components/ui/toast";
-import { useGoogleAccounts, useGoogleReturn } from "@/hooks/use-google-connection";
+import { useGoogleAccounts } from "@/hooks/use-google-connection";
 import {
   useRemoveSignInEmail,
   useSetPrimarySignInEmail,
   useSignInEmails,
 } from "@/hooks/use-sign-in-emails.ts";
-import { googleErrorText } from "@/lib/google-connection";
 import { AddEmailDialog } from "./add-email-dialog";
-import { GoogleGlyph, InboxesSection, isGoogleAddress, useGoogleDomains } from "./inboxes-section";
+import { GoogleGlyph, isGoogleAddress, useGoogleDomains } from "./inboxes-section";
 import { SettingsAddRow } from "./kit/settings-add-row";
-import { SettingsGroup, SettingsSection, SettingsSections } from "./kit/settings-layout";
+import { SettingsGroup, SettingsSection } from "./kit/settings-layout";
 import { SettingsRow } from "./kit/settings-row";
 import { SettingsRowMenu } from "./kit/settings-row-menu";
 import { SettingsConfirmDialog } from "./kit/settings-stacked-dialog";
 
-function useGoogleReturnToast() {
-  const outcome = useGoogleReturn();
-  const said = useRef(false);
-  useEffect(() => {
-    if (!outcome || said.current) return;
-    said.current = true;
-    if (outcome.kind === "connected") appToast.success("Inbox turned on");
-    else
-      appToast.error("Couldn't connect Google", { description: googleErrorText(outcome.reason) });
-  }, [outcome]);
-}
-
-export function AccountsPage() {
-  useGoogleReturnToast();
-  return (
-    <SettingsSections>
-      <SignInSection />
-      <InboxesSection />
-    </SettingsSections>
-  );
-}
-
 const failed = (error: Error) => appToast.error(error.message);
 
-function SignInSection() {
+export function SignInSection() {
   const emails = useSignInEmails();
   const setPrimary = useSetPrimarySignInEmail();
   const remove = useRemoveSignInEmail();

@@ -157,7 +157,7 @@ describe("connecting a Google account", () => {
     expect(mailService.requests.length).toBe(before);
 
     const landed = await callback(withFlow, { code: "google-code", state });
-    expect(landed.origin + landed.pathname).toBe(`${WEB_ORIGIN}/settings/accounts`);
+    expect(landed.origin + landed.pathname).toBe(`${WEB_ORIGIN}/settings/inboxes`);
     expect(Object.fromEntries(landed.searchParams)).toEqual({
       google: "connected",
       mailboxId: "mbx_connected",
@@ -207,7 +207,7 @@ describe("connecting a Google account", () => {
     const inWindow = await api(path.replace(/^\/api/, ""), `${ana.session}; ${flow}`);
     expect(inWindow.status).toBe(302);
     const landed = new URL(inWindow.headers.get("location")!);
-    expect(landed.origin + landed.pathname).toBe(`${WEB_ORIGIN}/settings/accounts`);
+    expect(landed.origin + landed.pathname).toBe(`${WEB_ORIGIN}/settings/inboxes`);
     expect(landed.searchParams.get("google")).toBe("connected");
     await mailService.waitFor(before + 1);
 

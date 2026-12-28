@@ -140,7 +140,6 @@
         "apps/web/src/components/settings/account-pages.tsx",
         "apps/web/src/components/settings/billing-page.tsx",
         "apps/web/src/components/settings/helpdesk-pages.tsx",
-        "apps/web/src/components/settings/mailbox-pages.tsx",
         "apps/web/src/components/settings/workspace-pages.tsx",
         "apps/web/src/components/ui/chart.tsx",
         "apps/web/src/components/ui/sidebar.tsx",
