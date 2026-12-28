@@ -3,48 +3,48 @@ import type { MailLabel } from "./types.ts";
 export type LabelColor = MailLabel["color"];
 export type LabelIcon = Extract<MailLabel, { kind: "custom" }>["icon"];
 
-/** Each colour's dot (sidebar) and pill (rows), in the order the colour menu offers them. */
+/** Each colour's dot (sidebar) and solid pill (rows, thread header), in the order the colour menu offers them. */
 export const LABEL_PALETTE = {
   gray: {
     name: "Gray",
     dot: "bg-zinc-400",
-    pill: "bg-zinc-500/12 text-zinc-600 dark:text-zinc-300",
+    pill: "bg-zinc-500 text-white",
   },
-  red: { name: "Red", dot: "bg-red-500", pill: "bg-red-500/12 text-red-700 dark:text-red-300" },
+  red: { name: "Red", dot: "bg-red-500", pill: "bg-red-600 text-white" },
   orange: {
     name: "Orange",
     dot: "bg-orange-500",
-    pill: "bg-orange-500/12 text-orange-700 dark:text-orange-300",
+    pill: "bg-orange-600 text-white",
   },
   yellow: {
     name: "Yellow",
     dot: "bg-amber-400",
-    pill: "bg-amber-400/15 text-amber-700 dark:text-amber-300",
+    pill: "bg-amber-600 text-white",
   },
   green: {
     name: "Green",
     dot: "bg-emerald-500",
-    pill: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
+    pill: "bg-emerald-600 text-white",
   },
   teal: {
     name: "Teal",
     dot: "bg-teal-500",
-    pill: "bg-teal-500/12 text-teal-700 dark:text-teal-300",
+    pill: "bg-teal-600 text-white",
   },
   blue: {
     name: "Blue",
     dot: "bg-blue-500",
-    pill: "bg-blue-500/12 text-blue-700 dark:text-blue-300",
+    pill: "bg-blue-600 text-white",
   },
   purple: {
     name: "Purple",
     dot: "bg-violet-500",
-    pill: "bg-violet-500/12 text-violet-700 dark:text-violet-300",
+    pill: "bg-violet-600 text-white",
   },
   pink: {
     name: "Pink",
     dot: "bg-pink-500",
-    pill: "bg-pink-500/12 text-pink-700 dark:text-pink-300",
+    pill: "bg-pink-600 text-white",
   },
 } as const satisfies Record<LabelColor, { name: string; dot: string; pill: string }>;
 

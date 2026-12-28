@@ -69,7 +69,7 @@ export function ThreadRow({ thread, href }: { thread: ListRow; href: string }) {
         name={sender}
         className="shrink-0 bg-foreground/7 text-foreground outline-0 [--avatar-radius:var(--radius-sm)] [--avatar-size:--spacing(5)]"
       />
-      <span className={`${SUBJECT} flex items-center gap-2`}>
+      <span className={`${SUBJECT} flex items-center gap-2 overflow-hidden`}>
         {labels.map((label) => (
           <LabelPill key={label.id} label={label} />
         ))}

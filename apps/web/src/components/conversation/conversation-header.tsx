@@ -25,49 +25,31 @@ import { isLabelled, rowLabels } from "@/lib/labels.ts";
 import { leavesView } from "@/lib/threads.ts";
 
 /**
- * The open conversation's top bar. Multi-message threads show message count, labels, and thread
- * actions over the cards; single-message emails unify thread actions into the message header and
- * keep this bar only for phone navigation (Back / previous / next).
+ * The open conversation's top toolbar, shown for both single emails and multi-message threads:
+ * message count and thread labels on the left (plus Back / previous / next on a phone), and
+ * thread-level actions on the right.
  */
 export function ConversationHeader({
   thread,
-  single,
-  scrolled,
+  hideLabels,
 }: {
   thread: Thread;
-  single?: boolean;
-  scrolled?: boolean;
+  hideLabels?: boolean;
 }) {
-  if (single) {
-    return (
-      <header className="shrink-0 bg-background md:hidden">
-        <div className="flex h-bar items-center gap-2 px-2">
-          <Steps threadId={thread.id} />
-        </div>
-      </header>
-    );
-  }
   const count = thread.messages.length;
-  const islandBorder = scrolled ? "border-foreground/6" : "border-transparent";
   return (
-    <header className="pointer-events-none absolute inset-x-0 top-0 z-20 shrink-0">
-      <div className="flex items-center gap-2 p-2 md:p-3">
-        <div
-          className={`pointer-events-auto flex h-8 min-w-0 items-center gap-1.5 rounded-full border bg-background px-3 transition-colors duration-150 md:hidden ${islandBorder}`}
-        >
+    <header className="relative z-20 shrink-0 border-b border-foreground/6 bg-background">
+      <div className="flex h-bar items-center gap-2 px-2 md:ps-5 md:pe-3.5">
+        <div className="flex min-w-0 shrink-0 items-center gap-1 md:hidden">
           <Steps threadId={thread.id} />
         </div>
-        <div
-          className={`pointer-events-auto flex h-8 min-w-0 items-center gap-2 rounded-full border bg-background ps-3 pe-3 transition-colors duration-150 has-[[data-slot=thread-labels]]:pe-1.5 ${islandBorder}`}
-        >
+        <div className="flex min-w-0 items-center gap-2">
           <span className="shrink-0 truncate text-xs font-medium text-muted-foreground tabular-nums">
             {count} {count === 1 ? "Message" : "Messages"}
           </span>
-          <ThreadLabels thread={thread} />
+          {!hideLabels && <ThreadLabels thread={thread} />}
         </div>
-        <div
-          className={`pointer-events-auto ms-auto flex h-8 shrink-0 items-center gap-0.5 rounded-full border bg-background px-1.5 py-0.5 transition-colors duration-150 ${islandBorder}`}
-        >
+        <div className="ms-auto flex shrink-0 items-center gap-0.5">
           <ThreadActions thread={thread} />
         </div>
       </div>
@@ -90,17 +72,16 @@ export function ThreadLabels({ thread }: { thread: Thread }) {
   );
 }
 
-export function ThreadActions({ thread, compact }: { thread: Thread; compact?: boolean }) {
+export function ThreadActions({ thread }: { thread: Thread }) {
   const list = useOpenList();
   const row = list?.rows.find((each) => each.id === thread.id);
-  const size = compact ? "sq-xs" : "sq-sm";
   return (
     <>
-      <ReadAction threadId={thread.id} unread={row?.unread ?? !thread.read} size={size} />
-      {row?.labels && <LabelAction row={row} size={size} />}
-      {list?.view !== "trash" && <TrashAction threadId={thread.id} size={size} />}
+      <ReadAction threadId={thread.id} unread={row?.unread ?? !thread.read} />
+      {row?.labels && <LabelAction row={row} />}
+      {list?.view !== "trash" && <TrashAction threadId={thread.id} />}
       <span className="contents max-md:hidden">
-        <CloseAction label="Close" icon={<IconX />} size={size} />
+        <CloseAction label="Close" icon={<IconX />} />
       </span>
     </>
   );

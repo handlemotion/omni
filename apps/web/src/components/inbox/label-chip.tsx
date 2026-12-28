@@ -31,7 +31,7 @@ export function labelDotIcon(color: LabelColor) {
 export function LabelPill({ label }: { label: Pick<MailLabel, "name" | "color"> }) {
   return (
     <span
-      className={`inline-flex h-5 shrink-0 items-center rounded-md px-1.5 text-xs font-medium ${LABEL_PALETTE[label.color].pill}`}
+      className={`inline-flex h-5 shrink-0 items-center rounded-md px-2 text-xs font-medium ${LABEL_PALETTE[label.color].pill}`}
     >
       {label.name}
     </span>
