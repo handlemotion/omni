@@ -79,7 +79,7 @@ export { IconBubbleText as IconComment } from "central-icons-filled/IconBubbleTe
 export { IconArrowShareLeft as IconReply } from "central-icons-filled/IconArrowShareLeft";
 export { IconArrowUndoUp as IconReplyAll } from "central-icons-filled/IconArrowUndoUp";
 export { IconArrowShareRight as IconForward } from "central-icons-filled/IconArrowShareRight";
-export { IconCrossMedium as IconX } from "central-icons-filled/IconCrossMedium";
+export { IconCrossLarge as IconX } from "central-icons-filled/IconCrossLarge";
 export { IconSettingsSliderHor as IconSliders } from "central-icons-filled/IconSettingsSliderHor";
 export { IconFolder1 as IconFolder } from "central-icons-filled/IconFolder1";
 export { IconFolderShared } from "central-icons-filled/IconFolderShared";
