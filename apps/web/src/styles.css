@@ -13,7 +13,7 @@
 :root {
   color-scheme: light;
   /* From the Figma file. */
-  --background: #ffffff;
+  --background: #fafafa;
   --surface: #fdfdfd;
   --foreground: #171717;
   --muted-foreground: #858585;
@@ -68,9 +68,9 @@
   --muted: #d9d9d9; /* Not in the current frame; Intent UI needs it. */
   --input: var(--border);
   --ring: var(--primary);
-  --card: var(--background);
+  --card: #ffffff;
   --card-foreground: var(--foreground);
-  /* Multi-message thread cards in the detail panel: subtle surface lift, no border. */
+  /* Multi-message thread cards in the detail panel: subtle surface lift and hairline border. */
   --thread-card: #f5f5f5;
   --overlay: var(--background);
   --overlay-foreground: var(--foreground);
@@ -197,6 +197,7 @@
 html[data-theme="dark"] {
   color-scheme: dark;
   --background: #302923;
+  --card: var(--background);
   --surface: #362e28;
   --foreground: #ededed;
   --muted-foreground: #b0a69e;

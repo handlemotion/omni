@@ -49,13 +49,14 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
 - **New mail floats.** The composer (`ComposePane`) is a window at the bottom right, over the page,
   with `--shadow-overlay`: it minimizes to a bar and expands to the middle. On a phone it fills the
   screen.
-- **An open email sits beside the list.** It is a bordered panel at the right, on the page's own
-  surface (no lifted fill or shadow), as tall as the list and 640px wide at most: the list narrows
+- **An open email sits beside the list.** It is a bordered panel at the right, on `card` (pitch
+  white in light, the page's surface in dark; no shadow), as tall as the list and 640px wide at most: the list narrows
   to the left side so rows stay clear of the panel, and another row opens in it. On a phone it
   fills the page. The panel and the composer share the `island` radius (20px), the largest in the
   app.
-  Single-email threads fill the panel's full width on the page surface; multi-message threads
-  render each message as an indented card on an elevated surface (`thread-card`). Each message's
+  Single-email threads fill the panel's full width on the panel's surface; multi-message threads
+  render each message as an indented card on an elevated surface (`thread-card`) with a subtle
+  border so white HTML emails stay distinct from the panel. Each message's
   header shows the sender's picture, name, its subject, and recipients (with the sender's address
   in the expandable details), with Reply, Forward, ⋯ and the time at the end, over a hairline.
 - **An open email's header stays put while the messages scroll.** It shows the message count and

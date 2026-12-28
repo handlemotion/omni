@@ -161,7 +161,8 @@ export function MessageItem(props: {
 }
 
 const SINGLE_EMAIL = "flex flex-col overflow-hidden bg-background";
-const THREAD_CARD = "flex flex-col overflow-hidden rounded-[14px] bg-thread-card";
+const THREAD_CARD =
+  "flex flex-col overflow-hidden rounded-[14px] border border-foreground/6 bg-thread-card";
 const ISLAND_BODY = "px-5 pt-4 pb-5";
 
 function HtmlMenuItems(props: { full: boolean; onToggle: () => void }) {
