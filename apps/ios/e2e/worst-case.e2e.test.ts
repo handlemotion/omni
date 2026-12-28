@@ -342,6 +342,30 @@ test("a draft opens with what it holds, and sending it takes it out of Drafts", 
   }
 });
 
+test("a conversation opens, and is marked read, while the phone wrongly says it is offline", async () => {
+  const page = await open("/mail", LONG.sender);
+  try {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Network.enable");
+    await cdp.send("Network.overrideNetworkState", {
+      offline: true,
+      latency: 0,
+      downloadThroughput: -1,
+      uploadThroughput: -1,
+    });
+    await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false);
+    const read = page.waitForResponse(
+      (response) => response.request().method() === "PATCH" && response.url().endsWith("/state"),
+    );
+    read.catch(() => undefined);
+    await page.getByText("No name, no spaces", { exact: true }).first().dispatchEvent("click");
+    await page.getByText(LONG.url, { exact: true }).last().waitFor({ timeout: 10_000 });
+    expect((await read).ok()).toBe(true);
+  } finally {
+    await page.close();
+  }
+});
+
 test("a link to a page the app no longer has opens the inbox", async () => {
   const page = await open("/drive", LONG.sender);
   try {
