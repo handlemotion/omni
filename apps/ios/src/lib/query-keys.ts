@@ -18,7 +18,6 @@ export const keys = {
   /** Prefixes, for invalidating a whole module at once. */
   threadLists: () => ["threads"] as const,
   threadDetails: () => ["thread"] as const,
-  senderLogo: (who: string) => ["sender-logo", who] as const,
   search: (q: string) => ["search", q] as const,
   /** A `/s/<shareId>` link, as the person opened it: it is no workspace's. */
   driveLinkAll: (shareId: string) => ["drive-link", shareId] as const,

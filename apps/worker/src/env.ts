@@ -16,7 +16,6 @@ declare global {
       STRIPE_SECRET_KEY?: string;
       STRIPE_WEBHOOK_SECRET?: string;
       IOS_APP_IDS?: string;
-      TRANSCRIBE_API_KEY?: string;
       MCP_FEEDBACK_WEBHOOK_URL?: string;
     }
   }
@@ -53,16 +52,6 @@ const configSchema = z
     ANTHROPIC_API_KEY: optionalText,
     ANTHROPIC_BASE_URL: optionalText.pipe(z.url().optional()),
     DRIVE_OCR: optionalText.pipe(z.enum(["on", "off"]).default("on")),
-    TRANSCRIBE_PROVIDER: optionalText.pipe(
-      z.enum(["assemblyai", "openai", "workers-ai", "none"]).default("none"),
-    ),
-    TRANSCRIBE_URL: optionalText.pipe(z.url().optional()),
-    TRANSCRIBE_MODEL: optionalText,
-    TRANSCRIBE_API_KEY: optionalText,
-    MEETINGS_FIRST_RETRY_SECONDS: optionalText.pipe(
-      z.coerce.number<string | undefined>().int().positive().max(600).default(30),
-    ),
-    GOOGLE_CALENDAR: optionalText.pipe(z.enum(["on", "all", "off"]).default("on")),
     TYPESAFE_API_KEY: optionalText,
     GEMINI_API_KEY: optionalText,
     GEMINI_MODEL: optionalText,
@@ -140,8 +129,6 @@ const configSchema = z
     RATE_LIMIT_STORAGE_LINK_LIVE: rateLimit("30/60"),
     RATE_LIMIT_STORAGE_LINK_COMMENT: rateLimit("30/600"),
     RATE_LIMIT_STORAGE_SYNC: rateLimit("600/60"),
-    RATE_LIMIT_BOOKING: rateLimit("120/60"),
-    RATE_LIMIT_BOOKING_NEW: rateLimit("10/3600"),
     RATE_LIMIT_FEEDBACK: rateLimit("20/3600"),
   })
   .refine((env) => !env.S2_BASIN_URL || !!env.S2_BASIN, {

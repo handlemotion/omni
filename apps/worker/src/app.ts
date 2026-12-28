@@ -19,11 +19,7 @@ import {
   type AppEnv,
 } from "./context.ts";
 import type { Config } from "./env.ts";
-import { bookingPublic } from "./calendar/booking.ts";
-import { calendar } from "./calendar/routes.ts";
 import { talk } from "./talk/routes.ts";
-import { meetings } from "./meetings/routes.ts";
-import { meetingsShared } from "./meetings/shared.ts";
 import { answerThrown, apiError } from "./errors.ts";
 import { createLogger, REQUEST_ID_HEADER, requestIdFrom } from "./log.ts";
 import { MEMBER_HEADER, WATCH_HEADER } from "./realtime.ts";
@@ -169,9 +165,7 @@ const api = new Hono<AppEnv>()
   .route("/", billingCards)
   .route("/storage", storage)
   .route("/pages", pages)
-  .route("/calendar", calendar)
-  .route("/talk", talk)
-  .route("/meetings", meetings);
+  .route("/talk", talk);
 
 async function isPendingResend(c: Context<AppEnv>) {
   const body = (await c.req.raw
@@ -234,8 +228,6 @@ export const app = new Hono<AppEnv>()
   .route("/api/pictures", pictures)
   .route("/api/storage/shared", storageShared)
   .route("/api/storage/signing", storageSigning)
-  .route("/api/meetings/shared", meetingsShared)
-  .route("/api/booking", bookingPublic)
   .route("/api/storage/sync", storageSync)
   .route("/api/storage/transfer", storageTransfer)
   .route("/api/dev", devSignIn)

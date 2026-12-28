@@ -79,16 +79,6 @@ const isSlaTarget = keyOf<SlaTarget>({
   resolution: true,
 });
 
-const isMeetingStatus = keyOf<(typeof schema.meetingsStatus.enumValues)[number]>({
-  recording: true,
-  uploaded: true,
-  transcribing: true,
-  naming: true,
-  writing: true,
-  ready: true,
-  failed: true,
-});
-
 const parseArrivalPreview = (value: unknown) =>
   isObject(value) &&
   isId(value.threadId) &&
@@ -137,14 +127,6 @@ const MAIL_PARSERS: Record<string, Parser> = {
       : undefined,
   "notification.removed": ({ threadId }) =>
     isId(threadId) ? { type: "notification.removed", threadId } : undefined,
-  "calendar.changed": ({ calendarIds }) =>
-    isIds(calendarIds) && calendarIds.length > 0
-      ? { type: "calendar.changed", calendarIds }
-      : undefined,
-  "meetings.changed": ({ meetingId, status }) =>
-    isId(meetingId) && isMeetingStatus(status)
-      ? { type: "meetings.changed", meetingId, status }
-      : undefined,
 };
 
 type HelpdeskParser = (

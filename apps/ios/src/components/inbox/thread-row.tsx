@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import { IconPaperclip, IconShared } from "@/components/icons.ts";
 import { Avatar } from "@/components/ui/avatar.tsx";
@@ -30,19 +31,19 @@ export interface ThreadRowProps extends Omit<PressableRowProps, "children"> {
  * With nothing said, the subject line ends in when, and the row keeps to two lines. Each line
  * truncates on its own; the time, count and marks keep their room.
  */
-export function ThreadRow({ thread, sharedInbox, ...props }: ThreadRowProps) {
+export const ThreadRow = memo(function ThreadRow({
+  thread,
+  sharedInbox,
+  ...props
+}: ThreadRowProps) {
   const weight = thread.unread ? "medium" : "regular";
   const snippet = thread.snippet.trim();
+  const time = listTime(thread.lastMessageAt);
   return (
     <PressableRow
       {...props}
       style={styles.row}
-      accessibilityLabel={[
-        thread.unread ? "Unread" : null,
-        thread.sender,
-        thread.subject,
-        listTime(thread.lastMessageAt),
-      ]
+      accessibilityLabel={[thread.unread ? "Unread" : null, thread.sender, thread.subject, time]
         .filter(Boolean)
         .join(", ")}
     >
@@ -67,7 +68,7 @@ export function ThreadRow({ thread, sharedInbox, ...props }: ThreadRowProps) {
               <Text size="subhead" tone="mutedForeground" numberOfLines={1} style={styles.grow}>
                 {snippet}
               </Text>
-              <Trail thread={thread} sharedInbox={sharedInbox} />
+              <Trail thread={thread} sharedInbox={sharedInbox} time={time} />
             </View>
           </>
         ) : (
@@ -75,15 +76,19 @@ export function ThreadRow({ thread, sharedInbox, ...props }: ThreadRowProps) {
             <Text size="subhead" weight={weight} numberOfLines={1} style={styles.grow}>
               {thread.subject || " "}
             </Text>
-            <Trail thread={thread} sharedInbox={sharedInbox} />
+            <Trail thread={thread} sharedInbox={sharedInbox} time={time} />
           </View>
         )}
       </View>
     </PressableRow>
   );
-}
+});
 
-function Trail({ thread, sharedInbox }: Pick<ThreadRowProps, "thread" | "sharedInbox">) {
+function Trail({
+  thread,
+  sharedInbox,
+  time,
+}: Pick<ThreadRowProps, "thread" | "sharedInbox"> & { time: string }) {
   const count = thread.messageCount ?? 1;
   return (
     <>
@@ -108,7 +113,7 @@ function Trail({ thread, sharedInbox }: Pick<ThreadRowProps, "thread" | "sharedI
         </View>
       ) : null}
       <Text size="caption" weight="medium" tone="mutedForeground" tabular style={styles.keep}>
-        {listTime(thread.lastMessageAt)}
+        {time}
       </Text>
     </>
   );

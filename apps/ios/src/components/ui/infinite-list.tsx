@@ -40,6 +40,10 @@ export function InfiniteList<T, R = T>(props: Paged<T, R>) {
   const onScroll = useScrollEdge();
   const inset = useTopInset();
   const shown = usePaneShown();
+  const contentContainerStyle = useMemo(
+    () => ({ paddingTop: space(1), paddingBottom: space(8) + (props.footerSpace ?? 0) }),
+    [props.footerSpace],
+  );
   const rows = useMemo(
     () => (query.data ? (toRows ? toRows(query.data) : (query.data as unknown as R[])) : []),
     [query.data, toRows],
@@ -71,19 +75,16 @@ export function InfiniteList<T, R = T>(props: Paged<T, R>) {
       onScroll={onScroll}
       scrollsToTop={shown}
       scrollEventThrottle={16}
+      drawDistance={500}
       data={rows}
       keyExtractor={props.keyOf}
       getItemType={props.typeOf}
       renderItem={({ item, index }) => props.renderItem(item, index, rows.length)}
-      contentContainerStyle={{
-        ...styles.list,
-        paddingTop: space(1),
-        paddingBottom: space(8) + (props.footerSpace ?? 0),
-      }}
+      contentContainerStyle={contentContainerStyle}
       onEndReached={() => {
         if (query.hasNextPage && !query.isFetchingNextPage) void query.fetchNextPage();
       }}
-      onEndReachedThreshold={0.5}
+      onEndReachedThreshold={1.5}
       refreshControl={refresh}
     />
   );
@@ -91,5 +92,4 @@ export function InfiniteList<T, R = T>(props: Paged<T, R>) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  list: { paddingTop: space(1), paddingBottom: space(8) },
 });

@@ -94,11 +94,6 @@ test("every write route is gated for an unpaid workspace unless the allowlist na
     gated: true,
   });
   expect(answers).toContainEqual({
-    route: "POST /api/calendar/tasks",
-    allowed: false,
-    gated: true,
-  });
-  expect(answers).toContainEqual({
     route: "POST /api/workspace/invitations/:id/resend",
     allowed: true,
     gated: false,

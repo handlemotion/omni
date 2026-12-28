@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Linking } from "react-native";
 import { WebView } from "react-native-webview";
-import { auth } from "@/lib/api.ts";
+import { getSessionCookie, peekSessionCookie } from "@/lib/api.ts";
 import { messageDocument } from "@/lib/message-html.ts";
 import { colors } from "@/theme/tokens.ts";
 
@@ -84,13 +84,17 @@ export function HtmlView({ html, baseUrl }: { html: string; baseUrl: string }) {
 }
 
 function useSessionCookie() {
-  const [cookie, setCookie] = useState<string | null>(null);
+  const [cookie, setCookie] = useState<string | null>(() => {
+    const cached = peekSessionCookie();
+    return cached === undefined ? null : (cached ?? "");
+  });
   useEffect(() => {
+    if (cookie !== null) return;
     let live = true;
-    void auth.getCookie().then((value) => live && setCookie(value ?? ""));
+    void getSessionCookie().then((value) => live && setCookie(value ?? ""));
     return () => {
       live = false;
     };
-  }, []);
+  }, [cookie]);
   return cookie;
 }

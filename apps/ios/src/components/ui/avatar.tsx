@@ -68,9 +68,10 @@ export function Avatar({
       {tried ? (
         <Image
           source={{ uri: tried.uri, headers: tried.headers }}
-          cachePolicy="disk"
+          recyclingKey={tried.uri}
+          cachePolicy="memory-disk"
           {...(inset ? INSET : FILLED)}
-          transition={150}
+          transition={120}
           onLoad={() => setLoaded(tried.uri)}
           onError={() => setFailed(tried.uri)}
         />

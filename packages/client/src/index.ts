@@ -19,8 +19,5 @@ export type {
   DesktopSyncStatus,
   DesktopWorkspaceSync,
 } from "@omni/contracts";
-export * from "./recordings.ts";
-export * from "./chunked-recording.ts";
 export * from "./uploads.ts";
 export * from "./workspace.ts";
-export * from "./task-dates.ts";

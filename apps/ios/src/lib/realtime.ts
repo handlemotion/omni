@@ -2,8 +2,8 @@ import { connectRealtime, type Realtime, type RealtimeEvent } from "@omni/client
 import { useQueryClient, type Query, type QueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { AppState, Platform } from "react-native";
-import { auth } from "./api.ts";
 import { config } from "./config.ts";
+import { getSessionCookie } from "./api.ts";
 import { MAIL_ACTIONS_KEY } from "./mail.ts";
 import { keys } from "./query-keys.ts";
 
@@ -96,7 +96,7 @@ function openWhileInForeground(client: QueryClient, orgId: string) {
 
   const open = async (afterBackground: boolean) => {
     const mine = ++generation;
-    const cookie = Platform.OS === "web" ? null : await auth.getCookie();
+    const cookie = Platform.OS === "web" ? null : await getSessionCookie();
     if (mine !== generation) return;
     let missed = afterBackground;
     socket = connectRealtime({

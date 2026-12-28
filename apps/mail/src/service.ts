@@ -22,7 +22,6 @@ import { PgActionSource, PgSendFiles } from "./pg-outbox.ts";
 import { PgMailStore } from "./pg-store.ts";
 import { PgForwarding } from "./forward-copy.ts";
 import { connectGoogle, createGoogleOAuth } from "./providers/gmail.ts";
-import { createGoogleCalendar } from "./providers/google-calendar.ts";
 import { createCreditWatch } from "./hosting/credit-watch.ts";
 import { disconnectGoogle, disconnectMailbox } from "./disconnect.ts";
 import { createPurelymailHost } from "./hosting/purelymail-host.ts";
@@ -334,14 +333,6 @@ export async function startService(config: Config, log: Logger) {
               },
               input,
             ),
-          ...googleCalendarRoutes(
-            createGoogleCalendar({
-              db,
-              keyring: config.MAIL_CREDENTIALS_KEY,
-              oauth: google,
-              logger: log,
-            }),
-          ),
         }
       : {}),
     disconnectGoogle: (input) => disconnectGoogle(disconnectDeps, input),
@@ -409,8 +400,4 @@ export async function startService(config: Config, log: Logger) {
       await close();
     },
   } satisfies MailService;
-}
-
-function googleCalendarRoutes(calendar: ReturnType<typeof createGoogleCalendar>) {
-  return { googleCalendarEvents: calendar.events, googleCalendarList: calendar.list };
 }

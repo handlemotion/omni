@@ -12,8 +12,9 @@ Mail.
 | Part                    | Web                                                              | iOS                                                                      | `/mcp`      | Worker, database  |
 | ----------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------ | ----------- | ----------------- |
 | Drive, docs, pages      | Removed. Links already shared (`/s/…`, `/sign/…`) still open     | Removed, with Save to Drive. Shared links (`/s/…`) still open            | Tools gone  | Kept as they were |
-| Calendar, tasks         | Removed. An invitation is answered in its email; `/book/…` works | Removed                                                                  | Tools gone  | Kept as they were |
-| Meetings                | Removed                                                          | Removed                                                                  | Tools gone  | Kept as they were |
+| Calendar, tasks         | Removed. `.ics` attachments stay downloadable                    | Removed                                                                  | Tools gone  | Removed           |
+| Meetings                | Removed                                                          | Removed                                                                  | Tools gone  | Removed           |
+| CRM                     | Removed                                                          | Never there                                                              | Tools gone  | Removed           |
 | Talk (team messages)    | Removed                                                          | Never there                                                              | Never there | Kept as they were |
 | The Notifications inbox | Removed. New mail still shows a desktop notification             | Removed. New mail still sends a push notification                        | Never there | Kept as they were |
 
@@ -147,10 +148,11 @@ of everything it touches.
 **Open questions**
 
 
-## CRM retirement
+## CRM, Calendar and Meetings retirement
 
-The CRM, Clients screens, project portal and CRM agent tools have been removed. Drive files,
-teamspaces, mail forwarding, Drive signing requests and recordings continue to use their existing
-modules. Existing CRM tables and links are retained for the deployment transition. Remove them
-with a generated migration after the Worker and mail service versions that use them have been
-retired. Preserve Drive content and signing requests when dropping CRM references.
+The CRM, Calendar (including Google Calendar sync, `/book/…` and email RSVP cards), and Meetings
+modules have been removed along with their backend code, routes, jobs, contracts, and database
+tables (`crm_*`, `mailbox_crm_sharing`, `calendar_*`, `meetings_*`). Drive files, teamspaces, mail
+forwarding (for external CRMs), Drive signing requests, and `talk` continue to use their existing
+modules. `.ics` attachments on emails remain downloadable. The `meeting_minutes` value in the
+`usage_meter` enum and plan definitions is retained to avoid a destructive enum rebuild.
