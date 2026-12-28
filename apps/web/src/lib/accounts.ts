@@ -4,42 +4,48 @@ import { storedIds } from "./stored-preference.ts";
 import type { ThreadFilter } from "./types.ts";
 
 /**
- * The accounts this browser leaves out of every mail list. What is hidden is kept, not what is
- * shown, so an account connected later shows without being picked. Ids are unique across
- * workspaces, so one list serves them all.
+ * The single email account picked for each workspace's mail lists. Empty (for a workspace's ids)
+ * means all accounts show. Ids are unique across workspaces, so one list serves them all.
  */
-export const hiddenAccounts = storedIds("omni:hidden-accounts");
+export const selectedAccounts = storedIds("omni:selected-accounts");
 
 interface Account {
   id: string;
 }
 
-/** The accounts whose mail shows: all of them once every one would be hidden. */
-export function shownAccounts<T extends Account>(accounts: readonly T[], hidden: string[]) {
-  const shown = accounts.filter((account) => !hidden.includes(account.id));
-  return shown.length ? shown : [...accounts];
+/** The selected account id in `accounts`, or null while all accounts show. */
+export function selectedAccountId(accounts: readonly Account[], selected: readonly string[]) {
+  if (accounts.length <= 1) return null;
+  const known = new Set(selected);
+  return accounts.find((account) => known.has(account.id))?.id ?? null;
 }
 
-/** The shown accounts as a list's `mailboxes` filter; undefined while none is hidden. */
-export function accountFilter(accounts: readonly Account[], hidden: string[]) {
-  const shown = shownAccounts(accounts, hidden);
-  return shown.length === accounts.length ? undefined : shown.map((account) => account.id);
+/** The accounts whose mail shows: the selected one, or all of them. */
+export function shownAccounts<T extends Account>(
+  accounts: readonly T[],
+  selected: readonly string[],
+) {
+  const id = selectedAccountId(accounts, selected);
+  return id ? accounts.filter((account) => account.id === id) : [...accounts];
 }
 
-/** Shows exactly `ids` of `accounts`. The last one shown stays: a list of no account is empty. */
-export function showAccounts(accounts: readonly Account[], ids: ReadonlySet<string>) {
-  if (!accounts.some((account) => ids.has(account.id))) return;
+/** The shown accounts as a list's `mailboxes` filter; undefined while all accounts show. */
+export function accountFilter(accounts: readonly Account[], selected: readonly string[]) {
+  const id = selectedAccountId(accounts, selected);
+  return id ? [id] : undefined;
+}
+
+/** Selects a single account in `accounts`, or null for all accounts. */
+export function selectAccount(accounts: readonly Account[], id: string | null) {
   const known = new Set(accounts.map((account) => account.id));
-  hiddenAccounts.set([
-    ...hiddenAccounts.get().filter((id) => !known.has(id)),
-    ...accounts.flatMap((account) => (ids.has(account.id) ? [] : [account.id])),
-  ]);
+  const rest = selectedAccounts.get().filter((existing) => !known.has(existing));
+  selectedAccounts.set(id && known.has(id) ? [...rest, id] : rest);
 }
 
 /** Starts a list's first page for a route's loader, from the accounts shown. */
 export function prefetchThreads(client: QueryClient, filter: ThreadFilter) {
   const accounts = client.getQueryData(mailboxesQuery().queryKey)?.mailboxes;
-  if (!accounts && hiddenAccounts.get().length) return;
-  const mailboxes = accountFilter(accounts ?? [], hiddenAccounts.get());
+  if (!accounts && selectedAccounts.get().length) return;
+  const mailboxes = accountFilter(accounts ?? [], selectedAccounts.get());
   void client.prefetchInfiniteQuery(threadsQuery({ ...filter, mailboxes }));
 }

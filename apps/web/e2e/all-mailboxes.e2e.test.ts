@@ -256,16 +256,16 @@ test("the Unread tab lists unread mail only, and the email opened from it keeps 
   await reader.getByRole("heading", { name: "First new" }).waitFor();
 });
 
-test("unticking an account in the top bar hides its mail, and a reload keeps it hidden", async () => {
+test("picking an account in the top bar shows only its mail, keeps it on reload, and All accounts restores the rest", async () => {
   const { email, boxes } = await ana("accounts");
   await seedMessage(db, boxes.acme, { subject: "Hello to Ana", fromAddress: "x@y.test", uid: 1 });
   const page = await openInbox(email);
   const support = page.getByRole("row").filter({ hasText: "Hello from Acme" });
   const own = page.getByRole("row").filter({ hasText: "Hello to Ana" });
   await support.waitFor();
+  await own.waitFor();
   await page.getByRole("button", { name: "Accounts, 2 accounts shown" }).click();
-  await page.getByRole("grid", { name: "Accounts" }).getByText("support@accounts.test").click();
-  await page.keyboard.press("Escape");
+  await page.getByRole("grid", { name: "Accounts" }).getByText(email).click();
   await page.getByRole("button", { name: "Accounts, 1 account shown" }).waitFor();
   await support.waitFor({ state: "detached" });
   await own.waitFor();
@@ -274,6 +274,13 @@ test("unticking an account in the top bar hides its mail, and a reload keeps it 
   await page.reload();
   await own.waitFor();
   expect(await support.count()).toBe(0);
+
+  await page.getByRole("button", { name: "Accounts, 1 account shown" }).click();
+  await page.getByRole("grid", { name: "Accounts" }).getByText("All accounts").click();
+  await page.getByRole("button", { name: "Accounts, 2 accounts shown" }).waitFor();
+  await support.waitFor();
+  await own.waitFor();
+  await page.getByRole("link", { name: "Unread 2", exact: true }).waitFor();
 });
 
 test("switching workspace keeps the list on screen", async () => {

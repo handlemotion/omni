@@ -1,23 +1,30 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { accountFilter, hiddenAccounts, showAccounts, shownAccounts } from "../lib/accounts.ts";
+import {
+  accountFilter,
+  selectAccount,
+  selectedAccountId,
+  selectedAccounts,
+  shownAccounts,
+} from "../lib/accounts.ts";
 import { useCounts, useMailboxes } from "./use-mail.ts";
 
 /**
- * The workspace's email accounts and the ones picked in the top bar. `filter` is the picked ids
- * for a list's query, undefined while every account shows; `show(ids)` picks.
+ * The workspace's email accounts and the one picked in the top bar. `filter` is the picked id
+ * for a list's query, undefined while every account shows; `select(id)` picks one (null for all).
  */
 export function useAccounts() {
   const { data } = useMailboxes();
-  const hidden = useSyncExternalStore(hiddenAccounts.subscribe, hiddenAccounts.get);
+  const selected = useSyncExternalStore(selectedAccounts.subscribe, selectedAccounts.get);
   return useMemo(() => {
     const accounts = data ?? [];
     return {
       accounts,
-      shown: shownAccounts(accounts, hidden),
-      filter: accountFilter(accounts, hidden),
-      show: (ids: ReadonlySet<string>) => showAccounts(accounts, ids),
+      shown: shownAccounts(accounts, selected),
+      filter: accountFilter(accounts, selected),
+      selectedId: selectedAccountId(accounts, selected),
+      select: (id: string | null) => selectAccount(accounts, id),
     };
-  }, [data, hidden]);
+  }, [data, selected]);
 }
 
 /** Unread counts of the accounts shown. */
