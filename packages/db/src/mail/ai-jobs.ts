@@ -5,7 +5,6 @@ import {
   eq,
   exists,
   inArray,
-  isNotNull,
   isNull,
   lt,
   notExists,
@@ -29,7 +28,7 @@ import {
   threadLabels,
   threads,
 } from "../schema/index.ts";
-import { groupFolderTargets } from "./member-mail.ts";
+import { loadFolderTargets } from "./member-mail.ts";
 
 const isDistinctFrom = (column: Column, value: string) => sql`${column} is distinct from ${value}`;
 
@@ -83,7 +82,6 @@ export async function loadThreadForAi(db: Db, threadId: string) {
       triageSource: threads.triageSource,
       triageMessageId: threads.triageMessageId,
       triageCheckedAt: threads.triageCheckedAt,
-      summaryMessageId: threads.summaryMessageId,
     })
     .from(threads)
     .innerJoin(mailboxes, eq(mailboxes.id, threads.mailboxId))
@@ -280,11 +278,8 @@ export async function saveTriage(
 }
 
 /**
- * Stores the summary (null when there is nothing to say, e.g. noise) and marks `messageId` as
- * covered, which is what makes a redelivered job a no-op. Writes nothing (returns false) when the
- * thread no longer holds `messageCount` messages: mail was merged in or pruned while the model
- * ran, so the summary covers a conversation that no longer exists, and the job queued for that
- * change writes the right one.
+ * Stores the summary and marks `messageId` as covered. Writes nothing (returns false) when the
+ * thread no longer holds `messageCount` messages.
  */
 export async function saveSummary(
   db: Db,
@@ -327,26 +322,8 @@ export async function addAiUsage(
  * Inbox copies of `threadId` that automated spam triage may move to Junk. Never includes Sent,
  * Trash or Junk copies.
  */
-export async function threadSpamTargets(db: Ex, threadId: string) {
-  const rows = await db
-    .select({
-      folder: mailboxFolders.path,
-      role: mailboxFolders.role,
-      uidValidity: mailboxFolders.uidvalidity,
-      uid: messageLocations.imapUid,
-    })
-    .from(messageLocations)
-    .innerJoin(messages, eq(messages.id, messageLocations.messageId))
-    .innerJoin(mailboxFolders, eq(mailboxFolders.id, messageLocations.folderId))
-    .where(
-      and(
-        eq(messages.threadId, threadId),
-        eq(mailboxFolders.role, "inbox"),
-        isNotNull(mailboxFolders.uidvalidity),
-      ),
-    )
-    .orderBy(asc(mailboxFolders.path), asc(messageLocations.imapUid));
-  return groupFolderTargets(rows);
+export function threadSpamTargets(db: Ex, threadId: string) {
+  return loadFolderTargets(db, threadId, { role: "inbox" });
 }
 
 export async function markThreadArchived(db: Ex, threadId: string) {

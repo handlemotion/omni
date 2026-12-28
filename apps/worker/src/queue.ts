@@ -12,13 +12,10 @@ import {
 import {
   addAiLabels,
   addAiUsage,
-  enqueueAction,
   labelsForAi,
   loadThreadForAi,
-  markThreadArchived,
   markTriagePaused,
   recordDeadLetter,
-  saveSummary,
   saveTriage,
   threadSpamTargets,
   type Db,
@@ -37,6 +34,7 @@ import {
 import { createLogger, type Logger } from "./log.ts";
 import { pingMailService } from "./mail-service.ts";
 import { fanOut } from "./realtime-announce.ts";
+import { archiveAsSpam } from "./thread-writes.ts";
 
 /**
  * Ids only, never mail content. `orgId`, `jobId` and `requestId` (the request that queued it)
@@ -380,21 +378,14 @@ async function fileThread(
     let movedToSpam = false;
     if (options.allowSpamMove && thread.triageSource !== "person" && shouldMarkSpam(result)) {
       const targets = await threadSpamTargets(tx, thread.id);
-      if (targets.length > 0) {
-        await markThreadArchived(tx, thread.id);
-        for (const { role: _role, ...target } of targets) {
-          await enqueueAction(tx, {
-            orgId: thread.orgId,
-            mailboxId: thread.mailboxId,
-            memberId: null,
-            requestId: options.requestId ?? null,
-            idempotencyKey: `ai:spam:${latest.id}:${target.folder}`,
-            kind: "spam",
-            payload: target,
-          });
-        }
-        movedToSpam = true;
-      }
+      const actionIds = await archiveAsSpam(
+        { db: tx, memberId: null, requestId: options.requestId ?? null },
+        { orgId: thread.orgId, mailboxId: thread.mailboxId },
+        thread.id,
+        latest.id,
+        targets,
+      );
+      movedToSpam = actionIds.length > 0;
     }
     return { saved: true, movedToSpam };
   });
@@ -462,24 +453,10 @@ async function runAiJob(db: Db, models: { triage: TriageClient }, config: Config
   const latest = thread?.messages.at(-1);
   if (!thread || !latest) return jobResult("missing");
   if (job.recheck) return recheckThread({ db, models, config }, thread, latest, job.requestId);
-  if (thread.summaryMessageId === latest.id) return jobResult("done_already");
+  if (thread.triageMessageId === latest.id) return jobResult("done_already");
 
-  let triaged = false;
-  let movedToSpam = false;
-  if (thread.triageMessageId !== latest.id) {
-    const step = await triageLatest({ db, models, config }, thread, latest, job.requestId);
-    if ("outcome" in step) return jobResult(step.outcome, step.movedToSpam);
-    triaged = Boolean(step.triaged);
-    movedToSpam = step.movedToSpam;
-  }
-  const filed = triaged || thread.triage !== null || thread.triageMessageId !== null;
-  if (!filed) return jobResult("no_model");
-
-  const saved = await saveSummary(db, thread.id, {
-    summary: null,
-    messageId: latest.id,
-    messageCount: thread.messages.length,
-  });
-  if (!saved) return jobResult("changed", movedToSpam);
-  return jobResult(triaged ? "triaged" : "done_already", movedToSpam);
+  const step = await triageLatest({ db, models, config }, thread, latest, job.requestId);
+  if ("outcome" in step) return jobResult(step.outcome, step.movedToSpam);
+  if (!step.triaged) return jobResult("no_model");
+  return jobResult("triaged", step.movedToSpam);
 }

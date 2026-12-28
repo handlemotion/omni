@@ -54,11 +54,43 @@ export async function listMemberMailboxes(db: Db, memberId: string) {
     .orderBy(asc(mailboxes.address));
 }
 
+export async function loadFolderTargets(
+  db: Executor,
+  threadId: string,
+  options?: {
+    only?: "newest" | Date;
+    lastMessageAt?: Date;
+    role?: typeof mailboxFolders.$inferSelect.role;
+  },
+) {
+  const rows = await db
+    .select({
+      folder: mailboxFolders.path,
+      role: mailboxFolders.role,
+      uidValidity: mailboxFolders.uidvalidity,
+      uid: messageLocations.imapUid,
+    })
+    .from(messageLocations)
+    .innerJoin(messages, eq(messages.id, messageLocations.messageId))
+    .innerJoin(mailboxFolders, eq(mailboxFolders.id, messageLocations.folderId))
+    .where(
+      and(
+        eq(messages.threadId, threadId),
+        isNotNull(mailboxFolders.uidvalidity),
+        options?.role ? eq(mailboxFolders.role, options.role) : undefined,
+        options?.only === "newest" && options.lastMessageAt
+          ? eq(messages.sentAt, options.lastMessageAt)
+          : undefined,
+        options?.only instanceof Date ? lte(messages.sentAt, options.only) : undefined,
+      ),
+    )
+    .orderBy(asc(mailboxFolders.path), asc(messageLocations.imapUid));
+  return groupFolderTargets(rows);
+}
+
 /**
  * The thread's mailbox and every IMAP copy of its messages (`message_locations`) grouped by
- * folder, ready to become outbox payloads. A message in two folders is targeted in both; one not
- * yet in any folder (a send before its Sent append) is left out.
- * Null when the member cannot see the thread.
+ * folder, ready to become outbox payloads. Null when the member cannot see the thread.
  */
 export async function threadActionTargets(
   db: Db,
@@ -85,28 +117,11 @@ export async function threadActionTargets(
       ),
     );
   if (!thread) return null;
-
-  const rows = await db
-    .select({
-      folder: mailboxFolders.path,
-      role: mailboxFolders.role,
-      uidValidity: mailboxFolders.uidvalidity,
-      uid: messageLocations.imapUid,
-    })
-    .from(messageLocations)
-    .innerJoin(messages, eq(messages.id, messageLocations.messageId))
-    .innerJoin(mailboxFolders, eq(mailboxFolders.id, messageLocations.folderId))
-    .where(
-      and(
-        eq(messages.threadId, thread.id),
-        isNotNull(mailboxFolders.uidvalidity),
-        only === "newest" ? eq(messages.sentAt, thread.lastMessageAt) : undefined,
-        only instanceof Date ? lte(messages.sentAt, only) : undefined,
-      ),
-    )
-    .orderBy(asc(mailboxFolders.path), asc(messageLocations.imapUid));
-
-  return { ...thread, targets: groupFolderTargets(rows) };
+  const targets = await loadFolderTargets(db, thread.id, {
+    only,
+    lastMessageAt: thread.lastMessageAt,
+  });
+  return { ...thread, targets };
 }
 
 export function groupFolderTargets<

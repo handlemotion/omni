@@ -16,8 +16,8 @@ export function realtimeOf(env: Env, orgId: string) {
 }
 
 /**
- * Tells every member who can see the mailboxes that these threads changed: `changed` for the
- * mail views and `thread.changed` for helpdesk views. Members with no app open on a mailbox in
+ * Tells every member who can see the mailboxes that these threads changed (`changed` and
+ * `thread.changed`). Members with no app open on a mailbox in
  * `push` get an Expo notification instead (when enabled). Watch sockets hear `arrived`, the new
  * mail among the changes (`newArrivals`), as `mail.arrived`.
  */

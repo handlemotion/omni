@@ -332,19 +332,11 @@ test("an FYI and an automated receipt are triaged into no lane", async () => {
   const reader = await setUpReader();
   for (const fixture of ["triage-inbound-fyi.eml", "triage-automated-receipt.eml"]) {
     const thread = await triagedOn(reader.mailboxId, await arrives(fixture, reader));
-    expect(thread).toMatchObject({ triage: null, triageSource: "ai" });
-    const done = await waitFor(
-      async () => {
-        const [row] = await database.db
-          .select({ summaryMessageId: schema.threads.summaryMessageId })
-          .from(schema.threads)
-          .where(eq(schema.threads.id, thread.id));
-        return row?.summaryMessageId === thread.messageId;
-      },
-      20_000,
-      { intervalMs: 100, detail: replayDetail },
-    );
-    expect(done).toBe(true);
+    expect(thread).toMatchObject({
+      triage: null,
+      triageSource: "ai",
+      triageMessageId: thread.messageId,
+    });
     expect(await lanesOf(reader, thread.id)).toEqual([]);
   }
 });
@@ -444,7 +436,7 @@ test("mail gets the reader's own label that fits, and one they take off stays of
   await api(reader, "DELETE", `/threads/${thread.id}/labels/${northwind.label.id}`);
   await db
     .update(schema.threads)
-    .set({ triageMessageId: null, summaryMessageId: null })
+    .set({ triageMessageId: null })
     .where(eq(schema.threads.id, thread.id));
   await postMailEvents(worker, {
     events: [
