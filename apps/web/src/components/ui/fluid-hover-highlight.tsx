@@ -8,7 +8,7 @@ const fade: Transition = { duration: 0.08 };
 const snap: Transition = { duration: 0 };
 
 function toTarget(rect: ItemRect) {
-  return { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
+  return { x: rect.left, y: rect.top };
 }
 
 export interface FluidHoverHighlightProps {
@@ -33,7 +33,7 @@ export function FluidHoverHighlight({ rect, session, className, style }: FluidHo
           aria-hidden
           data-slot="fluid-hover-highlight"
           className={cn("pointer-events-none absolute top-0 left-0 bg-hover", className)}
-          style={style}
+          style={{ ...style, width: rect.width, height: rect.height }}
           initial={{ opacity: 0, ...toTarget(rect) }}
           animate={{ opacity: 1, ...toTarget(rect) }}
           exit={{ opacity: 0, transition: exit }}

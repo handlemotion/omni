@@ -75,26 +75,51 @@ function canHover() {
   return typeof window !== "undefined" && window.matchMedia("(hover: hover)").matches;
 }
 
-const visibleBounds: (element: HTMLElement, container: HTMLElement) => Bounds | null = (
-  element,
-  container,
-) => {
-  const rect = element.getBoundingClientRect();
-  if (rect.width === 0 && rect.height === 0) return null;
-  let { left, top, right, bottom } = rect;
+function ancestorClip(
+  parent: HTMLElement | null,
+  container: HTMLElement,
+  cache: Map<HTMLElement, Bounds | null>,
+) {
+  if (!parent) return null;
+  const cached = cache.get(parent);
+  if (cached !== undefined) return cached;
+  let clip: Bounds | null = null;
   for (
-    let ancestor: HTMLElement | null = element.parentElement;
+    let ancestor: HTMLElement | null = parent;
     ancestor;
     ancestor = ancestor === container ? null : ancestor.parentElement
   ) {
     const style = getComputedStyle(ancestor);
     if (style.overflowX === "visible" && style.overflowY === "visible") continue;
-    const clip = ancestor.getBoundingClientRect();
-    left = Math.max(left, clip.left);
-    top = Math.max(top, clip.top);
-    right = Math.min(right, clip.right);
-    bottom = Math.min(bottom, clip.bottom);
+    const rect = ancestor.getBoundingClientRect();
+    clip = clip
+      ? {
+          left: Math.max(clip.left, rect.left),
+          top: Math.max(clip.top, rect.top),
+          right: Math.min(clip.right, rect.right),
+          bottom: Math.min(clip.bottom, rect.bottom),
+        }
+      : { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom };
   }
+  cache.set(parent, clip);
+  return clip;
+}
+
+const visibleBounds: (
+  element: HTMLElement,
+  container: HTMLElement,
+  clipCache?: Map<HTMLElement, Bounds | null>,
+) => Bounds | null = (element, container, clipCache) => {
+  const rect = element.getBoundingClientRect();
+  if (rect.width === 0 && rect.height === 0) return null;
+  const clip = clipCache
+    ? ancestorClip(element.parentElement, container, clipCache)
+    : ancestorClip(element.parentElement, container, new Map());
+  if (!clip) return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom };
+  const left = Math.max(rect.left, clip.left);
+  const top = Math.max(rect.top, clip.top);
+  const right = Math.min(rect.right, clip.right);
+  const bottom = Math.min(rect.bottom, clip.bottom);
   return right > left && bottom > top ? { left, top, right, bottom } : null;
 };
 
@@ -134,40 +159,54 @@ function contains(bounds: Bounds | null, point: { x: number; y: number }) {
   );
 }
 
-const skippedRowUnder: (
-  container: HTMLElement,
-  itemSelector: string,
-  point: { x: number; y: number },
-) => HTMLElement | null = (container, itemSelector, point) => {
-  return (
-    rowsOf(container, itemSelector).find(
-      (row) => row.matches(SKIP_SELECTOR) && contains(visibleBounds(row, container), point),
-    ) ?? null
-  );
-};
+interface PickedRow {
+  skipped: boolean;
+  element: HTMLElement | null;
+  bounds: Bounds | null;
+}
 
-const pickRow: (
+const pickRowAt: (
   container: HTMLElement,
   itemSelector: string,
   point: { x: number; y: number },
   maxDistance: number,
-) => HTMLElement | null = (container, itemSelector, point, maxDistance) => {
+  previous: HTMLElement | null,
+  clipCache: Map<HTMLElement, Bounds | null>,
+) => PickedRow = (container, itemSelector, point, maxDistance, previous, clipCache) => {
+  if (
+    previous &&
+    previous.isConnected &&
+    container.contains(previous) &&
+    !previous.matches(SKIP_SELECTOR)
+  ) {
+    const prevBounds = visibleBounds(previous, container, clipCache);
+    if (contains(prevBounds, point)) {
+      return { skipped: false, element: previous, bounds: prevBounds };
+    }
+  }
   let best: HTMLElement | null = null;
+  let bestBounds: Bounds | null = null;
   let bestDistance = Infinity;
   for (const row of rowsOf(container, itemSelector)) {
-    if (row.matches(SKIP_SELECTOR)) continue;
-    const bounds = visibleBounds(row, container);
+    const bounds = visibleBounds(row, container, clipCache);
     if (!bounds) continue;
+    if (row.matches(SKIP_SELECTOR)) {
+      if (contains(bounds, point)) return { skipped: true, element: null, bounds: null };
+      continue;
+    }
     const dx = Math.max(bounds.left - point.x, 0, point.x - bounds.right);
     const dy = Math.max(bounds.top - point.y, 0, point.y - bounds.bottom);
     const distance = Math.hypot(dx, dy);
     if (distance < bestDistance) {
       best = row;
+      bestBounds = bounds;
       bestDistance = distance;
       if (distance === 0) break;
     }
   }
-  return bestDistance <= maxDistance ? best : null;
+  return bestDistance <= maxDistance
+    ? { skipped: false, element: best, bounds: bestBounds }
+    : { skipped: false, element: null, bounds: null };
 };
 
 interface LitRow {
@@ -202,6 +241,8 @@ export function useFluidHoverList({
   const litRef = useRef<LitRow>(NOTHING_LIT);
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
   const blockedRef = useRef(false);
+  const scrollingRef = useRef(false);
+  const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const frameRef = useRef<number | null>(null);
 
   const highlightedRow = useCallback(() => {
@@ -213,25 +254,52 @@ export function useFluidHoverList({
   const refresh = useCallback(() => {
     const container = containerRef.current;
     if (!container) return;
+    if (scrollingRef.current) {
+      if (litRef.current !== NOTHING_LIT) {
+        litRef.current = NOTHING_LIT;
+        setLit(NOTHING_LIT);
+      }
+      return;
+    }
+    const previous = litRef.current;
     const pointer = pointerRef.current;
-    const onSkipped = pointer ? skippedRowUnder(container, itemSelector, pointer) : null;
-    const picked =
-      pointer && !onSkipped ? pickRow(container, itemSelector, pointer, maxDistance) : null;
-    const held = heldSelector
-      ? (rowsOf(container, itemSelector).find((row) => row.matches(heldSelector)) ?? null)
-      : null;
-    const element = onSkipped ? null : pointer ? picked : (highlightedRow() ?? held);
-    const bounds = element ? visibleBounds(element, container) : null;
+    const clipCache = new Map<HTMLElement, Bounds | null>();
+    let element: HTMLElement | null = null;
+    let bounds: Bounds | null = null;
+    let picked = false;
+    if (pointer) {
+      const hit = pickRowAt(
+        container,
+        itemSelector,
+        pointer,
+        maxDistance,
+        previous.element,
+        clipCache,
+      );
+      if (!hit.skipped && hit.element) {
+        element = hit.element;
+        bounds = hit.bounds;
+        picked = true;
+      }
+    } else {
+      const held = heldSelector
+        ? (rowsOf(container, itemSelector).find((row) => row.matches(heldSelector)) ?? null)
+        : null;
+      element = highlightedRow() ?? held;
+      bounds = element ? visibleBounds(element, container, clipCache) : null;
+    }
     const next: LitRow =
       element && bounds
         ? {
             element,
-            picked: picked !== null,
+            picked,
             rect: toContainerRect(bounds, container),
-            radius: getComputedStyle(element).borderRadius,
+            radius:
+              previous.element === element
+                ? previous.radius
+                : getComputedStyle(element).borderRadius,
           }
         : NOTHING_LIT;
-    const previous = litRef.current;
     if (
       previous.element === next.element &&
       previous.picked === next.picked &&
@@ -256,6 +324,7 @@ export function useFluidHoverList({
     if (!container) return;
     scheduleRefresh();
     const mutations = new MutationObserver((records) => {
+      if (scrollingRef.current) return;
       const keyboardMoved =
         highlightedSelector !== undefined &&
         records.some(
@@ -283,11 +352,33 @@ export function useFluidHoverList({
     const resize =
       typeof ResizeObserver === "undefined" ? null : new ResizeObserver(scheduleRefresh);
     resize?.observe(container);
-    window.addEventListener("scroll", scheduleRefresh, { capture: true, passive: true });
+    const onScroll = (event: Event) => {
+      const target = event.target;
+      if (
+        !(target instanceof Node) ||
+        (!container.contains(target) && !target.contains(container))
+      ) {
+        return;
+      }
+      if (!pointerRef.current && !litRef.current.element) return;
+      scrollingRef.current = true;
+      if (litRef.current !== NOTHING_LIT) {
+        litRef.current = NOTHING_LIT;
+        setLit(NOTHING_LIT);
+      }
+      if (scrollTimerRef.current !== null) clearTimeout(scrollTimerRef.current);
+      scrollTimerRef.current = setTimeout(() => {
+        scrollTimerRef.current = null;
+        scrollingRef.current = false;
+        scheduleRefresh();
+      }, 100);
+    };
+    window.addEventListener("scroll", onScroll, { capture: true, passive: true });
     return () => {
       mutations.disconnect();
       resize?.disconnect();
-      window.removeEventListener("scroll", scheduleRefresh, { capture: true });
+      window.removeEventListener("scroll", onScroll, { capture: true });
+      if (scrollTimerRef.current !== null) clearTimeout(scrollTimerRef.current);
       if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
     };
   }, [container, highlightedRow, highlightedSelector, itemSelector, scheduleRefresh]);
@@ -314,6 +405,13 @@ export function useFluidHoverList({
     (event: React.MouseEvent) => {
       if (!canHover()) return;
       if (!isOwn(containerRef.current, event.target, itemSelector)) return;
+      if (scrollingRef.current) {
+        scrollingRef.current = false;
+        if (scrollTimerRef.current !== null) {
+          clearTimeout(scrollTimerRef.current);
+          scrollTimerRef.current = null;
+        }
+      }
       pointerRef.current = { x: event.clientX, y: event.clientY };
       scheduleRefresh();
     },

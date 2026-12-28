@@ -1,4 +1,5 @@
 import { useLocation } from "@tanstack/react-router";
+import { lazy, Suspense } from "react";
 import { IconSearch, IconSettingsGear1 } from "@/components/icons/central";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipTrigger } from "@/components/ui/tooltip";
@@ -8,10 +9,13 @@ import { desktop } from "@/lib/desktop.ts";
 import { ariaKeyShortcuts } from "@/lib/shortcuts.ts";
 import { AccountsFilter } from "./accounts-filter";
 import { MailNav } from "./mail-nav";
-import { SettingsNav } from "./settings-nav";
-import { ON_GROUND } from "./top-bar";
 import { UpdateButton } from "./update-button";
 import { WorkspaceSwitcher } from "./workspace-switcher";
+
+const ON_GROUND =
+  "[--accent:var(--shell-current)] [--background:var(--card)] [--color-accent:var(--shell-current)] [--color-background:var(--card)]";
+
+const SettingsNav = lazy(() => import("./settings-nav").then((m) => ({ default: m.SettingsNav })));
 
 const openSearch = () => void runShortcut("commandMenu");
 
@@ -37,7 +41,13 @@ export function Sidebar() {
       )}
       {!inSettings && <AccountsFilter wide />}
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
-        {inSettings ? <SettingsNav /> : <MailNav />}
+        {inSettings ? (
+          <Suspense fallback={null}>
+            <SettingsNav />
+          </Suspense>
+        ) : (
+          <MailNav />
+        )}
       </div>
       <div className="flex justify-end empty:hidden">
         <UpdateButton />

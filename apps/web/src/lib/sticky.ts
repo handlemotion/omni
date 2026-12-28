@@ -263,11 +263,15 @@ const one = (
     scroller = found;
     const view = port(scroller);
 
-    const position = el.style.position;
-    el.style.position = "static";
-    const r = el.getBoundingClientRect();
-    const p = parent.getBoundingClientRect();
-    el.style.position = position;
+    let r = el.getBoundingClientRect();
+    let p = parent.getBoundingClientRect();
+    if (Math.abs(r.top - shift - (view.top + top)) < 1.5) {
+      const position = el.style.position;
+      el.style.position = "static";
+      r = el.getBoundingClientRect();
+      p = parent.getBoundingClientRect();
+      el.style.position = position;
+    }
 
     const ps = getComputedStyle(parent);
     const floor = p.bottom - parseFloat(ps.borderBottomWidth) - parseFloat(ps.paddingBottom);
@@ -394,8 +398,6 @@ const one = (
 
   if (document.readyState !== "complete") addEventListener("load", refresh, { once: true });
 
-  refresh();
-
   return {
     get curve() {
       return c;
@@ -450,12 +452,31 @@ export const stickySelectors = (sheets: Iterable<{ readonly cssRules: Iterable<u
   return { selectors, unread };
 };
 
+let cachedSheetsCount = -1;
+let cachedAdoptedCount = -1;
+let cachedStickySelectors: { selectors: string[]; unread: number } | null = null;
+
 /**
  * The elements a page's own CSS makes sticky, at this width or any other:
  * what its stylesheets' sticky rules match, and anything made sticky inline.
  */
 export const findSticky = (root: Document = document) => {
-  const { selectors, unread } = stickySelectors([...root.styleSheets, ...root.adoptedStyleSheets]);
+  const useCache = root === document;
+  let result = cachedStickySelectors;
+  if (
+    !useCache ||
+    !result ||
+    root.styleSheets.length !== cachedSheetsCount ||
+    root.adoptedStyleSheets.length !== cachedAdoptedCount
+  ) {
+    result = stickySelectors([...root.styleSheets, ...root.adoptedStyleSheets]);
+    if (useCache) {
+      cachedSheetsCount = root.styleSheets.length;
+      cachedAdoptedCount = root.adoptedStyleSheets.length;
+      cachedStickySelectors = result;
+    }
+  }
+  const { selectors, unread } = result;
   const found = new Set<HTMLElement>();
 
   for (const selector of [...selectors, '[style*="sticky"]']) {

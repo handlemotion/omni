@@ -1,6 +1,5 @@
 import { cn } from "cn";
-import type { ReactNode } from "react";
-import { Cabinet, Dish, Drawer, Exploded, Loupe, Padlock, Plug } from "@lucasmarkes/hairline/react";
+import { lazy, Suspense, type ReactNode } from "react";
 import {
   Empty,
   EmptyContent,
@@ -9,16 +8,11 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import type { EmptyFigureName } from "./empty-figure.tsx";
 
-const FIGURES = {
-  cabinet: Cabinet,
-  dish: Dish,
-  drawer: Drawer,
-  exploded: Exploded,
-  loupe: Loupe,
-  padlock: Padlock,
-  plug: Plug,
-};
+const EmptyFigure = lazy(() =>
+  import("./empty-figure.tsx").then((m) => ({ default: m.EmptyFigure })),
+);
 
 /**
  * Top to bottom: the figure (208px, 20px above the text), a title, a description only when it
@@ -26,7 +20,7 @@ const FIGURES = {
  * the actions as small buttons, wrapping onto a second row when they outgrow the column.
  */
 export function EmptyState(props: {
-  figure: keyof typeof FIGURES;
+  figure: EmptyFigureName;
   title: string;
   description?: string;
   meta?: string;
@@ -34,12 +28,13 @@ export function EmptyState(props: {
   /** Spacing for a smaller frame than a page (the command menu's list). */
   className?: string;
 }) {
-  const Figure = FIGURES[props.figure];
   return (
     <Empty className={cn("gap-6 p-8 pb-24", props.className)}>
       <EmptyHeader className="gap-1">
         <EmptyMedia className="mb-5 w-52 [--hairline-plate:var(--color-background)] [&_svg]:pointer-events-auto">
-          <Figure aria-hidden className="w-full" />
+          <Suspense fallback={<div className="aspect-[4/3] w-full" />}>
+            <EmptyFigure figure={props.figure} />
+          </Suspense>
         </EmptyMedia>
         <EmptyTitle>{props.title}</EmptyTitle>
         {props.description && <EmptyDescription>{props.description}</EmptyDescription>}

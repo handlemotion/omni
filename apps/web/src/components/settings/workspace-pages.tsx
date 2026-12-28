@@ -95,7 +95,8 @@ const toHandle = (value: string) =>
     .replace(/^-/u, "");
 
 /** Owners and admins manage the workspace; Better Auth may store several roles. */
-export const isManager = (role: string) => /\b(owner|admin)\b/.test(role);
+import { isManager } from "@/lib/roles.ts";
+export { isManager };
 
 /** The active workspace's square mark at `size` px: its logo, or its initial. */
 export function WorkspaceAvatar({ workspace, size }: { workspace: Workspace; size: number }) {

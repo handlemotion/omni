@@ -1,234 +1,28 @@
-import { useNavigate, useRouter } from "@tanstack/react-router";
-import { defaultFilter } from "cmdk";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import {
-  IconFileText,
-  IconKeyboard,
-  IconMailOpen,
-  IconReply,
-  IconRestore,
-  IconSearch,
-  IconX,
-} from "@/components/icons/central";
-import { IconWrite } from "@/components/icons/sidebar";
-import {
-  type PageDefinition,
-  useAccountPages,
-  useWorkspacePages,
-} from "@/components/settings/settings-pages";
-import {
-  Command,
-  CommandDialog,
-  CommandEmpty,
-  CommandFooter,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-  CommandScopes,
-  CommandShortcut,
-} from "@/components/ui/command";
-import { EmptyState } from "@/components/empty/empty-state";
-import { useAccounts } from "@/hooks/use-accounts.ts";
-import { toHit, useCommandSearch, useWarmCommandSearch } from "@/hooks/use-command-search.ts";
-import { useThreads } from "@/hooks/use-mail.ts";
-import { runShortcut, useAvailableShortcuts, useShortcut } from "@/hooks/use-shortcuts.ts";
-import { useWorkspaceSlug } from "@/hooks/use-workspaces.ts";
-import { COMMAND_IDS, keyLabel, SHORTCUTS, type ShortcutId } from "@/lib/shortcuts.ts";
-import { workspaceHref } from "@/lib/workspaces.ts";
-import { MAIL_PAGES, type Page } from "./command-pages";
-import { MessageGroup } from "./command-results.tsx";
+import { lazy, Suspense, useState } from "react";
+import { useShortcut } from "@/hooks/use-shortcuts.ts";
 
-export type Scope = "all" | "mail" | "settings";
+export type { Scope } from "./command-menu-panel.tsx";
 
-const COMMAND_ICONS: Partial<Record<ShortcutId, ReactNode>> = {
-  compose: <IconWrite />,
-  reply: <IconReply />,
-  read: <IconMailOpen />,
-  close: <IconX />,
-  cannedReply: <IconFileText />,
-  undo: <IconRestore />,
-  help: <IconKeyboard />,
-};
-const COMMANDS = COMMAND_IDS.filter((id) => id in COMMAND_ICONS);
-
-const SCOPES: { id: Scope; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "mail", label: "Mail" },
-  { id: "settings", label: "Settings" },
-];
-
-const FOOTER = [
-  { keys: "↑↓", label: "Navigate" },
-  { keys: "↵", label: "Open" },
-  { keys: "Esc", label: "Close" },
-];
-
-const keysOf = (id: ShortcutId) => (SHORTCUTS[id].keys[0] ?? []).flatMap(keyLabel);
-
-const RECORD = /^thread:/;
-const filter = (value: string, search: string, keywords?: string[]) =>
-  RECORD.test(value) ? 1 : value === "search:mail" ? 1e-6 : defaultFilter("", search, keywords);
+const CommandMenuDialog = lazy(() =>
+  import("./command-menu-panel.tsx").then((m) => ({ default: m.CommandMenuDialog })),
+);
 
 /** Mounted once by the workspace shell: binds ⌘K and renders the menu. */
 export function CommandMenu() {
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const [opening, setOpening] = useState(0);
   const show = () => {
+    setMounted(true);
     setOpening((n) => n + 1);
     setOpen(true);
   };
   useShortcut("commandMenu", () => (open ? setOpen(false) : show()));
 
+  if (!mounted) return null;
   return (
-    <CommandDialog label="Search and commands" isOpen={open} onOpenChange={setOpen}>
-      <MenuPanel key={opening} onClose={() => setOpen(false)} />
-    </CommandDialog>
-  );
-}
-
-function sections(scope: Scope, query: string) {
-  const all = scope === "all";
-  return {
-    mail: all || scope === "mail",
-    commands: all || scope === "mail",
-    messages: (all && !!query) || scope === "mail",
-    settings: (all && !!query) || scope === "settings",
-  };
-}
-
-function MenuPanel({ onClose }: { onClose: () => void }) {
-  const navigate = useNavigate();
-  const workspace = useWorkspaceSlug();
-  const router = useRouter();
-  const available = useAvailableShortcuts();
-  const settingsPages = [...useAccountPages(), ...useWorkspacePages()];
-  const { threads: inbox } = useThreads({ view: "inbox", mailboxes: useAccounts().filter });
-  const [q, setQ] = useState("");
-  const [scope, setScope] = useState<Scope>("all");
-  useWarmCommandSearch();
-  const hits = useCommandSearch(q);
-  const input = useRef<HTMLInputElement>(null);
-  const query = q.trim();
-  const show = sections(scope, query);
-
-  const afterClose = useRef<(() => void) | null>(null);
-  useEffect(
-    () => () => {
-      afterClose.current?.();
-      afterClose.current = null;
-    },
-    [],
-  );
-  const runCommand = (id: ShortcutId) => {
-    afterClose.current = () => runShortcut(id);
-    onClose();
-  };
-  const go = (href: string) => {
-    onClose();
-    void router.navigate({ href: workspaceHref(workspace, href) });
-  };
-  const openPage = (page: Page) => {
-    if (page.shortcut && runShortcut(page.shortcut)) onClose();
-    else go(page.href);
-  };
-  const openThread = (threadId: string) => {
-    onClose();
-    void navigate({ to: "/$workspace/mail/inbox/$threadId", params: { workspace, threadId } });
-  };
-
-  return (
-    <Command label="Search and commands" loop filter={filter} vimBindings={false}>
-      <CommandInput ref={input} autoFocus value={q} onValueChange={setQ} placeholder="Search…" />
-      <CommandScopes
-        scopes={SCOPES}
-        value={scope}
-        onChange={(next) => {
-          setScope(next);
-          input.current?.focus();
-        }}
-      />
-      <CommandList>
-        <CommandEmpty className="absolute inset-0 flex py-0">
-          <EmptyState figure="loupe" title="Nothing matches" className="p-4 pb-10" />
-        </CommandEmpty>
-        {show.mail && <PageGroup heading="Mail" pages={MAIL_PAGES} onOpen={openPage} />}
-        {show.messages && (
-          <MessageGroup
-            heading={query ? "Mail" : "Inbox"}
-            threads={query ? hits : inbox.map(toHit)}
-            onOpen={openThread}
-          />
-        )}
-        {show.commands && (
-          <CommandGroup heading="Commands">
-            {COMMANDS.filter((id) => available.has(id)).map((id) => (
-              <CommandItem
-                key={id}
-                value={`command:${id}`}
-                keywords={[SHORTCUTS[id].label]}
-                onSelect={() => runCommand(id)}
-              >
-                {COMMAND_ICONS[id]}
-                <span className="min-w-0 truncate">{SHORTCUTS[id].label}</span>
-                <CommandShortcut keys={keysOf(id)} />
-              </CommandItem>
-            ))}
-          </CommandGroup>
-        )}
-        {show.settings && (
-          <SettingsGroup pages={settingsPages} onOpen={(id) => go(`/settings/${id}`)} />
-        )}
-        {show.messages && query && (
-          <CommandGroup>
-            <CommandItem
-              value="search:mail"
-              onSelect={() => go(`/mail/search?q=${encodeURIComponent(query)}`)}
-            >
-              <IconSearch />
-              <span className="min-w-0 truncate">Search all mail for “{query}”</span>
-            </CommandItem>
-          </CommandGroup>
-        )}
-      </CommandList>
-      <CommandFooter hints={FOOTER} />
-    </Command>
-  );
-}
-
-function PageGroup(props: { heading: string; pages: Page[]; onOpen: (page: Page) => void }) {
-  return (
-    <CommandGroup heading={props.heading}>
-      {props.pages.map((page) => (
-        <CommandItem
-          key={page.id}
-          value={`page:${page.id}`}
-          keywords={[page.title, props.heading]}
-          onSelect={() => props.onOpen(page)}
-        >
-          {page.icon}
-          <span className="min-w-0 truncate">{page.title}</span>
-          {page.shortcut && <CommandShortcut keys={keysOf(page.shortcut)} />}
-        </CommandItem>
-      ))}
-    </CommandGroup>
-  );
-}
-
-function SettingsGroup(props: { pages: PageDefinition[]; onOpen: (id: string) => void }) {
-  return (
-    <CommandGroup heading="Settings">
-      {props.pages.map((page) => (
-        <CommandItem
-          key={page.id}
-          value={`settings:${page.id}`}
-          keywords={[page.title, "settings", ...page.terms]}
-          onSelect={() => props.onOpen(page.id)}
-        >
-          {page.icon}
-          <span className="min-w-0 truncate">{page.title}</span>
-        </CommandItem>
-      ))}
-    </CommandGroup>
+    <Suspense fallback={null}>
+      <CommandMenuDialog open={open} opening={opening} onOpenChange={setOpen} />
+    </Suspense>
   );
 }

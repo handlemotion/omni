@@ -1,7 +1,7 @@
 import { workspaceLabel, type Workspace } from "@omni/client";
 import { useNavigate } from "@tanstack/react-router";
 import { useLocation } from "@tanstack/react-router";
-import { useMemo, useRef, type CSSProperties } from "react";
+import { useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   IconChevronsUpDown,
   IconCircleCheckFilled,
@@ -18,7 +18,7 @@ import { Loader } from "@/components/ui/loader";
 import { Menu, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { SidebarItemTrigger } from "@/components/ui/sidebar";
 import { appToast } from "@/components/ui/toast";
-import { isManager } from "@/components/settings/workspace-pages";
+import { isManager } from "@/lib/roles.ts";
 import { useBilling } from "@/hooks/use-billing.ts";
 import { useOnboarding } from "@/hooks/use-onboarding";
 import { useMember, useSignOut } from "@/hooks/use-session.ts";
@@ -91,8 +91,9 @@ export function WorkspaceSwitcher({
   const openWorkspace = useOpenWorkspace();
   const signOut = useSignOut();
   const navigate = useNavigate();
+  const [opened, setOpened] = useState(false);
   const inSettings = useLocation({ select: (location) => isSettingsPath(location.pathname) });
-  const canCreate = useOnboarding().data?.canCreateOrganization === true;
+  const canCreate = useOnboarding({ enabled: opened }).data?.canCreateOrganization === true;
   const active = workspaces.find((w) => w.id === member.orgId);
   const team = !!active && isManager(member.role);
   const row = useRef<HTMLDivElement>(null);
@@ -133,7 +134,7 @@ export function WorkspaceSwitcher({
   const showName = workspacesOnly || named;
   return (
     <div ref={row} className="flex min-w-0 shrink-0 items-center">
-      <MenuTrigger>
+      <MenuTrigger onOpenChange={(open) => open && setOpened(true)}>
         <SidebarItemTrigger
           aria-label={`Switch workspace, currently ${label(active)}`}
           className={workspacesOnly ? undefined : named ? NAMED : MARK}

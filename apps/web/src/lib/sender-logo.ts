@@ -19,9 +19,54 @@ export interface SenderLogo {
 
 const SAMPLE = 32;
 
-export function senderLogoQuery(who: SenderLogoFor | null) {
+const resolved = new Map<string, SenderLogo | null>();
+const inflight = new Map<string, Promise<SenderLogo | null>>();
+const listeners = new Map<string, Set<() => void>>();
+
+export function senderLogoKey(who: SenderLogoFor | null) {
   const source = who && ("address" in who ? logoSource(who.address) : domainLogoSource(who.domain));
   const key = source?.kind === "domain" ? `@${source.domain}` : (source?.address ?? "");
+  return { key, source: source ?? null };
+}
+
+export function getCachedSenderLogo(key: string) {
+  return resolved.get(key);
+}
+
+export function subscribeSenderLogo(key: string, source: LogoSource, listener: () => void) {
+  let set = listeners.get(key);
+  if (!set) {
+    set = new Set();
+    listeners.set(key, set);
+  }
+  set.add(listener);
+  if (!resolved.has(key) && !inflight.has(key)) {
+    const promise = loadSenderLogo(source).then(
+      (result) => {
+        resolved.set(key, result);
+        inflight.delete(key);
+        const current = listeners.get(key);
+        if (current) for (const fn of current) fn();
+        return result;
+      },
+      () => {
+        resolved.set(key, null);
+        inflight.delete(key);
+        const current = listeners.get(key);
+        if (current) for (const fn of current) fn();
+        return null;
+      },
+    );
+    inflight.set(key, promise);
+  }
+  return () => {
+    set?.delete(listener);
+    if (set?.size === 0) listeners.delete(key);
+  };
+}
+
+export function senderLogoQuery(who: SenderLogoFor | null) {
+  const { key, source } = senderLogoKey(who);
   return queryOptions({
     queryKey: keys.senderLogo(key),
     queryFn: () => (source ? loadSenderLogo(source) : null),

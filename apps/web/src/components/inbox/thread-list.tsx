@@ -1,4 +1,4 @@
-import type { ThreadSummary } from "@omni/client";
+import { mailboxName, type ThreadSummary } from "@omni/client";
 import { useLocation, useNavigate, useParams } from "@tanstack/react-router";
 import {
   memo,
@@ -15,7 +15,12 @@ import { Collection } from "react-aria-components/Collection";
 import { GridListLoadMoreItem } from "react-aria-components/GridList";
 import { Virtualizer } from "react-aria-components/Virtualizer";
 import { Skeleton } from "skullet/react";
-import { DateHeader, RowBones, ThreadRow } from "@/components/inbox/thread-row";
+import {
+  DateHeader,
+  RowBones,
+  ThreadRow,
+  type RowMailboxInfo,
+} from "@/components/inbox/thread-row";
 import { MailListLayout } from "@/components/inbox/list-layout";
 import { ListSweepSlot } from "@/components/inbox/list-sweep";
 import { nextThreadHref, OpenListContext } from "@/components/inbox/open-list";
@@ -30,8 +35,10 @@ import { Heading } from "@/components/ui/heading";
 import { ResizeGrip, useStoredWidth } from "@/components/ui/resize-grip";
 import { useAccounts } from "@/hooks/use-accounts.ts";
 import { useFluidHoverList } from "@/hooks/use-fluid-hover-list";
+import { useLabels } from "@/hooks/use-labels.ts";
 import { useMarkAllReadShortcut } from "@/hooks/use-mail-actions.ts";
-import { useThreads } from "@/hooks/use-mail.ts";
+import { useMailboxes, usePrefetchThread, useThreads } from "@/hooks/use-mail.ts";
+import { useMember } from "@/hooks/use-session.ts";
 import { useToday } from "@/hooks/use-today.ts";
 import {
   useThreadListShortcuts,
@@ -97,9 +104,10 @@ export function ThreadList(props: ListProps & { filter: ThreadFilter }) {
   const threads = useKeepOpen(loaded, !!props.filter.unread);
   const { lane, label } = props.filter;
   useMarkAllReadShortcut(filter, threads, hasNextPage);
+  const listLabel = label ?? lane;
   const rows = useMemo(
-    () => threads.map((thread) => ({ ...toRow(thread), listLabel: label ?? lane })),
-    [threads, lane, label],
+    () => threads.map((thread) => toRow(thread, listLabel)),
+    [threads, listLabel],
   );
   const loadMore = useMemo(
     () => (hasNextPage ? () => void fetchNextPage() : undefined),
@@ -157,7 +165,11 @@ export function ListFailed(props: { retry: () => void }) {
   );
 }
 
-const toRow = (thread: ThreadSummary) => {
+const rowCache = new WeakMap<ThreadSummary, ListRow>();
+
+const toRow = (thread: ThreadSummary, listLabel: string | undefined) => {
+  const cached = rowCache.get(thread);
+  if (cached && cached.listLabel === listLabel) return cached;
   const result: ListRow = {
     id: thread.id,
     sender: senderLabel(thread),
@@ -170,7 +182,9 @@ const toRow = (thread: ThreadSummary) => {
     mailboxId: thread.mailboxId,
     lane: thread.lane,
     labels: thread.labels,
+    listLabel,
   };
+  rowCache.set(thread, result);
   return result;
 };
 
@@ -367,13 +381,32 @@ const Rows = memo(function Rows(props: {
   isLoadingMore?: boolean | undefined;
 }) {
   const today = useToday();
+  const allLabels = useLabels().data;
+  const mailboxes = useMailboxes().data ?? [];
+  const { user } = useMember();
+  const prefetch = usePrefetchThread();
+  const mailboxById = useMemo(() => {
+    if (mailboxes.length < 2) return undefined;
+    const owner = user.name || user.email;
+    const map = new Map<string, RowMailboxInfo>();
+    for (const box of mailboxes) map.set(box.id, { mailbox: box, name: mailboxName(box, owner) });
+    return map;
+  }, [mailboxes, user.name, user.email]);
   const groups = useMemo(
     () => (props.grouped ? groupByDate(props.rows, (row) => row.date ?? "") : undefined),
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `today` moves the groups on.
     [props.grouped, props.rows, today],
   );
-  const row = (thread: ListRow) => <ThreadRow thread={thread} href={props.href(thread.id)} />;
-  const dependencies = [props.href, today];
+  const row = (thread: ListRow) => (
+    <ThreadRow
+      thread={thread}
+      href={props.href(thread.id)}
+      allLabels={allLabels}
+      mailbox={thread.mailboxId ? mailboxById?.get(thread.mailboxId) : undefined}
+      prefetch={prefetch}
+    />
+  );
+  const dependencies = [props.href, today, allLabels, mailboxById, prefetch];
   return (
     <Virtualizer layout={MailListLayout} layoutOptions={LIST_LAYOUT}>
       <GridList
