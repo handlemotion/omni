@@ -245,25 +245,20 @@ function EmailHeader(props: {
   const recipients = [...message.to, ...message.cc].map(name);
   return (
     <header
-      className={`flex flex-col gap-3 px-5 pt-4 ${threadActions ? "pb-2" : "border-b pb-3.5"}`}
+      className={`flex flex-col gap-3 border-b border-foreground/6 px-5 pt-4 ${threadActions ? "pb-3" : "pb-3.5"}`}
     >
-      <div className="flex w-full items-start gap-3.5">
+      <div className="flex w-full items-start gap-3">
         <SenderAvatar
           isSquare
           size="lg"
           who={byAddress(message.fromAddress)}
           name={sender}
-          className="mt-0.5 bg-accent text-foreground outline-0 [--avatar-size:40px]"
+          className="bg-accent text-foreground outline-0 mix-blend-tint [--avatar-size:38px]"
         />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <div className="flex items-center justify-between gap-2 leading-[18px]">
-            <div className="flex min-w-0 items-baseline gap-1.5 text-sm leading-[18px]">
+            <div className="flex min-w-0 items-center gap-1.5 text-sm leading-[18px]">
               <span className="truncate font-semibold">{sender}</span>
-              {message.fromName && (
-                <span className="min-w-0 shrink-[99] truncate text-muted-foreground max-sm:hidden">
-                  {message.fromAddress}
-                </span>
-              )}
               {props.unsubscribe}
             </div>
             <div className="-my-1 flex h-6 shrink-0 items-center gap-0.5">

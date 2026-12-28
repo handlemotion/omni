@@ -28,7 +28,7 @@ export function TopBar() {
         desktop.platform === "mac" && "md:ps-22.5",
       )}
     >
-      <div className="flex h-bar items-center gap-0.5">
+      <div className="me-1.5 flex h-bar items-center gap-0.5">
         <WorkspaceSwitcher />
       </div>
       <div className="order-last flex h-bar min-w-0 basis-full items-center md:order-none md:flex-1 md:basis-0">

@@ -102,7 +102,7 @@ function RowMailbox({ mailboxId }: { mailboxId: string | undefined }) {
       <MailboxAvatar
         mailbox={mailbox}
         name={name}
-        className="bg-accent text-foreground outline-0 [--avatar-radius:9999px] [--avatar-size:--spacing(4)]"
+        className="bg-accent text-foreground outline-0 mix-blend-tint [--avatar-radius:9999px] [--avatar-size:--spacing(4)]"
       />
     </span>
   );

@@ -41,7 +41,7 @@ export function ConversationHeader({ thread, single }: { thread: Thread; single?
   }
   const count = thread.messages.length;
   return (
-    <header className="shrink-0 bg-background">
+    <header className="absolute inset-x-0 top-0 z-20 shrink-0">
       <div className="flex h-bar items-center gap-2 px-2 md:px-4">
         <Steps threadId={thread.id} />
         <span className="truncate text-xs font-medium text-muted-foreground tabular-nums">
