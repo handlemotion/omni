@@ -8,7 +8,7 @@ import {
 import {
   applyInboundMessage,
   markNotified,
-  newArrivals,
+  newArrivalPreviews,
   recordCustomer,
   resolveDiscarded,
   type Db,
@@ -167,7 +167,6 @@ function tellModulesMailArrived({ c, log }: Delivery, created: Created[]) {
 
 async function applyCreated(delivery: Delivery, created: Created[]) {
   const { c, db, config, log } = delivery;
-  for (const event of created) await recordCustomer(db, event);
   let queuedActions = 0;
   const fresh = new Set<string>();
   const landed: string[] = [];
@@ -187,13 +186,25 @@ async function applyCreated(delivery: Delivery, created: Created[]) {
     c.executionCtx.waitUntil(pingMailService({ config, log, requestId: c.var.requestId }));
   }
   if (!created.length) return;
-  const arrived = await newArrivals(db, landed);
+  const previews = await newArrivalPreviews(db, landed);
+  const arrived = new Map(
+    [...previews.entries()].map(([mailboxId, items]) => [
+      mailboxId,
+      new Set(items.map((item) => item.threadId)),
+    ]),
+  );
   const changed = threadsByMailbox(created.map((e) => [e.mailboxId, [e.threadId]]));
-  for (const [mailboxId, threadIds] of changed) {
-    await fanOut(c.env, db, config, new Map([[mailboxId, threadIds]]), { push: fresh, arrived });
-    const told = created.filter((e) => e.mailboxId === mailboxId).map((e) => e.messageId);
-    await markNotified(db, told);
-  }
+  await fanOut(c.env, db, config, changed, { push: fresh, arrived, previews });
+  const customers = (async () => {
+    for (const event of created) await recordCustomer(db, event);
+  })();
+  await Promise.all([
+    markNotified(
+      db,
+      created.map((e) => e.messageId),
+    ),
+    customers,
+  ]);
 }
 
 async function resolveDiscardedThreads(
@@ -246,11 +257,9 @@ export const internal = new Hono<AppEnv>().post(MAIL_EVENTS_PATH, async (c) => {
   const jobs = aiJobsFor(events, c.var.requestId);
   log.info("mail_events.received", { events: events.length, jobs: jobs.length });
   logFailures(log, ofType(events, "action.failed"));
-  await queueAiJobs(c, jobs);
-
   const { db, close } = openDb(c.env);
   try {
-    await deliver({ c, db, config, log }, events);
+    await Promise.all([queueAiJobs(c, jobs), deliver({ c, db, config, log }, events)]);
   } finally {
     c.executionCtx.waitUntil(close());
   }

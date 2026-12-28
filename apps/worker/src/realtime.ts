@@ -6,7 +6,13 @@ import type {
   StorageNodeSpace,
   TalkEvent,
 } from "@omni/contracts";
-import { forMember, mailboxAudience, teamspaceAudience, type NotificationKind } from "@omni/db";
+import {
+  forMember,
+  mailboxAudience,
+  teamspaceAudience,
+  type MailArrivalPreview,
+  type NotificationKind,
+} from "@omni/db";
 import { z } from "zod";
 import { openDb } from "./db.ts";
 import {
@@ -79,7 +85,12 @@ export type RealtimeEvent =
   | { type: "domain"; domainId: string }
   | { type: "notification"; threadId: string | null; kind: NotificationKind }
   | { type: "notification.removed"; threadId: string }
-  | { type: "mail.arrived"; mailboxId: string; threadIds: string[] };
+  | {
+      type: "mail.arrived";
+      mailboxId: string;
+      threadIds: string[];
+      previews?: MailArrivalPreview[];
+    };
 
 const WATCHED = new Set(["notification", "notification.removed", "mail.arrived"]);
 

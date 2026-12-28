@@ -392,7 +392,7 @@ export class MailboxConnection extends EventEmitter<Events> {
       auth,
       logger: false,
       clientInfo: { name: "omni" },
-      autoIdleDelay: 1_000,
+      autoIdleDelay: 100,
       maxIdleTime: 4 * 60_000,
       socketTimeout: this.socketTimeoutMs,
       greetingTimeout: 30_000,

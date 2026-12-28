@@ -3,10 +3,17 @@ import type { Config } from "./env.ts";
 import { createLogger } from "./log.ts";
 
 const EXPO_PUSH_TIMEOUT_MS = 10_000;
+const EXPO_PUSH_CHUNK = 100;
 
 interface ExpoPushTicket {
   status?: string;
   details?: { error?: string };
+}
+
+export interface ExpoPushItem {
+  memberIds: string[];
+  title: string;
+  body: string;
 }
 
 /** A push to these members' phones; failures are logged and dropped. */
@@ -17,42 +24,84 @@ export const pushToMembers = (
   message: { title: string; body: string },
 ) => sendExpoPush(db, config, memberIds, message);
 
-export async function sendExpoPush(
+export const sendExpoPush = (
   db: Db,
   config: Config,
   memberIds: string[],
   message: { title: string; body: string },
-) {
-  const tokens = await pushTokensFor(db, memberIds);
+) => sendExpoPushes(db, config, [{ memberIds, ...message }]);
+
+/**
+ * Sends one or more push notifications in parallel 100-message chunks with high priority, using
+ * one DB query to load all device tokens and one delete to prune `DeviceNotRegistered` tokens.
+ */
+export async function sendExpoPushes(db: Db, config: Config, items: ExpoPushItem[]) {
+  const allMemberIds = [...new Set(items.flatMap((item) => item.memberIds))];
+  if (allMemberIds.length === 0) return;
+  const tokens = await pushTokensFor(db, allMemberIds);
   if (tokens.length === 0) return;
-  const log = createLogger({ component: "realtime" });
-  try {
-    const response = await fetch(config.EXPO_PUSH_URL, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        ...(config.EXPO_ACCESS_TOKEN
-          ? { authorization: `Bearer ${config.EXPO_ACCESS_TOKEN}` }
-          : {}),
-      },
-      body: JSON.stringify(tokens.map((t) => ({ to: t.expoToken, ...message, sound: "default" }))),
-      signal: AbortSignal.timeout(EXPO_PUSH_TIMEOUT_MS),
-    });
-    if (!response.ok) {
-      log.warn("expo.push_failed", { status: response.status });
-      return;
-    }
-    const payload = (await response.json().catch(() => null)) as {
-      data?: ExpoPushTicket[];
-    } | null;
-    if (!Array.isArray(payload?.data)) return;
-    const deadTokens = payload.data.flatMap((ticket, index) =>
-      ticket?.status === "error" && ticket.details?.error === "DeviceNotRegistered" && tokens[index]
-        ? [tokens[index].expoToken]
-        : [],
-    );
-    if (deadTokens.length > 0) await prunePushTokens(db, deadTokens);
-  } catch (error) {
-    log.warn("expo.push_failed", { error });
+
+  const byMember = new Map<string, string[]>();
+  for (const row of tokens) {
+    const list = byMember.get(row.memberId) ?? [];
+    list.push(row.expoToken);
+    byMember.set(row.memberId, list);
   }
+  const messages = items.flatMap((item) =>
+    item.memberIds.flatMap((memberId) =>
+      (byMember.get(memberId) ?? []).map((to) => ({
+        to,
+        title: item.title,
+        body: item.body,
+        sound: "default",
+        priority: "high",
+      })),
+    ),
+  );
+  if (messages.length === 0) return;
+
+  const chunks: (typeof messages)[] = [];
+  for (let i = 0; i < messages.length; i += EXPO_PUSH_CHUNK) {
+    chunks.push(messages.slice(i, i + EXPO_PUSH_CHUNK));
+  }
+  const log = createLogger({ component: "realtime" });
+  const headers = {
+    "content-type": "application/json",
+    ...(config.EXPO_ACCESS_TOKEN ? { authorization: `Bearer ${config.EXPO_ACCESS_TOKEN}` } : {}),
+  };
+  const deadTokens = new Set<string>();
+  await Promise.all(
+    chunks.map(async (chunk) => {
+      try {
+        const response = await fetch(config.EXPO_PUSH_URL, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(chunk),
+          signal: AbortSignal.timeout(EXPO_PUSH_TIMEOUT_MS),
+        });
+        if (!response.ok) {
+          log.warn("expo.push_failed", { status: response.status });
+          return;
+        }
+        const payload = (await response.json().catch(() => null)) as {
+          data?: ExpoPushTicket[];
+        } | null;
+        if (!Array.isArray(payload?.data)) return;
+        for (let index = 0; index < payload.data.length; index++) {
+          const ticket = payload.data[index];
+          const sent = chunk[index];
+          if (
+            ticket?.status === "error" &&
+            ticket.details?.error === "DeviceNotRegistered" &&
+            sent
+          ) {
+            deadTokens.add(sent.to);
+          }
+        }
+      } catch (error) {
+        log.warn("expo.push_failed", { error });
+      }
+    }),
+  );
+  if (deadTokens.size > 0) await prunePushTokens(db, [...deadTokens]);
 }

@@ -44,8 +44,8 @@ export const useNotifications = (unread: boolean) =>
   });
 
 /**
- * Your unread count, as every page carries it: the bell's badge. With no live socket on the
- * phone, it catches up every minute while a module page is open.
+ * Your unread count, as every page carries it: the bell's badge. Live realtime events refresh it
+ * immediately; this interval catches up if the socket is down.
  */
 export const useUnreadNotifications = () =>
   useInfiniteQuery({
