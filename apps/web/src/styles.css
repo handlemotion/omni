@@ -83,7 +83,7 @@
   --card-foreground: var(--foreground);
   /* Multi-message thread cards in the detail panel: subtle surface lift and hairline border. */
   --thread-card: #f5f5f5;
-  --overlay: var(--background);
+  --overlay: var(--card);
   --overlay-foreground: var(--foreground);
   --overlay-border: var(--border);
   --tooltip: #2b2b2b; /* Coal: softer than the near-black foreground. */
