@@ -152,7 +152,7 @@ export function MessageItem(props: {
       )}
       {message.attachments.length > 0 && <div className={ISLAND_BODY}>{attachments}</div>}
       {message.fromTeam && props.repliedTo && (
-        <div className={ISLAND_BODY}>
+        <div className="px-5 pb-3">
           <RepliedTo message={props.repliedTo} onShow={props.onShow} />
         </div>
       )}
@@ -261,7 +261,9 @@ function EmailHeader(props: {
               <span className="truncate font-semibold">{sender}</span>
               {props.unsubscribe}
             </div>
-            <div className="-my-1 flex h-6 shrink-0 items-center gap-0.5">
+            <div
+              className={`-my-1 flex h-6 shrink-0 items-center gap-0.5 ${threadActions ? "-me-2" : ""}`}
+            >
               <ReplyActions message={message} />
               {props.menu}
               {threadActions ? (
@@ -297,7 +299,7 @@ function EmailHeader(props: {
               </p>
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-2 leading-[18px]">
+          <div className="mt-0.5 flex flex-wrap items-center gap-2 leading-[18px]">
             <Button
               intent="plain"
               size="text"
@@ -313,7 +315,7 @@ function EmailHeader(props: {
             {threadActions && (
               <time
                 dateTime={message.sentAt}
-                className="ms-auto shrink-0 text-xs text-subtle-foreground tabular-nums"
+                className="shrink-0 text-xs text-subtle-foreground tabular-nums"
               >
                 {messageTime(message.sentAt)}
               </time>
