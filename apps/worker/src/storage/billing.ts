@@ -1,6 +1,6 @@
 import { usagePeriod } from "@omni/ai";
 import type { BillingConfig } from "@omni/auth";
-import { PLAN_LIMITS, planKeyOf } from "@omni/contracts";
+import { planKeyOf } from "@omni/contracts";
 import { sha256Hex } from "@omni/crypto";
 import {
   noteSubscriptionPaymentMethod,
@@ -17,6 +17,7 @@ import { type JobError, Permanent, Retryable, retried } from "../job-effects.ts"
 import { billsOverage, extraGb } from "./core.ts";
 
 const GB = 1024 ** 3;
+const DORMANT_STORAGE_INCLUDED_GB = { team: 100, business: 500 } as const;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const STRIPE_TIMEOUT_MS = 20_000;
 const ITEM_KEPT_MS = 7 * DAY_MS;
@@ -81,7 +82,7 @@ async function billWorkspace(
     card &&
     !subscription.schedule &&
     (subscription.status === "active" || subscription.status === "past_due");
-  const included = PLAN_LIMITS[planKeyOf(workspace.plan) ?? "team"].storageGb;
+  const included = DORMANT_STORAGE_INCLUDED_GB[planKeyOf(workspace.plan) ?? "team"];
   const extra = extraGb(period.peakBytes, Math.floor(included * GB));
   let item = subscription.items.data.find((i) => i.price.id === storage.priceId);
   if (!item && billable && extra > 0) {

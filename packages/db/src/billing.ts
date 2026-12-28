@@ -329,7 +329,6 @@ export async function createStripeSubscription(
 const METER_COLUMN = {
   triage: "triage",
   assist: "assist",
-  meetingMinutes: "meeting_minutes",
 } as const satisfies Record<Meter, (typeof usageClaims.meter.enumValues)[number]>;
 
 type Executor = Pick<Db, "select">;

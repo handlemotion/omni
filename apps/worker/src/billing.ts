@@ -81,7 +81,6 @@ const CAP_NAMES = {
   members: "members",
   mailboxes: "inboxes",
   domains: "domains",
-  storageGb: "GB of storage",
 } as const satisfies Record<Cap, string>;
 
 /**

@@ -2,13 +2,10 @@ import type { Cap } from "@omni/contracts";
 import { and, count, eq, gt, or } from "drizzle-orm";
 import type { Db } from "./client.ts";
 import { mailboxCount } from "./mail.ts";
-import { storageUsageOf } from "./storage.ts";
 import { invitations, members } from "./schema/auth.ts";
 import { domainClaims } from "./schema/domains.ts";
 
 type Executor = Pick<Db, "select">;
-
-const GB = 1024 ** 3;
 
 async function memberCount(db: Executor, orgId: string, now: Date) {
   const [joined] = await db
@@ -71,7 +68,5 @@ export async function capUsage(db: Db, orgId: string, cap: Cap, now = new Date()
       return mailboxCount(db, orgId);
     case "domains":
       return domainCount(db, orgId, now);
-    case "storageGb":
-      return (await storageUsageOf(db, orgId)).bytes / GB;
   }
 }

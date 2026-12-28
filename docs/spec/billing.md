@@ -7,32 +7,31 @@ Nov 22, 2026 · Agreed · Replaces the one flat plan in `docs/spec/v1.md` ("Sinc
 Wok is billed per workspace, never per member, the way Google Workspace and Skiff were meant to
 feel for a small team: one modest price, no bill that grows with every hire. Wok is paid only:
 anyone who wants it free hosts it themselves (billing is off unless Stripe is configured). A
-workspace gets one free week to try it, then pays. Two plans are size bands, **Team** and
-**Business**, and every limit is a hard cap, so a bill is the plan's price and nothing more,
-except extra Drive storage, which a workspace opts into with a card.
+workspace gets one free week to try it, then pays. Two plans are email-only size bands,
+**Startup** (internal key `team`) and **Business**, and every limit is a hard cap, so a bill is
+the plan's price and nothing more. Drive stays dormant with overage billing paused.
 
 ## Plans
 
-| | Team | Business |
+| | Startup (`team`) | Business |
 | --- | --- | --- |
-| Price | $25 a month, $250 a year | $60 a month, $600 a year |
-| Members (open invitations count) | 15 | 75 |
-| Inboxes, personal and shared | 30 | 150 |
-| Custom domains | 5 | 20 |
-| Drive storage | 100 GB | 500 GB |
-| AI-triaged emails a month | 20,000 | 75,000 |
-| Drafted replies and asks a month | 250 | 1,000 |
-| Meetings transcribed a month | 15 hours | 100 hours |
+| Price | $9 a month, $90 a year | $20 a month, $200 a year |
+| Members (open invitations count) | 10 | 50 |
+| Inboxes, personal and shared | 20 | 100 |
+| Custom domains | 3 | 10 |
+| AI-triaged emails a month | 10,000 | 30,000 |
+| Drafted replies and asks a month | 75 | 200 |
 
-Past 75 members a workspace talks to us. Amounts live in Stripe; the limits are `PLAN_LIMITS` in
+Past 50 members a workspace talks to us. Amounts live in Stripe; the limits are `PLAN_LIMITS` in
 `packages/contracts/src/plans.ts`, the one place they are written.
 
-**Why these numbers.** What a workspace costs us grows with four things: AI triage (Haiku, about
-$0.0003 an email), drafted replies (Opus, about $0.03 each), meeting transcription and notes
-(about $0.25 an hour, `meetings.md`) and Drive (R2, $0.015 a GB a month). Mail hosting, the Worker,
-Postgres and the mail service are a fixed $15 or so a month for everyone. At every limit used up,
-Team costs us about $19 a month and Business about $70; most workspaces use a fraction of their
-limits.
+**Why these numbers.** Purelymail charges nothing per seat (`$0.56` per compressed GB per year,
+`~$0.03/1k` received, `~$0.23/1k` sent), so seats, inboxes and domains can be generous while the
+variable AI meters stay bounded. At every limit used up (after Stripe's fee, leaving `~$8.44/mo`
+on Startup and `~$19.12/mo` on Business): Startup costs about `$6.25/mo` (`~$1` mail, `$3` triage
+at `$0.0003`, `$2.25` assist at `$0.03`), and Business costs about `$18/mo` (`~$3` mail, `$9`
+triage, `$6` assist). Most workspaces use a fraction of their limits. Meetings are removed and
+Drive overage billing is paused while Drive stays dormant.
 
 ## The trial and what happens without a plan
 
@@ -78,10 +77,8 @@ guards. Each cap is counted in one place, `capUsage`.
 | Members | Better Auth's `beforeCreateInvitation`, `beforeAddMember`, `beforeAcceptInvitation`; `POST /workspace/invitations` before it makes the invitee's inbox; accepting a join request |
 | Inboxes | `provisionMailbox` (every Worker route that makes one); the mail service when a Gmail account lands in a workspace (`planCaps` on the connect call), so the cap is the landing workspace's |
 | Domains | `POST /onboarding/domains`, unless the workspace already claims that domain; `POST /onboarding/domains/:id/transfer`, unless the destination already holds it |
-| Storage | `storageLimit`, with the plan's GB |
 | Triage | `gateTriage` in the AI job, only when a model would run |
-| Meeting minutes | `POST /api/meetings` needs minutes left (`hasAllowance`); `POST /api/meetings/:id/stop` counts the recording's minutes, keyed by its audio file, so a retried stop counts once |
-| Drafts and asks | `gateMeter` with `assist`, before the model runs: Meetings' Ask (`POST /api/meetings/ask`) now, drafted replies when they ship |
+| Drafts and asks | `gateMeter` with `assist`, before the model runs when drafted replies ship |
 
 ## Moving between plans
 

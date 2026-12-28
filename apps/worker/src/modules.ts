@@ -7,7 +7,6 @@ import type { JobError } from "./job-effects.ts";
 import type { Logger } from "./log.ts";
 import { mailDaily, mailMinute } from "./mail/jobs.ts";
 import type { ModuleConsumer } from "./queue.ts";
-import { billStorage, notePaymentMethod } from "./storage/billing.ts";
 import { abortExpiredStorageUploads, storageDaily } from "./storage/jobs.ts";
 import { foldLive, type FoldAuthor, type FoldOutcome } from "./storage/live-fold.ts";
 import { sealSignatures } from "./storage/seal.ts";
@@ -65,8 +64,6 @@ const storage: Module = {
       journalStorageDocs(env),
     ]),
   daily: storageDaily,
-  stripeEvent: notePaymentMethod,
-  billingRun: billStorage,
   foldLive,
   memberRemoved: (db, { memberId, byMemberId }) =>
     handOverMemberStorage(db, { memberId, toMemberId: byMemberId }),
