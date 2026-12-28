@@ -266,7 +266,7 @@ export function List(
           <Heading className="sr-only">{props.title}</Heading>
           <div className="relative z-20 shrink-0">
             {props.caption && (
-              <p className="flex h-12 shrink-0 items-center truncate ps-[27px] pe-5.5 text-sm text-muted-foreground">
+              <p className="flex h-12 shrink-0 items-center truncate ps-5.5 pe-5.5 text-sm text-muted-foreground md:ps-4">
                 {props.caption}
               </p>
             )}

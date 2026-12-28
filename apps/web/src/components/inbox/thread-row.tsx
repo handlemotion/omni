@@ -46,7 +46,7 @@ export function ThreadRow({ thread, href }: { thread: ListRow; href: string }) {
       onHoverEnd={hover.end}
       textValue={`${sender} ${thread.subject}`}
       checkbox={false}
-      className={`mx-2.5 h-10 gap-3 rounded-[14px] ps-[17px] pe-3 selected:bg-primary-subtle selected:hover:bg-primary/18 ${isOpen ? "bg-accent hover:bg-secondary" : ""}`}
+      className={`mx-2.5 h-10 gap-3 rounded-[14px] px-3 md:ms-1 selected:bg-primary-subtle selected:hover:bg-primary/18 ${isOpen ? "bg-accent hover:bg-secondary" : ""}`}
     >
       <span className="flex w-1.5 shrink-0">
         {thread.unread ? (
@@ -141,7 +141,7 @@ export function DateHeader(props: { label: string; count: number; first: boolean
     <GridListHeader
       ref={stickHeader}
       data-fluid-hover-skip
-      className={`mx-2.5 flex items-end gap-1.5 ps-[17px] pe-3 pb-3 text-sm text-muted-foreground ${props.first ? "h-11" : "h-12"}`}
+      className={`mx-2.5 flex items-end gap-1.5 px-3 pb-3 text-sm text-muted-foreground md:ms-1 ${props.first ? "h-11" : "h-12"}`}
     >
       <div
         className={`pointer-events-none absolute inset-x-0 -z-1 h-17 overflow-hidden ${props.first ? "top-0" : "top-1"}`}
@@ -163,7 +163,7 @@ export function RowBones() {
   return (
     <div className="px-2.5 pt-11">
       {Array.from({ length: 20 }, (_, i) => (
-        <div key={i} className="flex h-10 items-center gap-3 ps-[17px] pe-3">
+        <div key={i} className="flex h-10 items-center gap-3 px-3">
           <span className="w-1.5 shrink-0" />
           <span className={SENDER}>
             <SkeletonBox width={`${45 + ((i * 17) % 30)}%`} height={10} />
