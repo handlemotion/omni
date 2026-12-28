@@ -354,7 +354,7 @@ export function List(
 
 const DEFAULT_READER_WIDTH = 640;
 const READER =
-  "flex bg-background max-md:absolute max-md:inset-0 max-md:z-20 md:relative md:mt-2 md:me-2.5 md:mb-2.5 md:w-[var(--reader-w,min(--spacing(160),50%))] md:shrink-0 md:rounded-island md:border";
+  "flex bg-card [--background:var(--card)] max-md:absolute max-md:inset-0 max-md:z-20 md:relative md:mt-2 md:me-2.5 md:mb-2.5 md:w-[var(--reader-w,min(--spacing(160),50%))] md:shrink-0 md:rounded-island md:border";
 
 const Rows = memo(function Rows(props: {
   label: string;
@@ -382,7 +382,7 @@ const Rows = memo(function Rows(props: {
         <GridList
           ref={scroller}
           aria-label={props.label}
-          className="scroll-pt-15 scroll-pb-3 min-h-0 flex-1 overflow-y-auto overscroll-y-contain bg-transparent *:w-full *:shrink-0 *:*:w-full"
+          className="scroll-pt-15 scroll-pb-3 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain bg-transparent *:w-full! *:shrink-0 *:*:w-full!"
           disallowTypeAhead
           selectionMode="multiple"
           selectionBehavior="toggle"
