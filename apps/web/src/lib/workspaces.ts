@@ -60,7 +60,7 @@ export function homeWorkspace(data: Workspaces) {
 /** `/<slug>/mail/inbox`: where `/` and a workspace's own root land. */
 export const workspaceHome = (slug: string) => workspaceHref(slug, "/mail/inbox");
 
-const MAIL = new Set(["inbox", "later", "done", "archive", "all", "search", "compose"]);
+const MAIL = new Set(["inbox", "archive", "all", "search", "compose"]);
 const MAIL_MORE = new Set(["drafts", "sent", "spam", "trash"]);
 
 /**

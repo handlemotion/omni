@@ -49,7 +49,8 @@ describe("triage on Jev", () => {
   it("decides from the judgments and reports usage and the answering model", async () => {
     const { client, bodies } = jev(ok());
     expect(await triage(client, thread)).toEqual({
-      bucket: "needs_reply",
+      view: "needs_reply",
+      spam: false,
       confidence: 0.96,
       source: "ai",
       usage: { tokensIn: 812, tokensOut: 10 },
@@ -93,7 +94,12 @@ describe("triage on Jev", () => {
       list: { listUnsubscribe: true },
       earlierMessages: [{ from: "ana@client.example", fromUs: false, text: "Can we meet?" }],
     });
-    expect(result).toMatchObject({ bucket: "waiting_on_them", confidence: 0.97, source: "ai" });
+    expect(result).toMatchObject({
+      view: "waiting_on_them",
+      spam: false,
+      confidence: 0.97,
+      source: "ai",
+    });
 
     const body = bodies[0] ?? {};
     expect(Object.keys(body.questions as object).toSorted()).toEqual(SENT_JUDGMENTS.toSorted());
@@ -104,10 +110,10 @@ describe("triage on Jev", () => {
     expect(JSON.stringify(state)).not.toContain("sam@us.example");
   });
 
-  it("gives a wordless reader reply no lane without calling Jev", async () => {
+  it("gives a wordless reader reply no view without calling Jev", async () => {
     const { client, bodies } = jev(ok());
     const result = await triage(client, { ...thread, latestFromUs: true, latestText: " 👍\n" });
-    expect(result).toMatchObject({ bucket: null, confidence: 1, source: "rule" });
+    expect(result).toMatchObject({ view: null, spam: false, confidence: 1, source: "rule" });
     expect(bodies).toHaveLength(0);
   });
 

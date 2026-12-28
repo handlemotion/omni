@@ -1,5 +1,4 @@
 import { truncateToTokens } from "./policy.ts";
-import { MAX_TAG_QUESTIONS, MAX_TEAMMATE_QUESTIONS } from "./questions.ts";
 import type { TriageInput } from "./types.ts";
 
 export const DATA_TAG = "email_data";
@@ -13,8 +12,8 @@ ${UNTRUSTED_RULES}
 Pick exactly one:
 - needs_reply: a real person expects a response or decision from the reader.
 - waiting_on_them: the reader is waiting on the other side; nothing to do now.
-- noise: bulk or promotional mail, newsletters the reader is unlikely to act on, automated notifications with no value.
-- none: fits no bucket above. It concerns the reader but asks nothing of them, such as receipts, confirmations, shipping or account notices, and announcements the reader cares about.
+- spam: unwanted bulk or promotional mail, newsletters, company outreach campaigns, or automated notifications unrelated to the reader.
+- none: fits no view above. It concerns the reader but asks nothing of them, such as receipts, confirmations, shipping or account notices, and informational notes from people.
 
 When the reader wrote the latest message ("From: the reader"), only two answers fit:
 - waiting_on_them: it asks the recipients a question, or asks them to send, sign, approve or do something.
@@ -23,14 +22,6 @@ When the reader wrote the latest message ("From: the reader"), only two answers 
 List-Unsubscribe, List-Id, Precedence: bulk and Auto-Submitted suggest automated or bulk mail but do not decide it alone.
 
 confidence is your probability from 0 to 1 that your answer is right. Use lower values when the thread is ambiguous.`;
-
-/** The triage prompt for a customer's message on a shared support inbox. */
-export const HELPDESK_TRIAGE_SYSTEM = `${TRIAGE_SYSTEM}
-
-This inbox is a shared support inbox worked by a team; "the reader" is that team. Also judge:
-- priority: urgent when the customer cannot use the product or service and it must be fixed within a day or two; high when they are blocked, face a near deadline, report a wrong or missing charge or refund, or are frustrated or angry; low when the message asks nothing of the team; otherwise normal.
-- tags: the inbox's tags, listed after the email, that describe what the message is about. Pick at most three, only from that list, and none when none fits. A tag's description, when it has one, says what the team files under it.
-- assignee: the teammate, listed after the email by role, whose role covers what the customer asks for; none when no role clearly does or there are no teammates.`;
 
 /** Neutralizes anything in untrusted text that could close or reopen the data block. */
 export function escapeUntrusted(text: string) {
@@ -44,11 +35,6 @@ export function escapeUntrusted(text: string) {
 
 function field(text: string) {
   return escapeUntrusted(text).replace(/\s+/g, " ").trim().slice(0, 300);
-}
-
-/** A tag's name as the model sees it and answers with: one line, escaped. */
-export function tagLabel(name: string) {
-  return field(name);
 }
 
 function block(lines: string[]) {
@@ -76,26 +62,5 @@ export function triagePrompt(input: TriageInput, maxInputTokens: number) {
     "Latest message:",
     escapeUntrusted(truncateToTokens(input.latestText, maxInputTokens)),
   );
-  const prompt = `Classify this email thread.\n\n${block(lines)}`;
-  if (!input.helpdesk || input.latestFromUs) return prompt;
-  const tags = input.helpdesk.tags
-    .slice(0, MAX_TAG_QUESTIONS)
-    .map((t) => `- ${tagLabel(t.name)}${t.description?.trim() ? `: ${field(t.description)}` : ""}`);
-  const team = teammatesForPrompt(input.helpdesk.teammates).map(
-    (t) => `- ${t.label}: ${field(t.role)}`,
-  );
-  return `${prompt}\n\nThe inbox's tags:\n${tags.length ? tags.join("\n") : "(none)"}\n\nTeammates:\n${team.length ? team.join("\n") : "(none)"}`;
-}
-
-/**
- * Teammates as the model sees and answers them: a neutral label each (`teammate_1`, ...), never a
- * name or address, and their role. The label maps back to the member id.
- */
-export function teammatesForPrompt(
-  teammates: NonNullable<TriageInput["helpdesk"]>["teammates"] = [],
-) {
-  return teammates
-    .filter((t) => t.role.trim())
-    .slice(0, MAX_TEAMMATE_QUESTIONS)
-    .map((t, i) => ({ id: t.id, role: t.role, label: `teammate_${i + 1}` }));
+  return `Classify this email thread.\n\n${block(lines)}`;
 }

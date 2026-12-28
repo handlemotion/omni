@@ -1,4 +1,4 @@
-import { FOLDER_ROLES, MAIL_ACTION_KINDS, MAILBOX_KINDS, THREAD_LANES } from "@omni/contracts";
+import { FOLDER_ROLES, MAIL_ACTION_KINDS, MAILBOX_KINDS } from "@omni/contracts";
 import { pgEnum } from "drizzle-orm/pg-core";
 
 export const mailboxKind = pgEnum("mailbox_kind", MAILBOX_KINDS);
@@ -14,7 +14,16 @@ export const folderRole = pgEnum("folder_role", FOLDER_ROLES);
 
 export const mailboxAccessRole = pgEnum("mailbox_access_role", ["owner", "member"]);
 
-export const triageBucket = pgEnum("triage_bucket", THREAD_LANES);
+/**
+ * Historical Postgres enum values kept for expand-then-contract: `fyi` and `noise` are no longer
+ * written or exposed in API/UI; new code only writes `needs_reply`, `waiting_on_them`, or `null`.
+ */
+export const triageBucket = pgEnum("triage_bucket", [
+  "needs_reply",
+  "waiting_on_them",
+  "fyi",
+  "noise",
+]);
 
 export const triageSource = pgEnum("triage_source", ["ai", "person"]);
 

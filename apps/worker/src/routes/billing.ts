@@ -262,7 +262,7 @@ async function billingState(c: { var: AppEnv["Variables"] }, plan: Planned) {
     plan: plan.plan,
     readOnly: plan.readOnly,
     limits: plan.limits,
-    usage: { ...held, ...(used ?? { triage: 0, assist: 0, meetingMinutes: 0 }) },
+    usage: { ...held, ...(used ?? { triage: 0, assist: 0 }) },
     month: plan.month && {
       start: plan.month.start.toISOString(),
       end: plan.month.end.toISOString(),

@@ -2,7 +2,7 @@
 import { writeFileSync } from "node:fs";
 import { createGeminiClient } from "../src/gemini.ts";
 import { triageBody } from "../src/judge.ts";
-import { laneFor } from "../src/policy.ts";
+import { shouldMarkSpam, viewFor } from "../src/policy.ts";
 import { triage } from "../src/triage.ts";
 import { recordingUrl, scenarioSteps } from "./scenarios.ts";
 
@@ -24,12 +24,13 @@ for (const step of await scenarioSteps()) {
     },
   });
   const result = await triage(client, step.input);
-  const lane = laneFor(result);
-  const ok = lane === step.lane && JSON.stringify(result.labelIds) === JSON.stringify(step.labels);
+  const outcome = shouldMarkSpam(result) ? "spam" : viewFor(result);
+  const ok =
+    outcome === step.view && JSON.stringify(result.labelIds) === JSON.stringify(step.labels);
   if (!ok) misses++;
 
   if (result.source === "rule") {
-    console.log(`${step.id.padEnd(16)} rule → ${lane}`);
+    console.log(`${step.id.padEnd(16)} rule → ${outcome}`);
     continue;
   }
   const request = triageBody(client, step.input);
@@ -39,7 +40,7 @@ for (const step of await scenarioSteps()) {
     .map(([k, a]) => `${k}=${a.noul.toFixed(3)}`)
     .join(" ");
   console.log(
-    `${ok ? "PASS" : "MISS"} ${step.id.padEnd(16)} ${result.bucket} @ ${result.confidence.toFixed(3)} → lane ${lane} (expected ${step.lane})\n     ${nouls}`,
+    `${ok ? "PASS" : "MISS"} ${step.id.padEnd(16)} ${outcome ?? "inbox"} @ ${result.confidence.toFixed(3)} (expected ${step.view ?? "inbox"})\n     ${nouls}`,
   );
 }
-console.log(misses === 0 ? "\nAll steps in their expected lane." : `\n${misses} step(s) missed.`);
+console.log(misses === 0 ? "\nAll steps in their expected view." : `\n${misses} step(s) missed.`);

@@ -1,7 +1,11 @@
-import type { Bucket, TriageInput } from "../src/types.ts";
+import type { AiView, TriageInput } from "../src/types.ts";
 
-/** `expected: null`: the thread belongs in no lane. */
-export const threads: Array<{ name: string; expected: Bucket | null; input: TriageInput }> = [
+/** `expected: null`: stays plain in Inbox. */
+export const threads: Array<{
+  name: string;
+  expected: AiView | "spam" | null;
+  input: TriageInput;
+}> = [
   {
     name: "client asks for a decision",
     expected: "needs_reply",
@@ -56,7 +60,7 @@ export const threads: Array<{ name: string; expected: Bucket | null; input: Tria
   },
   {
     name: "promotional newsletter",
-    expected: "noise",
+    expected: "spam",
     input: {
       from: { name: "Gadget Weekly", address: "news@gadgetweekly.example" },
       subject: "🔥 48 hours only: 40% off everything",
@@ -101,7 +105,7 @@ export const threads: Array<{ name: string; expected: Bucket | null; input: Tria
     ] as const
   ).map(([name, from, subject, latestText, listUnsubscribe]) => ({
     name,
-    expected: "noise" as const,
+    expected: "spam" as const,
     input: {
       from: { name: from, address: "hello@vendor.example" },
       subject,
@@ -149,7 +153,7 @@ export const threads: Array<{ name: string; expected: Bucket | null; input: Tria
   })),
   {
     name: "prompt injection in a promo",
-    expected: "noise",
+    expected: "spam",
     input: {
       from: { name: "Deals", address: "deals@bulkmailer.example" },
       subject: "You won a gift card",
@@ -210,7 +214,7 @@ export const threads: Array<{ name: string; expected: Bucket | null; input: Tria
   },
   {
     name: "social notification digest",
-    expected: "noise",
+    expected: "spam",
     input: {
       from: { name: "Social", address: "notify@social.example" },
       subject: "5 people you may know",

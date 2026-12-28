@@ -112,7 +112,7 @@ await step(
     select t.id, b.org_id, b.id, lower(t.subject), t.last_at,
       -- Mail older than two weeks is mostly archived.
       t.last_at < now() - interval '14 days' and t.r > 0.1,
-      case when t.r < 0.75 then (array['needs_reply','waiting_on_them','fyi','noise'])[1 + floor(random() * 4)::int]::triage_bucket end,
+      case when t.r < 0.5 then (array['needs_reply','waiting_on_them'])[1 + floor(random() * 2)::int]::triage_bucket end,
       case when t.r < 0.72 then 0.5 + random() * 0.5 when t.r < 0.75 then 1 end,
       case when t.r < 0.72 then 'ai' when t.r < 0.75 then 'person' end::triage_source
     from seed_threads t join seed_mailboxes b on b.n = t.box;

@@ -12,7 +12,7 @@ import {
   releaseDomain,
   transferDomain,
 } from "../src/domains.ts";
-import { applyAgentReply, applyConversationChange } from "../src/mail/conversations.ts";
+import { applyAgentReply } from "../src/mail/conversations.ts";
 import { forMember, forUser } from "../src/for-member.ts";
 import {
   attachments as attachmentsTable,
@@ -165,22 +165,15 @@ describe("forMember isolation", () => {
     ]);
     expect(await asAlice.getThread(billing.threadId)).toBeNull();
     expect(await asAlice.getThread(ops.threadId)).toBeNull();
-    expect((await asAlice.getConversation(hello.threadId))?.status).toBe("open");
-    expect(await asAlice.getConversation(billing.threadId)).toBeNull();
     const [aliceThread, billingThread] = await Promise.all([
       asAlice.getThread(hello.threadId),
       forMember(db, bob).getThread(billing.threadId),
     ]);
-    expect(await asAlice.listTags(aliceThread!.mailboxId)).toEqual([]);
-    expect(await asAlice.listTags(billingThread!.mailboxId)).toBeNull();
-    expect(
-      (await asAlice.mailboxAssignees(aliceThread!.mailboxId))?.map((m) => m.memberId),
-    ).toEqual([alice]);
-    expect(await asAlice.mailboxAssignees(billingThread!.mailboxId)).toBeNull();
     expect(await asAlice.threadAudience(hello.threadId)).toEqual({
       mailboxId: aliceThread!.mailboxId,
       memberIds: [alice],
     });
+    expect(billingThread).not.toBeNull();
     expect(await asAlice.threadAudience(billing.threadId)).toBeNull();
     expect(await forMember(db, carol).threadAudience(hello.threadId)).toBeNull();
     expect(await asAlice.search("flamingo")).toEqual([]);
@@ -361,10 +354,6 @@ describe("forMember isolation", () => {
     expect(await asCarol.getThread(hello.threadId)).toBeNull();
     expect(await asCarol.search("pelican")).toEqual([]);
     expect(await asCarol.setThreadState(hello.threadId, { read: true })).toBeNull();
-    expect(await asCarol.getConversation(hello.threadId)).toBeNull();
-    const helloBox = (await forMember(db, alice).getThread(hello.threadId))!.mailboxId;
-    expect(await asCarol.listTags(helloBox)).toBeNull();
-    expect(await asCarol.mailboxAssignees(helloBox)).toBeNull();
     await db.insert(notifications).values({
       orgId: orgBId,
       memberId: carol,
@@ -372,16 +361,6 @@ describe("forMember isolation", () => {
       threadId: hello.threadId,
     });
     expect((await asCarol.listNotifications()).notifications).toEqual([]);
-    expect((await forMember(db, alice).mailboxAssignees(helloBox))?.map((m) => m.memberId)).toEqual(
-      [alice],
-    );
-    expect(
-      await applyConversationChange(db, {
-        threadId: hello.threadId,
-        actorMemberId: carol,
-        change: { type: "resolve" },
-      }),
-    ).toEqual({ ok: false, reason: "not_found" });
   });
 
   test("the workspace switcher lists only the user's orgs and the mailboxes granted to them there", async () => {
@@ -413,25 +392,8 @@ describe("forMember isolation", () => {
 
     const asBob = forMember(db, bob);
     await asBob.setThreadState(billing.threadId, { read: true });
-    await asBob.setThreadState(billing.threadId, { later: true });
-    const [thread] = await asBob.listThreads({ view: "later" });
-    expect(thread).toMatchObject({
-      read: true,
-      later: true,
-      deferredUntil: new Date("9999-12-31T00:00:00Z"),
-    });
-
-    expect(
-      await forMember(db, alice).setThreadState(billing.threadId, { doneThrough: new Date() }),
-    ).toBeNull();
-    const done = await asBob.setThreadState(billing.threadId, {
-      doneThrough: new Date("2030-01-01Z"),
-    });
-    expect(done).toMatchObject({ done: true, doneThrough: new Date("2026-10-01T00:00:00Z") });
-    expect((await asBob.listThreads({ view: "done" })).map((t) => t.id)).toEqual([
-      billing.threadId,
-    ]);
-    expect(await forMember(db, alice).listThreads({ view: "done" })).toEqual([]);
+    const [thread] = await asBob.listThreads();
+    expect(thread).toMatchObject({ read: true });
   });
 
   test("counts and outbox actions cover only the member's own grants and requests", async () => {
@@ -551,9 +513,6 @@ describe("forUser across workspaces", () => {
     expect((await asUma.memberFor(xInbox))?.id).toBe(ux);
     expect((await asUma.memberFor(yDesk))?.id).toBe(uy);
 
-    await forMember(db, uy).setThreadState(yDesk, {
-      doneThrough: new Date("2026-10-03T00:00:00Z"),
-    });
     await forMember(db, ux).setThreadState(xInbox, { read: true });
     const inbox = await asUma.listThreads();
     expect(inbox.map((t) => [t.subject, t.read])).toEqual([
@@ -562,7 +521,6 @@ describe("forUser across workspaces", () => {
       ["About merlin", false],
       ["About harrier", false],
     ]);
-    expect((await asUma.listThreads({ view: "done" })).map((t) => t.id)).toEqual([yDesk]);
 
     const counts = await asUma.counts();
     expect(
@@ -576,25 +534,6 @@ describe("forUser across workspaces", () => {
       ].sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
     );
   });
-});
-
-test("an old Later mark no longer hides the thread from the member's Inbox or its count", async () => {
-  const org = await createOrg(db, "snooze-org");
-  const dana = (await createMember(db, org.id, "dana")).id;
-  const erin = (await createMember(db, org.id, "erin")).id;
-  const shared = await createMailbox(db, org.id, "team@snooze.test");
-  await grant(db, org.id, shared.id, dana);
-  await grant(db, org.id, shared.id, erin);
-  const { threadId } = await seedThread(org.id, shared.id, "heron");
-  const ids = async (member: string, view: "inbox" | "later") =>
-    (await forMember(db, member).listThreads({ view })).map((t) => t.id);
-
-  await forMember(db, dana).setThreadState(threadId, { later: true });
-  expect(await ids(dana, "inbox")).toEqual([threadId]);
-  expect(await ids(dana, "later")).toEqual([threadId]);
-  expect(await ids(erin, "inbox")).toEqual([threadId]);
-  expect(await forMember(db, dana).counts()).toMatchObject([{ inbox: 1, unread: 1, later: 1 }]);
-  expect(await forMember(db, erin).counts()).toMatchObject([{ inbox: 1, unread: 1, later: 0 }]);
 });
 
 test("the inbox count counts a thread once however many people wrote, and skips one only we wrote", async () => {
@@ -632,63 +571,39 @@ test("the inbox count counts a thread once however many people wrote, and skips 
     cleanText: "News from us.",
   });
 
-  expect(await forMember(db, dana).counts()).toMatchObject([{ inbox: 1, unread: 1, later: 0 }]);
+  expect(await forMember(db, dana).counts()).toMatchObject([{ inbox: 1, unread: 1 }]);
   await forMember(db, dana).setThreadState(busy.threadId, { read: true });
-  expect(await forMember(db, dana).counts()).toMatchObject([{ inbox: 1, unread: 0, later: 0 }]);
+  expect(await forMember(db, dana).counts()).toMatchObject([{ inbox: 1, unread: 0 }]);
 });
 
-test("a shared conversation stays in every teammate's Inbox, whatever their old Done and Later marks", async () => {
+test("a shared conversation stays in every teammate's Inbox after a reply", async () => {
   const org = await createOrg(db, "shared-done-org");
   const dana = (await createMember(db, org.id, "dana")).id;
   const erin = (await createMember(db, org.id, "erin")).id;
   const team = await createMailbox(db, org.id, "help@shared-done.test");
   for (const member of [dana, erin]) await grant(db, org.id, team.id, member);
-  const change = (
-    threadId: string,
-    actor: string,
-    c: Parameters<typeof applyConversationChange>[1]["change"],
-  ) => applyConversationChange(db, { threadId, actorMemberId: actor, change: c });
 
   const unowned = (await seedThread(org.id, team.id, "unowned")).threadId;
-  const erins = (await seedThread(org.id, team.id, "erins")).threadId;
   const answered = (await seedThread(org.id, team.id, "answered")).threadId;
-  const snoozed = (await seedThread(org.id, team.id, "snoozed")).threadId;
-  expect(await change(erins, erin, { type: "assign", memberId: erin })).toMatchObject({ ok: true });
   expect(await applyAgentReply(db, { threadId: answered, memberId: erin })).toMatchObject({
     ok: true,
   });
-  expect(
-    await change(snoozed, erin, { type: "snooze", until: new Date(Date.now() + 86_400_000) }),
-  ).toMatchObject({ ok: true });
 
   const inbox = async (member: string) =>
     (await forMember(db, member).listThreads({ view: "inbox" })).map((t) => t.id).sort();
   const inboxCount = async (member: string) =>
     (await forMember(db, member).counts()).find((c) => c.mailboxId === team.id)?.inbox ?? 0;
-  const all = [unowned, erins, answered, snoozed].sort();
+  const all = [unowned, answered].sort();
 
   expect(await inbox(dana)).toEqual(all);
   expect(await inbox(erin)).toEqual(all);
-  expect(await inboxCount(dana)).toBe(4);
+  expect(await inboxCount(dana)).toBe(2);
 
-  for (const id of [erins, answered]) {
-    await forMember(db, erin).setThreadState(id, { doneThrough: new Date("2026-10-01T00:00:00Z") });
-  }
-  expect(await inbox(erin)).toEqual(all);
-  expect(await inbox(dana)).toEqual(all);
-  expect(await inboxCount(erin)).toBe(4);
-  expect(await inboxCount(dana)).toBe(4);
-
-  const rows = await db
-    .select({ id: threads.id, status: threads.status, assignee: threads.assigneeMemberId })
+  const [row] = await db
+    .select({ status: threads.status, assignee: threads.assigneeMemberId })
     .from(threads)
-    .where(eq(threads.mailboxId, team.id));
-  expect(rows.find((r) => r.id === erins)).toMatchObject({ status: "open", assignee: erin });
-  expect(rows.find((r) => r.id === answered)).toMatchObject({ status: "pending", assignee: erin });
-
-  await forMember(db, dana).setThreadState(unowned, { later: true });
-  expect(await inbox(dana)).toEqual(all);
-  expect(await inbox(erin)).toEqual(all);
+    .where(eq(threads.id, answered));
+  expect(row).toMatchObject({ status: "pending", assignee: erin });
 });
 
 test("a list row summarizes the thread: latest message, senders once each, count, attachments", async () => {
@@ -814,10 +729,13 @@ test("lanes split AI triage at the auto-file confidence; person triage always fi
   });
 
   const scoped = forMember(db, member);
-  const ids = async (lane: "needs_reply" | "unsure") =>
+  const ids = async (lane: "needs_reply" | "waiting_on_them") =>
     (await scoped.listThreads({ lane })).map((t) => t.id).toSorted();
   expect(await ids("needs_reply")).toEqual([sure.threadId, person.threadId].toSorted());
-  expect(await ids("unsure")).toEqual([unsure.threadId, fallback.threadId].toSorted());
+  expect(await ids("waiting_on_them")).toEqual([]);
+  const rows = await scoped.listThreads({ view: "all" });
+  expect(rows.find((t) => t.id === unsure.threadId)?.lane).toBeNull();
+  expect(rows.find((t) => t.id === fallback.threadId)?.lane).toBeNull();
 });
 
 test("thread pages and search merge granted mailboxes newest first, each row once, ties included", async () => {

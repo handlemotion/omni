@@ -1,4 +1,4 @@
-import type { MessageTarget } from "@omni/contracts";
+import type { MessageTarget, ThreadLane } from "@omni/contracts";
 import { and, asc, desc, eq, exists, isNotNull, lte, sql, type AnyColumn } from "drizzle-orm";
 import type { Db } from "../client.ts";
 import type { Executor } from "./conversation-core.ts";
@@ -12,7 +12,6 @@ import {
   members,
   messages,
   threads,
-  triageBucket,
   triageFeedback,
 } from "../schema/index.ts";
 import { grantInOrg } from "./grants.ts";
@@ -55,11 +54,43 @@ export async function listMemberMailboxes(db: Db, memberId: string) {
     .orderBy(asc(mailboxes.address));
 }
 
+export async function loadFolderTargets(
+  db: Executor,
+  threadId: string,
+  options?: {
+    only?: "newest" | Date;
+    lastMessageAt?: Date;
+    role?: typeof mailboxFolders.$inferSelect.role;
+  },
+) {
+  const rows = await db
+    .select({
+      folder: mailboxFolders.path,
+      role: mailboxFolders.role,
+      uidValidity: mailboxFolders.uidvalidity,
+      uid: messageLocations.imapUid,
+    })
+    .from(messageLocations)
+    .innerJoin(messages, eq(messages.id, messageLocations.messageId))
+    .innerJoin(mailboxFolders, eq(mailboxFolders.id, messageLocations.folderId))
+    .where(
+      and(
+        eq(messages.threadId, threadId),
+        isNotNull(mailboxFolders.uidvalidity),
+        options?.role ? eq(mailboxFolders.role, options.role) : undefined,
+        options?.only === "newest" && options.lastMessageAt
+          ? eq(messages.sentAt, options.lastMessageAt)
+          : undefined,
+        options?.only instanceof Date ? lte(messages.sentAt, options.only) : undefined,
+      ),
+    )
+    .orderBy(asc(mailboxFolders.path), asc(messageLocations.imapUid));
+  return groupFolderTargets(rows);
+}
+
 /**
  * The thread's mailbox and every IMAP copy of its messages (`message_locations`) grouped by
- * folder, ready to become outbox payloads. A message in two folders is targeted in both; one not
- * yet in any folder (a send before its Sent append) is left out.
- * Null when the member cannot see the thread.
+ * folder, ready to become outbox payloads. Null when the member cannot see the thread.
  */
 export async function threadActionTargets(
   db: Db,
@@ -86,39 +117,33 @@ export async function threadActionTargets(
       ),
     );
   if (!thread) return null;
+  const targets = await loadFolderTargets(db, thread.id, {
+    only,
+    lastMessageAt: thread.lastMessageAt,
+  });
+  return { ...thread, targets };
+}
 
-  const rows = await db
-    .select({
-      folder: mailboxFolders.path,
-      role: mailboxFolders.role,
-      uidValidity: mailboxFolders.uidvalidity,
-      uid: messageLocations.imapUid,
-    })
-    .from(messageLocations)
-    .innerJoin(messages, eq(messages.id, messageLocations.messageId))
-    .innerJoin(mailboxFolders, eq(mailboxFolders.id, messageLocations.folderId))
-    .where(
-      and(
-        eq(messages.threadId, thread.id),
-        isNotNull(mailboxFolders.uidvalidity),
-        only === "newest" ? eq(messages.sentAt, thread.lastMessageAt) : undefined,
-        only instanceof Date ? lte(messages.sentAt, only) : undefined,
-      ),
-    )
-    .orderBy(asc(mailboxFolders.path), asc(messageLocations.imapUid));
-
-  const byFolder = new Map<string, MessageTarget & { role: (typeof rows)[number]["role"] }>();
+export function groupFolderTargets<
+  R extends {
+    folder: string;
+    role: typeof mailboxFolders.$inferSelect.role;
+    uidValidity: bigint | number | null;
+    uid: number;
+  },
+>(rows: readonly R[]) {
+  const byFolder = new Map<string, MessageTarget & { role: R["role"] }>();
   for (const row of rows) {
     const target = byFolder.get(row.folder) ?? {
       folder: row.folder,
       role: row.role,
       uidValidity: String(row.uidValidity),
-      uids: [],
+      uids: [] as number[],
     };
     target.uids.push(row.uid);
     byFolder.set(row.folder, target);
   }
-  return { ...thread, targets: [...byFolder.values()] };
+  return [...byFolder.values()];
 }
 
 /**
@@ -233,19 +258,15 @@ async function resortLanded(tx: Executor, memberId: string, threadId: string, re
 }
 
 /**
- * A person files a thread in `lane` (an agent's `triage` does it for them): the triage
- * becomes theirs (`triage_source = person`, which always files), describes the thread's latest
- * message so a newer one re-triages it, and the re-sort is kept in `triage_feedback` to tune the
- * model. Reaffirming the person's lane after new mail only moves the marker to that mail. Returns
- * the thread's mailbox and whether the thread was written, or null when the member cannot see it.
- * A retry under a `requestKey` whose re-sort already landed writes nothing, so it cannot undo a
- * teammate's re-sort made in between.
+ * A person files a thread in `lane` (`null` clears its AI view). Reaffirming the same choice
+ * after new mail only moves `triageMessageId` to the newest message. Non-null choices are recorded
+ * in `triage_feedback` for evaluation.
  */
 export async function resortThread(
   db: Db,
   memberId: string,
   threadId: string,
-  lane: (typeof triageBucket.enumValues)[number],
+  lane: ThreadLane | null,
   requestKey?: string,
 ) {
   return db.transaction(async (tx) => {
@@ -289,7 +310,7 @@ export async function resortThread(
         updatedAt: new Date(),
       })
       .where(eq(threads.id, threadId));
-    if (sameChoice) return result;
+    if (sameChoice || lane === null) return result;
     await tx.insert(triageFeedback).values({
       orgId: thread.orgId,
       threadId,

@@ -99,12 +99,27 @@ test("a member files a thread in a lane on a personal and a shared mailbox, and 
   expect(await again.json()).toEqual({ triage: "waiting_on_them", changed: false });
 
   expect((await fileIn(shared, "unsure", ana)).status).toBe(400);
+  expect((await fileIn(shared, "fyi", ana)).status).toBe(400);
+  expect((await fileIn(shared, "noise", ana)).status).toBe(400);
 
-  const outsider = await fileIn(shared, "noise", carl);
+  const outsider = await fileIn(shared, "needs_reply", carl);
   expect(outsider.status).toBe(404);
-  expect((await fileIn(personal, "noise", carl)).status).toBe(404);
+  expect((await fileIn(personal, "needs_reply", carl)).status).toBe(404);
   expect(await stored(shared)).toEqual({ triage: "waiting_on_them", source: "person" });
   expect(await stored(personal)).toEqual({ triage: "waiting_on_them", source: "person" });
+
+  const cleared = await fetch(new URL(`/api/threads/${shared}/lane`, worker.url), {
+    method: "PUT",
+    headers: {
+      cookie: ana,
+      "content-type": "application/json",
+      "idempotency-key": `key-${randomUUID()}`,
+    },
+    body: JSON.stringify({ lane: null }),
+  });
+  expect(cleared.status).toBe(200);
+  expect(await cleared.json()).toEqual({ triage: null, changed: true });
+  expect(await stored(shared)).toEqual({ triage: null, source: "person" });
 });
 
 test("a retried re-sort cannot undo a teammate's re-sort made in between", async () => {
@@ -115,9 +130,9 @@ test("a retried re-sort cannot undo a teammate's re-sort made in between", async
     triage: "needs_reply",
     changed: true,
   });
-  expect((await fileIn(shared, "noise", ana)).status).toBe(200);
+  expect((await fileIn(shared, "waiting_on_them", ana)).status).toBe(200);
 
   const retry = await fileIn(shared, "needs_reply", ana, key);
   expect(await retry.json()).toEqual({ triage: "needs_reply", changed: false });
-  expect(await stored(shared)).toEqual({ triage: "noise", source: "person" });
+  expect(await stored(shared)).toEqual({ triage: "waiting_on_them", source: "person" });
 });

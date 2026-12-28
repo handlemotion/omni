@@ -7,14 +7,6 @@ import {
   type SentJudgments,
 } from "./decide.ts";
 import { askGemini, geminiBody, GeminiError, type GeminiClient } from "./gemini.ts";
-import {
-  decidePriority,
-  pickAssignee,
-  pickTags,
-  tagQuestions,
-  teammateQuestions,
-  type PriorityJudgments,
-} from "./helpdesk.ts";
 import { ask, nouls, type JevClient } from "./jev.ts";
 import { truncateToTokens } from "./policy.ts";
 import {
@@ -26,8 +18,6 @@ import {
   labelQuestion,
   MAX_ADDED_LABELS,
   MAX_LABEL_QUESTIONS,
-  PRIORITY_JUDGMENTS,
-  PRIORITY_QUESTIONS,
   READER_NOTE,
   SENT_JUDGMENTS,
   SENT_NOTE,
@@ -38,7 +28,6 @@ import {
 } from "./questions.ts";
 import { NO_USAGE, type TriageInput, type TriageLabel, type TriageResult } from "./types.ts";
 
-/** A model that answers typed yes/no questions with probabilities. */
 export type JudgeClient = GeminiClient | JevClient;
 
 function earlierMessages(input: TriageInput) {
@@ -53,10 +42,8 @@ function earlierMessages(input: TriageInput) {
 }
 
 /**
- * What a person would look at to sort a thread someone else wrote last. Built field by field
- * from the spec's triage inputs: never HTML, attachments, or anything else the caller's object
- * happens to carry. Untrusted text only ever lands in string values, so JSON escaping keeps it
- * from forging keys.
+ * State sent for a thread someone else wrote last. Untrusted text only ever lands in string
+ * values, so JSON escaping keeps it from forging keys.
  */
 export function triageState(input: TriageInput) {
   const list = input.list ?? {};
@@ -81,10 +68,6 @@ export function triageState(input: TriageInput) {
   };
 }
 
-/**
- * What a person would look at to tell whether the reader's own latest message asks for
- * something. No sender (it is the reader) and no list headers (the reader's own mail).
- */
 export function sentState(input: TriageInput) {
   return {
     reader_note: SENT_NOTE,
@@ -118,23 +101,10 @@ export function pickLabels(asked: readonly TriageLabel[], probabilities: readonl
     .map(({ label }) => label.id) satisfies string[];
 }
 
-/**
- * What triage sends, before a provider's own envelope. Everything asked about a thread goes in one
- * request, so the state is read and paid for once: the lane, a customer message's priority and
- * tags, the members' labels, and on a re-check whether the thread is still open.
- */
 export function judgeRequest(input: TriageInput) {
   const questions: Record<string, NoulQuestion> = input.latestFromUs
     ? { ...SENT_QUESTIONS }
     : { ...TRIAGE_QUESTIONS };
-  if (input.helpdesk && !input.latestFromUs) {
-    Object.assign(
-      questions,
-      PRIORITY_QUESTIONS,
-      tagQuestions(input.helpdesk.tags).questions,
-      teammateQuestions(input.helpdesk.teammates).questions,
-    );
-  }
   if (input.quietDays !== undefined) {
     questions.still_open = stillOpenQuestion(input.quietDays, input.latestFromUs);
   }
@@ -142,7 +112,6 @@ export function judgeRequest(input: TriageInput) {
   return { state: input.latestFromUs ? sentState(input) : triageState(input), questions };
 }
 
-/** The exact body `client` sends for `input`. Exported so callers can log or replay it. */
 export function triageBody(client: Pick<JudgeClient, "provider" | "model">, input: TriageInput) {
   const request = judgeRequest(input);
   return client.provider === "gemini"
@@ -158,7 +127,7 @@ function askJudge(client: JudgeClient, input: TriageInput) {
     : ask(client, triageBody(client, input));
 }
 
-function decideLane(response: Answers, input: TriageInput) {
+function decideOutcome(response: Answers, input: TriageInput) {
   const decision: Decision = input.latestFromUs
     ? decideSent(nouls(response, SENT_JUDGMENTS) as SentJudgments)
     : decide(nouls(response, JUDGMENTS) as Judgments);
@@ -175,23 +144,9 @@ function indexed(response: Answers, prefix: string, count: number) {
   );
 }
 
-function judgeHelpdesk(
-  response: Answers,
-  helpdesk: NonNullable<TriageInput["helpdesk"]>,
-  bucket: TriageResult["bucket"],
-) {
-  const tags = tagQuestions(helpdesk.tags).asked;
-  const team = teammateQuestions(helpdesk.teammates).asked;
-  return {
-    priority: decidePriority(nouls(response, PRIORITY_JUDGMENTS) as PriorityJudgments, bucket),
-    tagIds: pickTags(tags, indexed(response, "tag", tags.length)),
-    assigneeId: pickAssignee(team, indexed(response, "teammate", team.length), bucket),
-  } satisfies TriageResult["helpdesk"];
-}
-
 /**
- * Triage through a model's judgments and the truth table. Errors throw, so the queue retries;
- * only an email Google's filters refuse, which no retry changes, falls back to no lane.
+ * Triage through a decision model's judgments and the truth table. Errors throw so the queue
+ * retries; only content Google's filters refuse falls back to no view.
  */
 export async function triageWithJudge(client: JudgeClient, input: TriageInput) {
   let response: Answers;
@@ -200,16 +155,18 @@ export async function triageWithJudge(client: JudgeClient, input: TriageInput) {
   } catch (error) {
     if (!(error instanceof GeminiError && error.blocked)) throw error;
     return {
-      bucket: null,
+      view: null,
+      spam: false,
       confidence: 0,
       source: "fallback",
       usage: NO_USAGE,
     } satisfies TriageResult as TriageResult;
   }
-  const { bucket, confidence } = decideLane(response, input);
+  const { view, spam, confidence } = decideOutcome(response, input);
   const labels = labelQuestions(input.labels).asked;
-  const result: TriageResult = {
-    bucket,
+  return {
+    view,
+    spam,
     confidence,
     source: "ai",
     usage: { tokensIn: response.usage.input_tokens, tokensOut: response.usage.output_tokens },
@@ -217,8 +174,5 @@ export async function triageWithJudge(client: JudgeClient, input: TriageInput) {
     ...(labels.length > 0 && {
       labelIds: pickLabels(labels, indexed(response, "label", labels.length)),
     }),
-    ...(input.helpdesk &&
-      !input.latestFromUs && { helpdesk: judgeHelpdesk(response, input.helpdesk, bucket) }),
-  };
-  return result;
+  } satisfies TriageResult;
 }

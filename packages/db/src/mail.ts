@@ -106,10 +106,12 @@ export {
   labelsForAi,
   listThreadsToRecheck,
   loadThreadForAi,
+  markThreadArchived,
   saveTriage,
   saveSummary,
   addAiUsage,
   markTriagePaused,
+  threadSpamTargets,
 } from "./mail/ai-jobs.ts";
 export { type MessageFilters, type ThreadFilters } from "./mail/thread-filters.ts";
 export {
@@ -185,7 +187,7 @@ export {
   deleteDraft,
   memberSendByKey,
 } from "./mail/drafts.ts";
-export { applyConversationChange, applyAgentReply } from "./mail/conversations.ts";
+export { applyAgentReply } from "./mail/conversations.ts";
 export { applyInboundMessage, type InboundResult } from "./mail/conversation-inbound.ts";
 export { discardedConversations, resolveDiscarded } from "./mail/conversation-sweeps.ts";
 export { enqueueHandoff } from "./mail/handoff.ts";

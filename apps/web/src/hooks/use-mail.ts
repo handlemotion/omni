@@ -33,10 +33,7 @@ export function useCounts() {
   return useQuery(countsQuery());
 }
 
-/**
- * One thread list (inbox, queue, done, archive or all; optionally one mailbox and lane), newest first.
- * `threads` is every loaded page flattened; call `fetchNextPage` near the end of the list.
- */
+/** One thread list, newest first. */
 export function useThreads(filter: ThreadFilter) {
   const query = useInfiniteQuery(threadsQuery(filter));
   const threads = useMemo(

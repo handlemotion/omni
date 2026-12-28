@@ -1,4 +1,4 @@
-import { AI_LABELS } from "@omni/contracts";
+import { AI_LABELS, type ThreadLane } from "@omni/contracts";
 import {
   and,
   asc,
@@ -28,6 +28,7 @@ import {
   threadLabels,
   threads,
 } from "../schema/index.ts";
+import { loadFolderTargets } from "./member-mail.ts";
 
 const isDistinctFrom = (column: Column, value: string) => sql`${column} is distinct from ${value}`;
 
@@ -81,7 +82,6 @@ export async function loadThreadForAi(db: Db, threadId: string) {
       triageSource: threads.triageSource,
       triageMessageId: threads.triageMessageId,
       triageCheckedAt: threads.triageCheckedAt,
-      summaryMessageId: threads.summaryMessageId,
     })
     .from(threads)
     .innerJoin(mailboxes, eq(mailboxes.id, threads.mailboxId))
@@ -234,7 +234,7 @@ export async function saveTriage(
   db: Ex,
   threadId: string,
   result: {
-    bucket: typeof threads.$inferSelect.triage;
+    bucket: ThreadLane | null;
     confidence: number;
     messageId: string;
   },
@@ -278,11 +278,8 @@ export async function saveTriage(
 }
 
 /**
- * Stores the summary (null when there is nothing to say, e.g. noise) and marks `messageId` as
- * covered, which is what makes a redelivered job a no-op. Writes nothing (returns false) when the
- * thread no longer holds `messageCount` messages: mail was merged in or pruned while the model
- * ran, so the summary covers a conversation that no longer exists, and the job queued for that
- * change writes the right one.
+ * Stores the summary and marks `messageId` as covered. Writes nothing (returns false) when the
+ * thread no longer holds `messageCount` messages.
  */
 export async function saveSummary(
   db: Db,
@@ -321,7 +318,21 @@ export async function addAiUsage(
     });
 }
 
-/** Records why the thread's latest message went untriaged: the allowance resets at `until`. */
+/**
+ * Inbox copies of `threadId` that automated spam triage may move to Junk. Never includes Sent,
+ * Trash or Junk copies.
+ */
+export function threadSpamTargets(db: Ex, threadId: string) {
+  return loadFolderTargets(db, threadId, { role: "inbox" });
+}
+
+export async function markThreadArchived(db: Ex, threadId: string) {
+  await db
+    .update(threads)
+    .set({ archived: true, updatedAt: new Date() })
+    .where(eq(threads.id, threadId));
+}
+
 export async function markTriagePaused(db: Db, threadId: string, until: Date) {
   await db
     .update(threads)

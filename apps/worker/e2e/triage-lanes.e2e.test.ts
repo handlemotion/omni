@@ -276,7 +276,7 @@ async function triagedOn(mailboxId: string, messageIdHeader: string) {
   );
 }
 
-const LANES = ["needs_reply", "waiting_on_them", "fyi", "noise", "unsure"] as const;
+const LANES = ["needs_reply", "waiting_on_them"] as const;
 
 async function lanesOf(reader: { cookie: string; mailboxId: string }, threadId: string) {
   const found: string[] = [];
@@ -332,19 +332,11 @@ test("an FYI and an automated receipt are triaged into no lane", async () => {
   const reader = await setUpReader();
   for (const fixture of ["triage-inbound-fyi.eml", "triage-automated-receipt.eml"]) {
     const thread = await triagedOn(reader.mailboxId, await arrives(fixture, reader));
-    expect(thread).toMatchObject({ triage: null, triageSource: "ai" });
-    const done = await waitFor(
-      async () => {
-        const [row] = await database.db
-          .select({ summaryMessageId: schema.threads.summaryMessageId })
-          .from(schema.threads)
-          .where(eq(schema.threads.id, thread.id));
-        return row?.summaryMessageId === thread.messageId;
-      },
-      20_000,
-      { intervalMs: 100, detail: replayDetail },
-    );
-    expect(done).toBe(true);
+    expect(thread).toMatchObject({
+      triage: null,
+      triageSource: "ai",
+      triageMessageId: thread.messageId,
+    });
     expect(await lanesOf(reader, thread.id)).toEqual([]);
   }
 });
@@ -360,7 +352,7 @@ test("a redelivered job costs no model call and keeps a person's re-sort; the ne
 
   await db
     .update(schema.threads)
-    .set({ triage: "noise", triageSource: "person" })
+    .set({ triage: "waiting_on_them", triageSource: "person" })
     .where(eq(schema.threads.id, thread.id));
 
   const event: MailEventsBody = {
@@ -382,12 +374,28 @@ test("a redelivered job costs no model call and keeps a person's re-sort; the ne
   const [redelivered] = (await waitForEvents(worker, forThread, before + 1)).slice(before);
   expect(redelivered?.outcome).toBe("done_already");
   expect(gemini.hits.length).toBe(calls);
-  expect(await lanesOf(reader, thread.id)).toEqual(["noise"]);
+  expect(await lanesOf(reader, thread.id)).toEqual(["waiting_on_them"]);
 
   await triagedOn(reader.mailboxId, await readerSends("triage-reader-question.eml", reader));
   const [after] = await db.select().from(schema.threads).where(eq(schema.threads.id, thread.id));
   expect(after).toMatchObject({ triage: "waiting_on_them", triageSource: "ai" });
   expect(await lanesOf(reader, thread.id)).toEqual(["waiting_on_them"]);
+});
+
+test("high-confidence campaign outreach is moved to spam and archived out of Inbox", async () => {
+  const { db } = database;
+  const reader = await setUpReader();
+  const thread = await triagedOn(
+    reader.mailboxId,
+    await arrives("triage-campaign-check-in.eml", reader),
+  );
+  expect(thread).toMatchObject({ triage: null, triageSource: "ai", archived: true });
+  expect(await lanesOf(reader, thread.id)).toEqual([]);
+  const actions = await db
+    .select({ kind: schema.mailActions.kind, memberId: schema.mailActions.memberId })
+    .from(schema.mailActions)
+    .where(eq(schema.mailActions.mailboxId, reader.mailboxId));
+  expect(actions).toContainEqual({ kind: "spam", memberId: null });
 });
 
 async function api(reader: { cookie: string }, method: string, path: string, json?: unknown) {
@@ -428,7 +436,7 @@ test("mail gets the reader's own label that fits, and one they take off stays of
   await api(reader, "DELETE", `/threads/${thread.id}/labels/${northwind.label.id}`);
   await db
     .update(schema.threads)
-    .set({ triageMessageId: null, summaryMessageId: null })
+    .set({ triageMessageId: null })
     .where(eq(schema.threads.id, thread.id));
   await postMailEvents(worker, {
     events: [

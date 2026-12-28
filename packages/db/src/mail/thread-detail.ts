@@ -1,4 +1,4 @@
-import { and, eq, getTableColumns, inArray, sql, type SQL } from "drizzle-orm";
+import { and, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import {
   attachments,
   listUnsubscribes,
@@ -13,32 +13,9 @@ import type { GrantScope } from "./grants.ts";
 const { searchVector: _searchVector, ...messageColumns } = getTableColumns(messages);
 
 export interface ThreadStatePatch {
-  read?: boolean;
-  later?: boolean;
-  deferredUntil?: Date | null;
-  doneThrough?: Date | null;
+  read: boolean;
 }
 
-const iso = (date: Date | null | undefined) => date?.toISOString() ?? null;
-
-function snoozedUntilOf(patch: ThreadStatePatch) {
-  if (patch.later !== undefined) return patch.later ? "infinity" : null;
-  return iso(patch.deferredUntil);
-}
-
-function stateUpdates(patch: ThreadStatePatch) {
-  const set: Partial<Record<"read" | "snoozedUntil" | "doneThrough" | "updatedAt", SQL>> = {
-    updatedAt: sql`now()`,
-  };
-  if (patch.read !== undefined) set.read = sql`excluded.read`;
-  if (patch.later !== undefined || patch.deferredUntil !== undefined) {
-    set.snoozedUntil = sql`excluded.snoozed_until`;
-  }
-  if (patch.doneThrough !== undefined) set.doneThrough = sql`excluded.done_through`;
-  return set;
-}
-
-/** One thread with its messages and their attachments, and the member's own state of it. */
 export function threadDetailQueries({
   db,
   threadGrant,
@@ -47,7 +24,6 @@ export function threadDetailQueries({
   messageOrg,
   myState,
   threadFields,
-  legacyDeferredUntil,
 }: GrantScope) {
   async function getThreads(threadIds: readonly string[]) {
     if (threadIds.length === 0) return [];
@@ -125,12 +101,9 @@ export function threadDetailQueries({
               orgId: threads.orgId,
               threadId: threads.id,
               memberId: mailboxAccess.memberId,
-              read: sql`${patch.read ?? false}::boolean`.as("read"),
-              snoozedUntil: sql`${snoozedUntilOf(patch)}::timestamptz`.as("snoozed_until"),
-              doneThrough: (patch.doneThrough
-                ? sql`least(${iso(patch.doneThrough)}::timestamptz, ${threads.lastMessageAt})`
-                : sql`null::timestamptz`
-              ).as("done_through"),
+              read: sql`${patch.read}::boolean`.as("read"),
+              snoozedUntil: sql`null::timestamptz`.as("snoozed_until"),
+              doneThrough: sql`null::timestamptz`.as("done_through"),
               updatedAt: sql`now()`.as("updated_at"),
             })
             .from(threads)
@@ -140,16 +113,12 @@ export function threadDetailQueries({
         )
         .onConflictDoUpdate({
           target: [threadState.threadId, threadState.memberId],
-          set: stateUpdates(patch),
+          set: { read: sql`excluded.read`, updatedAt: sql`now()` },
         })
         .returning({
           orgId: threadState.orgId,
           mailboxId: sql<string>`(select ${threads.mailboxId} from ${threads} where ${threads.id} = ${threadState.threadId})`,
           read: threadState.read,
-          later: sql<boolean>`coalesce(${threadState.snoozedUntil} > now(), false)`,
-          deferredUntil: legacyDeferredUntil,
-          doneThrough: threadState.doneThrough,
-          done: sql<boolean>`coalesce((select ${threads.lastMessageAt} from ${threads} where ${threads.id} = ${threadState.threadId}) <= ${threadState.doneThrough}, false)`,
         });
       return row ?? null;
     },

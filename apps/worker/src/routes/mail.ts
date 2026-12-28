@@ -26,9 +26,7 @@ import {
   enqueuePerFolder as queuePerFolder,
   markAllRead,
   markRead,
-  setTriage,
   type ThreadWriter,
-  type TriagePatch,
 } from "../thread-writes.ts";
 import { cursorParam, encodeCursor } from "../cursor.ts";
 import { zValidator, idempotencyHeader } from "../validator.ts";
@@ -82,10 +80,7 @@ const listQuery = z.object({
     .date()
     .transform((day) => new Date(new Date(day).getTime() + DAY_MS))
     .optional(),
-  view: z
-    .enum([...THREAD_VIEWS, "queue"])
-    .transform((view) => (view === "queue" ? "later" : view))
-    .default("inbox"),
+  view: z.enum(THREAD_VIEWS).default("inbox"),
   cursor: cursorQuery,
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
@@ -105,10 +100,6 @@ const searchQuery = z.object({
 });
 
 const stateBody = z.object({ read: z.boolean() });
-
-const doneBody = z.object({ through: z.iso.datetime() });
-
-const deferBody = z.object({ until: z.iso.datetime() });
 
 const moveBody = z.object({ destination: z.string().min(1).max(1000) });
 
@@ -180,16 +171,6 @@ export async function enqueuePerFolder(
   const actionIds = await queuePerFolder(writerOf(c), mailbox, key, requests);
   if (actionIds.length) pingLater(c);
   return actionIds;
-}
-
-async function triage(c: Context<AppEnv>, patch: TriagePatch) {
-  const id = c.req.param("id") ?? "";
-  const key = c.req.header("idempotency-key") ?? "";
-  const applied = await setTriage(writerOf(c), id, patch, key);
-  if (!applied) notFound();
-  if (applied.actionIds.length) pingLater(c);
-  announceOwnState(c, applied.where, id);
-  return c.json({ state: applied.state });
 }
 
 type FullThread = NonNullable<Awaited<ReturnType<MemberQueries["getThread"]>>>;
@@ -346,49 +327,6 @@ export const mail = new Hono<AppEnv>()
       return c.json({ threadIds: marked.map(({ threadId }) => threadId), more });
     },
   )
-
-  .post(
-    "/threads/:id/done",
-    zValidator("header", idempotencyHeader),
-    zValidator("json", doneBody),
-    async (c) => {
-      const { through } = c.req.valid("json");
-      return triage(c, { doneThrough: new Date(through), later: false });
-    },
-  )
-
-  .delete("/threads/:id/done", zValidator("header", idempotencyHeader), (c) =>
-    triage(c, { doneThrough: null }),
-  )
-
-  .post("/threads/:id/later", zValidator("header", idempotencyHeader), (c) =>
-    triage(c, { later: true, doneThrough: null }),
-  )
-
-  .delete("/threads/:id/later", zValidator("header", idempotencyHeader), (c) =>
-    triage(c, { later: false }),
-  )
-
-  .post(
-    "/threads/:id/defer",
-    zValidator("header", idempotencyHeader),
-    zValidator("json", deferBody),
-    async (c) => {
-      const { until } = c.req.valid("json");
-      return triage(c, { deferredUntil: new Date(until), doneThrough: null });
-    },
-  )
-
-  .delete("/threads/:id/defer", zValidator("header", idempotencyHeader), async (c) => {
-    const threadId = c.req.param("id");
-    const row = await forMember(c.var.db, c.var.member.id).setThreadState(threadId, {
-      deferredUntil: null,
-    });
-    if (!row) notFound();
-    const { orgId, mailboxId, ...state } = row;
-    announceOwnState(c, { orgId, mailboxId }, threadId);
-    return c.json({ state });
-  })
 
   .put(
     "/threads/:id/lane",
