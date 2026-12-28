@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.13.0](https://github.com/handlemotion/wok/compare/ios-v0.12.0...ios-v0.13.0) (2026-12-28)
+
+
+### Features
+
+* **ios:** set up push notifications and deep-link payloads ([#269](https://github.com/handlemotion/wok/issues/269)) ([8859bfc](https://github.com/handlemotion/wok/commit/8859bfc9770bcd9104b77db89cfbc46e8dd2c401))
+
+
+### Performance
+
+* **worker:** deliver notifications faster on server, desktop, and iOS ([#266](https://github.com/handlemotion/wok/issues/266)) ([76a9e4a](https://github.com/handlemotion/wok/commit/76a9e4a961f4d810a812dd6bab7548d171d84568))
+
 ## [0.12.0](https://github.com/handlemotion/omni/compare/ios-v0.11.1...ios-v0.12.0) (2026-12-23)
 
 
