@@ -245,7 +245,7 @@ function EmailHeader(props: {
   const recipients = [...message.to, ...message.cc].map(name);
   return (
     <header
-      className={`flex flex-col gap-3 border-b border-foreground/6 px-5 pt-4 ${threadActions ? "pb-3" : "pb-3.5"}`}
+      className={`flex flex-col gap-3 border-b border-foreground/6 px-5 pt-4 ${threadActions ? "pb-4" : "pb-3.5"}`}
     >
       <div className="flex w-full items-start gap-3">
         <SenderAvatar

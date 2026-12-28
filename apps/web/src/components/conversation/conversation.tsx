@@ -138,7 +138,7 @@ export function Conversation({ threadId }: { threadId: string }) {
         <div
           ref={scroller}
           onScroll={onScroll}
-          className={`${SCROLLER} overflow-y-auto ${single ? "" : "scroll-pt-14"}`}
+          className={`${SCROLLER} overflow-y-auto overscroll-y-contain ${single ? "" : "scroll-pt-14"}`}
         >
           <Column ref={content} single={single}>
             <Timeline
