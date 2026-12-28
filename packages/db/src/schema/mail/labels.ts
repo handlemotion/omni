@@ -25,6 +25,8 @@ export const labels = pgTable(
     name: text("name").notNull(),
     /** A colour name from `LABEL_COLORS`, not a hex value. */
     color: text("color").notNull().default("gray"),
+    /** An icon name from `LABEL_ICONS`. */
+    icon: text("icon").notNull().default("tag"),
     parentId: text("parent_id").references(
       () => {
         const result: AnyPgColumn = labels.id;
