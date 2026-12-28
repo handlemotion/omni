@@ -62,6 +62,17 @@
 
   /* The toast's info icon and countdown. */
   --info: oklch(0.585 0.233 277.117);
+  /* Product toasts (copied from eevee): elevated card, hairline edge, soft drop, badge well, and pill actions. */
+  --toast: var(--card);
+  --toast-border: rgb(0 0 0 / 0.075);
+  --toast-shadow: 0 2px 10px rgb(var(--shadow-ink) / 0.045);
+  --toast-badge: rgb(0 0 0 / 0.055);
+  --toast-action: rgb(0 0 0 / 0.065);
+  --toast-action-hover: rgb(0 0 0 / 0.1);
+  --toast-action-active: rgb(0 0 0 / 0.14);
+  --toast-ink: #171717;
+  --toast-ink-foreground: #ffffff;
+  --toast-ink-hover: #2f2f32;
 
   /* Intent UI's names, mapped onto the tokens above. */
   --secondary: #eeeeee; /* Not in the current frame; Intent UI needs it. */
@@ -224,6 +235,16 @@ html[data-theme="dark"] {
   --secondary: #4a3f37;
   --muted: #4a3f37;
   --overlay: #3c332c;
+  --toast: var(--overlay);
+  --toast-border: rgb(255 255 255 / 0.08);
+  --toast-shadow: 0 2px 10px rgb(var(--shadow-ink) / 0.16);
+  --toast-badge: rgb(255 255 255 / 0.09);
+  --toast-action: rgb(255 255 255 / 0.115);
+  --toast-action-hover: rgb(255 255 255 / 0.17);
+  --toast-action-active: rgb(255 255 255 / 0.08);
+  --toast-ink: #f4f4f5;
+  --toast-ink-foreground: #141416;
+  --toast-ink-hover: #e4e4e7;
   --thread-card: color-mix(in oklab, var(--foreground) 4%, var(--background));
   --overlay-border: color-mix(in oklab, var(--foreground) 10%, transparent);
   --tooltip: #4a4038;
@@ -314,6 +335,15 @@ html[data-theme="dark"] {
   --color-card-foreground: var(--card-foreground);
   --color-overlay: var(--overlay);
   --color-overlay-foreground: var(--overlay-foreground);
+  --color-toast: var(--toast);
+  --color-toast-border: var(--toast-border);
+  --color-toast-badge: var(--toast-badge);
+  --color-toast-action: var(--toast-action);
+  --color-toast-action-hover: var(--toast-action-hover);
+  --color-toast-action-active: var(--toast-action-active);
+  --color-toast-ink: var(--toast-ink);
+  --color-toast-ink-foreground: var(--toast-ink-foreground);
+  --color-toast-ink-hover: var(--toast-ink-hover);
   --color-tooltip: var(--tooltip);
   --color-tooltip-foreground: var(--tooltip-foreground);
   --color-navbar: var(--navbar);
