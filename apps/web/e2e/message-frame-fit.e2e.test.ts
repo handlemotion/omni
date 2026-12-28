@@ -136,3 +136,28 @@ test("an email that sizes its page to 100% height shows whole, never scrolls ins
   await expect.poll(() => scroller.evaluate((el: Element) => el.scrollTop)).toBeGreaterThan(before);
   await close();
 });
+
+async function framePadding(
+  frame: ReturnType<Awaited<ReturnType<typeof openFixture>>["page"]["locator"]>,
+) {
+  return frame.evaluate((f: HTMLIFrameElement) => {
+    const doc = f.contentDocument;
+    if (!doc?.defaultView) return null;
+    const cs = doc.defaultView.getComputedStyle(doc.documentElement);
+    return { left: Number.parseFloat(cs.paddingLeft), right: Number.parseFloat(cs.paddingRight) };
+  });
+}
+
+test("table HTML emails without their own side padding keep the frame gutters, while self-padded layouts stay edge-to-edge", async () => {
+  const unpadded = await openFixture("newsletter-html-only.eml");
+  const unpaddedFrame = unpadded.page.locator(FRAME);
+  await unpaddedFrame.and(unpadded.page.locator("[data-scheme]")).waitFor();
+  expect(await framePadding(unpaddedFrame)).toEqual({ left: 20, right: 20 });
+  await unpadded.close();
+
+  const padded = await openFixture("receipt-dark-mode-partial.eml");
+  const paddedFrame = padded.page.locator(FRAME);
+  await paddedFrame.and(padded.page.locator("[data-scheme]")).waitFor();
+  expect(await framePadding(paddedFrame)).toEqual({ left: 0, right: 0 });
+  await padded.close();
+});

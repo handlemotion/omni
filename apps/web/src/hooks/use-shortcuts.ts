@@ -63,14 +63,25 @@ export function useAvailableShortcuts() {
   ) satisfies ReadonlySet<ShortcutId>;
 }
 
-const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditable=false])";
-const OWN_KEYS = "[role=dialog], [role=alertdialog], [role=menu], [role=listbox], [role=combobox]";
-const NATIVE = new Set(["Enter", "ArrowDown", "ArrowUp"]);
+export const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditable=false])";
+export const OWN_KEYS =
+  "[role=dialog], [role=alertdialog], [role=menu], [role=listbox], [role=combobox]";
+const ARROW_KEYS =
+  "[role=grid], [role=tablist], [role=radiogroup], [role=slider], [role=tree], [role=spinbutton]";
+
+function leavesKeyToWidget(key: string, target: Element | null) {
+  if (!key.startsWith("Mod+") && (target?.closest(EDITABLE) || target?.closest(OWN_KEYS))) {
+    return true;
+  }
+  const focused = target && target !== document.body && target !== document.documentElement;
+  if (focused && key === "Enter") return true;
+  return (key === "ArrowDown" || key === "ArrowUp") && !!target?.closest(ARROW_KEYS);
+}
 
 /**
  * The one document key listener. Plain keys never fire while typing in a field or inside a
- * dialog or menu (⌘ chords do), and it leaves alone any key a focused widget already handled (`defaultPrevented`): React
- * Aria's list moves with the arrows itself and opens a row on Enter.
+ * dialog or menu (⌘ chords do), and it leaves alone any key a focused widget already handled (`defaultPrevented`):
+ * Enter on any focused control, and arrows inside grids, tabs, sliders and similar widgets.
  */
 export function useShortcutListener() {
   useEffect(() => {
@@ -80,10 +91,7 @@ export function useShortcutListener() {
       const key = eventKey(event);
       if (!key) return;
       const target = event.target instanceof Element ? event.target : null;
-      const focused = target && target !== document.body && target !== document.documentElement;
-      const chord = key.startsWith("Mod+");
-      if (!chord && (target?.closest(EDITABLE) || target?.closest(OWN_KEYS))) return;
-      if (focused && NATIVE.has(key)) return;
+      if (leavesKeyToWidget(key, target)) return;
       const ids = match(key);
       if (ids === "pending") event.preventDefault();
       else if (ids?.some((id) => runShortcut(id))) event.preventDefault();

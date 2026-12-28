@@ -5,6 +5,7 @@ import {
   createMailbox,
   createTestDatabase,
   grant,
+  seedMessage,
   signInWithPersonalSpace,
   startMailServiceEndpoint,
   startWorker,
@@ -75,5 +76,83 @@ test("Mail's compose key works in Mail only, and ⌘K offers it there only", asy
   await menu.waitFor({ state: "hidden" });
   await page.keyboard.press("c");
   await composer.waitFor();
+  await context.close();
+});
+
+test("ArrowDown, ArrowUp, j and k step through open emails after clicking a row or a reader button", async () => {
+  const email = "sam@arrows.test";
+  const org = await createOrgWithOwner(db, { name: "Arrows", slug: "arrows", ownerEmail: email });
+  const box = await createMailbox(db, org.orgId, email, "personal");
+  await grant(db, org.orgId, box.id, org.memberId);
+
+  const first = await seedMessage(db, box, {
+    subject: "First thread",
+    fromAddress: "a@arrows.test",
+    text: "One",
+    uid: 1,
+    sentAt: new Date(Date.now() - 10_000),
+  });
+  const second = await seedMessage(db, box, {
+    subject: "Second thread",
+    fromAddress: "b@arrows.test",
+    text: "Two",
+    uid: 2,
+    sentAt: new Date(Date.now() - 20_000),
+  });
+  const third = await seedMessage(db, box, {
+    subject: "Third thread",
+    fromAddress: "c@arrows.test",
+    text: "Three",
+    uid: 3,
+    sentAt: new Date(Date.now() - 30_000),
+  });
+
+  const origin = String(worker.url);
+  const cookie = await signInWithPersonalSpace({ url: new URL(origin) }, db, email);
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await context.addCookies(
+    cookie.split("; ").map((pair) => {
+      const at = pair.indexOf("=");
+      return { name: pair.slice(0, at), value: pair.slice(at + 1), url: origin };
+    }),
+  );
+  const page = await context.newPage();
+  await page.goto(new URL("/arrows/mail/inbox", origin).toString());
+  const rows = page.locator("[data-key]");
+  await rows.first().waitFor();
+
+  await rows.nth(0).click();
+  await page.getByRole("region", { name: "Conversation" }).waitFor();
+  await expect.poll(() => page.url()).toContain(first.threadId);
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(() => page.url()).toContain(second.threadId);
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(() => page.url()).toContain(third.threadId);
+  await page.keyboard.press("ArrowUp");
+  await expect.poll(() => page.url()).toContain(second.threadId);
+  await page.keyboard.press("ArrowUp");
+  await expect.poll(() => page.url()).toContain(first.threadId);
+
+  await page.keyboard.press("j");
+  await expect.poll(() => page.url()).toContain(second.threadId);
+  await page.keyboard.press("j");
+  await expect.poll(() => page.url()).toContain(third.threadId);
+  await page.keyboard.press("k");
+  await expect.poll(() => page.url()).toContain(second.threadId);
+
+  await page.getByRole("button", { name: "Show details" }).focus();
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(() => page.url()).toContain(third.threadId);
+
+  await page.keyboard.press("Escape");
+  await page.waitForURL(/\/mail\/inbox$/);
+  await rows.nth(0).focus();
+  await page.keyboard.press("ArrowDown");
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.activeElement?.closest("[data-key]")?.getAttribute("data-key")),
+    )
+    .toBe(second.threadId);
+  expect(page.url()).toMatch(/\/mail\/inbox$/);
   await context.close();
 });
