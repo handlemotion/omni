@@ -1,5 +1,6 @@
 export { chooseTriageClient, triage, type TriageClient } from "./triage.ts";
 export { createJevClient } from "./jev.ts";
+export { STALE_AFTER_DAYS } from "./policy.ts";
 export { triageInputFor } from "./input.ts";
 export {
   judgeFileRelevance,

@@ -1,24 +1,90 @@
-import { and, asc, eq, isNull, notExists, or, sql, type Column } from "drizzle-orm";
+import { AI_LABELS } from "@omni/contracts";
+import {
+  and,
+  asc,
+  eq,
+  exists,
+  inArray,
+  isNull,
+  lt,
+  notExists,
+  or,
+  sql,
+  type Column,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Db } from "../client.ts";
 import type { Ex } from "../pg.ts";
-import { aiUsage, mailboxes, messages, threads } from "../schema/index.ts";
+import {
+  aiUsage,
+  labels,
+  listUnsubscribes,
+  mailboxAccess,
+  mailboxes,
+  mailboxFolders,
+  messageLocations,
+  messages,
+  threadLabelDismissals,
+  threadLabels,
+  threads,
+} from "../schema/index.ts";
 
 const isDistinctFrom = (column: Column, value: string) => sql`${column} is distinct from ${value}`;
 
-/** A thread with its messages oldest first and every address that counts as "us" in its org. */
+function addressesFor(db: Db, thread: { orgId: string; mailboxId: string; kind: string }) {
+  const inOrg = eq(mailboxes.orgId, thread.orgId);
+  if (thread.kind === "shared") {
+    return db.select({ address: mailboxes.address }).from(mailboxes).where(inOrg);
+  }
+  const theirs = alias(mailboxAccess, "theirs");
+  return db
+    .select({ address: mailboxes.address })
+    .from(mailboxes)
+    .where(
+      and(
+        inOrg,
+        or(
+          eq(mailboxes.id, thread.mailboxId),
+          and(
+            eq(mailboxes.kind, "personal"),
+            exists(
+              db
+                .select({ one: sql`1` })
+                .from(mailboxAccess)
+                .innerJoin(theirs, eq(theirs.memberId, mailboxAccess.memberId))
+                .where(
+                  and(
+                    eq(mailboxAccess.mailboxId, mailboxes.id),
+                    eq(theirs.mailboxId, thread.mailboxId),
+                  ),
+                ),
+            ),
+          ),
+        ),
+      ),
+    );
+}
+
+/**
+ * A thread with its messages oldest first. `fromUs` is whether the reader's side wrote one: from
+ * one of their addresses, or, whatever address it carries (an alias), sent through Wok or filed in
+ * the mailbox's Sent folder.
+ */
 export async function loadThreadForAi(db: Db, threadId: string) {
   const [thread] = await db
     .select({
       id: threads.id,
       orgId: threads.orgId,
       mailboxId: threads.mailboxId,
+      kind: mailboxes.kind,
       triage: threads.triage,
       triageSource: threads.triageSource,
       triageMessageId: threads.triageMessageId,
+      triageCheckedAt: threads.triageCheckedAt,
       summaryMessageId: threads.summaryMessageId,
     })
     .from(threads)
+    .innerJoin(mailboxes, eq(mailboxes.id, threads.mailboxId))
     .where(eq(threads.id, threadId));
   if (!thread) return null;
 
@@ -31,20 +97,131 @@ export async function loadThreadForAi(db: Db, threadId: string) {
         fromAddress: messages.fromAddress,
         cleanText: messages.cleanText,
         sentAt: messages.sentAt,
+        automated: messages.automated,
+        listUnsubscribe: messages.listUnsubscribe,
+        unsubscribed: sql<boolean>`${listUnsubscribes.id} is not null`,
+        sent: sql<boolean>`(${messages.sentByMemberId} is not null or ${exists(
+          db
+            .select({ one: sql`1` })
+            .from(messageLocations)
+            .innerJoin(mailboxFolders, eq(mailboxFolders.id, messageLocations.folderId))
+            .where(
+              and(eq(messageLocations.messageId, messages.id), eq(mailboxFolders.role, "sent")),
+            ),
+        )})`,
       })
       .from(messages)
+      .leftJoin(
+        listUnsubscribes,
+        and(
+          eq(listUnsubscribes.mailboxId, messages.mailboxId),
+          eq(listUnsubscribes.sender, sql`lower(${messages.fromAddress})`),
+        ),
+      )
       .where(eq(messages.threadId, threadId))
       .orderBy(asc(messages.sentAt), asc(messages.id)),
-    db
-      .select({ address: mailboxes.address })
-      .from(mailboxes)
-      .where(eq(mailboxes.orgId, thread.orgId)),
+    addressesFor(db, thread),
   ]);
+  const self = new Set(own.map((m) => m.address.toLowerCase()));
   return {
     ...thread,
-    messages: rows,
-    selfAddresses: new Set(own.map((m) => m.address.toLowerCase())),
+    messages: rows.map(({ sent, ...row }) => ({
+      ...row,
+      fromUs: sent || self.has(row.fromAddress.toLowerCase()),
+    })),
   };
+}
+
+/**
+ * The labels the AI may put on a thread: every label of each member who can see its mailbox, but
+ * those already on it and those their owner took off it. Oldest first.
+ */
+export async function labelsForAi(db: Db, thread: { id: string; mailboxId: string }) {
+  const parent = alias(labels, "parent");
+  const onThread = (marks: typeof threadLabels | typeof threadLabelDismissals) =>
+    db
+      .select({ one: sql`1` })
+      .from(marks)
+      .where(and(eq(marks.labelId, labels.id), eq(marks.threadId, thread.id)));
+  return db
+    .select({
+      id: labels.id,
+      memberId: labels.memberId,
+      name: labels.name,
+      parent: parent.name,
+    })
+    .from(labels)
+    .innerJoin(
+      mailboxAccess,
+      and(
+        eq(mailboxAccess.memberId, labels.memberId),
+        eq(mailboxAccess.mailboxId, thread.mailboxId),
+        eq(mailboxAccess.orgId, labels.orgId),
+      ),
+    )
+    .leftJoin(parent, eq(parent.id, labels.parentId))
+    .where(and(notExists(onThread(threadLabels)), notExists(onThread(threadLabelDismissals))))
+    .orderBy(asc(labels.createdAt), asc(labels.id));
+}
+
+/**
+ * Puts the AI's labels on a thread. Reads them again as it writes, so a label deleted, or taken
+ * off, while the model ran is left out. Safe to run twice.
+ */
+export async function addAiLabels(db: Ex, threadId: string, labelIds: readonly string[]) {
+  if (labelIds.length === 0) return;
+  await db
+    .insert(threadLabels)
+    .select(
+      db
+        .select({
+          orgId: labels.orgId,
+          threadId: sql<string>`${threadId}::text`.as("thread_id"),
+          labelId: labels.id,
+          memberId: labels.memberId,
+          createdAt: sql<Date>`now()`.as("created_at"),
+        })
+        .from(labels)
+        .where(
+          and(
+            inArray(labels.id, [...labelIds]),
+            notExists(
+              db
+                .select({ one: sql`1` })
+                .from(threadLabelDismissals)
+                .where(
+                  and(
+                    eq(threadLabelDismissals.labelId, labels.id),
+                    eq(threadLabelDismissals.threadId, threadId),
+                  ),
+                ),
+            ),
+          ),
+        ),
+    )
+    .onConflictDoNothing();
+}
+
+/**
+ * Threads the AI filed under Needs reply or Awaiting reply and last judged before `before` (or
+ * before that was recorded), longest unchecked first. A person's own filing is never re-checked.
+ */
+export async function listThreadsToRecheck(db: Db, input: { before: Date; limit: number }) {
+  return db
+    .select({ threadId: threads.id, mailboxId: threads.mailboxId, orgId: threads.orgId })
+    .from(threads)
+    .where(
+      and(
+        eq(threads.triageSource, "ai"),
+        inArray(
+          threads.triage,
+          AI_LABELS.map((label) => label.id),
+        ),
+        or(isNull(threads.triageCheckedAt), lt(threads.triageCheckedAt, input.before)),
+      ),
+    )
+    .orderBy(sql`${threads.triageCheckedAt} asc nulls first`, asc(threads.id))
+    .limit(input.limit);
 }
 
 /**
@@ -71,6 +248,7 @@ export async function saveTriage(
       triageSource: "ai",
       triageMessageId: result.messageId,
       triagePausedUntil: null,
+      triageCheckedAt: new Date(),
       updatedAt: new Date(),
     })
     .where(

@@ -12,7 +12,7 @@ import type { BillingRun } from "./billing-run.ts";
 import { calendarArrived, calendarMinute } from "./calendar/jobs.ts";
 import type { JobError } from "./job-effects.ts";
 import type { Logger } from "./log.ts";
-import { mailMinute } from "./mail/jobs.ts";
+import { mailDaily, mailMinute } from "./mail/jobs.ts";
 import { consumeMeetingDocMessage } from "./meetings/doc.ts";
 import { consumeMeetingMessage } from "./meetings/queue.ts";
 import { meetingsMinute } from "./meetings/sweep.ts";
@@ -23,7 +23,6 @@ import { foldLive, type FoldAuthor, type FoldOutcome } from "./storage/live-fold
 import { sealSignatures } from "./storage/seal.ts";
 import { journalStorageDocs } from "./storage/journal.ts";
 import { indexStorageTexts } from "./storage/texts.ts";
-import { cleanupExpiredUploads } from "./uploads.ts";
 
 export interface Module extends ModuleLifecycle {
   /** Every minute. Safe to run twice, and bounded per run. */
@@ -63,7 +62,7 @@ export interface Module extends ModuleLifecycle {
 const mail: Module = {
   name: "mail",
   minute: mailMinute,
-  daily: cleanupExpiredUploads,
+  daily: mailDaily,
 };
 
 const storage: Module = {

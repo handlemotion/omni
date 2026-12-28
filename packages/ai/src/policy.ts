@@ -1,17 +1,24 @@
 import { NO_USAGE, type Bucket, type TriageInput, type TriageResult } from "./types.ts";
 
-export const DEFAULT_AUTO_FILE_THRESHOLD = 0.85;
+export const DEFAULT_AUTO_FILE_THRESHOLD = 0.7;
+
+/** A thread nobody answered for this many days leaves Needs reply and Awaiting reply. */
+export const STALE_AFTER_DAYS = 30;
 
 const CHARS_PER_TOKEN = 3;
 const TRUNCATION_MARKER = "\n[truncated]";
 
 /**
- * The one case code settles without a model: the reader replied with no words at all (an empty
+ * The cases code settles without a model. Mail from a list the reader left is noise, whatever it
+ * asks. And the reader replied with no words at all (an empty
  * body, a lone "👍", only an attachment). Such a reply asks nothing, so the thread gets no lane. A
  * first message is left to the model, since its subject may carry the ask. Everything else,
  * including every other reader-sent message, needs a judgment.
  */
 export const triageByRule: (input: TriageInput) => TriageResult | null = (input) => {
+  if (!input.latestFromUs && input.list?.unsubscribed) {
+    return { bucket: "noise", confidence: 1, source: "rule", usage: NO_USAGE };
+  }
   if (input.latestFromUs && input.messageCount > 1 && !/[\p{L}\p{N}]/u.test(input.latestText)) {
     return { bucket: null, confidence: 1, source: "rule", usage: NO_USAGE };
   }

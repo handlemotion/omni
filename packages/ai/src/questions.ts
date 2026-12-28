@@ -1,3 +1,6 @@
+/** Google's decision model. It has no dated versions, so an override goes through the client. */
+export const GEMINI_MODEL = "gemini-decision-2";
+
 /** Pinned so an alias move can't shift answers under tuned thresholds. Override per client. */
 export const JEV_MODEL = "jev-1.14.0";
 
@@ -7,7 +10,7 @@ export const NOUL_YES = 0.7;
 export const NOUL_NO = 0.3;
 
 /**
- * Confidence ceiling when a judgment the table needed sat between the bands. Below the 0.85
+ * Confidence ceiling when a judgment the table needed sat between the bands. Below the 0.7
  * auto-file threshold, so `laneFor` sends the thread to Unsure.
  */
 export const UNSETTLED_CONFIDENCE_CAP = 0.5;
@@ -55,6 +58,16 @@ export const TRIAGE_QUESTIONS = {
       true: "A newsletter, marketing offer, sale, digest, or announcement sent to a mailing list.",
       false:
         "A message to the reader personally, or a notice about the reader's own account or order.",
+    },
+  },
+  campaign: {
+    type: "noul",
+    instructions:
+      "Is `latest_message` outreach a company sends to its sign-ups, users or prospects, even if it is signed by a person?",
+    criteria: {
+      true: "An onboarding check-in, a request for feedback from people who signed up, a cold sales pitch, an offer to book a demo, or a win-back message that would read the same for many recipients.",
+      false:
+        "A message about a matter the reader and the sender already share, such as a project, an order, a meeting, or a question only this reader can answer.",
     },
   },
   promises_follow_up: {
@@ -121,6 +134,42 @@ export const SENT_QUESTIONS = {
 
 export type SentJudgment = keyof typeof SENT_QUESTIONS;
 export const SENT_JUDGMENTS = Object.keys(SENT_QUESTIONS) as SentJudgment[];
+
+/** The question a re-check adds: is an unanswered thread still worth a label after `days` days? */
+export function stillOpenQuestion(days: number, latestFromUs: boolean) {
+  const who = latestFromUs ? "the recipients" : "the reader";
+  const result: NoulQuestion = {
+    type: "noul",
+    instructions: `\`latest_message\` was sent ${days} days ago and has had no answer. Is an answer from ${who} still needed?`,
+    criteria: {
+      true: "The question, decision or request is still open and an answer would still be useful now.",
+      false:
+        "The moment has passed: the event or deadline is over, the matter no longer needs an answer, or the message said it was fine not to answer.",
+    },
+  };
+  return result;
+}
+
+/** At most this many of the members' own labels are asked about for one thread. */
+export const MAX_LABEL_QUESTIONS = 200;
+/** At most this many of one member's labels are put on a thread at once, most likely first. */
+export const MAX_ADDED_LABELS = 3;
+/** Above `NOUL_YES`: a label nobody asked for costs more than one left off. */
+export const LABEL_YES = 0.8;
+
+/** One Noul per label a member made. The name, and the label it sits under, ride in the question. */
+export function labelQuestion(name: string, parent?: string | null) {
+  const path = parent ? `${parent} / ${name}` : name;
+  const result: NoulQuestion = {
+    type: "noul",
+    instructions: `Does this email thread belong under the reader's mail label "${path}"?`,
+    criteria: {
+      true: `Someone who keeps a label named "${path}" would file this thread under it.`,
+      false: `The thread is about something else, or only mentions "${path}" in passing.`,
+    },
+  };
+  return result;
+}
 
 /** Shared facts for every relevance question. `{today}` is filled in by `search.ts`. */
 export const SEARCH_NOTE =

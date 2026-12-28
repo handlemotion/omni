@@ -1,29 +1,5 @@
 import { z } from "zod";
-import { decide, decideSent, type Decision } from "./decide.ts";
-import {
-  decidePriority,
-  pickAssignee,
-  pickTags,
-  tagQuestions,
-  teammateQuestions,
-  type PriorityJudgments,
-} from "./helpdesk.ts";
-import { truncateToTokens } from "./policy.ts";
-import {
-  JEV_EARLIER_MESSAGE_TOKENS,
-  JEV_EARLIER_MESSAGES,
-  JEV_LATEST_MESSAGE_TOKENS,
-  JEV_MODEL,
-  JUDGMENTS,
-  PRIORITY_JUDGMENTS,
-  PRIORITY_QUESTIONS,
-  READER_NOTE,
-  SENT_JUDGMENTS,
-  SENT_NOTE,
-  SENT_QUESTIONS,
-  TRIAGE_QUESTIONS,
-} from "./questions.ts";
-import type { TriageInput, TriageResult } from "./types.ts";
+import { JEV_MODEL } from "./questions.ts";
 
 export const TYPESAFE_API_URL = "https://api.typesafe.ai";
 const TIMEOUT_MS = 20_000;
@@ -59,77 +35,6 @@ export class JevError extends Error {
     this.name = "JevError";
     this.status = status;
   }
-}
-
-function earlierMessages(input: TriageInput) {
-  const earlier = (input.earlierMessages ?? []).slice(-JEV_EARLIER_MESSAGES);
-  if (earlier.length === 0) return {};
-  return {
-    earlier_messages: earlier.map((m) => ({
-      from: m.fromUs ? "the reader" : m.from,
-      text: truncateToTokens(m.text, JEV_EARLIER_MESSAGE_TOKENS),
-    })),
-  };
-}
-
-/**
- * What a person would look at to sort a thread someone else wrote last. Built field by field
- * from the spec's triage inputs: never HTML, attachments, or anything else the caller's object
- * happens to carry. Untrusted text only ever lands in string values, so JSON escaping keeps it
- * from forging keys.
- */
-export function triageState(input: TriageInput) {
-  const list = input.list ?? {};
-  return {
-    reader_note: READER_NOTE,
-    sender: input.from.name
-      ? { name: input.from.name, address: input.from.address }
-      : { address: input.from.address },
-    subject: input.subject,
-    latest_message: truncateToTokens(input.latestText, JEV_LATEST_MESSAGE_TOKENS),
-    thread: {
-      message_count: input.messageCount,
-      reader_has_replied_before: input.repliedBefore,
-      ...earlierMessages(input),
-    },
-    mail_headers: {
-      has_list_unsubscribe: list.listUnsubscribe ?? false,
-      ...(list.listId && { list_id: list.listId }),
-      ...(list.precedence && { precedence: list.precedence }),
-      ...(list.autoSubmitted && { auto_submitted: list.autoSubmitted }),
-    },
-  };
-}
-
-/**
- * What a person would look at to tell whether the reader's own latest message asks for
- * something. No sender (it is the reader) and no list headers (the reader's own mail).
- */
-export function sentState(input: TriageInput) {
-  return {
-    reader_note: SENT_NOTE,
-    subject: input.subject,
-    latest_message: truncateToTokens(input.latestText, JEV_LATEST_MESSAGE_TOKENS),
-    thread: { message_count: input.messageCount, ...earlierMessages(input) },
-  };
-}
-
-/**
- * The exact body sent to `POST /v1/systemone`. Exported so callers can log or replay it. A
- * customer's message on a shared inbox adds the priority and tag questions to the same request:
- * same state, read and paid for once.
- */
-export function jevTriageRequest(input: TriageInput, model = JEV_MODEL) {
-  if (input.latestFromUs) return { model, state: sentState(input), questions: SENT_QUESTIONS };
-  const questions = input.helpdesk
-    ? {
-        ...TRIAGE_QUESTIONS,
-        ...PRIORITY_QUESTIONS,
-        ...tagQuestions(input.helpdesk.tags).questions,
-        ...teammateQuestions(input.helpdesk.teammates).questions,
-      }
-    : TRIAGE_QUESTIONS;
-  return { model, state: triageState(input), questions };
 }
 
 export const NoulAnswer = z.object({ type: z.literal("noul"), noul: z.number().min(0).max(1) });
@@ -174,44 +79,4 @@ export function nouls(response: { answers: Record<string, unknown> }, keys: read
     judgments[key] = answer.data.noul;
   }
   return judgments;
-}
-
-/** Triage through Jev's judgments and the truth table. Errors throw; there is no fallback. */
-export async function triageWithJev(client: JevClient, input: TriageInput) {
-  const response = await ask(client, jevTriageRequest(input, client.model));
-  const { bucket, confidence }: Decision = input.latestFromUs
-    ? decideSent(nouls(response, SENT_JUDGMENTS) as Parameters<typeof decideSent>[0])
-    : decide(nouls(response, JUDGMENTS) as Parameters<typeof decide>[0]);
-  const result: TriageResult = {
-    bucket,
-    confidence,
-    source: "ai",
-    usage: { tokensIn: response.usage.input_tokens, tokensOut: response.usage.output_tokens },
-    model: response.model,
-  };
-  if (input.helpdesk && !input.latestFromUs) {
-    const { asked } = tagQuestions(input.helpdesk.tags);
-    const tagNouls = nouls(
-      response,
-      asked.map((_, i) => `tag_${i}`),
-    );
-    const team = teammateQuestions(input.helpdesk.teammates).asked;
-    const teamNouls = nouls(
-      response,
-      team.map((_, i) => `teammate_${i}`),
-    );
-    result.helpdesk = {
-      priority: decidePriority(nouls(response, PRIORITY_JUDGMENTS) as PriorityJudgments, bucket),
-      tagIds: pickTags(
-        asked,
-        asked.map((_, i) => tagNouls[`tag_${i}`] ?? 0),
-      ),
-      assigneeId: pickAssignee(
-        team,
-        team.map((_, i) => teamNouls[`teammate_${i}`] ?? 0),
-        bucket,
-      ),
-    };
-  }
-  return result satisfies TriageResult;
 }

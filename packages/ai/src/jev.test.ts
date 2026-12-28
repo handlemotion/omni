@@ -17,6 +17,7 @@ const answers = {
   expects_reply: 0.96,
   automated: 0.03,
   bulk: 0.02,
+  campaign: 0.03,
   promises_follow_up: 0.1,
   concerns_reader: 0.9,
 };
@@ -126,7 +127,10 @@ describe("triage on Jev", () => {
 describe("chooseTriageClient", () => {
   const anthropic = { messages: {} } as ModelClient;
 
-  it("defaults to Jev when a TypeSafe key is set and to Claude otherwise", () => {
+  it("defaults to Gemini, then Jev, then Claude, by which keys are set", () => {
+    expect(chooseTriageClient({ anthropic, geminiApiKey: "g", typesafeApiKey: "k" })).toMatchObject(
+      { provider: "gemini" },
+    );
     expect(chooseTriageClient({ anthropic, typesafeApiKey: "k" })).toMatchObject({
       provider: "jev",
     });
@@ -136,7 +140,10 @@ describe("chooseTriageClient", () => {
     );
   });
 
-  it("refuses Jev without a key rather than silently using Claude", () => {
+  it("refuses a chosen provider without its key rather than silently using another", () => {
+    expect(() =>
+      chooseTriageClient({ anthropic, provider: "gemini", typesafeApiKey: "k" }),
+    ).toThrow(/GEMINI_API_KEY/);
     expect(() => chooseTriageClient({ anthropic, provider: "jev" })).toThrow(/TYPESAFE_API_KEY/);
   });
 });

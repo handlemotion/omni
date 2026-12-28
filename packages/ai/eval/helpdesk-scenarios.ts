@@ -42,12 +42,14 @@ async function stored(eml: string) {
     fromAddress: message.from?.address ?? "",
     subject: message.subject,
     cleanText: cleanMessage(message).cleanText,
+    listUnsubscribe: message.signals.listUnsubscribe,
+    automated: message.automated !== null,
   } satisfies ThreadMessage;
 }
 
 export async function helpdeskSteps() {
   const manifest = helpdeskManifest();
-  const isUs = (address: string) => address.toLowerCase() === manifest.inbox;
+  const isUs = (message: ThreadMessage) => message.fromAddress.toLowerCase() === manifest.inbox;
   const helpdesk = {
     tags: manifest.tags.map((t) => ({ id: t.name, name: t.name, description: t.description })),
     teammates: manifest.teammates.map((t) => ({ id: t.key, role: t.role })),
