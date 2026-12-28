@@ -16,7 +16,7 @@ import { classify } from "@/lib/failure.ts";
 import { ReplyComposer } from "../compose/composer.tsx";
 import { ComposerProvider, useComposerState } from "../compose/composer-state.tsx";
 import { FloatingCopyCode } from "../compose/floating-actions.tsx";
-import { ConversationHeader } from "./conversation-header.tsx";
+import { ConversationHeader, ThreadActions, ThreadLabels } from "./conversation-header.tsx";
 import { FloatingPager, useReaderView } from "./email-view.tsx";
 import { AddedLine, MessageItem, PendingItem, scrollToMessage } from "./message.tsx";
 import { READING } from "./reading.ts";
@@ -75,7 +75,7 @@ export function Conversation({ threadId }: { threadId: string }) {
 
   return (
     <section aria-label="Conversation" className={SECTION}>
-      <ConversationHeader thread={thread} />
+      <ConversationHeader thread={thread} single={single} />
       <ComposerProvider
         key={threadId}
         threadId={threadId}
@@ -153,7 +153,7 @@ function isSingleEmail(thread: Thread | undefined, pending: number) {
 const SECTION = "flex min-w-0 flex-1 flex-col";
 const SCROLLER = "flex min-h-0 flex-1 flex-col";
 const COLUMN_SINGLE = `flex grow flex-col ${READING}`;
-const COLUMN_THREAD = `flex grow flex-col gap-3 px-3 pt-3 ${READING}`;
+const COLUMN_THREAD = `flex grow flex-col gap-3 px-3 ${READING}`;
 
 function Column({ single, children }: { single: boolean; children: ReactNode }) {
   const composer = useComposerState();
@@ -264,6 +264,8 @@ function Timeline(props: {
           subject={subject}
           isFirst={index === 0}
           card={!single}
+          threadActions={single ? <ThreadActions thread={thread} compact /> : undefined}
+          threadLabels={single ? <ThreadLabels thread={thread} /> : undefined}
           repliedTo={message.inReplyTo ? byHeader.get(message.inReplyTo) : undefined}
           onShow={show}
         />

@@ -48,7 +48,7 @@ export const dropdownItemStyles = tv({
     "group relative cursor-default select-none rounded-[6px] outline-0",
     "text-[13px] tracking-[-0.01em] text-foreground forced-colors:text-[CanvasText]",
     "*:data-[slot=avatar]:*:me-(--me-icon) *:data-[slot=avatar]:me-(--me-icon) [&>[data-slot=avatar]:has(~[slot=description])]:row-span-2 *:data-[slot=avatar]:[--avatar-size:--spacing(5)] sm:*:data-[slot=avatar]:[--avatar-size:--spacing(4)]",
-    "[&_svg:not([class*='text-'])]:text-muted-foreground *:[svg:not([data-slot='check-indicator'])]:col-start-1 *:[svg:not([data-slot='check-indicator'])]:row-start-1 *:[svg:not([data-slot='check-indicator'])]:-ms-0.5 *:[svg:not([data-slot='check-indicator'])]:me-(--me-icon) *:[svg]:shrink-0",
+    "[&_svg:not([class*='text-'])]:text-subtle-foreground *:[svg:not([data-slot='check-indicator'])]:col-start-1 *:[svg:not([data-slot='check-indicator'])]:row-start-1 *:[svg:not([data-slot='check-indicator'])]:-ms-0.5 *:[svg:not([data-slot='check-indicator'])]:me-(--me-icon) *:[svg]:shrink-0 *:[span[data-slot='icon']]:col-start-1 *:[span[data-slot='icon']]:row-start-1 *:[span[data-slot='icon']]:-ms-0.5 *:[span[data-slot='icon']]:me-(--me-icon)",
     "[&>svg:not(:has(~[slot=description]))]:size-5 sm:[&>svg:not(:has(~[slot=description]))]:size-3.5",
     "[&>svg:not([class*='w-']):has(~[slot=description])]:w-5 sm:[&>svg:not([class*='w-']):has(~[slot=description])]:w-3.5 [&>svg:has(~[slot=description])]:h-lh",
     "[&>[slot=label]+svg:not([data-slot='check-indicator'])]:absolute [&>[slot=label]+svg:not([data-slot='check-indicator'])]:inset-e-0 [&>[slot=label]+svg:not([data-slot='check-indicator'])]:top-1",

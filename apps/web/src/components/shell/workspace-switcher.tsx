@@ -28,28 +28,26 @@ import { useOpenWorkspace, useWorkspaces } from "@/hooks/use-workspaces.ts";
 export function WorkspaceMark({ workspace, size }: { workspace: Workspace; size: number }) {
   return (
     <Avatar
-      isSquare
       src={workspace.logo}
       initials={workspace.name.slice(0, 1).toUpperCase()}
       className={
         workspace.logo
           ? "bg-muted text-foreground outline-0 mix-blend-tint"
-          : "bg-background text-foreground outline-0 ring-1 ring-foreground/8"
+          : "bg-accent text-foreground outline-0"
       }
       style={{ "--avatar-size": `${size}px` } as CSSProperties}
     />
   );
 }
 
-function TriggerMark(props: { workspace: Workspace; busy: boolean }) {
+function TriggerMark(props: { workspace: Workspace; busy: boolean; size?: number }) {
+  const size = props.size ?? 18;
   return (
-    <span className="grid size-icon shrink-0 place-items-center">
+    <span className="grid shrink-0 place-items-center" style={{ width: size, height: size }}>
       {props.busy ? (
         <Loader className="size-icon text-muted-foreground" />
       ) : (
-        <span className="-m-[1.5px]">
-          <WorkspaceMark workspace={props.workspace} size={18} />
-        </span>
+        <WorkspaceMark workspace={props.workspace} size={size} />
       )}
     </span>
   );
@@ -124,9 +122,17 @@ export function WorkspaceSwitcher({
       <MenuTrigger>
         <SidebarItemTrigger
           aria-label={`Switch workspace, currently ${label(active)}`}
-          className={workspacesOnly ? undefined : "w-8 justify-center"}
+          className={
+            workspacesOnly
+              ? undefined
+              : "size-7 justify-center rounded-full p-0 transition-opacity hover:bg-transparent hover:opacity-80 aria-expanded:bg-transparent aria-expanded:opacity-80"
+          }
         >
-          <TriggerMark workspace={active} busy={openWorkspace.isPending || pending} />
+          <TriggerMark
+            workspace={active}
+            busy={openWorkspace.isPending || pending}
+            size={workspacesOnly ? 18 : 28}
+          />
           {workspacesOnly && <span className="min-w-0 truncate">{label(active)}</span>}
           {workspacesOnly && (
             <IconChevronsUpDown className="ms-auto -me-[1.5px] size-3.5 shrink-0 text-subtle-foreground group-hover/sidebar-item:text-foreground group-aria-expanded/sidebar-item:text-foreground" />

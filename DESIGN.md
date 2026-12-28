@@ -65,7 +65,8 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   icon-only ones included; an open email's bar and the composer's are the exceptions. Buttons are
   fully round. The top bar's controls are 32px tall pills: each view is a borderless text-only
   pill (filled `accent` when current), Search a filled field that searches mail on Enter, the
-  accounts bordered, Compose `primary`. The workspace's mark keeps its square.
+  accounts bordered, Compose `primary`. The workspace's mark is a 28px circle with no ring or hover
+  backdrop, dimming slightly on hover.
 - **Lists scroll behind the top bar** under `TopFade`, and end 10px short of the window's edge.
 - **Brand.** The brand is orange (`brand`): sign-in, onboarding and its toasts. A primary
   button is light blue (`primary-button`). `primary` is the accent color: selected and active components, with
