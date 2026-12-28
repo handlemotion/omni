@@ -249,7 +249,7 @@ html[data-theme="dark"] {
   --well: #261f1a;
   --well-hover: #2e2620;
   --hairline-line: #4a3f37;
-  --shadow-button: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --shadow-button: none;
   --shadow-overlay:
     0 1px 2px -1px rgb(var(--shadow-ink) / 0.3), 0 6px 10px -6px rgb(var(--shadow-ink) / 0.45);
   /* A step above the overlay and the accent: selected pills, key chips. */
