@@ -30,12 +30,13 @@ import { workspaceHome } from "@/lib/workspaces.ts";
 export function WorkspaceMark({ workspace, size }: { workspace: Workspace; size: number }) {
   return (
     <Avatar
+      isSquare
       src={workspace.logo}
       initials={workspace.name.slice(0, 1).toUpperCase()}
       className={
         workspace.logo
-          ? "bg-muted text-foreground outline-0 mix-blend-tint"
-          : "bg-accent text-foreground outline-0"
+          ? "bg-muted text-foreground outline-0 mix-blend-tint [--avatar-radius:25%]"
+          : "bg-accent text-foreground outline-0 [--avatar-radius:25%]"
       }
       style={{ "--avatar-size": `${size}px` } as CSSProperties}
     />
@@ -65,17 +66,22 @@ function Label({ name, current }: { name: string; current: boolean }) {
 }
 
 /**
- * The workspace switcher: in the top bar, the workspace's mark alone, named by its label. Its menu:
+ * The workspace switcher: in a phone's top bar, the workspace's mark alone; `named` (the sidebar),
+ * a row with its name, on the line of the views' names, whose menu opens upwards `atFoot`. Its menu:
  * every workspace (the current one checked) and New workspace; account, workspace and connection
  * settings; a company's Invite members and Upgrade for those who manage it; Log out. With
  * `workspacesOnly` (settings' nav), a row with the name, only the workspaces and New workspace,
  * and `onChoose` decides what choosing one does.
  */
 export function WorkspaceSwitcher({
+  named = false,
+  atFoot = false,
   workspacesOnly = false,
   onChoose,
   pending = false,
 }: {
+  named?: boolean;
+  atFoot?: boolean;
   workspacesOnly?: boolean;
   onChoose?: (workspace: Workspace) => void;
   pending?: boolean;
@@ -111,6 +117,7 @@ export function WorkspaceSwitcher({
   const menu = (
     <WorkspaceMenu
       anchor={rowBox}
+      placement={atFoot ? "top start" : "bottom start"}
       workspacesOnly={workspacesOnly}
       workspaces={workspaces}
       currentId={member.orgId}
@@ -124,24 +131,22 @@ export function WorkspaceSwitcher({
   );
 
   return (
-    <div ref={row} className="flex min-w-0 items-center">
+    <div ref={row} className="flex min-w-0 shrink-0 items-center">
       <MenuTrigger>
         <SidebarItemTrigger
           aria-label={`Switch workspace, currently ${label(active)}`}
-          className={
-            workspacesOnly
-              ? undefined
-              : "size-6 justify-center rounded-full p-0 transition-opacity hover:bg-transparent hover:opacity-80 aria-expanded:bg-transparent aria-expanded:opacity-80"
-          }
+          className={workspacesOnly ? undefined : named ? NAMED : MARK}
         >
           <TriggerMark
             workspace={active}
             busy={openWorkspace.isPending || pending}
             size={workspacesOnly ? 18 : 24}
           />
-          {workspacesOnly && <span className="min-w-0 truncate">{label(active)}</span>}
-          {workspacesOnly && (
-            <IconChevronsUpDown className="ms-auto -me-[1.5px] size-3.5 shrink-0 text-subtle-foreground group-hover/sidebar-item:text-foreground group-aria-expanded/sidebar-item:text-foreground" />
+          {(workspacesOnly || named) && <span className="min-w-0 truncate">{label(active)}</span>}
+          {(workspacesOnly || named) && (
+            <IconChevronsUpDown
+              className={`ms-auto shrink-0 text-subtle-foreground group-hover/sidebar-item:text-foreground group-aria-expanded/sidebar-item:text-foreground ${named ? "size-4" : "-me-[1.5px] size-3.5"}`}
+            />
           )}
         </SidebarItemTrigger>
         {menu}
@@ -150,8 +155,14 @@ export function WorkspaceSwitcher({
   );
 }
 
+const MARK =
+  "size-6 justify-center rounded-md p-0 transition-opacity hover:bg-transparent hover:opacity-80 aria-expanded:bg-transparent aria-expanded:opacity-80";
+const NAMED =
+  "gap-1.5 rounded-[10px] ps-1.5 hover:[--btn-overlay:var(--hover)] aria-expanded:[--btn-bg:var(--shell-current)] aria-expanded:[--btn-overlay:var(--shell-current)]";
+
 function WorkspaceMenu(props: {
   anchor: { getBoundingClientRect: () => DOMRect };
+  placement: "top start" | "bottom start";
   workspacesOnly: boolean;
   workspaces: Workspace[];
   currentId: string;
@@ -165,7 +176,7 @@ function WorkspaceMenu(props: {
   const { label } = props;
   return (
     <Menu
-      placement="bottom start"
+      placement={props.placement}
       popover={{
         anchor: props.anchor,
         offset: props.workspacesOnly ? 2 : 4,

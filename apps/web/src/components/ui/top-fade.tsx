@@ -2,15 +2,17 @@ import { useEffect, useRef, type ComponentProps, type Ref, type RefObject } from
 
 /**
  * What scrolls softens and fades as it passes behind the bar above it: four backdrop blurs, each
- * stronger and shorter than the last, under the page's fill (`[data-top-fade]` in styles.css). The
- * scroller runs up behind the whole bar, which stays above the fade (`relative z-20`).
+ * stronger and shorter than the last, under the ground's fill (`[data-top-fade]` in styles.css). The
+ * scroller runs up behind the whole bar, which stays above the fade (`relative z-20`). `under` a
+ * list's stuck date it is shorter, to clear the first row.
  */
 export function TopFade({
   ref,
+  under = "bar",
   ...props
-}: { ref?: Ref<HTMLDivElement> } & Pick<ComponentProps<"div">, "style">) {
+}: { ref?: Ref<HTMLDivElement>; under?: "bar" | "date" } & Pick<ComponentProps<"div">, "style">) {
   return (
-    <div ref={ref} aria-hidden data-top-fade {...props}>
+    <div ref={ref} aria-hidden data-top-fade={under} {...props}>
       <div />
       <div />
       <div />

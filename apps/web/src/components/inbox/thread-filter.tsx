@@ -65,7 +65,7 @@ export function ThreadFilterChips({ filter }: { filter: ListFilters }) {
   if (activeCount(filter) === 0) return null;
   return (
     <div
-      className="flex flex-wrap items-center gap-1.5 px-5.5 pt-2 pb-2"
+      className="flex flex-wrap items-center gap-1.5 px-5.5 pt-2.5 pb-2"
       aria-label="Active filters"
     >
       {filter.labels?.map((id) => {

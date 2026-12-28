@@ -19,8 +19,8 @@ const BODIES: Record<SettingsPageId, () => ReactNode> = {
 const ALL_PAGES = [ACCOUNT_PAGE, ...WORKSPACE_PAGES];
 
 /**
- * Centered settings islands scrolling behind the top tabs bar under `TopFade`.
- * Navigation lives in `SettingsTabs` in the top bar; there is no sidebar.
+ * Centered settings islands. The pages are listed in the sidebar (`SettingsNav`); on a phone they
+ * are tabs in the top bar (`SettingsTabs`), which these scroll behind under `TopFade`.
  */
 export function SettingsPage({ page }: { page: SettingsPageId }) {
   const current = ALL_PAGES.find((p) => p.id === page) ?? ACCOUNT_PAGE;
@@ -28,17 +28,19 @@ export function SettingsPage({ page }: { page: SettingsPageId }) {
   const fade = useSlidingFade(scroller);
 
   return (
-    <section className="relative -mt-[calc(2*var(--spacing-bar))] flex min-h-0 min-w-0 flex-1 flex-col md:-mt-bar">
+    <section className="relative flex min-h-0 min-w-0 flex-1 flex-col max-md:-mt-[calc(2*var(--spacing-bar))]">
       <div
         ref={scroller}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain pt-[calc(2*var(--spacing-bar))] md:pt-bar"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain max-md:pt-[calc(2*var(--spacing-bar))]"
       >
         <div className="mx-auto w-full max-w-160 px-6 pt-8 pb-16 md:px-12">
           <SettingsPageHeader title={current.title} />
           {BODIES[current.id]()}
         </div>
       </div>
-      <TopFade {...fade} />
+      <div className="md:hidden">
+        <TopFade {...fade} />
+      </div>
     </section>
   );
 }

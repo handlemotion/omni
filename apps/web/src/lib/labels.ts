@@ -1,6 +1,7 @@
 import type { MailLabel } from "./types.ts";
 
 export type LabelColor = MailLabel["color"];
+export type LabelIcon = Extract<MailLabel, { kind: "custom" }>["icon"];
 
 /** Each colour's dot (sidebar) and pill (rows), in the order the colour menu offers them. */
 export const LABEL_PALETTE = {

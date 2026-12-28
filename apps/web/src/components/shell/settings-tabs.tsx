@@ -38,7 +38,7 @@ function TabPill({
 }
 
 /**
- * Settings pages as pill tabs in the top bar: a circular back button at the left, the single
+ * Settings pages as pill tabs in a phone's top bar: a circular back button at the left, the single
  * Account tab, a hairline divider, and the workspace tabs. Mirrors `MailTabs`' pill styling.
  */
 export function SettingsTabs() {

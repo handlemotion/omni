@@ -6,10 +6,13 @@ import { ListSweepProvider } from "../../components/inbox/list-sweep.tsx";
 import { CommandMenu } from "../../components/search/command-menu.tsx";
 import { KeyboardShortcuts } from "../../components/shell/keyboard-shortcuts.tsx";
 import { OfflineNotice } from "../../components/shell/offline-notice.tsx";
+import { Sidebar } from "../../components/shell/sidebar.tsx";
 import { TopBar } from "../../components/shell/top-bar.tsx";
+import { useWindowControls } from "../../components/shell/window-controls.tsx";
 import { useDesktopNotifications } from "../../hooks/use-desktop-notifications.ts";
 import { useDesktopShortcuts } from "../../hooks/use-desktop-shortcuts.ts";
 import { useDockBadge } from "../../hooks/use-dock-badge.ts";
+import { useIsMobile } from "../../hooks/use-mobile.ts";
 import { usePreloadScreens } from "../../hooks/use-preload-screens.ts";
 import { useRealtimeConnection } from "../../hooks/use-realtime.ts";
 import { isSettingsPath, rememberAppHref, useToggleSettings } from "../../hooks/use-settings.ts";
@@ -37,7 +40,7 @@ import {
  * the user's member there. Entering it makes it this tab's workspace (every API call names it)
  * and drops anything cached for another. A slug the user has no workspace for is a path from
  * before workspaces were in the URL (`/inbox`), sent on under the session's workspace, or else
- * that workspace's Inbox. The shell loads what the top bar needs (mailboxes, counts, workspaces)
+ * that workspace's Inbox. The shell loads what the sidebar needs (mailboxes, counts, workspaces)
  * and keeps the workspace's realtime socket open.
  */
 export const Route = createFileRoute("/_authed/$workspace")({
@@ -86,6 +89,8 @@ export const Route = createFileRoute("/_authed/$workspace")({
 
 function Shell() {
   const { member } = Route.useRouteContext();
+  const isMobile = useIsMobile();
+  const controls = useWindowControls();
   useThreadInItsWorkspace();
   useRealtimeConnection(member.orgId, { memberId: member.id });
   useDesktopNotifications();
@@ -99,8 +104,8 @@ function Shell() {
   return (
     <ListSweepProvider>
       <div className={SHELL}>
-        <TopBar />
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {isMobile ? <TopBar /> : <Sidebar />}
+        <main className={`flex min-h-0 min-w-0 flex-1 flex-col ${controls ? UNDER_CONTROLS : ""}`}>
           <ModuleBoundary>
             <Outlet />
           </ModuleBoundary>
@@ -115,7 +120,9 @@ function Shell() {
 }
 
 const SHELL =
-  "flex h-svh flex-col overflow-hidden bg-background [--shell-height:calc(100svh-2*var(--spacing-bar))] md:[--shell-height:calc(100svh-var(--spacing-bar))]";
+  "flex h-svh overflow-hidden bg-shell [--shell-height:100svh] max-md:flex-col max-md:[--shell-height:calc(100svh-2*var(--spacing-bar))]";
+
+const UNDER_CONTROLS = "md:pt-bar md:[--shell-height:calc(100svh-var(--spacing-bar))]";
 
 function useRememberApp() {
   const router = useRouter();

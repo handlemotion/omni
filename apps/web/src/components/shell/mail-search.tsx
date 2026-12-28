@@ -21,7 +21,7 @@ export function MailSearch() {
   return (
     <form
       role="search"
-      className="w-52 min-w-0 max-lg:w-36 max-md:w-auto max-md:flex-1"
+      className="min-w-0 flex-1"
       onSubmit={(event) => {
         event.preventDefault();
         const words = q.trim();
@@ -39,7 +39,7 @@ export function MailSearch() {
           ref={input}
           placeholder="Search"
           aria-keyshortcuts={ariaKeyShortcuts("search")}
-          className="rounded-full border-transparent bg-accent ps-8.5"
+          className="rounded-full border-transparent bg-shell-field ps-8.5"
           onKeyDown={(event) => {
             if (event.key === "Escape") event.currentTarget.blur();
           }}

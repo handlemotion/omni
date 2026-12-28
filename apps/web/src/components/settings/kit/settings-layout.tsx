@@ -102,7 +102,7 @@ export function SettingsGroup({
     <div
       data-slot="settings-group"
       className={cn(
-        "flex min-w-0 flex-col divide-y divide-border overflow-hidden rounded-xl border border-border bg-background",
+        "flex min-w-0 flex-col divide-y divide-border overflow-hidden rounded-xl border border-border bg-card [--background:var(--card)]",
         className,
       )}
     >

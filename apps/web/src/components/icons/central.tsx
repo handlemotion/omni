@@ -190,3 +190,16 @@ export { IconPaperPlane as IconSendFilled } from "central-icons-filled/IconPaper
 export { IconArchive as IconArchiveFilled } from "central-icons-filled/IconArchive";
 export { IconExclamationCircle as IconCircleAlertFilled } from "central-icons-filled/IconExclamationCircle";
 export { IconTrashCanSimple as IconTrashFilled } from "central-icons-filled/IconTrashCanSimple";
+export { IconBox2AltFill } from "central-icons-filled/IconBox2AltFill";
+export { IconBubble6 } from "central-icons-filled/IconBubble6";
+export { IconEmail2Unread } from "central-icons-filled/IconEmail2Unread";
+export { IconNote2 } from "central-icons-filled/IconNote2";
+export { IconSearchIntelligence } from "central-icons-filled/IconSearchIntelligence";
+export { IconSettingsGear1 } from "central-icons-filled/IconSettingsGear1";
+export { IconAirplane } from "central-icons-filled/IconAirplane";
+export { IconBank } from "central-icons-filled/IconBank";
+export { IconNewspaper } from "central-icons-filled/IconNewspaper";
+export { IconReceiptBill } from "central-icons-filled/IconReceiptBill";
+export { IconShoppingBag1 as IconShoppingBag } from "central-icons-filled/IconShoppingBag1";
+export { IconSuitcase } from "central-icons-filled/IconSuitcase";
+export { IconTicket } from "central-icons-filled/IconTicket";

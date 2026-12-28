@@ -92,13 +92,15 @@
   --navbar-foreground: var(--foreground);
   /* The sidebar is white like the page; its hairline border sets it apart. */
   --sidebar: var(--background);
-  /* The solid grey frame around the page's white island: the title bar and the module rail. */
-  --shell: #f0f0f0;
+  /* The shell's ground: the sidebar and the list sit on it, the open email is an island over it. */
+  --shell: #fafafa;
+  /* The island's edge on that ground. */
+  --island-border: #f1f1f1;
   /* A hover on the frame: a wash of the foreground. */
   --shell-hover: color-mix(in oklab, var(--foreground) 5%, transparent);
-  /* The current row on the material (the sidebar's page, a strip's shown view): a step lighter
-     than the material and than its hover. Light: the page's white. */
-  --shell-current: var(--background);
+  /* On the ground: the current view, the open row and a control's hover; and the search field. */
+  --shell-current: #eeeeee;
+  --shell-field: #eaeaea;
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary-subtle);
   --sidebar-primary-foreground: var(--primary);
@@ -251,7 +253,9 @@ html[data-theme="dark"] {
   --tooltip-foreground: #f2f2f2;
   --shell: #29221c;
   --shell-hover: color-mix(in oklab, var(--foreground) 7%, transparent);
-  --shell-current: var(--secondary);
+  --island-border: var(--border);
+  --shell-current: var(--accent);
+  --shell-field: var(--accent);
   --folder-shine: color-mix(in oklab, white 10%, transparent);
   --danger-subtle: oklch(0.637 0.237 25.331 / 0.2);
   --danger-subtle-foreground: oklch(0.74 0.16 22);
@@ -288,8 +292,8 @@ html[data-theme="dark"] {
   --radius-sm: 4px;
   --radius-lg: 6px;
   --radius-xl: 8px;
-  /* The windows floating over the page: the open email and the composer. */
-  --radius-island: 20px;
+  /* The open email and the composer. */
+  --radius-island: 16px;
 
   --spacing-icon: 15px;
   --spacing-sidebar: 300px;
@@ -352,6 +356,8 @@ html[data-theme="dark"] {
   --color-shell: var(--shell);
   --color-shell-hover: var(--shell-hover);
   --color-shell-current: var(--shell-current);
+  --color-shell-field: var(--shell-field);
+  --color-island-border: var(--island-border);
   --color-module-calendar: var(--module-calendar);
   --color-calendar-line: var(--calendar-line);
   --color-calendar-weekend: var(--calendar-weekend);
@@ -560,15 +566,22 @@ html .setup-toaster [data-sonner-toast][data-styled="true"] [data-description] {
   color: HighlightText;
 }
 
-/* What scrolls behind the top bar (TopFade): the page's fill eases out along an S curve, solid at the top edge and gone 46px under
-   the bar, over four backdrop blurs that weaken on the way down. `--fade-in` (0 to 40px) slides it out from behind the bar. */
+/* What scrolls behind the bar above it (TopFade): the ground's fill eases out along an S curve, solid down to `--fade-from` and
+   gone eight `--fade-step`s later, over four backdrop blurs that weaken on the way down. `--fade-in` (0 to 40px) slides it out
+   from behind the bar. */
 [data-top-fade] {
+  --fade-from: 26px;
+  --fade-step: 8px;
   position: absolute;
   inset: 0 0 auto;
   z-index: 10;
-  height: 90px;
+  height: calc(var(--fade-from) + 8 * var(--fade-step));
   translate: 0 calc(var(--fade-in, 40px) - 40px);
   pointer-events: none;
+}
+[data-top-fade="date"] {
+  --fade-from: 32px;
+  --fade-step: 4.5px;
 }
 [data-top-fade]::after {
   content: "";
@@ -576,14 +589,14 @@ html .setup-toaster [data-sonner-toast][data-styled="true"] [data-description] {
   inset: 0;
   background-image: linear-gradient(
     to bottom,
-    var(--background) 26px,
-    color-mix(in oklab, var(--background) 95%, transparent) 34px,
-    color-mix(in oklab, var(--background) 84%, transparent) 42px,
-    color-mix(in oklab, var(--background) 66%, transparent) 50px,
-    color-mix(in oklab, var(--background) 45%, transparent) 58px,
-    color-mix(in oklab, var(--background) 25%, transparent) 66px,
-    color-mix(in oklab, var(--background) 10%, transparent) 74px,
-    color-mix(in oklab, var(--background) 2%, transparent) 82px,
+    var(--shell) var(--fade-from),
+    color-mix(in oklab, var(--shell) 95%, transparent) calc(var(--fade-from) + 1 * var(--fade-step)),
+    color-mix(in oklab, var(--shell) 84%, transparent) calc(var(--fade-from) + 2 * var(--fade-step)),
+    color-mix(in oklab, var(--shell) 66%, transparent) calc(var(--fade-from) + 3 * var(--fade-step)),
+    color-mix(in oklab, var(--shell) 45%, transparent) calc(var(--fade-from) + 4 * var(--fade-step)),
+    color-mix(in oklab, var(--shell) 25%, transparent) calc(var(--fade-from) + 5 * var(--fade-step)),
+    color-mix(in oklab, var(--shell) 10%, transparent) calc(var(--fade-from) + 6 * var(--fade-step)),
+    color-mix(in oklab, var(--shell) 2%, transparent) calc(var(--fade-from) + 7 * var(--fade-step)),
     transparent
   );
 }
@@ -601,21 +614,21 @@ html .setup-toaster [data-sonner-toast][data-styled="true"] [data-description] {
 }
 [data-top-fade] > div:nth-child(1) {
   --fade-blur: 0.5px;
-  --fade-solid: 66px;
-  --fade-clear: 90px;
+  --fade-solid: calc(var(--fade-from) + 5 * var(--fade-step));
+  --fade-clear: calc(var(--fade-from) + 8 * var(--fade-step));
 }
 [data-top-fade] > div:nth-child(2) {
   --fade-blur: 1px;
-  --fade-solid: 50px;
-  --fade-clear: 78px;
+  --fade-solid: calc(var(--fade-from) + 3 * var(--fade-step));
+  --fade-clear: calc(var(--fade-from) + 6.5 * var(--fade-step));
 }
 [data-top-fade] > div:nth-child(3) {
   --fade-blur: 2px;
-  --fade-solid: 38px;
-  --fade-clear: 66px;
+  --fade-solid: calc(var(--fade-from) + 1.5 * var(--fade-step));
+  --fade-clear: calc(var(--fade-from) + 5 * var(--fade-step));
 }
 [data-top-fade] > div:nth-child(4) {
   --fade-blur: 4px;
-  --fade-solid: 22px;
-  --fade-clear: 54px;
+  --fade-solid: calc(var(--fade-from) + -0.5 * var(--fade-step));
+  --fade-clear: calc(var(--fade-from) + 3.5 * var(--fade-step));
 }
