@@ -334,7 +334,7 @@ export function List(
             <ResizeGrip
               side="right"
               label="Resize email panel"
-              className="hidden md:block -left-2.5 w-3.5 before:left-1"
+              className="hidden md:block -left-1 w-4 before:left-2"
               width={() => readerRef.current?.getBoundingClientRect().width ?? readerWidth.width}
               onResize={readerWidth.set}
               onReset={readerWidth.reset}
