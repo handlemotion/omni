@@ -1,5 +1,5 @@
 import { useLocation } from "@tanstack/react-router";
-import { IconSearchIntelligence, IconSettingsGear1 } from "@/components/icons/central";
+import { IconSearch, IconSettingsGear1 } from "@/components/icons/central";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipTrigger } from "@/components/ui/tooltip";
 import { isSettingsPath, useToggleSettings } from "@/hooks/use-settings.ts";
@@ -54,7 +54,7 @@ export function Sidebar() {
 function SidebarIcons({ inSettings }: { inSettings: boolean }) {
   const toggleSettings = useToggleSettings();
   return (
-    <div className="flex items-center [--color-muted-foreground:var(--subtle-foreground)]">
+    <div className="flex items-center gap-1.5 [--color-muted-foreground:var(--subtle-foreground)]">
       <TooltipTrigger>
         <Button
           intent="ghost"
@@ -63,7 +63,7 @@ function SidebarIcons({ inSettings }: { inSettings: boolean }) {
           aria-keyshortcuts={ariaKeyShortcuts("search")}
           onPress={openSearch}
         >
-          <IconSearchIntelligence />
+          <IconSearch />
         </Button>
         <Tooltip>Search</Tooltip>
       </TooltipTrigger>
