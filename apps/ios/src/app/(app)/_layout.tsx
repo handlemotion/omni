@@ -1,8 +1,6 @@
 import { Redirect, Stack } from "expo-router";
 import { IconCircleAlert } from "@/components/icons.ts";
 import { MenuProvider } from "@/components/shell/menu-context.tsx";
-import { ShellFrame } from "@/components/shell/shell-frame.tsx";
-import { ClearSearchOnModuleChange } from "@/components/shell/shell.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { EmptyState } from "@/components/ui/empty-state.tsx";
 import { Screen } from "@/components/ui/screen.tsx";
@@ -14,10 +12,7 @@ import { useWorkspace } from "@/lib/workspace.ts";
 import { colors } from "@/theme/tokens.ts";
 
 /**
- * Everything past sign-in: the modules, each a stack of its own, one on screen at a time, inside
- * one frame (`ShellFrame`): every page sits in its card, with the module dock and the module's
- * pages under it on every page, pushed ones included. Each module's root page draws its own title
- * bar and main action (`ModuleRoot`).
+ * Everything past sign-in: Mail's stack, whose root page holds the tabs (`RootPage`).
  * Signed out, or signed out elsewhere, goes back to sign-in. Calls wait for the workspace list,
  * so the first ones already name the workspace the app is in; until then the launch screen stays
  * up. Opening another workspace resets every answer on screen (`openWorkspace`), so each page
@@ -44,21 +39,12 @@ export default function SignedInLayout() {
   }
   return (
     <MenuProvider>
-      <ShellFrame>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            animation: "none",
-            contentStyle: { backgroundColor: colors.background },
-          }}
-        >
-          <Stack.Screen name="mail" />
-          <Stack.Screen name="drive" />
-          <Stack.Screen name="calendar" />
-          <Stack.Screen name="meetings" />
-        </Stack>
-      </ShellFrame>
-      <ClearSearchOnModuleChange />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      />
     </MenuProvider>
   );
 }

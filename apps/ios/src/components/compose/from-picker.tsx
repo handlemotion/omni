@@ -6,14 +6,16 @@ import { ChoiceRow } from "@/components/shell/mailbox-chooser.tsx";
 import { BottomSheet } from "@/components/ui/bottom-sheet.tsx";
 import { ChipButton } from "@/components/ui/chip-button.tsx";
 import { useSession } from "@/lib/session.ts";
+import { HeaderRow } from "./header-field.tsx";
 import { colors, iconSize, space } from "@/theme/tokens.ts";
 
 const SHEET_LEAD = space(9);
 const CHEVRON = space(3.5);
 
 /**
- * Who the mail is from, in the composer's header: the mailbox's round avatar and its name (never
- * the raw address), and with more than one to send from, a chevron opening a sheet to choose.
+ * Who the mail is from, as a row of the composer: the mailbox's round avatar and its name (never
+ * the raw address), and where it can change, a chevron opening a drawer to choose. With one
+ * mailbox there is nothing to tell apart, and no row.
  */
 export function FromPicker({
   mailboxes,
@@ -37,8 +39,9 @@ export function FromPicker({
       ? mailboxName({ kind: "shared", address }, you)
       : "";
   const choosable = !!onChange && mailboxes.length > 1;
+  if (mailboxes.length < 2) return null;
   return (
-    <>
+    <HeaderRow label="From">
       <ChipButton
         label={name}
         accessibilityLabel={choosable ? `From ${name}, change` : `From ${name}`}
@@ -67,6 +70,6 @@ export function FromPicker({
           );
         })}
       </BottomSheet>
-    </>
+    </HeaderRow>
   );
 }

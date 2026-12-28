@@ -1,4 +1,3 @@
-import { ApiError } from "@omni/client";
 import * as Sentry from "@sentry/react-native";
 import {
   areaOf,
@@ -48,21 +47,6 @@ export const withErrorReporting = (component: React.ComponentType<Record<string,
 /** Hands Expo Router's navigation container to Sentry, so screen changes are traced by route. */
 export function registerNavigation(container: unknown) {
   navigationIntegration.registerNavigationContainer(container);
-}
-
-/**
- * Reports a Drive transfer that failed for a reason worth a look: not a cancel, and not the
- * server refusing it on purpose (full, conflict, gone). Network failures count only once the
- * retries ran out.
- */
-export function reportDriveFailure(
-  stage: "upload" | "download" | "share" | "sync",
-  error: unknown,
-) {
-  if (!dsn) return;
-  if (error instanceof Error && /cancel|abort/i.test(`${error.name} ${error.message}`)) return;
-  if (error instanceof ApiError && error.status >= 400 && error.status < 500) return;
-  Sentry.captureException(error, { tags: { area: "drive", drive_stage: stage } });
 }
 
 function withArea<E extends { tags?: Record<string, unknown> }>(event: E) {

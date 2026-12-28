@@ -25,7 +25,7 @@ export function ThreadListSkeleton() {
 
 const styles = StyleSheet.create({
   list: { paddingTop: space(1) },
-  heading: { paddingHorizontal: gutter, paddingTop: space(5.5), paddingBottom: space(2) },
+  heading: { paddingHorizontal: gutter, height: space(11), justifyContent: "center" },
   row: {
     flexDirection: "row",
     gap: space(3),

@@ -25,7 +25,6 @@
     "@sentry/react-native": "~8.37.0",
     "@shopify/flash-list": "2.3.2",
     "@tanstack/react-query": "^5.108.4",
-    "@tanstack/react-query-persist-client": "5.108.4",
     "expo": "~58.0.26",
     "expo-blur": "~58.0.6",
     "expo-clipboard": "~58.0.4",

@@ -24,3 +24,7 @@ export function insetBelow(top: number) {
     automaticallyAdjustContentInsets: false,
   };
 }
+
+/** Whether this pane is the one on screen: only its list answers a tap on the status bar. */
+export const PaneShown = createContext(true);
+export const usePaneShown = () => useContext(PaneShown);

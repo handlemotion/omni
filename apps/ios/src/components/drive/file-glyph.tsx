@@ -68,7 +68,7 @@ export function Thumbnail({ node }: { node: DriveNode }) {
   return (
     <Image
       source={{
-        uri: thumbnailUrl(node, 256),
+        uri: thumbnailUrl(node),
         headers,
         cacheKey,
       }}

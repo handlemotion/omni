@@ -12,7 +12,8 @@ export interface Offender {
 /**
  * Every visible element whose box leaves the viewport sideways, innermost first (an ancestor
  * that overflows only because of an offending child is left out), and the document's widths.
- * Elements inside a sideways scroller (a horizontal list) are allowed past the edge.
+ * Elements inside a sideways scroller (a horizontal list, or the line of views, which is dragged)
+ * are allowed past the edge.
  */
 export function sidewaysOverflow(slack: number) {
   const viewport = document.documentElement.clientWidth;
@@ -23,6 +24,7 @@ export function sidewaysOverflow(slack: number) {
   };
   const scrollsSideways = (element: Element) => {
     for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+      if (parent.getAttribute("role") === "tablist") return true;
       const style = getComputedStyle(parent);
       const sideways = style.overflowX === "auto" || style.overflowX === "scroll";
       const vertical = style.overflowY === "auto" || style.overflowY === "scroll";

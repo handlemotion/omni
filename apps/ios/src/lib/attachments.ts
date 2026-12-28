@@ -1,7 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Directory, File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
-import { api, call, sessionHeaders } from "./api.ts";
+import { sessionHeaders } from "./api.ts";
 import { config } from "./config.ts";
 import { keys } from "./query-keys.ts";
 
@@ -38,14 +38,4 @@ export const useAttachmentFile = (ref: AttachmentRef) =>
 /** Opens the share sheet on the downloaded file: Save to Files, or open it in another app. */
 export async function shareAttachment(uri: string, mimeType: string | undefined, name: string) {
   await Sharing.shareAsync(uri, { mimeType, dialogTitle: name });
-}
-
-/** Copies an attachment into the person's My files (`POST /api/mail/attachments/:id/save-to-drive`). */
-export function useSaveToDrive() {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (attachmentId: string) =>
-      call(api.mail.attachments[":id"]["save-to-drive"].$post({ param: { id: attachmentId } })),
-    onSuccess: () => void client.invalidateQueries({ queryKey: keys.drive("personal") }),
-  });
 }

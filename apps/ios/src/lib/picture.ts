@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { api } from "./api.ts";
+import { api, sessionHeaders } from "./api.ts";
 import { config } from "./config.ts";
-import { storageHeaders } from "./drive.ts";
 import { keys } from "./query-keys.ts";
 import type { LogoSource } from "./sender-logo.ts";
 
@@ -12,7 +11,7 @@ import type { LogoSource } from "./sender-logo.ts";
 export function usePictureSource(src: string | null | undefined) {
   const { data: headers } = useQuery({
     queryKey: keys.storageHeaders(),
-    queryFn: () => storageHeaders(),
+    queryFn: () => sessionHeaders(),
     staleTime: 60_000,
     enabled: !!src,
   });

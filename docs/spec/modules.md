@@ -4,17 +4,18 @@ Nov 16, 2026 · Draft for review · Extends `docs/spec/v1.md`
 
 ## Wok is mail only (Dec 28, 2026)
 
-Mail is the product. Nobody used the calendar, and other tools do meetings better, so the web app
-and `/mcp` have Mail and nothing else. The rest is dormant: it may come back as separate apps with
-their own address, the way Google Workspace splits its own, never as modules in Mail.
+Mail is the product. Nobody used the calendar, and other tools do meetings better, so the web app,
+the iOS app and `/mcp` have Mail and nothing else. The rest is dormant: it may come back as
+separate apps with their own address, the way Google Workspace splits its own, never as modules in
+Mail.
 
-| Part                      | Web                                                              | `/mcp`      | Worker, database, iOS |
-| ------------------------- | ---------------------------------------------------------------- | ----------- | --------------------- |
-| Drive, docs, pages        | Removed. Links already shared (`/s/…`, `/sign/…`) still open     | Tools gone  | Kept as they were     |
-| Calendar, tasks           | Removed. An invitation is answered in its email; `/book/…` works | Tools gone  | Kept as they were     |
-| Meetings                  | Removed                                                          | Tools gone  | Kept as they were     |
-| Talk (team messages)      | Removed                                                          | Never there | Kept as they were     |
-| The Notifications inbox   | Removed. New mail still shows a desktop notification             | Never there | Kept as they were     |
+| Part                    | Web                                                              | iOS                                                                      | `/mcp`      | Worker, database  |
+| ----------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------ | ----------- | ----------------- |
+| Drive, docs, pages      | Removed. Links already shared (`/s/…`, `/sign/…`) still open     | Removed, with Save to Drive. Shared links (`/s/…`) still open            | Tools gone  | Kept as they were |
+| Calendar, tasks         | Removed. An invitation is answered in its email; `/book/…` works | Removed                                                                  | Tools gone  | Kept as they were |
+| Meetings                | Removed                                                          | Removed                                                                  | Tools gone  | Kept as they were |
+| Talk (team messages)    | Removed                                                          | Never there                                                              | Never there | Kept as they were |
+| The Notifications inbox | Removed. New mail still shows a desktop notification             | Removed. New mail still sends a push notification                        | Never there | Kept as they were |
 
 Old links to a removed page open the Inbox. No data was deleted. What follows is the design the
 dormant parts were built to.

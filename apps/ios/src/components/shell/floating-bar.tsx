@@ -1,29 +1,15 @@
-import { useEffect, useState, type ComponentType } from "react";
-import {
-  Keyboard,
-  LayoutAnimation,
-  Platform,
-  Pressable,
-  StyleSheet,
-  View,
-  type KeyboardEvent,
-} from "react-native";
+import { useState } from "react";
+import { Keyboard, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { SvgProps } from "react-native-svg";
 import { IconMicrophone, IconSearch, IconX } from "@/components/icons.ts";
 import { FloatingButton, FloatingField } from "@/components/ui/floating.tsx";
 import { TextField } from "@/components/ui/text-field.tsx";
+import { useKeyboardHeight } from "@/components/ui/use-keyboard-height.ts";
 import { useDictation } from "@/lib/dictation.ts";
 import { colors, floatingControl, iconSize, space, text } from "@/theme/tokens.ts";
 
 /** How far a list scrolls past its last row, so a bar floating at the bottom never covers it. */
 export const FLOATING_BAR_SPACE = floatingControl + space(16);
-
-export interface FloatingBarAction {
-  icon: ComponentType<SvgProps & { size?: number }>;
-  label: string;
-  onPress: () => void;
-}
 
 /**
  * A module's open search field, floating above the keyboard (or the home indicator once the
@@ -108,28 +94,6 @@ export function FloatingBar({
       </View>
     </View>
   );
-}
-
-function useKeyboardHeight() {
-  const [height, setHeight] = useState(0);
-  useEffect(() => {
-    const ios = Platform.OS === "ios";
-    const follow = (shown: boolean) => (event?: KeyboardEvent) => {
-      if (event?.duration) {
-        LayoutAnimation.configureNext(
-          LayoutAnimation.create(event.duration, LayoutAnimation.Types.keyboard, "opacity"),
-        );
-      }
-      setHeight(shown ? (event?.endCoordinates.height ?? 0) : 0);
-    };
-    const show = Keyboard.addListener(ios ? "keyboardWillShow" : "keyboardDidShow", follow(true));
-    const hide = Keyboard.addListener(ios ? "keyboardWillHide" : "keyboardDidHide", follow(false));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
-  return height;
 }
 
 const styles = StyleSheet.create({

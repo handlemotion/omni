@@ -1,41 +1,114 @@
-import { useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { DraftList } from "@/components/inbox/draft-list.tsx";
 import { SearchResults } from "@/components/inbox/search-results.tsx";
 import { SearchStart } from "@/components/inbox/search-start.tsx";
 import { ThreadList } from "@/components/inbox/thread-list.tsx";
+import { COMPOSE_BUTTON_SPACE } from "@/components/shell/compose-button.tsx";
 import { FLOATING_BAR_SPACE } from "@/components/shell/floating-bar.tsx";
 import { useMenu } from "@/components/shell/menu-context.tsx";
-import { ModuleRoot } from "@/components/shell/module-root.tsx";
-import { isMailPage, useMailboxes } from "@/lib/mail.ts";
+import { TopInset, useMenuPlace, useShellTop } from "@/components/shell/menu-nav.ts";
+import { RootPage } from "@/components/shell/root-page.tsx";
+import { useRootViews, type RootView } from "@/components/shell/root-views.ts";
+import { TabPager } from "@/components/shell/tab-pager.tsx";
+import { usePager } from "@/components/shell/use-pager.ts";
+import { ViewLine } from "@/components/shell/view-line.tsx";
+import { ScrollEdge } from "@/components/ui/scroll-edge.tsx";
+import { useMailboxes } from "@/lib/mail.ts";
 import { useSession } from "@/lib/session.ts";
 import { useDebounced } from "@/lib/use-debounced.ts";
+import { space } from "@/theme/tokens.ts";
 
-/** A mail page (Inbox, Later, Sent, …): every mailbox here, or the one picked in the menu. */
-export default function MailList() {
-  const params = useLocalSearchParams<{ page?: string; mailbox?: string }>();
-  const page = isMailPage(params.page) ? params.page : "inbox";
-  const session = useSession();
-  const mailboxes = useMailboxes();
-  const you = session.data?.user.name || session.data?.user.email || "";
-  const mailbox = mailboxes.data?.find((m) => m.id === params.mailbox);
-  const shell = useMenu();
-  const typed = shell.query.trim();
-  const q = useDebounced(typed);
-  const searching = shell.searchIn === "mail";
+/** The app's root: every view of the mail side by side under the line that names them, or the search. */
+export default function Root() {
+  const { mailbox, openMail } = useMenuPlace();
+  const { views, index } = useRootViews();
+  const { searching } = useMenu();
+  const pager = usePager(index);
+  const [scrolled, setScrolled] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => setScrolled(new Set()), [mailbox, searching]);
+  const onScrolled = (id: string, under: boolean) =>
+    setScrolled((now) => {
+      if (now.has(id) === under) return now;
+      const next = new Set(now);
+      if (under) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  const show = (at: number) => {
+    const view = views[at];
+    if (view) openMail({ page: view.page, label: view.label });
+  };
   return (
-    <ModuleRoot module="mail">
-      {typed ? (
-        <SearchResults q={q} footerSpace={FLOATING_BAR_SPACE} />
-      ) : searching ? (
-        <SearchStart onSearch={shell.setQuery} />
+    <RootPage
+      views={<ViewLine views={views} index={index} pager={pager} onPick={show} />}
+      scrolled={scrolled.has(views[index]?.id ?? "")}
+    >
+      {searching ? (
+        <Search />
       ) : (
-        <ThreadList
-          page={page}
-          mailboxId={mailbox?.id}
-          mailboxes={mailboxes.data ?? []}
-          you={you}
-          footerSpace={FLOATING_BAR_SPACE}
+        <TabPager
+          ids={views.map((view) => view.id)}
+          index={index}
+          pager={pager}
+          onIndex={show}
+          renderPane={(at) => {
+            const view = views[at];
+            return view ? (
+              <Pane view={view} onScrolled={(under) => onScrolled(view.id, under)} />
+            ) : null;
+          }}
         />
       )}
-    </ModuleRoot>
+    </RootPage>
+  );
+}
+
+function Pane(props: { view: RootView; onScrolled: (under: boolean) => void }) {
+  const { page, label } = props.view;
+  const top = useShellTop();
+  const place = useMenuPlace();
+  const user = useSession().data?.user;
+  const mailboxes = useMailboxes().data ?? [];
+  const mailboxId = mailboxes.find((m) => m.id === place.mailbox)?.id;
+  return (
+    <TopInset value={top}>
+      <ScrollEdge.Provider
+        value={(event) => {
+          const { contentOffset, contentInset } = event.nativeEvent;
+          props.onScrolled(contentOffset.y + contentInset.top > 0);
+        }}
+      >
+        {page === "drafts" ? (
+          <DraftList key={mailboxId} mailboxId={mailboxId} footerSpace={COMPOSE_BUTTON_SPACE} />
+        ) : (
+          <ThreadList
+            key={mailboxId}
+            page={page}
+            label={label}
+            mailboxId={mailboxId}
+            mailboxes={mailboxes}
+            you={user?.name || user?.email || ""}
+            footerSpace={COMPOSE_BUTTON_SPACE}
+          />
+        )}
+      </ScrollEdge.Provider>
+    </TopInset>
+  );
+}
+
+function Search() {
+  const { query, setQuery } = useMenu();
+  const { top } = useSafeAreaInsets();
+  const typed = query.trim();
+  const q = useDebounced(typed);
+  return (
+    <TopInset value={top + space(4)}>
+      {typed ? (
+        <SearchResults q={q} footerSpace={FLOATING_BAR_SPACE} />
+      ) : (
+        <SearchStart onSearch={setQuery} />
+      )}
+    </TopInset>
   );
 }

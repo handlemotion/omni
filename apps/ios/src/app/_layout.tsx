@@ -4,7 +4,7 @@ import {
   Inter_600SemiBold,
   useFonts,
 } from "@expo-google-fonts/inter";
-import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack, useNavigationContainerRef, usePathname } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as WebBrowser from "expo-web-browser";
@@ -13,10 +13,9 @@ import { StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBarBlur } from "@/components/ui/edge-blur.tsx";
-import { persistOptions, queryClient } from "@/lib/query-client.ts";
+import { queryClient } from "@/lib/query-client.ts";
 import { holdSplash } from "@/lib/splash.ts";
-import { useDriveUploads } from "@/lib/drive-uploads.ts";
-import { useClearCacheOnUserChange, useSession } from "@/lib/session.ts";
+import { useClearCacheOnUserChange } from "@/lib/session.ts";
 import {
   initErrorReporting,
   registerNavigation,
@@ -35,12 +34,11 @@ function RootLayout() {
   const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold });
   useScreenTracking();
   useClearCacheOnUserChange();
-  useDriveUploads(useSession().data?.user.id ?? null);
   if (!fontsLoaded) return null;
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
-        <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
+        <QueryClientProvider client={queryClient}>
           <StatusBar style="dark" />
           <Stack
             screenOptions={{
@@ -51,7 +49,7 @@ function RootLayout() {
             <Stack.Screen name="settings" options={{ presentation: "modal" }} />
           </Stack>
           <StatusBarBlur />
-        </PersistQueryClientProvider>
+        </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

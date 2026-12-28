@@ -10,25 +10,26 @@ import {
   IconUserAdd,
   IconUserRound,
 } from "@/components/icons.ts";
-import { Avatar, AvatarButton } from "@/components/ui/avatar.tsx";
+import { Avatar } from "@/components/ui/avatar.tsx";
 import { BottomSheet, useSheet } from "@/components/ui/bottom-sheet.tsx";
+import { PressableScale } from "@/components/ui/pressable-scale.tsx";
+import { Text } from "@/components/ui/text.tsx";
 import { usePictureSource } from "@/lib/picture.ts";
 import { signOut, useSession } from "@/lib/session.ts";
 import { openOnWeb, useWorkspaceMenu } from "@/lib/workspace-menu.ts";
 import { openWorkspace, useWorkspace } from "@/lib/workspace.ts";
 import { colors, iconSize, radius, space } from "@/theme/tokens.ts";
-import { ChoiceRow } from "./mailbox-chooser.tsx";
+import { AccountChoices, ChoiceRow } from "./mailbox-chooser.tsx";
 import { useMenuPlace } from "./menu-nav.ts";
 import { MenuRow, SheetDivider } from "./menu-row.tsx";
 
-const AVATAR = space(9);
 const SHEET_LEAD = space(9);
 
 /**
- * The workspace button: the active workspace's avatar alone, at the end of the module rail.
- * A tap opens the workspace & account sheet (switch workspace, settings, connections, log out).
+ * The workspace at the foot of the root's menu. A tap opens its drawer: switch workspace, pick an
+ * account, settings, connections, log out. `onLeave` runs as one of them is picked.
  */
-export function WorkspaceButton({ size = AVATAR }: { size?: number }) {
+export function WorkspaceButton({ onLeave }: { onLeave: () => void }) {
   const { active, all } = useWorkspace();
   const name = useSession().data?.user.name;
   const sheet = useSheet();
@@ -37,7 +38,11 @@ export function WorkspaceButton({ size = AVATAR }: { size?: number }) {
   const menu = useWorkspaceMenu(active);
   if (!active) return null;
   const label = workspaceLabel(active, name);
-  const { pick } = sheet;
+  const pick = (then: () => void) =>
+    sheet.pick(() => {
+      onLeave();
+      then();
+    });
   const switchTo = (id: string) => {
     openWorkspace(id);
     if (place.mailbox) place.openMail({ mailbox: null });
@@ -46,14 +51,17 @@ export function WorkspaceButton({ size = AVATAR }: { size?: number }) {
     pick(() => openOnWeb({ settings: page, workspace: active }));
   return (
     <>
-      <AvatarButton
-        name={label}
-        size={size}
-        photo={logo}
-        inverse
-        label={`Workspace, ${label}`}
+      <PressableScale
+        accessibilityLabel={`Workspace, ${label}`}
         onPress={sheet.open}
-      />
+        containerStyle={styles.place}
+        style={styles.workspace}
+      >
+        <Avatar name={label} size={SHEET_LEAD} photo={logo} shape="workspace" />
+        <Text size="heading" weight="medium" numberOfLines={1} style={styles.name}>
+          {label}
+        </Text>
+      </PressableScale>
       <BottomSheet
         isOpen={sheet.isOpen}
         onClose={sheet.close}
@@ -81,6 +89,7 @@ export function WorkspaceButton({ size = AVATAR }: { size?: number }) {
             onPress={() => pick(() => openOnWeb("onboarding"))}
           />
         ) : null}
+        <AccountChoices pick={pick} />
         <SheetDivider />
         <MenuRow
           leadWidth={SHEET_LEAD}
@@ -144,7 +153,7 @@ function WorkspaceChoice(props: {
   const logo = usePictureSource(props.workspace.logo);
   return (
     <ChoiceRow
-      lead={<Avatar name={props.name} size={SHEET_LEAD} photo={logo} inverse />}
+      lead={<Avatar name={props.name} size={SHEET_LEAD} photo={logo} shape="workspace" />}
       name={props.name}
       chosen={props.chosen}
       onPress={props.onPress}
@@ -154,6 +163,9 @@ function WorkspaceChoice(props: {
 }
 
 const styles = StyleSheet.create({
+  place: { alignSelf: "flex-start", maxWidth: "100%" },
+  workspace: { flexDirection: "row", alignItems: "center", gap: space(3), height: space(12) },
+  name: { flexShrink: 1 },
   choice: { minHeight: space(15), paddingVertical: 0 },
   newLead: {
     width: SHEET_LEAD,

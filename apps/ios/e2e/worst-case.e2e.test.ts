@@ -1,5 +1,4 @@
-import { WORKSPACE_HEADER } from "@omni/client";
-import { createOrgWithOwner, schema } from "@omni/db";
+import { createDraft, createOrgWithOwner, schema } from "@omni/db";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright-core";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import {
@@ -26,31 +25,20 @@ const LONG = {
   address: unbreakableAddress200("a"),
   subject:
     "Re: Fwd: Re: Final final version of the Q3 2026 partnership agreement between Very Long Holdings International and the Consolidated Amalgamated Widget Manufacturers of the Northern Hemisphere, with every redline accepted and the signature pages attached",
+  draft: "Plans for the spring",
   url: `https://docs.example.test/${"shared-drive-folder-".repeat(12)}document?id=${"0123456789abcdef".repeat(6)}`,
   attachments: Array.from(
     { length: 12 },
     (_, n) =>
       `${n + 1}_Q3_2026_partnership_agreement_final_final_v12_signed_by_every_party_and_countersigned.pdf`,
   ),
-  company:
-    "Consolidated Amalgamated Widget Manufacturers of the Northern Hemisphere and Associated Subsidiaries International Holdings Limited",
-  unbreakableDomain: `${Array.from({ length: 12 }, (_, n) => `subsidiarynumber${n + 1}`).join(".")}.example.test`,
-  person:
-    "Maximiliana Alejandra de la Santísima Trinidad Fernández-Würtemberg y Montenegro-Castellanos",
-  personAddress: unbreakableAddress200("c"),
-  deal: "Enterprise-wide multi-year renewal and expansion of the global widget supply agreement across every region, subsidiary and business unit",
-  folder:
-    "Contracts, statements of work, invoices and signed paperwork for every client engagement since 2019 (archived, do not delete)",
-  file: `${"Q3_2026_partnership_agreement_final_final_v12_".repeat(4)}signed.pdf`,
 };
 
 const TODAYS_TIME = /^\d{1,2}:\d{2}\s?[AP]M$/;
-const TODAYS_ROW_META = /^(.+ · )?Today( · .+)?$/;
 
 interface Seeded {
   threadId: string;
   plainThreadId: string;
-  folderId: string;
 }
 
 type Clamp = [text: string | RegExp, lines: number];
@@ -81,7 +69,7 @@ const SCREENS: {
     inFull: [LONG.subject],
   },
   { name: "Mail trash, empty", path: () => "/mail?page=trash", shows: "Trash is empty" },
-  { name: "Mail compose", path: () => "/mail/compose", shows: "Cc Bcc" },
+  { name: "Mail compose", path: () => "/mail/compose", shows: "Cc/Bcc" },
   {
     name: "Mail reply",
     path: (s) => `/mail/compose?threadId=${s.threadId}`,
@@ -94,28 +82,6 @@ const SCREENS: {
     shows: LONG.address,
     clamped: [[LONG.address, 1]],
   },
-  {
-    name: "Drive",
-    path: () => "/drive",
-    shows: LONG.folder,
-    clamped: [
-      [LONG.folder, 2],
-      [LONG.file, 1],
-      [TODAYS_ROW_META, 1],
-    ],
-  },
-  {
-    name: "Drive folder",
-    path: (s) => `/drive/folder/${s.folderId}?name=${encodeURIComponent(LONG.folder)}`,
-    shows: LONG.file,
-    clamped: [
-      [LONG.folder, 1],
-      [LONG.file, 1],
-      [TODAYS_ROW_META, 1],
-    ],
-  },
-  { name: "Drive trash, empty", path: () => "/drive?page=trash", shows: "Trash is empty" },
-  { name: "Calendar, empty", path: () => "/calendar", shows: "No events" },
 ];
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
@@ -191,55 +157,20 @@ async function seed() {
     text: LONG.url,
   });
 
+  await createDraft(db, acme.memberId, {
+    mailboxId: box.id,
+    kind: "new",
+    to: [{ name: null, address: "bea@partners.test" }],
+    subject: LONG.draft,
+    bodyText: "Half a thought",
+  });
+
   const cookie = await signIn(worker, db, email);
-  const call = async (method: string, path: string, body?: unknown) => {
-    const response = await fetch(new URL(`/api${path}`, worker.url), {
-      method,
-      headers: {
-        cookie,
-        origin: app.origin,
-        [WORKSPACE_HEADER]: acme.orgId,
-        ...(body ? { "content-type": "application/json" } : {}),
-      },
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    if (!response.ok)
-      throw new Error(`${method} ${path}: ${response.status} ${await response.text()}`);
-    // oxlint-disable-next-line typescript/no-explicit-any -- seeding reads of JSON answers
-    return (await response.json()) as any;
-  };
-
-  const folder = (await call("POST", "/storage/folders", { name: LONG.folder, space: "personal" }))
-    .node;
-  const upload = async (place: object) => {
-    const bytes = new TextEncoder().encode("worst case");
-    const { upload: opened } = await call("POST", "/storage/uploads", {
-      name: LONG.file,
-      size: bytes.length,
-      mimeType: "application/pdf",
-      ...place,
-    });
-    const part = await fetch(new URL(`/api/storage/uploads/${opened.id}/parts/1`, worker.url), {
-      method: "PUT",
-      headers: {
-        cookie,
-        [WORKSPACE_HEADER]: acme.orgId,
-        "content-type": "application/octet-stream",
-      },
-      body: bytes,
-    });
-    if (!part.ok) throw new Error(`upload part: ${part.status}`);
-    await call("POST", `/storage/uploads/${opened.id}/complete`);
-  };
-  await upload({ space: "personal" });
-  await upload({ parentId: folder.id });
-
   return {
     cookie,
     workspaceId: acme.orgId,
     threadId: long.threadId,
     plainThreadId: plain.threadId,
-    folderId: folder.id as string,
   };
 }
 
@@ -315,16 +246,106 @@ test("the inbox row with the longest sender keeps its time inside the row", asyn
   }
 });
 
-test("the drawer opens and closes, and the bottom dock switches modules", async () => {
+const STEPS = 12;
+
+const finger = async (page: Page, x: number, y: number) => {
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type: "touchStart" | "touchMove" | "touchEnd", at: number) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: type === "touchEnd" ? [] : [{ x: at, y }],
+    });
+  let now = x;
+  await send("touchStart", x);
+  return {
+    drag: async (by: number) => {
+      const from = now;
+      for (let step = 1; step <= STEPS; step++) {
+        now = from + (by * step) / STEPS;
+        await send("touchMove", now);
+      }
+    },
+    lift: () => send("touchEnd", now),
+  };
+};
+
+const middleOf = async (page: Page, text: string) => {
+  const box = await page.getByText(text, { exact: true }).first().boundingBox();
+  if (!box) throw new Error(`"${text.slice(0, 40)}" is not on the page`);
+  return box.y + box.height / 2;
+};
+
+const view = (title: string) => new RegExp(`^${title}(, \\d+)?$`);
+const opened = (page: Page, title: string) =>
+  page.getByRole("tab", { name: view(title), selected: true }).waitFor();
+const pick = (page: Page, title: string) => page.getByRole("tab", { name: view(title) }).click();
+const press = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true }).last().click();
+
+test("the line's views and the menu's links each open their mail", async () => {
   const page = await open("/mail", LONG.sender);
   try {
-    await page.getByRole("button", { name: "Open menu" }).click();
-    await page.getByText("Folders", { exact: true }).waitFor();
-    await page.getByRole("button", { name: "Close menu" }).first().click();
-    await page.getByRole("tab", { name: "Drive", exact: true }).click();
-    await page.getByText(LONG.folder, { exact: true }).first().waitFor({ timeout: 30_000 });
-    await page.getByRole("tab", { name: "Calendar", exact: true }).click();
-    await expect.poll(() => page.getByText("No events", { exact: true }).isVisible()).toBe(true);
+    for (const name of ["Unread", "Drafts"]) {
+      await pick(page, name);
+      await opened(page, name);
+    }
+    await page.getByText(LONG.draft, { exact: true }).waitFor();
+    for (const [name, holds] of [
+      ["Sent", "Nothing sent yet"],
+      ["Trash", "Trash is empty"],
+    ] as const) {
+      await press(page, "Menu");
+      await press(page, name);
+      await opened(page, name);
+      await page.getByText(holds, { exact: true }).waitFor();
+      await page.getByRole("button", { name: "Close menu" }).waitFor({ state: "detached" });
+    }
+    expect(new URL(page.url()).searchParams.get("page")).toBe("trash");
+  } finally {
+    await page.close();
+  }
+});
+
+test("a swipe across an email moves to the next view and back, and leaves the email alone", async () => {
+  const page = await open("/mail", LONG.sender);
+  try {
+    const y = await middleOf(page, "No name, no spaces");
+    const on = await finger(page, 340, y);
+    await on.drag(-300);
+    await on.lift();
+    await opened(page, "Needs reply");
+    const back = await finger(page, 40, y);
+    await back.drag(300);
+    await back.lift();
+    await opened(page, "Inbox");
+    expect(new URL(page.url()).pathname).toBe("/mail");
+    await page.getByText(LONG.sender, { exact: true }).first().waitFor();
+  } finally {
+    await page.close();
+  }
+});
+
+test("a draft opens with what it holds, and sending it takes it out of Drafts", async () => {
+  const page = await open("/mail?page=drafts", LONG.draft);
+  try {
+    await page.getByText(LONG.draft, { exact: true }).dispatchEvent("click");
+    const body = page.getByRole("textbox", { name: "Message" });
+    await expect.poll(() => body.inputValue()).toBe("Half a thought");
+    await body.fill("Half a thought, finished");
+    await press(page, "Send");
+    await page.getByText("No drafts", { exact: true }).waitFor();
+    const actions = await database.db.select().from(schema.mailActions);
+    const queued = actions.find((action) => action.kind === "send");
+    expect(queued?.payload).toMatchObject({ text: "Half a thought, finished" });
+  } finally {
+    await page.close();
+  }
+});
+
+test("a link to a page the app no longer has opens the inbox", async () => {
+  const page = await open("/drive", LONG.sender);
+  try {
+    expect(new URL(page.url()).pathname).toBe("/mail");
   } finally {
     await page.close();
   }

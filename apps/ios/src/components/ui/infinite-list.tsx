@@ -9,7 +9,7 @@ import { EmptyState } from "./empty-state.tsx";
 import { ListSkeleton } from "./list-skeleton.tsx";
 import { LoadingPage } from "./loading-page.tsx";
 import { useTopInset } from "@/components/shell/menu-nav.ts";
-import { insetBelow, useScrollEdge } from "./scroll-edge.tsx";
+import { insetBelow, usePaneShown, useScrollEdge } from "./scroll-edge.tsx";
 
 type Glyph = ComponentType<SvgProps & { size?: number }>;
 
@@ -18,7 +18,7 @@ interface Paged<T, R> {
   /** The rows to draw from the loaded items (headings between them), when not the items as they are. */
   rows?: (items: T[]) => R[];
   keyOf: (row: R) => string;
-  renderItem: (row: R) => ReactElement;
+  renderItem: (row: R, index: number, count: number) => ReactElement;
   /** Tells rows of different shapes apart (a day's heading, a thread), so they recycle apart. */
   typeOf?: (row: R) => string;
   icon: Glyph;
@@ -39,6 +39,7 @@ export function InfiniteList<T, R = T>(props: Paged<T, R>) {
   const { query, rows: toRows } = props;
   const onScroll = useScrollEdge();
   const inset = useTopInset();
+  const shown = usePaneShown();
   const rows = useMemo(
     () => (query.data ? (toRows ? toRows(query.data) : (query.data as unknown as R[])) : []),
     [query.data, toRows],
@@ -68,11 +69,12 @@ export function InfiniteList<T, R = T>(props: Paged<T, R>) {
       contentInsetAdjustmentBehavior={inset > 0 ? "never" : "automatic"}
       {...insetBelow(inset)}
       onScroll={onScroll}
+      scrollsToTop={shown}
       scrollEventThrottle={16}
       data={rows}
       keyExtractor={props.keyOf}
       getItemType={props.typeOf}
-      renderItem={({ item }) => props.renderItem(item)}
+      renderItem={({ item, index }) => props.renderItem(item, index, rows.length)}
       contentContainerStyle={{
         ...styles.list,
         paddingTop: space(1),

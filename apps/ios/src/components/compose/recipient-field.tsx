@@ -1,17 +1,16 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import { Avatar } from "@/components/ui/avatar.tsx";
 import { ChipButton, chipHeight } from "@/components/ui/chip-button.tsx";
 import { TextField } from "@/components/ui/text-field.tsx";
 import { notAddresses, parseAddresses } from "@omni/mail-core/compose";
-import { iconSize, space, text as type } from "@/theme/tokens.ts";
+import { space, text as type } from "@/theme/tokens.ts";
 import { HeaderRow } from "./header-field.tsx";
 
 /**
  * One recipient line, as the web's `RecipientField`: the label, the addresses as removable chips
- * (a hairline pill holding the person's round avatar and their name, or their address),
+ * (the person's name, or their address, in the brand's ink),
  * and a field. A comma, semicolon, space or Return turns typed addresses into tags; Delete in an
- * empty field takes the last one off. `end` sits at the end of the line (the Cc Bcc toggle).
+ * empty field takes the last one off. `end` sits at the end of the line (the Cc/Bcc toggle).
  * Typed text the person never turned into a tag still goes out: Send reads it from `text`.
  */
 export function RecipientField(props: {
@@ -46,10 +45,10 @@ export function RecipientField(props: {
           return (
             <ChipButton
               key={address}
-              variant="chip"
+              variant="person"
+              tone="primary"
               label={name}
               accessibilityLabel={`Remove ${name}`}
-              lead={<Avatar name={name} logo={{ address }} size={iconSize.lg} />}
               onPress={() => onChange(value.filter((a) => a !== address))}
             />
           );

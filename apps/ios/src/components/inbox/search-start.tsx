@@ -7,7 +7,7 @@ import { Text } from "@/components/ui/text.tsx";
 import { useMailboxes, useThreads } from "@/lib/mail.ts";
 import { useRecentSearches } from "@/lib/recent-searches.ts";
 import { useSession } from "@/lib/session.ts";
-import { colors, gutter, iconSize, space } from "@/theme/tokens.ts";
+import { colors, gutter, iconSize, radius, space } from "@/theme/tokens.ts";
 
 const PEOPLE = 4;
 const FACE = space(13);
@@ -40,8 +40,8 @@ function useLatestInboxSenders() {
 }
 
 /**
- * The open search before anything is typed: the people who wrote in last, then this phone's
- * recent searches. A tap on either searches for it.
+ * The open search before anything is typed: the people who wrote in last and this phone's recent
+ * searches, a tap searching for either.
  */
 export function SearchStart({ onSearch }: { onSearch: (q: string) => void }) {
   const people = useLatestInboxSenders();
@@ -113,6 +113,14 @@ const styles = StyleSheet.create({
   },
   heading: { paddingHorizontal: gutter },
   spaced: { paddingTop: space(2) },
-  recent: { height: space(11), alignItems: "center", gap: space(3), paddingVertical: 0 },
+  recent: {
+    height: space(12),
+    alignItems: "center",
+    gap: space(3),
+    marginHorizontal: space(2),
+    paddingHorizontal: gutter - space(2),
+    paddingVertical: 0,
+    borderRadius: radius.row,
+  },
   grow: { flex: 1, minWidth: 0 },
 });

@@ -9,19 +9,28 @@ Extends the root `AGENTS.md` and `DESIGN.md`. How to run it: `README.md`.
 - TanStack Query for every read, keyed in one place. Every call names the app's workspace
   (`omni-workspace`, `src/lib/workspace.ts`), as a web tab names the one in its URL; switching
   workspace drops every cached answer but the workspace list.
-- **Navigation.** Modules (Mail, Drive, CRM) switch through the shell's top-bar pill and
-  slide-down menu (`src/components/shell/`); there is no native tab bar or `ModuleToolbar`. Each
-  module is a native stack; pushed screens keep their native headers, except a conversation, which
-  draws its own top bar (`ThreadTopBar`) as the approved board does. Native chrome draws SF
-  Symbols; everything the app draws itself uses Central Icons.
+- **Navigation.** The app is mail only (`docs/spec/modules.md`). The root page (`RootPage`,
+  `src/components/shell/`) has one line at the top: the menu, every page and view as words with the
+  shown one centred (`ViewLine`: two pages before the Inbox, the rest after), and Search. New message
+  floats at the bottom right; there is no tab bar. The views sit side by side (`TabPager`, listed
+  by `useRootViews`): a sideways swipe changes view, so no row or conversation has swipe actions.
+  It is one route: the page, view and mailbox are its params (`useMenuPlace`). The menu
+  (`RootMenu`) slides in from the left over the blurred page with large links to the same
+  pages, the member's own under Views, and the workspace at its foot. Archive and All mail have no link, as in the web's sidebar.
+  Mail is a native stack; a conversation and the settings draw their own top bar. The composer is
+  a full page that slides up (`fullScreenModal`). Other menus open as native drawers
+  (`formSheet`), which need a `ScrollView` first and at most one overlay after it, or their
+  content disappears.
+- **Surfaces.** Every page is white; a row is rounded and slightly inset, which shows while it is pressed.
+  Buttons at the top of a page or drawer are bare muted icons (`HeaderButton`).
 - **Tokens** live in `src/theme/tokens.ts` and mirror `apps/web/src/styles.css` under the same
   role names. Change the web value first. Screens use token names only: no hex values, no raw
   font sizes.
 - **Components only.** Primitives are in `src/components/ui/` (`Text`, `Button`, `TextField`,
   `Screen`, `Skeleton`, ...). Feature code never styles a raw `Text` or `Pressable`; when a
   primitive can't express a design, add a variant to it.
-- **Icons** are Central Icons' React Native build (same set as the web: round, radius 3, stroke
-  1.5), re-exported from `src/components/icons.ts` under our own names. Its licence forbids
+- **Icons** are Central Icons' React Native build (the web's filled set: round, radius 3,
+  stroke 1.5), re-exported from `src/components/icons.ts` under our own names. Its licence forbids
   publishing the glyphs, so this app stays closed source like the web app.
 - **Loading**: `Skeleton` from `components/ui` (the web's `skullet` has no React Native build).
   An action in progress is `<Button isPending>`.

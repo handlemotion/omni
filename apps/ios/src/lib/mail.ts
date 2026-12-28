@@ -48,6 +48,7 @@ interface MailPageInfo {
   label: string;
   view: string;
   lane?: string;
+  unread?: true;
   /** Its SF Symbol in the page menu. */
   icon: SymbolName;
   /** The list's title when it has nothing, as the web's empty state says it. */
@@ -57,7 +58,13 @@ interface MailPageInfo {
 /** Mail's pages, as the web sidebar lists them: a view of the threads, and for two, a lane. */
 export const MAIL_PAGES = {
   inbox: { label: "Inbox", view: "inbox", icon: "tray", empty: "Inbox zero" },
-  later: { label: "Later", view: "later", icon: "clock", empty: "Nothing for later" },
+  unread: {
+    label: "Unread",
+    view: "inbox",
+    unread: true,
+    icon: "envelope.badge",
+    empty: "Nothing unread",
+  },
   needsReply: {
     label: "Needs reply",
     view: "inbox",
@@ -72,7 +79,6 @@ export const MAIL_PAGES = {
     icon: "ellipsis.bubble",
     empty: "Not waiting on anyone",
   },
-  done: { label: "Done", view: "done", icon: "checkmark.circle", empty: "Nothing done yet" },
   archive: { label: "Archive", view: "archive", icon: "archivebox", empty: "Nothing archived" },
   all: { label: "All mail", view: "all", icon: "envelope", empty: "No mail yet" },
   sent: { label: "Sent", view: "sent", icon: "paperplane", empty: "Nothing sent yet" },
@@ -85,10 +91,13 @@ export type MailPage = keyof typeof MAIL_PAGES;
 export const isMailPage = (page: string | undefined): page is MailPage =>
   !!page && Object.hasOwn(MAIL_PAGES, page);
 
-/** A page's threads, newest first; without a mailbox, every one the person can open here. */
-export const threadsQuery = (page: MailPage, mailboxId: string | undefined) =>
+/**
+ * A page's threads, newest first; without a mailbox, every one the person can open here. With
+ * `label`, only those the person filed under that view of theirs.
+ */
+export const threadsQuery = (page: MailPage, mailboxId: string | undefined, label?: string) =>
   infiniteQueryOptions({
-    queryKey: keys.threads(page, mailboxId),
+    queryKey: keys.threads(page, mailboxId, label),
     queryFn: ({ pageParam, signal }) => {
       const { view, ...rest } = MAIL_PAGES[page];
       const lane = "lane" in rest ? rest.lane : undefined;
@@ -98,6 +107,8 @@ export const threadsQuery = (page: MailPage, mailboxId: string | undefined) =>
             query: {
               view,
               ...(lane ? { lane } : {}),
+              ...("unread" in rest ? { unread: "true" as const } : {}),
+              ...(label ? { label } : {}),
               ...(mailboxId ? { mailboxId } : {}),
               ...(pageParam ? { cursor: pageParam } : {}),
               limit: String(pageParam ? OLDER_PAGE_SIZE : FIRST_PAGE_SIZE),
@@ -114,8 +125,8 @@ export const threadsQuery = (page: MailPage, mailboxId: string | undefined) =>
 
 export const useMailboxes = () => useQuery(mailboxesQuery());
 export const useCounts = () => useQuery(countsQuery());
-export const useThreads = (page: MailPage, mailboxId: string | undefined) =>
-  useInfiniteQuery(threadsQuery(page, mailboxId));
+export const useThreads = (page: MailPage, mailboxId: string | undefined, label?: string) =>
+  useInfiniteQuery(threadsQuery(page, mailboxId, label));
 
 export { bySection, listTime, type Sectioned } from "@omni/mail-core/list-dates";
 

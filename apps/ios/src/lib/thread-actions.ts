@@ -31,13 +31,9 @@ type Snapshot = [QueryKey, unknown][];
 type ThreadPatch = Partial<ThreadSummary> & Partial<Thread>;
 
 const LEAVES = {
-  done: ["inbox", "later"],
-  undone: ["done"],
-  later: ["inbox", "done"],
-  unlater: ["later"],
-  archive: ["inbox", "later"],
-  trash: ["inbox", "later", "sent", "spam"],
-  spam: ["inbox", "later", "trash"],
+  archive: ["inbox"],
+  trash: ["inbox", "sent", "spam"],
+  spam: ["inbox", "trash"],
   notSpam: ["spam"],
 } as const satisfies Record<string, readonly string[]>;
 
@@ -156,48 +152,7 @@ function useThreadMutation<V extends { threadId: string }>(spec: ThreadMutation<
 
 const thread = (threadId: string) => ({ param: { id: threadId } });
 
-/**
- * `mutate({ threadId, through: thread.lastMessageAt })`. Done for you alone, out of the Inbox and
- * Later; a newer message brings it back.
- */
-export const useDone = () =>
-  useThreadMutation<{ threadId: string; through: string }>({
-    request: ({ threadId, through }, key, options) =>
-      call(
-        api.threads[":id"].done.$post(
-          { ...thread(threadId), header: header(key), json: { through } },
-          options,
-        ),
-      ),
-    patch: () => ({ done: true, later: false }),
-    leaves: () => "done",
-  });
-
-/** `mutate({ threadId })`: not done, back in the Inbox. */
-export const useUndone = () =>
-  useThreadMutation<{ threadId: string }>({
-    request: ({ threadId }, key, options) =>
-      call(api.threads[":id"].done.$delete({ ...thread(threadId), header: header(key) }, options)),
-    patch: () => ({ done: false }),
-    leaves: () => "undone",
-  });
-
-/** `mutate({ threadId, later: true })` moves it into Later; `false` puts it back in the Inbox. */
-export const useLater = () =>
-  useThreadMutation<{ threadId: string; later: boolean }>({
-    request: ({ threadId, later }, key, options) => {
-      const request = { ...thread(threadId), header: header(key) };
-      return call(
-        later
-          ? api.threads[":id"].later.$post(request, options)
-          : api.threads[":id"].later.$delete(request, options),
-      );
-    },
-    patch: ({ later }) => ({ later, ...(later ? { done: false } : {}) }),
-    leaves: ({ later }) => (later ? "later" : "unlater"),
-  });
-
-/** `mutate({ threadId })`: out of the Inbox and Later, kept in Archive. */
+/** `mutate({ threadId })`: out of the Inbox, kept in Archive. */
 export const useArchive = () =>
   useThreadMutation<{ threadId: string }>({
     request: ({ threadId }, key, options) =>
