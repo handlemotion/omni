@@ -11,22 +11,18 @@ type Offered = Extract<
 
 const LIMITS = {
   team: {
-    members: 15,
-    mailboxes: 30,
-    domains: 5,
-    storageGb: 100,
-    triage: 20_000,
-    assist: 250,
-    meetingMinutes: 900,
+    members: 10,
+    mailboxes: 20,
+    domains: 3,
+    triage: 10_000,
+    assist: 75,
   },
   business: {
-    members: 75,
-    mailboxes: 150,
-    domains: 20,
-    storageGb: 500,
-    triage: 75_000,
-    assist: 1_000,
-    meetingMinutes: 6000,
+    members: 50,
+    mailboxes: 100,
+    domains: 10,
+    triage: 30_000,
+    assist: 200,
   },
 };
 
@@ -34,17 +30,17 @@ const LIMITS = {
 export const SAMPLE_PLANS: Offered[] = [
   {
     key: "team",
-    name: "Wok Team",
+    name: "Wok Startup",
     intervals: ["month", "year"],
     limits: LIMITS.team,
-    prices: { month: { amount: 2500, currency: "usd" }, year: { amount: 25000, currency: "usd" } },
+    prices: { month: { amount: 900, currency: "usd" }, year: { amount: 9000, currency: "usd" } },
   },
   {
     key: "business",
     name: "Wok Business",
     intervals: ["month", "year"],
     limits: LIMITS.business,
-    prices: { month: { amount: 6000, currency: "usd" }, year: { amount: 60000, currency: "usd" } },
+    prices: { month: { amount: 2000, currency: "usd" }, year: { amount: 20000, currency: "usd" } },
   },
 ];
 

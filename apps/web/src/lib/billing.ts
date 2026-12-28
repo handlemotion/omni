@@ -153,7 +153,7 @@ export function planOption(
   const price = plan.prices[interval];
   return {
     id: plan.key,
-    label: plan.name ?? (plan.key === "team" ? "Team" : "Business"),
+    label: plan.name ?? (plan.key === "team" ? "Startup" : "Business"),
     price: price ? `${formatPrice(price)} a ${interval}` : null,
     holds: `${plan.limits.members} members · ${plan.limits.mailboxes} inboxes`,
   };

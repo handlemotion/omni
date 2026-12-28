@@ -6,14 +6,12 @@ import {
   type StorageUpload,
 } from "@omni/contracts";
 import {
-  storageOverageOf,
   workspaceKind,
   type Db,
   type StorageNode as NodeRow,
   type StorageUpload as UploadRow,
   type WorkspaceSubscription,
 } from "@omni/db";
-import { entitlements, period } from "../billing.ts";
 import type { Config } from "../env.ts";
 import type { Logger } from "../log.ts";
 
@@ -62,13 +60,10 @@ export function extraGb(peakBytes: number, allowanceBytes: number) {
 /**
  * How much `orgId` may store: the one place the quota is decided.
  *
- * - `STORAGE_MAX_GB` caps every workspace. Without billing, `STORAGE_PERSONAL_GB` also caps a
- *   Personal space; these are then the only limits.
- * - With billing on, every workspace has its plan's storage (`PLAN_LIMITS`). It is also its cap unless
- *   extra storage can be billed: storage billing configured, and a paying monthly subscription
- *   that Stripe showed with a payment method. A trial, a yearly plan and no card are capped.
+ * Drive billing is paused while Drive stays dormant, so only `STORAGE_MAX_GB` (and
+ * `STORAGE_PERSONAL_GB` on a Personal space without billing) cap storage.
  */
-export async function storageLimit(db: Db, config: Config, orgId: string, now = new Date()) {
+export async function storageLimit(db: Db, config: Config, orgId: string) {
   const caps: number[] = [];
   if (config.STORAGE_MAX_GB !== undefined) caps.push(config.STORAGE_MAX_GB);
   if (
@@ -78,23 +73,10 @@ export async function storageLimit(db: Db, config: Config, orgId: string, now = 
   ) {
     caps.push(config.STORAGE_PERSONAL_GB);
   }
-  const plan = await entitlements(db, config, orgId, now);
-  let overagePeriodStart: Date | null = null;
-  if (plan.enabled) {
-    const { subscription } = plan;
-    if (
-      config.auth.billing?.storage &&
-      billsOverage(subscription) &&
-      (await storageOverageOf(db, orgId)) === subscription.stripeSubscriptionId
-    ) {
-      overagePeriodStart = period(subscription, now)?.start ?? null;
-    }
-    if (!overagePeriodStart) caps.push(plan.limits.storageGb);
-  }
   return {
     limitBytes: caps.length ? Math.floor(Math.min(...caps) * GB) : null,
-    allowanceBytes: plan.enabled ? Math.floor(plan.limits.storageGb * GB) : null,
-    overagePeriodStart,
+    allowanceBytes: null,
+    overagePeriodStart: null,
   } satisfies StorageLimit;
 }
 
