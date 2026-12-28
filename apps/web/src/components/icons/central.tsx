@@ -132,7 +132,7 @@ export { IconBubble2 as IconBubbleFilled } from "central-icons-filled/IconBubble
 export { IconBubbleDots as IconBubbleDotsFilled } from "central-icons-filled/IconBubbleDots";
 export { IconPencilLine as IconDraft } from "central-icons-filled/IconPencilLine";
 export { IconEditBig as IconCompose } from "central-icons-filled/IconEditBig";
-export { IconMagnifyingGlass as IconSearch } from "central-icons-filled/IconMagnifyingGlass";
+export { IconMagnifyingGlass as IconSearch } from "central-icons-outlined/IconMagnifyingGlass";
 export { IconStorage } from "central-icons-filled/IconStorage";
 export { IconPeopleCircle as IconUserCogFilled } from "central-icons-filled/IconPeopleCircle";
 export { IconFileEdit as IconFileEditFilled } from "central-icons-filled/IconFileEdit";
