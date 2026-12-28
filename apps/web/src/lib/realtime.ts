@@ -10,7 +10,6 @@ import {
   settleOutstanding,
 } from "./pending.ts";
 import { actionQuery } from "./mail-queries.ts";
-import { invitesChangedElsewhere } from "./invites.ts";
 import { keys } from "./query-keys.ts";
 
 const FLUSH_MS = 150;
@@ -72,9 +71,6 @@ export function startRealtime(client: QueryClient, activeOrgId: string) {
       case "merged":
         for (const listener of mergeListeners) listener(event);
         return changed(event.mailboxId, [event.intoThreadId, ...event.fromThreadIds]);
-      case "calendar.changed":
-        if (orgId === activeOrgId) invitesChangedElsewhere(client);
-        return;
       case "action.succeeded": {
         settleOutstanding(event.actionId);
         const pending = allPending(client).find((p) => p.actionId === event.actionId);

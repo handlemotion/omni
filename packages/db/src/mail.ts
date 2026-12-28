@@ -40,7 +40,6 @@ export {
   findMailboxByAddress,
   saveMailbox,
   mailboxOwnerIds,
-  liveGmailMailboxes,
   findGmailMailboxes,
   findOrgMailboxById,
   deleteMailbox,
@@ -213,10 +212,4 @@ export {
   PARTICIPANT_SETTLE_MS,
 } from "./mail/thread-participants.ts";
 export { THREADS_WITH_MAX, type ThreadsWithOptions, type ThreadWith } from "./mail/threads-with.ts";
-export {
-  CALENDAR_ATTACHMENTS_MAX,
-  calendarAttachments,
-  calendarAttachmentsOf,
-  type CalendarAttachment,
-} from "./mail/calendar-attachments.ts";
 export { replyHeadersOf } from "./mail/message-headers.ts";

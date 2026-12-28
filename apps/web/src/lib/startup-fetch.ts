@@ -26,24 +26,6 @@ if (drive) {
   preload(`/api/storage/nodes?${query}`);
 }
 
-const meetingPage = (id: string) => {
-  preload(`/api/meetings/${encodeURIComponent(id)}`);
-  preload(`/api/meetings/${encodeURIComponent(id)}/transcript`);
-};
-
-const groupPage = (key: string) => {
-  preload(`/api/meetings/groups/${encodeURIComponent(key)}?summary=later`);
-  preload(`/api/meetings/groups/${encodeURIComponent(key)}/summary`);
-};
-
-const meetings = /^\/[^/]+\/meetings(?:\/(g\/)?([^/]+))?\/?$/.exec(window.location.pathname);
-if (meetings) {
-  const [, group, place] = meetings;
-  preload("/api/meetings/groups?limit=50");
-  if (place && group) groupPage(decodeURIComponent(place));
-  else if (place) meetingPage(decodeURIComponent(place));
-}
-
 /** Whether the first screen is still loading: the startup answers are not taken or dropped yet. */
 export const startingUp = () => early.size > 0;
 

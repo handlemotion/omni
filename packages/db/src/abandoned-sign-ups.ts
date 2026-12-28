@@ -1,5 +1,3 @@
-import { crmCompanies, crmDeals, crmPeople } from "./schema/index.ts";
-import type { SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { and, asc, eq, exists, gt, gte, inArray, lt, ne, notExists, or, sql } from "drizzle-orm";
 import type { Db } from "./client.ts";
@@ -27,7 +25,7 @@ export const ABANDONED_SIGN_UP_BATCH = 500;
  * Deletes accounts that have no workspace and nothing that would give them one, created and last
  * signed in to before `idleSince`, oldest first, at most `limit`. Answers what it deleted.
  *
- * Kept: anyone in a company, or whose Personal space holds a mailbox, a file, a CRM record or a
+ * Kept: anyone in a company, or whose Personal space holds a mailbox, a file or a
  * domain lock (deleting it would release the domain),
  * has another member (deleting it would take their workspace), or has ever had a subscription
  * (deleting it would leave a Stripe customer billed with no account to cancel from); anyone with a
@@ -60,7 +58,6 @@ export async function deleteAbandonedSignUps(
                   isCompany(db, members.organizationId),
                   orgHasMailbox(sql`${members.organizationId}`),
                   orgHoldsFiles(sql`${members.organizationId}`),
-                  orgHoldsCrmRecords(sql`${members.organizationId}`),
                   exists(
                     db
                       .select({ one: sql`1` })
@@ -154,10 +151,4 @@ export async function deleteAbandonedSignUps(
       .where(inArray(users.id, ids))
       .returning({ id: users.id, image: users.image });
   });
-}
-
-function orgHoldsCrmRecords(orgId: SQL | string) {
-  return sql`(exists (select 1 from ${crmPeople} cp where cp.org_id = ${orgId})
-    or exists (select 1 from ${crmCompanies} cc where cc.org_id = ${orgId})
-    or exists (select 1 from ${crmDeals} cd where cd.org_id = ${orgId}))`;
 }

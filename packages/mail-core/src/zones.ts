@@ -1,6 +1,4 @@
-import { findIana } from "windows-iana";
-
-/** A wall-clock time with no zone: what a calendar shows. */
+/** A wall-clock time with no zone. */
 export interface WallClock {
   year: number;
   /** 1 to 12. */
@@ -29,32 +27,6 @@ function formatter(zone: string) {
     formatters.set(zone, found);
   }
   return found;
-}
-
-/** Whether the runtime knows `zone` as an IANA time zone. */
-export function isIanaZone(zone: string) {
-  try {
-    formatter(zone);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * The IANA zone a `TZID` names: an IANA name as it is, a Windows name (`Romance Standard Time`,
- * which Outlook sends) through CLDR's table, and a quoted or `/`-prefixed name unwrapped. Null when
- * neither knows it; the caller then falls back to the file's own `VTIMEZONE`.
- */
-export function resolveZone(tzid: string | null | undefined) {
-  if (!tzid) return null;
-  const name = tzid.trim().replace(/^"|"$/g, "").replace(/^\/+/, "").trim();
-  if (!name) return null;
-  if (name.toUpperCase() === "UTC" || name.toUpperCase() === "GMT" || name === "Z") return "UTC";
-  if (isIanaZone(name) && name.includes("/")) return name;
-  const windows = findIana(name)[0];
-  if (windows && isIanaZone(windows)) return windows;
-  return isIanaZone(name) ? name : null;
 }
 
 /** `instant` as a wall clock in `zone`. */

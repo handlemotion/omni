@@ -157,7 +157,7 @@ test("the daily cron deletes only accounts with no workspace, no way into one, a
   expect(await remaining(everyone)).toEqual(left);
 });
 
-test("an abandoned account's empty Personal space goes with it; one holding mail, a file, a CRM record, a domain, another member or a subscription keeps its owner", async () => {
+test("an abandoned account's empty Personal space goes with it; one holding mail, a file, a domain, another member or a subscription keeps its owner", async () => {
   const { db } = database;
   const gone = await signUp("personal-gone", 45);
   const goneSpace = await ensurePersonalSpace(db, gone.id);
@@ -175,13 +175,6 @@ test("an abandoned account's empty Personal space goes with it; one holding mail
   const shared = await signUp("personal-shared", 45);
   const sharedSpace = await ensurePersonalSpace(db, shared.id);
   await createMember(db, sharedSpace, `hire-${shared.id}@omni.test`);
-  const crm = await signUp("personal-crm", 45);
-  const crmSpace = await ensurePersonalSpace(db, crm.id);
-  await db.insert(schema.crmPeople).values({
-    id: crypto.randomUUID(),
-    orgId: crmSpace,
-    name: "Legacy record",
-  });
   const paying = await signUp("personal-paying", 45);
   const payingSpace = await ensurePersonalSpace(db, paying.id);
   await db
@@ -195,7 +188,7 @@ test("an abandoned account's empty Personal space goes with it; one holding mail
 
   await runDaily();
 
-  const ids = [gone.id, kept.id, files.id, shared.id, crm.id, paying.id, domain.id];
+  const ids = [gone.id, kept.id, files.id, shared.id, paying.id, domain.id];
   expect(await remaining(ids)).toEqual(new Set(ids.slice(1)));
   const spaces = await db
     .select({ id: schema.organizations.id })
@@ -206,13 +199,12 @@ test("an abandoned account's empty Personal space goes with it; one holding mail
         keptSpace,
         filesSpace,
         sharedSpace,
-        crmSpace,
         payingSpace,
         domainSpace,
       ]),
     );
   expect(spaces.map((space) => space.id).toSorted()).toEqual(
-    [keptSpace, filesSpace, sharedSpace, crmSpace, payingSpace, domainSpace].toSorted(),
+    [keptSpace, filesSpace, sharedSpace, payingSpace, domainSpace].toSorted(),
   );
 });
 

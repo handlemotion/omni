@@ -20,6 +20,4 @@ export * from "./abandoned-sign-ups.ts";
 export * from "./preferences.ts";
 export * from "./notifications.ts";
 export * from "./storage.ts";
-export * from "./calendar.ts";
 export * from "./talk.ts";
-export * from "./meetings.ts";
