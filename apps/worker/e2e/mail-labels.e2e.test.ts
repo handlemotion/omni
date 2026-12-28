@@ -94,8 +94,15 @@ async function sharedInbox(slug: string) {
 
 test("the AI labels come first, and making a label twice makes it once", async () => {
   const { ana } = await sharedInbox("labels-make");
-  const made = await api(ana, "POST", "/labels", { name: "Billing", color: "green" });
-  expect(made).toMatchObject({ status: 201, body: { label: { name: "Billing", color: "green" } } });
+  const made = await api(ana, "POST", "/labels", {
+    name: "Billing",
+    color: "green",
+    icon: "receipt",
+  });
+  expect(made).toMatchObject({
+    status: 201,
+    body: { label: { name: "Billing", color: "green", icon: "receipt" } },
+  });
   const again = await api(ana, "POST", "/labels", { name: "billing" });
   expect(again).toMatchObject({ status: 200, body: { label: made.body!.label } });
 
@@ -104,6 +111,15 @@ test("the AI labels come first, and making a label twice makes it once", async (
     { id: "waiting_on_them", name: "Awaiting reply", color: "blue", parentId: null, kind: "ai" },
     { ...(made.body!.label as Label), kind: "custom" },
   ]);
+});
+
+test("a label's icon changes on its own, and only to one of the set", async () => {
+  const { ana } = await sharedInbox("labels-icon");
+  const plain = (await api(ana, "POST", "/labels", { name: "Trips", color: "teal" })).body!.label!;
+  expect(plain).toMatchObject({ icon: "tag" });
+  await api(ana, "PATCH", `/labels/${plain.id}`, { icon: "plane" });
+  expect((await api(ana, "PATCH", `/labels/${plain.id}`, { icon: "rocket" })).status).toBe(400);
+  expect(await labels(ana)).toContainEqual({ ...plain, icon: "plane" });
 });
 
 test("a label on a thread is the member's own: it lists, filters and shows on rows for them alone", async () => {

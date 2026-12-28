@@ -28,7 +28,6 @@ import { FluidHoverHighlight } from "@/components/ui/fluid-hover-highlight";
 import { GridList, GridListSection } from "@/components/ui/grid-list";
 import { Heading } from "@/components/ui/heading";
 import { ResizeGrip, useStoredWidth } from "@/components/ui/resize-grip";
-import { TopFade, useSlidingFade } from "@/components/ui/top-fade";
 import { useAccounts } from "@/hooks/use-accounts.ts";
 import { useFluidHoverList } from "@/hooks/use-fluid-hover-list";
 import { useMarkAllReadShortcut } from "@/hooks/use-mail-actions.ts";
@@ -258,16 +257,16 @@ export function List(
         />
       )}
       <div
-        className={`relative flex min-h-0 flex-1 ${resizing ? "cursor-ew-resize select-none" : ""}`}
+        className={`relative flex min-h-0 flex-1 gap-2 ${resizing ? "cursor-ew-resize select-none" : ""}`}
       >
         <section
           ref={listRef}
-          className={`relative flex min-w-0 flex-1 flex-col ${threadId ? "max-md:invisible" : ""}`}
+          className={`relative flex min-w-0 flex-1 flex-col ${ON_GROUND} ${threadId ? "max-md:invisible" : ""}`}
         >
           <Heading className="sr-only">{props.title}</Heading>
           <div className="relative z-20 shrink-0">
             {props.caption && (
-              <p className="flex h-bar shrink-0 items-center truncate ps-[27px] pe-5.5 text-sm text-muted-foreground">
+              <p className="flex h-12 shrink-0 items-center truncate ps-[27px] pe-5.5 text-sm text-muted-foreground">
                 {props.caption}
               </p>
             )}
@@ -352,9 +351,10 @@ export function List(
   );
 }
 
-const DEFAULT_READER_WIDTH = 640;
+const DEFAULT_READER_WIDTH = 551;
 const READER =
-  "flex bg-card [--background:var(--card)] max-md:absolute max-md:inset-0 max-md:z-20 md:relative md:mt-2 md:me-2.5 md:mb-2.5 md:w-[var(--reader-w,min(--spacing(160),50%))] md:shrink-0 md:rounded-island md:border";
+  "flex bg-card [--background:var(--card)] max-md:absolute max-md:inset-0 max-md:z-20 md:relative md:my-1.5 md:me-1.5 md:w-[var(--reader-w,min(551px,50%))] md:shrink-0 md:rounded-island md:border md:border-island-border";
+const ON_GROUND = "[--accent:var(--shell-current)] [--background:var(--shell)]";
 
 const Rows = memo(function Rows(props: {
   label: string;
@@ -374,54 +374,48 @@ const Rows = memo(function Rows(props: {
   );
   const row = (thread: ListRow) => <ThreadRow thread={thread} href={props.href(thread.id)} />;
   const dependencies = [props.href, today];
-  const scroller = useRef<HTMLDivElement>(null);
-  const fade = useSlidingFade(scroller);
   return (
-    <>
-      <Virtualizer layout={MailListLayout} layoutOptions={LIST_LAYOUT}>
-        <GridList
-          ref={scroller}
-          aria-label={props.label}
-          className="scroll-pt-15 scroll-pb-3 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain bg-transparent *:w-full! *:shrink-0 *:*:w-full!"
-          disallowTypeAhead
-          selectionMode="multiple"
-          selectionBehavior="toggle"
-          selectedKeys={props.selected}
-          onSelectionChange={props.onSelectionChange}
-        >
-          {groups ? (
-            <Collection items={groups} dependencies={dependencies}>
-              {(group) => (
-                <GridListSection
-                  id={group.id}
-                  aria-label={group.label}
-                  className="divide-y-0 *:w-full"
-                >
-                  <DateHeader
-                    label={group.label}
-                    count={group.rows.length}
-                    first={group === groups[0]}
-                  />
-                  <Collection items={group.rows} dependencies={dependencies}>
-                    {row}
-                  </Collection>
-                </GridListSection>
-              )}
-            </Collection>
-          ) : (
-            <Collection items={props.rows} dependencies={dependencies}>
-              {row}
-            </Collection>
-          )}
-          <GridListLoadMoreItem
-            onLoadMore={props.loadMore}
-            isLoading={props.isLoadingMore}
-            scrollOffset={3}
-          />
-        </GridList>
-      </Virtualizer>
-      <TopFade {...fade} />
-    </>
+    <Virtualizer layout={MailListLayout} layoutOptions={LIST_LAYOUT}>
+      <GridList
+        aria-label={props.label}
+        className={`${groups ? "scroll-pt-14" : "scroll-pt-2"} scroll-pb-2 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain bg-transparent *:w-full! *:shrink-0 *:*:w-full!`}
+        disallowTypeAhead
+        selectionMode="multiple"
+        selectionBehavior="toggle"
+        selectedKeys={props.selected}
+        onSelectionChange={props.onSelectionChange}
+      >
+        {groups ? (
+          <Collection items={groups} dependencies={dependencies}>
+            {(group) => (
+              <GridListSection
+                id={group.id}
+                aria-label={group.label}
+                className={`h-full divide-y-0 *:w-full ${STUCK} ${group === groups[0] ? "[--solid:32px] *:has-data-[slot=grid-list-header]:top-0!" : "[--solid:36px] *:has-data-[slot=grid-list-header]:-top-1!"}`}
+              >
+                <DateHeader
+                  label={group.label}
+                  count={group.rows.length}
+                  first={group === groups[0]}
+                />
+                <Collection items={group.rows} dependencies={dependencies}>
+                  {row}
+                </Collection>
+              </GridListSection>
+            )}
+          </Collection>
+        ) : (
+          <Collection items={props.rows} dependencies={dependencies}>
+            {row}
+          </Collection>
+        )}
+        <GridListLoadMoreItem
+          onLoadMore={props.loadMore}
+          isLoading={props.isLoadingMore}
+          scrollOffset={3}
+        />
+      </GridList>
+    </Virtualizer>
   );
 });
 
@@ -438,7 +432,10 @@ function RowHover({ children }: { children: ReactNode }) {
   );
 }
 
-const LIST_LAYOUT = { rowSize: 40, gap: 2, estimatedHeadingSize: 48, loaderSize: 0 };
+const STUCK =
+  "*:has-data-[slot=grid-list-header]:block! *:has-data-[slot=grid-list-header]:bg-[linear-gradient(var(--background)_var(--solid),transparent_var(--solid))]";
+
+const LIST_LAYOUT = { rowSize: 40, gap: 0, loaderSize: 0 };
 
 interface ShortcutsSource {
   view: ThreadView;

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, call } from "../lib/api.ts";
-import type { LabelColor } from "../lib/labels.ts";
+import type { LabelColor, LabelIcon } from "../lib/labels.ts";
 import { labelsQuery } from "../lib/mail-queries.ts";
 import { keys } from "../lib/query-keys.ts";
 
@@ -14,17 +14,21 @@ function useRefetchLabels() {
   return () => void client.invalidateQueries({ queryKey: keys.labels() });
 }
 
-/** `mutate({ name, color?, parentId? })`: a new label of yours. */
+/** `mutate({ name, color?, icon?, parentId? })`: a new label of yours. */
 export function useCreateLabel() {
   const onSettled = useRefetchLabels();
   return useMutation({
-    mutationFn: (json: { name: string; color?: LabelColor; parentId?: string | null }) =>
-      call(api.labels.$post({ json })),
+    mutationFn: (json: {
+      name: string;
+      color?: LabelColor;
+      icon?: LabelIcon;
+      parentId?: string | null;
+    }) => call(api.labels.$post({ json })),
     onSettled,
   });
 }
 
-/** `mutate({ id, name?, color?, parentId? })`: renames, recolours or moves one of your labels. */
+/** `mutate({ id, name?, color?, icon?, parentId? })`: changes or moves one of your labels. */
 export function useUpdateLabel() {
   const onSettled = useRefetchLabels();
   return useMutation({
@@ -35,6 +39,7 @@ export function useUpdateLabel() {
       id: string;
       name?: string;
       color?: LabelColor;
+      icon?: LabelIcon;
       parentId?: string | null;
     }) => call(api.labels[":id"].$patch({ param: { id }, json })),
     onSettled,

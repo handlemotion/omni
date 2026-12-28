@@ -15,8 +15,8 @@ const ALL_ACCOUNTS = "__all__";
 const countOf = (count: number) => `${count} ${count === 1 ? "account" : "accounts"}`;
 const sized = (px: number) => ({ "--avatar-size": `${px}px` }) as CSSProperties;
 
-/** Which email account the lists show, in the top bar: all accounts or one account. */
-export function AccountsFilter() {
+/** Which email account the lists show: all accounts or one account. `wide` fills the sidebar. */
+export function AccountsFilter({ wide = false }: { wide?: boolean }) {
   const { accounts, shown, selectedId, select } = useAccounts();
   const { user } = useMember();
   const [open, setOpen] = useState(false);
@@ -51,7 +51,7 @@ export function AccountsFilter() {
     >
       <Button
         intent="outline"
-        className="gap-x-1.5 ps-2 pe-3"
+        className={`gap-x-1.5 ps-2 pe-3 ${wide ? "w-full shrink-0 rounded-[10px]" : ""}`}
         aria-label={`Accounts, ${countOf(shown.length)} shown`}
       >
         <span className="flex items-center -space-x-1">
@@ -69,7 +69,7 @@ export function AccountsFilter() {
       </Button>
       <Popover
         aria-label="Accounts"
-        placement="bottom end"
+        placement={wide ? "bottom start" : "bottom end"}
         offset={9}
         className="w-72 max-w-[calc(100vw-16px)] overflow-hidden"
       >

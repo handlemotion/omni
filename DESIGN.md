@@ -39,21 +39,28 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   in both themes. Check a change in both themes.
 - **Background vs. surface.** `background` is the app canvas. `surface` is anything raised on it:
   cards. Menus and popovers are solid `overlay` (white in light, a step above the card in dark).
-- **The shell is one white page.** No frame, rail or sidebar: `background` runs edge to edge. One
-  44px top bar (`TopBar`, `components/shell/top-bar.tsx`) holds the workspace's mark (its menu),
-  Mail's views as tabs, then Search, the accounts shown and Compose. The current tab takes the
-  `accent` fill; tabs that don't fit scroll sideways, and on a phone they take a second row. In
-  the desktop app the bar is the window's title bar. A page fills the height left
-  (`--shell-height`), never `h-svh`. Settings swaps the top bar's tabs for its own pages, with a
-  back button at the left, and its centered islands scroll beneath the bar under `TopFade`.
+- **The shell is a sidebar and a list on one ground, with the open email as an island.** `shell`
+  runs edge to edge. The 270px sidebar (`Sidebar`, `components/shell/sidebar.tsx`) holds the
+  workspace's mark and name (its menu), the accounts shown, Compose and Mail's views as 32px rows,
+  10px corners, the current one filled `shell-current`, then the member's own under Views, ending in
+  New view; at its foot search and settings. Icons are `subtle-foreground` until their row is
+  hovered or current. The list has no box of its own; its date headers stick to its top, easing in
+  and out, on the line of the workspace's name, the rows blurring out behind them under `TopFade`. Settings swaps the views for its own pages,
+  with Back above them. The desktop app swaps the sidebar's ends: the icons sit in the top row, beside
+  a Mac's traffic lights and on their centre line, and the workspace is at the foot, its menu opening
+  upwards. A page fills `--shell-height`, never `h-svh`. On a phone the sidebar gives way to
+  `TopBar`: two 44px rows, the second the views as tabs that scroll sideways.
+- **The sidebar and the list share their lines.** The workspace's name starts where the views' names
+  do (44px), and its mark is centred over their icons (26px). Its name sits on the line of the
+  list's first date, and the accounts on the first row's: a change to one side's heights moves the
+  other's. At the rows' other end, counts are centred under the shortcut keys.
 - **New mail floats.** The composer (`ComposePane`) is a window at the bottom right, over the page,
   with `--shadow-overlay`: it minimizes to a bar and expands to the middle. On a phone it fills the
   screen.
-- **An open email sits beside the list.** It is a bordered panel at the right, on `card` (pitch
-  white in light, the page's surface in dark; no shadow), as tall as the list and 640px wide at most: the list narrows
-  to the left side so rows stay clear of the panel, and another row opens in it. On a phone it
-  fills the page. The panel and the composer share the `island` radius (20px), the largest in the
-  app.
+- **An open email sits beside the list.** It is an island at the right, on `card` with an
+  `island-border` and no shadow, 6px from the window's edges and 551px wide until resized: the list
+  narrows to make room, and another row opens in it. On a phone it fills the page. The island and
+  the composer share the `island` radius (16px), the largest in the app.
   Single-email threads fill the panel's full width on the panel's surface; multi-message threads
   render each message as an indented card on an elevated surface (`thread-card`) with a subtle
   border so white HTML emails stay distinct from the panel. Each message's
@@ -64,11 +71,12 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   and Close on the right, as messages scroll beneath it under `TopFade`.
 - **Buttons in a page.** A page's own bars use bordered buttons (`outline`) or `primary`,
   icon-only ones included; an open email's bar and the composer's are the exceptions. Buttons are
-  fully round. The top bar's controls are 32px tall pills: each view is a borderless text-only
-  pill (filled `accent` when current), Search a filled field that searches mail on Enter, the
-  accounts bordered, Compose `primary`. The workspace's mark is a 24px circle with no ring or hover
-  backdrop, dimming slightly on hover.
-- **Lists scroll behind the top bar** under `TopFade`, and end 10px short of the window's edge.
+  fully round. The sidebar's rows and its accounts button have 10px corners instead. A phone's
+  top bar has 32px tall pills: each view text-only (filled `shell-current` when current), Search a
+  filled field (`shell-field`) that searches mail on Enter, the accounts bordered, Compose `primary`,
+  and the workspace's mark alone, dimming slightly on hover.
+- **Lists scroll to the window's edge**, with 8px above the first date and below the last row. Only
+  Settings on a phone scrolls behind the top bar, under `TopFade`.
 - **Brand.** The brand is orange (`brand`): sign-in, onboarding and its toasts. A primary
   button is light blue (`primary-button`). `primary` is the accent color: selected and active components, with
   `primary-foreground` text on it. Use it sparingly; most controls are neutral.

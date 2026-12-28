@@ -156,3 +156,48 @@ test("ArrowDown, ArrowUp, j and k step through open emails after clicking a row 
   expect(page.url()).toMatch(/\/mail\/inbox$/);
   await context.close();
 });
+
+test("the date stays on top of a scrolled list, also once an email opens beside it", async () => {
+  const email = "kim@dates.test";
+  const org = await createOrgWithOwner(db, { name: "Dates", slug: "dates", ownerEmail: email });
+  const box = await createMailbox(db, org.orgId, email, "personal");
+  await grant(db, org.orgId, box.id, org.memberId);
+  const lastYear = new Date().getFullYear() - 1;
+  for (let uid = 1; uid <= 40; uid++) {
+    await seedMessage(db, box, {
+      subject: `Thread ${uid}`,
+      fromAddress: "a@dates.test",
+      text: "Hello.",
+      uid,
+      sentAt: new Date(lastYear, 2, 10, 12, 60 - uid),
+    });
+  }
+
+  const origin = String(worker.url);
+  const cookie = await signInWithPersonalSpace({ url: new URL(origin) }, db, email);
+  const context = await browser.newContext();
+  await context.addCookies(
+    cookie.split("; ").map((pair) => {
+      const at = pair.indexOf("=");
+      return { name: pair.slice(0, at), value: pair.slice(at + 1), url: origin };
+    }),
+  );
+  const page = await context.newPage();
+  await page.goto(new URL("/dates/mail/inbox", origin).toString());
+  await page.getByRole("row", { name: "Thread 1", exact: false }).first().waitFor();
+  const date = page.locator("[data-slot=grid-list-header]:visible");
+  const list = page.getByRole("grid");
+  const top = async () => (await date.boundingBox())?.y;
+  await expect.poll(top).toBeDefined();
+  const start = await top();
+
+  await list.evaluate((el) => el.scrollTo(0, 400));
+  await expect.poll(top).toBe(start);
+  const opened = async () => {
+    await page.getByRole("row", { name: /Thread 15/ }).click();
+    return new URL(page.url()).pathname;
+  };
+  await expect.poll(opened, { interval: 300 }).toMatch(/\/mail\/inbox\/.+/);
+  await expect.poll(top).toBe(start);
+  await context.close();
+});

@@ -277,10 +277,8 @@ primitives, and add no text.
 - **The shell** (every viewport wider than a phone, in the browser too): a grey window
   (`--shell`) whose title bar and module rail frame a white island holding the nav and the
   page, the island's top-left corner rounded, with light hairlines.
-  - A **title bar** across the whole window, 44px, on the grey: past the traffic lights, the
-    workspace switcher (but in Settings, whose nav has its own), then **Notifications**, then
-    back and forward arrows in the desktop app (disabled at either end of the window's history; a
-    browser has its own). The whole row is a drag region except its controls.
+  - The sidebar's **top row**, on the traffic lights' centre line: search and settings. The **workspace switcher** is at the sidebar's foot, its menu opening upwards. In
+    a browser the two swap places. The window's top 48px is a drag region except its controls.
   - A **module rail** down the left, on the grey under the title bar: one tile per module (Mail,
     Drive, Calendar, and Meetings where it is on), each its flat two-tone mark, the shown one on
     a white tile, the **teammates** (Talk) and Settings at its foot. A module opens on the page this window last showed there,

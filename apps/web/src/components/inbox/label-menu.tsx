@@ -1,13 +1,23 @@
-import type { MouseEvent as ReactMouseEvent } from "react";
+import { useState, type MouseEvent as ReactMouseEvent } from "react";
 import { IconPencil, IconPlus, IconTrash } from "@/components/icons/central";
 import { labelDotIcon } from "@/components/inbox/label-chip";
 import {
+  LABEL_GLYPHS,
+  LABEL_ICONS,
+  labelGlyph,
+  LabelIconPicker,
+} from "@/components/inbox/label-icon";
+import {
   SettingsConfirmDialog,
+  SettingsFormDialog,
   SettingsRenameDialog,
 } from "@/components/settings/kit/settings-stacked-dialog";
 import { openContextMenu, type ContextMenuEntry } from "@/components/ui/context-menu";
+import { Label } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { TextField } from "@/components/ui/text-field";
 import { useCreateLabel, useDeleteLabel, useUpdateLabel } from "@/hooks/use-labels.ts";
-import { LABEL_COLORS, LABEL_PALETTE } from "@/lib/labels.ts";
+import { LABEL_COLORS, LABEL_PALETTE, type LabelIcon } from "@/lib/labels.ts";
 import type { MailLabel } from "@/lib/types.ts";
 
 export type LabelDialog =
@@ -15,7 +25,7 @@ export type LabelDialog =
   | { kind: "rename"; label: MailLabel }
   | { kind: "delete"; label: MailLabel };
 
-/** Opens a view tab's context menu on right-click: rename, recolor, nest, delete. */
+/** Opens a view tab's context menu on right-click: rename, change its icon or color, nest, delete. */
 export function useOpenLabelMenu(onDialog: (dialog: LabelDialog) => void) {
   const update = useUpdateLabel();
   return (event: ReactMouseEvent, label: MailLabel) => {
@@ -25,6 +35,15 @@ export function useOpenLabelMenu(onDialog: (dialog: LabelDialog) => void) {
         icon: IconPencil,
         label: "Rename",
         onAction: () => onDialog({ kind: "rename", label }),
+      },
+      {
+        icon: labelGlyph(label),
+        label: "Icon",
+        items: LABEL_ICONS.map((icon) => ({
+          icon: LABEL_GLYPHS[icon].glyph,
+          label: LABEL_GLYPHS[icon].name,
+          onAction: () => update.mutate({ id: label.id, icon }),
+        })),
       },
       {
         icon: labelDotIcon(label.color),
@@ -64,23 +83,10 @@ export function LabelDialogs({
   onClose: () => void;
   onDeleted: (id: string) => void;
 }) {
-  const create = useCreateLabel();
   const update = useUpdateLabel();
   const remove = useDeleteLabel();
   if (dialog?.kind === "new") {
-    return (
-      <SettingsRenameDialog
-        title="New view"
-        label="Name"
-        name=""
-        maxLength={60}
-        saving={create.isPending}
-        onClose={onClose}
-        onSave={(name) =>
-          create.mutate({ name, parentId: dialog.parentId }, { onSuccess: onClose })
-        }
-      />
-    );
+    return <NewViewDialog parentId={dialog.parentId} onClose={onClose} />;
   }
   if (dialog?.kind === "rename") {
     return (
@@ -114,5 +120,31 @@ export function LabelDialogs({
         });
       }}
     />
+  );
+}
+
+function NewViewDialog(props: { parentId: string | null; onClose: () => void }) {
+  const create = useCreateLabel();
+  const [name, setName] = useState("");
+  const [icon, setIcon] = useState<LabelIcon>("tag");
+  const { parentId } = props;
+  return (
+    <SettingsFormDialog
+      isOpen
+      onOpenChange={(open) => !open && props.onClose()}
+      title="New view"
+      action="Save"
+      disabled={!name.trim()}
+      saving={create.isPending}
+      onSubmit={() =>
+        create.mutate({ name: name.trim(), icon, parentId }, { onSuccess: props.onClose })
+      }
+    >
+      <TextField isRequired autoFocus maxLength={60} value={name} onChange={setName}>
+        <Label>Name</Label>
+        <Input autoComplete="off" />
+      </TextField>
+      <LabelIconPicker value={icon} onChange={setIcon} />
+    </SettingsFormDialog>
   );
 }

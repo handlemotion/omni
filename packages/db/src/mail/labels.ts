@@ -1,4 +1,4 @@
-import { AI_LABELS, type LabelColor, type MailLabel } from "@omni/contracts";
+import { AI_LABELS, type LabelColor, type LabelIcon, type MailLabel } from "@omni/contracts";
 import { and, asc, eq, exists, isNull, sql } from "drizzle-orm";
 import { uuidv7 } from "uuidv7";
 import type { Db } from "../client.ts";
@@ -10,13 +10,25 @@ const labelColumns = {
   id: labels.id,
   name: labels.name,
   color: labels.color,
+  icon: labels.icon,
   parentId: labels.parentId,
 };
 
-type LabelRow = { id: string; name: string; color: string; parentId: string | null };
+type LabelRow = {
+  id: string;
+  name: string;
+  color: string;
+  icon: string;
+  parentId: string | null;
+};
 
 const custom = (row: LabelRow) =>
-  ({ ...row, color: row.color as LabelColor, kind: "custom" }) satisfies MailLabel;
+  ({
+    ...row,
+    color: row.color as LabelColor,
+    icon: row.icon as LabelIcon,
+    kind: "custom",
+  }) satisfies MailLabel;
 
 const fail = (error: "not_found" | "parent" | "conflict") => ({ error });
 
@@ -57,7 +69,12 @@ export type LabelWrite =
 export async function createLabel(
   db: Db,
   memberId: string,
-  input: { name: string; color?: LabelColor | undefined; parentId?: string | null | undefined },
+  input: {
+    name: string;
+    color?: LabelColor | undefined;
+    icon?: LabelIcon | undefined;
+    parentId?: string | null | undefined;
+  },
 ) {
   const [member] = await db
     .select({ orgId: members.organizationId })
@@ -74,6 +91,7 @@ export async function createLabel(
       memberId,
       name: input.name,
       color: input.color ?? "gray",
+      ...(input.icon ? { icon: input.icon } : {}),
       parentId,
     })
     .onConflictDoNothing()
@@ -92,7 +110,7 @@ export async function createLabel(
   return existing ? { label: custom(existing), created: false } : fail("conflict");
 }
 
-/** Renames, recolours or moves one of the member's labels. */
+/** Renames, recolours or moves one of the member's labels, or changes its icon. */
 export async function updateLabel(
   db: Db,
   memberId: string,
@@ -100,6 +118,7 @@ export async function updateLabel(
   patch: {
     name?: string | undefined;
     color?: LabelColor | undefined;
+    icon?: LabelIcon | undefined;
     parentId?: string | null | undefined;
   },
 ) {
@@ -120,6 +139,7 @@ export async function updateLabel(
       .set({
         ...(patch.name !== undefined ? { name: patch.name } : {}),
         ...(patch.color !== undefined ? { color: patch.color } : {}),
+        ...(patch.icon !== undefined ? { icon: patch.icon } : {}),
         ...(patch.parentId !== undefined ? { parentId: patch.parentId } : {}),
         updatedAt: new Date(),
       })

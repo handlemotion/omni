@@ -5,6 +5,7 @@ import { SenderAvatar, byAddress } from "@/components/avatar/sender-avatar";
 import { GridListHeader, GridListItem } from "@/components/ui/grid-list";
 import type { ListRow } from "@/components/inbox/thread-list";
 import { mailboxName } from "@omni/client";
+import { TopFade } from "@/components/ui/top-fade";
 import { MailboxAvatar } from "@/components/avatar/mailbox-avatar";
 import { LabelPill } from "@/components/inbox/label-chip";
 import { useLabels } from "@/hooks/use-labels.ts";
@@ -12,8 +13,10 @@ import { useMailboxes, usePrefetchThread } from "@/hooks/use-mail.ts";
 import { useMember } from "@/hooks/use-session.ts";
 import { rowLabels } from "@/lib/labels.ts";
 import { rowTime } from "@/lib/dates.ts";
+import { easeSticky } from "@/lib/eased-sticky.ts";
 
 const HOVER_INTENT = 80;
+const HEADER_EASE = 0.2;
 const SENDER = "w-[min(--spacing(44),25%)] shrink-0";
 const SUBJECT = "ms-3 min-w-0 flex-1 @2xl:w-[32%] @2xl:max-w-100 @2xl:flex-none";
 
@@ -108,17 +111,43 @@ function RowMailbox({ mailboxId }: { mailboxId: string | undefined }) {
   );
 }
 
+const stickHeader = (header: HTMLElement | null) => {
+  const stuck = header?.parentElement;
+  const section = stuck?.parentElement;
+  const list = header?.closest("[data-slot=grid-list]");
+  if (!stuck || !section || !list) return undefined;
+  const fade = () => {
+    const past = list.getBoundingClientRect().top - section.getBoundingClientRect().top;
+    stuck.style.setProperty("--fade-in", `${Math.max(0, Math.min(past * 2, 40))}px`);
+  };
+  fade();
+  list.addEventListener("scroll", fade, { passive: true });
+  const stopEasing = easeSticky(stuck, { distance: HEADER_EASE });
+  return () => {
+    list.removeEventListener("scroll", fade);
+    stopEasing();
+  };
+};
+
 /**
  * A date group's label and how many rows it holds. The hover highlight skips it. 48px, the room
- * above each group; the first is 36px, so it sits close under the list's title.
+ * above each group; the first is 44px, the list's own inset included. Each sticks
+ * to the top of the list until the next one arrives, its label on the workspace name's line and the
+ * rows fading out behind it.
  */
 export function DateHeader(props: { label: string; count: number; first: boolean }) {
   const { label, count } = props;
   return (
     <GridListHeader
+      ref={stickHeader}
       data-fluid-hover-skip
-      className={`mx-2.5 flex items-end gap-1.5 ps-[17px] pe-3 pb-3 text-sm text-muted-foreground ${props.first ? "h-9" : "h-12"}`}
+      className={`mx-2.5 flex items-end gap-1.5 ps-[17px] pe-3 pb-3 text-sm text-muted-foreground ${props.first ? "h-11" : "h-12"}`}
     >
+      <div
+        className={`pointer-events-none absolute inset-x-0 -z-1 h-17 overflow-hidden ${props.first ? "top-0" : "top-1"}`}
+      >
+        <TopFade under="date" />
+      </div>
       {label}
       <span className="text-subtle-foreground tabular-nums">{count}</span>
     </GridListHeader>
@@ -132,7 +161,7 @@ export function DateHeader(props: { label: string; count: number; first: boolean
  */
 export function RowBones() {
   return (
-    <div className="px-2.5 pt-4">
+    <div className="px-2.5 pt-11">
       {Array.from({ length: 20 }, (_, i) => (
         <div key={i} className="flex h-10 items-center gap-3 ps-[17px] pe-3">
           <span className="w-1.5 shrink-0" />

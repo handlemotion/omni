@@ -45,6 +45,28 @@ export const LABEL_COLORS = [
 
 export type LabelColor = (typeof LABEL_COLORS)[number];
 
+/** The icons a member's label can take. The web draws each from its own set. */
+export const LABEL_ICONS = [
+  "tag",
+  "receipt",
+  "ticket",
+  "card",
+  "bank",
+  "bag",
+  "package",
+  "plane",
+  "calendar",
+  "home",
+  "work",
+  "people",
+  "news",
+  "book",
+  "code",
+  "star",
+] as const;
+
+export type LabelIcon = (typeof LABEL_ICONS)[number];
+
 /**
  * The AI labels: triage files a thread under one by its lane (`threads.triage`), and a person can
  * re-sort it with `PUT /api/threads/:id/lane`. Each one's id is its lane.
@@ -59,6 +81,8 @@ export interface MailLabel {
   id: string;
   name: string;
   color: LabelColor;
+  /** A member's own label only: each client draws the AI ones its own way. */
+  icon?: LabelIcon;
   parentId: string | null;
   kind: "ai" | "custom";
 }
@@ -78,12 +102,13 @@ const labelName = z.string().trim().min(1).max(60);
 export const labelCreateBodySchema = z.object({
   name: labelName,
   color: z.enum(LABEL_COLORS).optional(),
+  icon: z.enum(LABEL_ICONS).optional(),
   parentId: z.string().min(1).max(64).nullable().optional(),
 });
 
 export type LabelCreateBody = z.infer<typeof labelCreateBodySchema>;
 
-/** `PATCH /api/labels/:id`: renames, recolours or moves one of the member's labels. 409 on a clash. */
+/** `PATCH /api/labels/:id`: renames, recolours or moves one of the member's labels, or changes its icon. 409 on a clash. */
 export const labelUpdateBodySchema = labelCreateBodySchema.partial();
 
 export type LabelUpdateBody = z.infer<typeof labelUpdateBodySchema>;

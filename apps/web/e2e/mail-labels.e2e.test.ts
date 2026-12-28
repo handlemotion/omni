@@ -57,6 +57,8 @@ async function freePort() {
   return port;
 }
 
+const icon = async () => (await db.select().from(schema.labels))[0]?.icon;
+
 async function inbox(slug: string, subjects: string[]) {
   const system = await createOrg(db, `${slug}-system`);
   await createMailbox(db, system.id, SYSTEM_MAIL_FROM);
@@ -87,13 +89,19 @@ test("a view made in the tabs goes on a row from its menu, shows as a pill, and 
   await page.getByRole("link", { name: /^Needs reply/ }).waitFor();
   await page.getByRole("link", { name: /^Awaiting reply/ }).waitFor();
 
-  await page.getByRole("button", { name: "Add view" }).click();
+  await page.getByRole("button", { name: "New view" }).click();
   const dialog = page.getByRole("dialog", { name: "New view" });
   await dialog.getByRole("textbox", { name: "Name" }).fill("Billing");
+  await dialog.getByRole("radio", { name: "Receipt" }).click();
   await dialog.getByRole("button", { name: "Save" }).click();
   await dialog.waitFor({ state: "hidden" });
   const link = page.getByRole("link", { name: "Billing", exact: true });
   await link.waitFor();
+  expect(await icon()).toBe("receipt");
+  await link.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Icon" }).hover();
+  await page.getByRole("menuitem", { name: "Ticket" }).click();
+  await expect.poll(icon).toBe("ticket");
 
   const row = page.getByRole("row", { name: /Invoice 42/ });
   await row.click({ button: "right" });

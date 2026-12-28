@@ -109,15 +109,14 @@ test("⌘K opens the command menu anywhere, finds a thread and marks it unread, 
   await page.waitForURL((url) => url.pathname === "/menu/mail/search");
   expect(new URL(page.url()).searchParams.get("q")).toBe("freight");
 
-  const field = page.getByRole("searchbox", { name: "Search mail" });
   await page.goto(new URL("/menu/mail/inbox", origin).toString());
   await row.waitFor();
   await page.keyboard.press("/");
+  await menu.waitFor();
   await page.keyboard.type("rates");
-  await page.keyboard.press("Enter");
+  await menu.getByRole("option", { name: "Search all mail for “rates”" }).click();
   await page.waitForURL((url) => url.searchParams.get("q") === "rates");
   await menu.waitFor({ state: "hidden" });
   await page.getByRole("row", { name: /Quarterly freight rates/ }).waitFor();
-  await expect.poll(() => field.inputValue()).toBe("rates");
   await context.close();
 });
