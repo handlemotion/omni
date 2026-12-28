@@ -1,115 +1,73 @@
 import {
-  IconMailOpen,
   IconCreditCard,
-  IconForward,
   IconInbox,
-  IconKeyboard,
-  IconMail,
-  IconMailbox,
   IconSettings,
-  IconShield,
+  IconUserRound,
   IconUsersRound,
 } from "@/components/icons/central";
-import { type ComponentType, type CSSProperties, type ReactNode, useMemo } from "react";
-import { Avatar } from "@/components/ui/avatar";
-import { useMember } from "@/hooks/use-session.ts";
+import { type ComponentType, type ReactNode, useMemo } from "react";
 import type { SettingsPageId } from "@/hooks/use-settings.ts";
 import { useBilling } from "@/hooks/use-billing.ts";
-import { SHORTCUT_IDS, SHORTCUTS } from "@/lib/shortcuts.ts";
-import { isManager } from "./workspace-pages";
 
 export interface PageDefinition {
   id: SettingsPageId;
   title: string;
   icon: ReactNode;
-  /** What the search finds it by, besides its title: its sections and the words on its rows. */
+  /** What the command menu finds it by, besides its title: its sections and the words on its rows. */
   terms: string[];
 }
 
 const glyph = (Icon: ComponentType<{ className?: string }>) => <Icon className="size-icon" />;
 
-export const useAccountPages: () => PageDefinition[] = () => {
-  const { user } = useMember();
-  const name = user.name || user.email;
-  return useMemo(
-    () => [
-      {
-        id: "profile",
-        title: name,
-        icon: (
-          <Avatar
-            src={user.image ?? null}
-            className="bg-muted outline-0"
-            style={{ "--avatar-size": "15px" } as CSSProperties}
-          />
-        ),
-        terms: [
-          "profile",
-          "name",
-          "picture",
-          "log out",
-          "sign out",
-          "switch account",
-          "appearance",
-          "theme",
-          "light",
-          "dark",
-          "system",
-        ],
-      },
-      {
-        id: "security",
-        title: "Security",
-        icon: glyph(IconShield),
-        terms: ["passkeys", "sign in", "fingerprint", "face", "devices", "sessions", "sign out"],
-      },
-      {
-        id: "notifications",
-        title: "Notifications",
-        icon: glyph(IconMail),
-        terms: ["desktop", "alerts", "new mail"],
-      },
-      {
-        id: "accounts",
-        title: "Accounts",
-        icon: glyph(IconMailOpen),
-        terms: [
-          "email",
-          "sign-in emails",
-          "sign in",
-          "create inbox",
-          "google",
-          "gmail",
-          "connect",
-          "disconnect",
-          "inbox",
-          "personal inbox",
-        ],
-      },
-      {
-        id: "forwarding",
-        title: "Forwarding",
-        icon: glyph(IconForward),
-        terms: ["crm", "attio", "hubspot", "bcc", "forwarding address", "copy"],
-      },
-      {
-        id: "shortcuts",
-        title: "Shortcuts",
-        icon: glyph(IconKeyboard),
-        terms: ["keyboard", "keys", ...SHORTCUT_IDS.map((id) => SHORTCUTS[id].label)],
-      },
-    ],
-    [name, user.image],
-  );
+/** The single personal settings page: profile, theme, sign-in emails, notifications, security, forwarding. */
+export const ACCOUNT_PAGE: PageDefinition = {
+  id: "account",
+  title: "Account",
+  icon: glyph(IconUserRound),
+  terms: [
+    "profile",
+    "name",
+    "picture",
+    "appearance",
+    "theme",
+    "light",
+    "dark",
+    "system",
+    "email",
+    "sign-in emails",
+    "sign in",
+    "switch account",
+    "log out",
+    "sign out",
+    "notifications",
+    "desktop",
+    "alerts",
+    "new mail",
+    "security",
+    "passkeys",
+    "fingerprint",
+    "face",
+    "devices",
+    "sessions",
+    "forwarding",
+    "crm",
+    "attio",
+    "hubspot",
+    "bcc",
+    "forwarding address",
+    "copy",
+  ],
 };
 
-/** The active workspace's pages, under the workspace switcher in the nav. */
+export const useAccountPages: () => PageDefinition[] = () => [ACCOUNT_PAGE];
+
+/** The active workspace's pages. */
 export const WORKSPACE_PAGES: PageDefinition[] = [
   {
     id: "general",
     title: "General",
     icon: glyph(IconSettings),
-    terms: ["workspace", "name", "rename", "handle", "role", "domain", "dns"],
+    terms: ["workspace", "name", "rename", "handle", "logo", "domain", "dns"],
   },
   {
     id: "people",
@@ -131,13 +89,26 @@ export const WORKSPACE_PAGES: PageDefinition[] = [
     id: "inboxes",
     title: "Inboxes",
     icon: glyph(IconInbox),
-    terms: ["mailboxes", "your mailboxes", "personal", "unread", "lanes", "triage", "sync"],
-  },
-  {
-    id: "shared",
-    title: "Shared",
-    icon: glyph(IconMailbox),
-    terms: ["shared mailboxes", "access", "who can see", "team", "add mailbox", "hello"],
+    terms: [
+      "mailboxes",
+      "accounts",
+      "google",
+      "gmail",
+      "connect",
+      "disconnect",
+      "delete",
+      "remove",
+      "create inbox",
+      "personal",
+      "shared",
+      "shared mailboxes",
+      "access",
+      "who can see",
+      "team",
+      "sync",
+      "sender name",
+      "label",
+    ],
   },
   {
     id: "billing",
@@ -147,22 +118,8 @@ export const WORKSPACE_PAGES: PageDefinition[] = [
   },
 ];
 
-const MANAGER_PAGES = new Set(["ai"]);
-
 /** The workspace's pages; Billing only where the install bills (it is optional). */
 export function useWorkspacePages() {
   const billed = useBilling().data?.enabled !== false;
-  const manager = isManager(useMember().member.role);
-  return useMemo(
-    () =>
-      WORKSPACE_PAGES.filter(
-        (p) => (billed || p.id !== "billing") && (manager || !MANAGER_PAGES.has(p.id)),
-      ),
-    [billed, manager],
-  );
-}
-
-export function matches(page: Pick<PageDefinition, "title" | "terms">, query: string) {
-  const q = query.trim().toLowerCase();
-  return !q || [page.title, ...page.terms].some((term) => term.toLowerCase().includes(q));
+  return useMemo(() => WORKSPACE_PAGES.filter((p) => billed || p.id !== "billing"), [billed]);
 }

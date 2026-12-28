@@ -7,12 +7,11 @@ import {
   IconTablet,
   IconTrash,
 } from "@/components/icons/central";
-import { Fragment, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Skeleton } from "skullet/react";
 import { IconCircleDashed } from "@/components/icons/sidebar";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Keyboard } from "@/components/ui/keyboard";
 import { appToast } from "@/components/ui/toast";
 import {
   useAddPasskey,
@@ -32,8 +31,9 @@ import {
   useSwitchAccount,
   useUpdateName,
 } from "@/hooks/use-session.ts";
-import { keyLabel, SHORTCUT_IDS, SHORTCUTS, type ShortcutDefinition } from "@/lib/shortcuts.ts";
 import { useRemoveProfilePicture, useUploadProfilePicture } from "@/hooks/use-pictures.ts";
+import { SignInSection } from "./accounts-page";
+import { ForwardingSection } from "./forwarding-page";
 import { SettingsAddRow } from "./kit/settings-add-row";
 import { SettingsInputRow } from "./kit/settings-input-row";
 import { SettingsSelectRow } from "./kit/settings-select-row";
@@ -49,6 +49,7 @@ import {
 import { SettingsRow, settingsRowTextEndClassName, type SettingsRowIcon } from "./kit/settings-row";
 import { SettingsRowMenu } from "./kit/settings-row-menu";
 import { SettingsConfirmDialog, SettingsRenameDialog } from "./kit/settings-stacked-dialog";
+import { NotificationsSection } from "./notification-pages";
 import { DAY_YEAR } from "@/lib/dates.ts";
 import { needsFreshSession } from "@/lib/session.ts";
 import { ConfirmIdentityDialog } from "./confirm-identity-dialog";
@@ -146,7 +147,7 @@ function ThemeRow() {
   );
 }
 
-export function ProfilePage() {
+export function AccountPage() {
   const { user } = useMember();
   const signOut = useSignOut();
   const sessions = useDeviceSessions();
@@ -160,7 +161,7 @@ export function ProfilePage() {
 
   return (
     <SettingsSections>
-      <SettingsSection title="Identity">
+      <SettingsSection title="Profile">
         <SettingsGroup>
           <SettingsAvatarRow
             label="Picture"
@@ -192,14 +193,11 @@ export function ProfilePage() {
               })
             }
           />
-        </SettingsGroup>
-      </SettingsSection>
-
-      <SettingsSection title="Appearance">
-        <SettingsGroup>
           <ThemeRow />
         </SettingsGroup>
       </SettingsSection>
+
+      <SignInSection />
 
       <SettingsSection
         title="Accounts on this browser"
@@ -258,6 +256,10 @@ export function ProfilePage() {
           )}
         </Skeleton>
       </SettingsSection>
+
+      <NotificationsSection />
+      <SecuritySections />
+      <ForwardingSection />
     </SettingsSections>
   );
 }
@@ -348,7 +350,7 @@ const SAMPLE_DEVICES = [
   },
 ];
 
-export function SecurityPage() {
+function SecuritySections() {
   const session = useCurrentSession();
   const passkeys = usePasskeys();
   const addPasskey = useAddPasskey();
@@ -370,7 +372,7 @@ export function SecurityPage() {
     });
 
   return (
-    <SettingsSections>
+    <>
       <SettingsSection
         title="Passkeys"
         info="Sign in with your fingerprint, face or a security key instead of an emailed link."
@@ -586,57 +588,6 @@ export function SecurityPage() {
           })
         }
       />
-    </SettingsSections>
-  );
-}
-
-const SHORTCUT_GROUPS = [
-  "Threads",
-  "Go to",
-  "General",
-] as const satisfies readonly ShortcutDefinition["group"][];
-
-export function ShortcutsPage() {
-  return (
-    <SettingsSections>
-      {SHORTCUT_GROUPS.map((group) => (
-        <SettingsSection key={group} title={group}>
-          <SettingsGroup>
-            {SHORTCUT_IDS.filter((id) => SHORTCUTS[id].group === group).map((id) => (
-              <SettingsRow
-                key={id}
-                className={`min-h-11 ${settingsRowTextEndClassName}`}
-                label={SHORTCUTS[id].label}
-                control={<ShortcutKeys keys={SHORTCUTS[id].keys} />}
-              />
-            ))}
-          </SettingsGroup>
-        </SettingsSection>
-      ))}
-    </SettingsSections>
-  );
-}
-
-function ShortcutKeys({ keys }: { keys: ShortcutDefinition["keys"] }) {
-  return (
-    <span className="flex items-center gap-1.5 text-xs text-subtle-foreground">
-      {keys.map((sequence, i) => (
-        <Fragment key={sequence.join(" ")}>
-          {i > 0 && <span>or</span>}
-          {sequence.map((key, j) => (
-            <Fragment key={key}>
-              {j > 0 && <span>then</span>}
-              <span className="flex gap-0.5">
-                {keyLabel(key).map((part) => (
-                  <Keyboard key={part} className="text-foreground">
-                    {part}
-                  </Keyboard>
-                ))}
-              </span>
-            </Fragment>
-          ))}
-        </Fragment>
-      ))}
-    </span>
+    </>
   );
 }

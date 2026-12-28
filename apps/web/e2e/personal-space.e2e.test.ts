@@ -77,7 +77,7 @@ async function signedIn(email: string, path: string, { personal = true } = {}) {
 async function settingsPages(page: Page) {
   const link = (title: string) => page.getByRole("link", { name: title, exact: true });
   await link("Inboxes").waitFor();
-  const titles = ["General", "People", "Inboxes", "Shared"];
+  const titles = ["Account", "General", "People", "Inboxes"];
   const shown: string[] = [];
   for (const title of titles) {
     if ((await link(title).count()) > 0) shown.push(title);
@@ -118,13 +118,13 @@ test("an empty Personal space offers to connect Google or set up a company", asy
 
 test("a Personal space's settings have every page a company's has", async () => {
   const personal = await signedIn(`me-${Date.now()}@gmail.test`, "/settings");
-  expect(await settingsPages(personal)).toEqual(["General", "People", "Inboxes", "Shared"]);
+  expect(await settingsPages(personal)).toEqual(["Account", "General", "People", "Inboxes"]);
   await context?.close();
 
   const email = `owner-${Date.now()}@company.test`;
   await createOrgWithOwner(db, { name: "Acme", slug: `acme-${Date.now()}`, ownerEmail: email });
   const company = await signedIn(email, "/settings");
-  expect(await settingsPages(company)).toEqual(["General", "People", "Inboxes", "Shared"]);
+  expect(await settingsPages(company)).toEqual(["Account", "General", "People", "Inboxes"]);
 });
 
 test("switching settings from a company's People page to the Personal space keeps People", async () => {
@@ -137,12 +137,10 @@ test("switching settings from a company's People page to the Personal space keep
   const page = await signedIn(email, "/settings/people");
   await page.getByRole("heading", { name: "People" }).first().waitFor();
 
-  const settingsNav = page.locator('[data-slot="sidebar"]');
-  await settingsNav.getByRole("button", { name: /^Switch workspace, currently Switch Co/ }).click();
+  const topBar = page.locator("header").first();
+  await topBar.getByRole("button", { name: /^Switch workspace, currently Switch Co/ }).click();
   await page.getByRole("menuitem", { name: /(?:'s|^Personal) Workspace$/ }).click();
-  await settingsNav
-    .getByRole("button", { name: /^Switch workspace, currently .*Workspace$/ })
-    .waitFor();
+  await topBar.getByRole("button", { name: /^Switch workspace, currently .*Workspace$/ }).waitFor();
   await page.getByRole("heading", { name: "People" }).first().waitFor();
   expect(new URL(page.url()).pathname).toMatch(/\/settings\/people$/);
 });
@@ -243,7 +241,7 @@ async function freePort() {
 
 test("in a Personal space, Add a shared mailbox asks for a shared inbox, not the owner's own", async () => {
   const email = `shares-${Date.now()}@gmail.test`;
-  const page = await signedIn(email, "/settings/shared");
+  const page = await signedIn(email, "/settings/inboxes");
   const [user] = await db
     .select({ id: schema.users.id })
     .from(schema.users)

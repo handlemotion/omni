@@ -1,5 +1,5 @@
 import { Google } from "@ridemountainpig/svgl-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Skeleton } from "skullet/react";
 import {
   IconArrowRotateClockwise,
@@ -15,13 +15,17 @@ import { useLabelMailbox, useSenderName, useYourMailboxes } from "@/hooks/use-ma
 import { useOnboarding } from "@/hooks/use-onboarding.ts";
 import { useMember } from "@/hooks/use-session.ts";
 import { useSignInEmails } from "@/hooks/use-sign-in-emails.ts";
+import { useRemoveInbox } from "@/hooks/use-workspace-admin.ts";
 import {
   useConnectGoogle,
   useDisconnectGoogle,
   useGoogleAccounts,
+  useGoogleReturn,
 } from "@/hooks/use-google-connection";
+import { googleErrorText } from "@/lib/google-connection";
 import { SettingsAddRow } from "./kit/settings-add-row";
 import { SettingsGroup, SettingsSection } from "./kit/settings-layout";
+import { SettingsRow } from "./kit/settings-row";
 import { SettingsRowMenu } from "./kit/settings-row-menu";
 import { SettingsConfirmDialog, SettingsRenameDialog } from "./kit/settings-stacked-dialog";
 import { SettingsToggleRow } from "./kit/settings-toggle-row";
@@ -86,22 +90,61 @@ export function inboxRows(input: {
   return rows;
 }
 
-export function InboxesSection() {
+function useGoogleReturnToast() {
+  const outcome = useGoogleReturn();
+  const said = useRef(false);
+  useEffect(() => {
+    if (!outcome || said.current) return;
+    said.current = true;
+    if (outcome.kind === "connected") appToast.success("Inbox turned on");
+    else
+      appToast.error("Couldn't connect Google", { description: googleErrorText(outcome.reason) });
+  }, [outcome]);
+}
+
+type DeletingInbox = { mailboxId: string; address: string; kind: "google" | "hosted" };
+
+function useInboxRows() {
   const { member } = useMember();
   const google = useGoogleAccounts();
   const emails = useSignInEmails();
   const mailboxes = useMailboxes();
   const googleDomains = useGoogleDomains();
+  const googleReady = google.data?.available !== false;
+  const connected = new Set(google.data?.accounts.map((a) => a.mailboxId));
+  const owned = new Set([
+    ...connected,
+    ...(mailboxes.data ?? []).filter((m) => m.role === "owner").map((m) => m.id),
+  ]);
+  const rows =
+    google.data && emails.data && mailboxes.data
+      ? inboxRows({
+          google: google.data.accounts,
+          signIn: googleReady
+            ? emails.data.emails.filter((e) => e.verified).map((e) => e.email)
+            : [],
+          googleDomains,
+          hosted: mailboxes.data.filter(
+            (m) => m.orgId === member.orgId && m.kind === "personal" && !connected.has(m.id),
+          ),
+        })
+      : null;
+  return { rows, owned, googleReady, canManage: isManager(member.role) };
+}
+
+export function InboxesSection() {
+  useGoogleReturnToast();
+  const { rows, owned, googleReady, canManage } = useInboxRows();
   const connect = useConnectGoogle("settings");
-  const disconnect = useDisconnectGoogle();
   const own = useOwnInboxCreation();
-  const [leaving, setLeaving] = useState<{ mailboxId: string; address: string } | null>(null);
+  const [deleting, setDeleting] = useState<DeletingInbox | null>(null);
   const [labelling, setLabelling] = useState<{ mailboxId: string; label: string } | null>(null);
   const labelMailbox = useLabelMailbox();
   const [naming, setNaming] = useState<{ mailboxId: string; name: string } | null>(null);
   const senderName = useSenderName();
   const yours = new Map(useYourMailboxes().map((box) => [box.id, box]));
-  const labels = new Map([...yours].map(([id, box]) => [id, box.label]));
+  const canCreate = own.domains.length > 0 && (own.personal || canManage);
+
   const saveLabel = (mailboxId: string, label: string | null) =>
     labelMailbox.mutate(
       { mailboxId, label },
@@ -121,29 +164,8 @@ export function InboxesSection() {
       },
     );
 
-  const googleReady = google.data?.available !== false;
-  const canCreate = own.domains.length > 0 && (own.personal || isManager(member.role));
-  const connected = new Set(google.data?.accounts.map((a) => a.mailboxId));
-  const owned = new Set([
-    ...connected,
-    ...(mailboxes.data ?? []).filter((m) => m.role === "owner").map((m) => m.id),
-  ]);
-  const rows =
-    google.data && emails.data && mailboxes.data
-      ? inboxRows({
-          google: google.data.accounts,
-          signIn: googleReady
-            ? emails.data.emails.filter((e) => e.verified).map((e) => e.email)
-            : [],
-          googleDomains,
-          hosted: mailboxes.data.filter(
-            (m) => m.orgId === member.orgId && m.kind === "personal" && !connected.has(m.id),
-          ),
-        })
-      : null;
-
   return (
-    <SettingsSection title="Inboxes">
+    <SettingsSection title="Personal">
       <Skeleton
         id="settings-account-inboxes"
         data={rows}
@@ -153,63 +175,23 @@ export function InboxesSection() {
         {(list) => (
           <SettingsGroup>
             {list.map((row) => {
-              const label = row.mailboxId ? labels.get(row.mailboxId) : undefined;
+              const info = row.mailboxId ? yours.get(row.mailboxId) : undefined;
               return (
-                <SettingsToggleRow
+                <InboxListRow
                   key={row.address}
-                  id={`inbox-${row.address}`}
-                  icon={row.kind === "google" ? GoogleGlyph : IconInbox}
-                  label={row.address}
-                  hint={label ?? undefined}
-                  description={row.mailboxId ? STATUS[row.status ?? ""] : undefined}
-                  checked={row.mailboxId !== undefined}
-                  disabled={row.kind === "hosted" || (!row.mailboxId && !googleReady)}
-                  trailing={
-                    <>
-                      {row.kind === "google" && row.status === "error" && (
-                        <Button
-                          size="sm"
-                          intent="outline"
-                          isPending={connect.isPending && connect.variables === row.address}
-                          onPress={() => connect.mutate(row.address)}
-                        >
-                          Reconnect
-                        </Button>
-                      )}
-                      {row.mailboxId && owned.has(row.mailboxId) && (
-                        <LabelMenu
-                          address={row.address}
-                          label={label ?? null}
-                          onEdit={() =>
-                            row.mailboxId &&
-                            setLabelling({ mailboxId: row.mailboxId, label: label ?? "" })
-                          }
-                          onClear={() => row.mailboxId && saveLabel(row.mailboxId, null)}
-                          senderName={yours.get(row.mailboxId)?.senderName ?? null}
-                          onClearSenderName={() =>
-                            row.mailboxId && saveSenderName(row.mailboxId, null)
-                          }
-                          onSenderName={() =>
-                            row.mailboxId &&
-                            setNaming({
-                              mailboxId: row.mailboxId,
-                              name: yours.get(row.mailboxId)?.senderName ?? "",
-                            })
-                          }
-                          onReconnect={
-                            row.kind === "google" && row.status !== "error"
-                              ? () => connect.mutate(row.address)
-                              : undefined
-                          }
-                        />
-                      )}
-                    </>
-                  }
-                  onCheckedChange={(on) => {
-                    if (on) connect.mutate(row.address);
-                    else if (row.mailboxId)
-                      setLeaving({ mailboxId: row.mailboxId, address: row.address });
-                  }}
+                  row={row}
+                  label={info?.label ?? null}
+                  senderName={info?.senderName ?? null}
+                  canManage={canManage}
+                  owned={!!row.mailboxId && owned.has(row.mailboxId)}
+                  googleReady={googleReady}
+                  reconnecting={connect.isPending && connect.variables === row.address}
+                  onConnect={() => connect.mutate(row.address)}
+                  onEditLabel={(mailboxId, label) => setLabelling({ mailboxId, label })}
+                  onClearLabel={(mailboxId) => saveLabel(mailboxId, null)}
+                  onEditSenderName={(mailboxId, name) => setNaming({ mailboxId, name })}
+                  onClearSenderName={(mailboxId) => saveSenderName(mailboxId, null)}
+                  onDelete={setDeleting}
                 />
               );
             })}
@@ -247,28 +229,135 @@ export function InboxesSection() {
           onSave={(name) => saveSenderName(naming.mailboxId, name)}
         />
       )}
-      <SettingsConfirmDialog
-        isOpen={leaving !== null}
-        onOpenChange={(open) => !open && setLeaving(null)}
-        title="Turn off this inbox?"
-        description={`Wok stops syncing ${leaving?.address ?? "it"} and its threads leave Wok. Your mail stays in Gmail.`}
-        action="Turn off"
-        saving={disconnect.isPending}
-        onConfirm={() =>
-          leaving &&
-          disconnect.mutate(leaving.mailboxId, {
-            onSuccess: () => setLeaving(null),
-            onError: (error) =>
-              appToast.error("Couldn't turn it off", { description: error.message }),
-          })
+      <DeleteInboxDialog deleting={deleting} onClose={() => setDeleting(null)} />
+    </SettingsSection>
+  );
+}
+
+function InboxListRow(props: {
+  row: InboxRow;
+  label: string | null;
+  senderName: string | null;
+  canManage: boolean;
+  owned: boolean;
+  googleReady: boolean;
+  reconnecting: boolean;
+  onConnect: () => void;
+  onEditLabel: (mailboxId: string, label: string) => void;
+  onClearLabel: (mailboxId: string) => void;
+  onEditSenderName: (mailboxId: string, name: string) => void;
+  onClearSenderName: (mailboxId: string) => void;
+  onDelete: (target: DeletingInbox) => void;
+}) {
+  const { row, label } = props;
+  const mailboxId = row.mailboxId;
+  const canDelete = row.kind === "google" || props.canManage;
+  const menu =
+    mailboxId && (props.owned || canDelete) ? (
+      <LabelMenu
+        address={row.address}
+        owned={props.owned}
+        label={label}
+        onEdit={() => props.onEditLabel(mailboxId, label ?? "")}
+        onClear={() => props.onClearLabel(mailboxId)}
+        senderName={props.senderName}
+        onSenderName={() => props.onEditSenderName(mailboxId, props.senderName ?? "")}
+        onClearSenderName={() => props.onClearSenderName(mailboxId)}
+        onReconnect={row.kind === "google" && row.status !== "error" ? props.onConnect : undefined}
+        onDelete={
+          canDelete
+            ? () => props.onDelete({ mailboxId, address: row.address, kind: row.kind })
+            : undefined
         }
       />
-    </SettingsSection>
+    ) : undefined;
+
+  if (row.kind === "hosted") {
+    return (
+      <SettingsRow
+        icon={IconInbox}
+        label={row.address}
+        hint={label ?? undefined}
+        description={mailboxId ? STATUS[row.status ?? ""] : undefined}
+        control={menu}
+      />
+    );
+  }
+
+  return (
+    <SettingsToggleRow
+      id={`inbox-${row.address}`}
+      icon={GoogleGlyph}
+      label={row.address}
+      hint={label ?? undefined}
+      description={mailboxId ? STATUS[row.status ?? ""] : undefined}
+      checked={mailboxId !== undefined}
+      disabled={!mailboxId && !props.googleReady}
+      trailing={
+        <>
+          {row.status === "error" && (
+            <Button
+              size="sm"
+              intent="outline"
+              isPending={props.reconnecting}
+              onPress={props.onConnect}
+            >
+              Reconnect
+            </Button>
+          )}
+          {menu}
+        </>
+      }
+      onCheckedChange={(on) => {
+        if (on) props.onConnect();
+        else if (mailboxId) props.onDelete({ mailboxId, address: row.address, kind: "google" });
+      }}
+    />
+  );
+}
+
+function DeleteInboxDialog({
+  deleting,
+  onClose,
+}: {
+  deleting: DeletingInbox | null;
+  onClose: () => void;
+}) {
+  const disconnect = useDisconnectGoogle();
+  const removeInbox = useRemoveInbox();
+  const isGoogle = deleting?.kind === "google";
+  const confirm = () => {
+    if (!deleting) return;
+    const done = {
+      onSuccess: onClose,
+      onError: (error: Error) =>
+        appToast.error(isGoogle ? "Couldn't turn it off" : "Couldn't delete inbox", {
+          description: error.message,
+        }),
+    };
+    if (isGoogle) disconnect.mutate(deleting.mailboxId, done);
+    else removeInbox.mutate(deleting.mailboxId, done);
+  };
+  return (
+    <SettingsConfirmDialog
+      isOpen={deleting !== null}
+      onOpenChange={(open) => !open && onClose()}
+      title={isGoogle ? "Turn off this inbox?" : `Delete ${deleting?.address ?? "inbox"}?`}
+      description={
+        isGoogle
+          ? `Wok stops syncing ${deleting.address} and its threads leave Wok. Your mail stays in Gmail.`
+          : `Wok stops syncing ${deleting?.address ?? "it"} and removes its threads from Wok. Your mail stays with your mail host.`
+      }
+      action={isGoogle ? "Turn off" : "Delete inbox"}
+      saving={isGoogle ? disconnect.isPending : removeInbox.isPending}
+      onConfirm={confirm}
+    />
   );
 }
 
 function LabelMenu(props: {
   address: string;
+  owned: boolean;
   label: string | null;
   onEdit: () => void;
   onClear: () => void;
@@ -276,11 +365,10 @@ function LabelMenu(props: {
   onSenderName: () => void;
   onClearSenderName: () => void;
   onReconnect?: (() => void) | undefined;
+  onDelete?: (() => void) | undefined;
 }) {
-  return (
-    <SettingsRowMenu
-      label={`Inbox actions for ${props.address}`}
-      items={[
+  const identity = props.owned
+    ? [
         {
           icon: IconTag,
           label: props.label ? "Rename label" : "Add a label",
@@ -295,6 +383,16 @@ function LabelMenu(props: {
           : []),
         ...(props.onReconnect
           ? [{ icon: IconArrowRotateClockwise, label: "Reconnect", onAction: props.onReconnect }]
+          : []),
+      ]
+    : [];
+  return (
+    <SettingsRowMenu
+      label={`Inbox actions for ${props.address}`}
+      items={[
+        ...identity,
+        ...(props.onDelete
+          ? [{ icon: IconTrash, label: "Delete inbox", danger: true, onAction: props.onDelete }]
           : []),
       ]}
     />

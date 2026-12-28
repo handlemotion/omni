@@ -9,12 +9,7 @@ import { TextField } from "@/components/ui/text-field";
 import { appToast } from "@/components/ui/toast";
 import { useClearForwarding, useForwarding, useSetForwarding } from "@/hooks/use-forwarding.ts";
 import type { Forwarding, ForwardScope } from "@/lib/types.ts";
-import {
-  SettingsEmptyState,
-  SettingsGroup,
-  SettingsSection,
-  SettingsSections,
-} from "./kit/settings-layout";
+import { SettingsEmptyState, SettingsGroup, SettingsSection } from "./kit/settings-layout";
 import { SettingsRow } from "./kit/settings-row";
 import { SettingsRowMenu } from "./kit/settings-row-menu";
 import { SettingsFormDialog } from "./kit/settings-stacked-dialog";
@@ -27,64 +22,62 @@ const SCOPES: { id: ForwardScope; label: string }[] = [
 
 const failed = (error: Error) => appToast.error(error.message);
 
-export function ForwardingPage() {
+export function ForwardingSection() {
   const forwarding = useForwarding();
   const clear = useClearForwarding();
   const [editing, setEditing] = useState<Forwarding | null>(null);
 
   return (
-    <SettingsSections>
-      <SettingsSection title="Forwarding address">
-        <Skeleton
-          id="settings-forwarding"
-          data={forwarding.data?.mailboxes ?? null}
-          sample={[SAMPLE]}
-          label="Loading forwarding"
-        >
-          {(list) =>
-            list.length === 0 ? (
-              <SettingsEmptyState title="No personal mailboxes" />
-            ) : (
-              <SettingsGroup>
-                {list.map((mailbox) => (
-                  <SettingsRow
-                    key={mailbox.mailboxId}
-                    icon={IconMail}
-                    label={mailbox.address}
-                    description={mailbox.forwardAddress ?? "Off"}
-                    badge={<ForwardingBadge mailbox={mailbox} />}
-                    control={
-                      <SettingsRowMenu
-                        label={`Options for ${mailbox.address}`}
-                        items={[
-                          {
-                            icon: mailbox.forwardAddress ? IconPencil : IconForward,
-                            label: mailbox.forwardAddress ? "Edit" : "Set up",
-                            onAction: () => setEditing(mailbox),
-                          },
-                          ...(mailbox.forwardAddress
-                            ? [
-                                {
-                                  icon: IconX,
-                                  label: "Turn off",
-                                  danger: true,
-                                  onAction: () =>
-                                    clear.mutate(mailbox.mailboxId, { onError: failed }),
-                                },
-                              ]
-                            : []),
-                        ]}
-                      />
-                    }
-                  />
-                ))}
-              </SettingsGroup>
-            )
-          }
-        </Skeleton>
-      </SettingsSection>
+    <SettingsSection title="Forwarding">
+      <Skeleton
+        id="settings-forwarding"
+        data={forwarding.data?.mailboxes ?? null}
+        sample={[SAMPLE]}
+        label="Loading forwarding"
+      >
+        {(list) =>
+          list.length === 0 ? (
+            <SettingsEmptyState title="No personal mailboxes" />
+          ) : (
+            <SettingsGroup>
+              {list.map((mailbox) => (
+                <SettingsRow
+                  key={mailbox.mailboxId}
+                  icon={IconMail}
+                  label={mailbox.address}
+                  description={mailbox.forwardAddress ?? "Off"}
+                  badge={<ForwardingBadge mailbox={mailbox} />}
+                  control={
+                    <SettingsRowMenu
+                      label={`Options for ${mailbox.address}`}
+                      items={[
+                        {
+                          icon: mailbox.forwardAddress ? IconPencil : IconForward,
+                          label: mailbox.forwardAddress ? "Edit" : "Set up",
+                          onAction: () => setEditing(mailbox),
+                        },
+                        ...(mailbox.forwardAddress
+                          ? [
+                              {
+                                icon: IconX,
+                                label: "Turn off",
+                                danger: true,
+                                onAction: () =>
+                                  clear.mutate(mailbox.mailboxId, { onError: failed }),
+                              },
+                            ]
+                          : []),
+                      ]}
+                    />
+                  }
+                />
+              ))}
+            </SettingsGroup>
+          )
+        }
+      </Skeleton>
       {editing && <ForwardingDialog mailbox={editing} onClose={() => setEditing(null)} />}
-    </SettingsSections>
+    </SettingsSection>
   );
 }
 

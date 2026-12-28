@@ -103,7 +103,8 @@ export const removeInboxMutation = (client: QueryClient) =>
       const response = await api.workspace.inboxes[":id"].$delete({ param: { id: mailboxId } });
       if (!response.ok) await call(Promise.resolve(response));
     },
-    onSettled: () => settle(client),
+    onSettled: () =>
+      Promise.all([settle(client), client.invalidateQueries({ queryKey: keys.mail() })]),
   });
 
 /** Invites `email` with a personal inbox (`inbox`) and/or shared inboxes to be on. */

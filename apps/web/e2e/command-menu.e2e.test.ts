@@ -72,8 +72,8 @@ test("⌘K opens the command menu anywhere, finds a thread and marks it unread, 
   await page.keyboard.press("Control+k");
   await menu.getByRole("radio", { name: "Settings" }).click();
   await page.keyboard.type("passkey");
-  await menu.getByRole("option", { name: "Security" }).click();
-  await page.waitForURL(/\/settings\/security$/);
+  await menu.getByRole("option", { name: "Account" }).click();
+  await page.waitForURL(/\/settings\/account$/);
 
   await page.goto(new URL("/menu/mail/inbox", origin).toString());
   const row = page.getByText("Quarterly freight rates").first();

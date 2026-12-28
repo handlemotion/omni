@@ -441,7 +441,7 @@ with XOAUTH2), which Google treats as a restricted scope, so a public install ne
 verification. The web app sends the member to `GET /api/connect/google/start`; the Worker
 redirects to Google with PKCE, and on the callback hands the one-time code, signed, to the mail
 service, which exchanges it and keeps the refresh token. The Worker never holds a Google token.
-The browser lands on `<WEB_APP_URL>/settings/accounts?google=connected&mailboxId=…`, or
+The browser lands on `<WEB_APP_URL>/settings/inboxes?google=connected&mailboxId=…`, or
 `?google=error&reason=expired|denied|failed|in_use`. `GET /api/connect/google` says whether
 Google is configured and lists the connected accounts; `DELETE /api/connect/google/:mailboxId`
 disconnects one.

@@ -4,6 +4,7 @@ import {
   isSettingsPage,
   lastSettingsPage,
   rememberSettingsPage,
+  resolveSettingsPage,
 } from "../../../../hooks/use-settings.ts";
 import { billingQuery } from "../../../../lib/billing.ts";
 import { googleAccountsQuery } from "../../../../lib/google-connection.ts";
@@ -11,18 +12,20 @@ import { signInEmailsQuery } from "../../../../lib/sign-in-emails.ts";
 
 export const Route = createFileRoute("/_authed/$workspace/settings/$page")({
   beforeLoad: ({ params }) => {
-    if (!isSettingsPage(params.page)) {
+    const resolved = resolveSettingsPage(params.page);
+    if (!resolved || resolved !== params.page) {
       throw redirect({
         to: "/$workspace/settings/$page",
-        params: { workspace: params.workspace, page: lastSettingsPage() },
+        params: { workspace: params.workspace, page: resolved ?? lastSettingsPage() },
         replace: true,
       });
     }
-    rememberSettingsPage(params.page);
+    rememberSettingsPage(resolved);
   },
   loader: ({ context, params }) => {
     if (params.page === "billing") return context.queryClient.ensureQueryData(billingQuery());
-    if (params.page === "accounts")
+    if (params.page === "account") return context.queryClient.ensureQueryData(signInEmailsQuery());
+    if (params.page === "inboxes")
       return Promise.all([
         context.queryClient.ensureQueryData(googleAccountsQuery()),
         context.queryClient.ensureQueryData(signInEmailsQuery()),

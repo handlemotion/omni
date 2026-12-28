@@ -32,7 +32,7 @@ function redirectUri(c: Context<AppEnv>) {
   return new URL(`${COOKIE_PATH}/callback`, c.var.config.auth.baseURL).toString();
 }
 
-const RETURNS = { onboarding: "/onboarding", settings: "/settings/accounts" } as const;
+const RETURNS = { onboarding: "/onboarding", settings: "/settings/inboxes" } as const;
 type Return = keyof typeof RETURNS;
 
 const googleFlow = z.object({
