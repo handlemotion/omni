@@ -1,16 +1,8 @@
 import {
   DNS_LOOKUP_PATH,
   dnsLookupBodySchema,
-  GOOGLE_CALENDAR_EVENTS_PATH,
-  GOOGLE_CALENDAR_LIST_PATH,
   GOOGLE_CONNECT_PATH,
   GOOGLE_DISCONNECT_PATH,
-  type GoogleCalendarEventsBody,
-  type GoogleCalendarEventsResult,
-  type GoogleCalendarListBody,
-  type GoogleCalendarListResult,
-  googleCalendarEventsBodySchema,
-  googleCalendarListBodySchema,
   type GoogleConnectBody,
   type GoogleConnectResult,
   googleConnectBodySchema,
@@ -95,10 +87,6 @@ export interface HttpDeps {
   connectGoogle?(input: GoogleConnectBody): Promise<GoogleConnectResult>;
   /** Disconnects a Google account. Absent: that route answers 404. */
   disconnectGoogle?(input: GoogleDisconnectBody): Promise<{ mailboxId: string }>;
-  /** One page of a Gmail inbox's Google Calendar, for the Worker's sync. Absent: 404. */
-  googleCalendarEvents?(input: GoogleCalendarEventsBody): Promise<GoogleCalendarEventsResult>;
-  /** A Gmail inbox's Google calendar list, for the Worker's sync. Absent: 404. */
-  googleCalendarList?(input: GoogleCalendarListBody): Promise<GoogleCalendarListResult>;
   /** Disconnects any mailbox of an org, keeping its mail at the host. Absent: 404. */
   disconnectMailbox?(input: HostedDisconnectBody): Promise<{ mailboxId: string }>;
   /** Authoritative DNS lookups for domain verification. Absent: that route answers 404. */
@@ -174,16 +162,6 @@ export function createApp(deps: HttpDeps) {
     GOOGLE_DISCONNECT_PATH,
     googleDisconnectBodySchema,
     deps.disconnectGoogle?.bind(deps),
-  );
-  signedRoute(
-    GOOGLE_CALENDAR_EVENTS_PATH,
-    googleCalendarEventsBodySchema,
-    deps.googleCalendarEvents?.bind(deps),
-  );
-  signedRoute(
-    GOOGLE_CALENDAR_LIST_PATH,
-    googleCalendarListBodySchema,
-    deps.googleCalendarList?.bind(deps),
   );
   signedRoute(
     MAILBOX_DISCONNECT_PATH,

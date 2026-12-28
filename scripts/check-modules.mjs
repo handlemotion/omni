@@ -12,9 +12,7 @@ export const MODULES = {
   mail: { uses: [], workerUses: ["storage"], prefixed: false },
   storage: { uses: [], prefixed: true },
   pages: { uses: ["storage"], workerUses: ["storage"], prefixed: true },
-  calendar: { uses: ["mail"], prefixed: true },
   talk: { uses: ["storage"], prefixed: true },
-  meetings: { uses: ["calendar", "storage"], prefixed: true },
 };
 
 const REGISTRARS = [

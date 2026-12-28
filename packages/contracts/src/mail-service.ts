@@ -19,11 +19,6 @@ const mailboxRequestSchema = z.object(mailboxScope);
 
 const mailboxResultSchema = z.object({ mailboxId: nonEmpty });
 
-const googleNoAccessSchema = z.object({
-  status: z.literal("no_access"),
-  reason: z.enum(["no_scope", "api_disabled", "revoked", "not_gmail"]),
-});
-
 export const FOLDER_ROLES = [
   "inbox",
   "sent",
@@ -169,19 +164,6 @@ export const sendPayloadSchema = z.object({
   messageId: z
     .string()
     .regex(/^<[^<>\s@]+@[^<>\s@]+>$/)
-    .optional(),
-  /**
-   * An iMIP message (RFC 6047): the event as a `text/calendar; method=…` part beside the text,
-   * which calendar apps act on. A mail service from before this field sends the text alone.
-   */
-  calendar: z
-    .object({
-      method: z.enum(["REQUEST", "REPLY", "CANCEL"]),
-      ics: z
-        .string()
-        .min(1)
-        .max(256 * 1024),
-    })
     .optional(),
 });
 
@@ -424,67 +406,6 @@ export const googleDisconnectBodySchema = z.object({
 });
 
 export const googleDisconnectResultSchema = mailboxResultSchema;
-
-/**
- * One page of a Gmail inbox's Google Calendar (`events.list` on its primary calendar), fetched by
- * the mail service, the only holder of the account's tokens, for the Worker's calendar sync
- * (`docs/spec/calendar.md`, "Google calendars"). No token: a full pass from the start.
- */
-export const GOOGLE_CALENDAR_EVENTS_PATH = "/google/calendar/events";
-
-export const googleCalendarEventsBodySchema = z.object({
-  ...mailboxScope,
-  /** The Google calendar to read, as its calendar list names it. Absent: the primary one. */
-  calendarId: z.string().min(1).max(1024).optional(),
-  /** Changes since the pass that returned it. */
-  syncToken: z.string().min(1).max(4096).optional(),
-  /** The next page of a pass, sent with the pass's `syncToken` when it has one, as Google asks. */
-  pageToken: z.string().min(1).max(4096).optional(),
-});
-
-export const GOOGLE_CALENDAR_PAGE_MAX = 250;
-
-export const googleCalendarEventsResultSchema = z.discriminatedUnion("status", [
-  z.object({
-    status: z.literal("ok"),
-    /** The calendar's own zone, for events that name none. */
-    timeZone: z.string().max(100).nullable(),
-    /** Google's event resources as Google sent them: untrusted, read by `readGoogleEvent`. */
-    items: z.array(z.unknown()).max(GOOGLE_CALENDAR_PAGE_MAX),
-    nextPageToken: z.string().max(4096).nullable(),
-    nextSyncToken: z.string().max(4096).nullable(),
-  }),
-  z.object({ status: z.literal("reset") }),
-  googleNoAccessSchema,
-]);
-
-export type GoogleCalendarEventsBody = z.infer<typeof googleCalendarEventsBodySchema>;
-export type GoogleCalendarEventsResult = z.infer<typeof googleCalendarEventsResultSchema>;
-
-/**
- * A Gmail inbox's Google calendar list (`calendarList.list`), for the Worker's sync to add the
- * account's other calendars and retire the ones it left (`docs/spec/calendar.md`, "Google
- * calendars"). Needs the optional `calendar.calendarlist.readonly` scope: without it, `no_scope`,
- * and the inbox shows its primary calendar alone.
- */
-export const GOOGLE_CALENDAR_LIST_PATH = "/google/calendar/list";
-
-export const googleCalendarListBodySchema = mailboxRequestSchema;
-
-/** More than anyone subscribes to; Google pages at 250 and the list is read to the end. */
-export const GOOGLE_CALENDAR_LIST_MAX = 500;
-
-export const googleCalendarListResultSchema = z.discriminatedUnion("status", [
-  z.object({
-    status: z.literal("ok"),
-    /** Google's calendar list entries as Google sent them: untrusted, read by `readGoogleCalendar`. */
-    items: z.array(z.unknown()).max(GOOGLE_CALENDAR_LIST_MAX),
-  }),
-  googleNoAccessSchema,
-]);
-
-export type GoogleCalendarListBody = z.infer<typeof googleCalendarListBodySchema>;
-export type GoogleCalendarListResult = z.infer<typeof googleCalendarListResultSchema>;
 
 /** Idempotent: a mailbox already gone answers with its id. */
 export const hostedDisconnectBodySchema = mailboxRequestSchema;

@@ -8,7 +8,6 @@ const scoped = <const B extends string>(branch: B) => inOrg(currentWorkspaceId()
 const mail = () => scoped("mail");
 const org = () => scoped("org");
 const storage = () => scoped("storage");
-const calendar = () => scoped("calendar");
 const local = [...root, "local"] as const;
 const preview = [...root, "preview"] as const;
 
@@ -82,8 +81,6 @@ export const keys = {
   threadLists: () => [...mail(), "threads"] as const,
   threads: (filter: ThreadFilter) => [...mail(), "threads", normalize(filter)] as const,
   thread: (id: string) => [...mail(), "thread", id] as const,
-  /** The calendar invitations in threads. */
-  invites: () => [...mail(), "invites"] as const,
   searches: () => [...mail(), "search"] as const,
   search: (q: string, mailbox?: string) =>
     [...mail(), "search", { q, ...(mailbox ? { mailbox } : {}) }] as const,
@@ -138,10 +135,6 @@ export const keys = {
   storageLinkUploading: (shareId: string, nodeId: string | undefined) =>
     [...storage(), "link-uploading", shareId, nodeId ?? null] as const,
 
-  /** The member's booking links. */
-  bookingLinks: () => [...calendar(), "booking-links"] as const,
-  /** A booking link's public page, by its slug: no workspace, no sign-in. */
-  bookingPage: (slug: string) => [...root, "booking", slug] as const,
   /**
    * A file's preview: `image`, `thumbnail`, `text` or `sheets`, by the URL it is read
    * through and the file's `updatedAt`, so a new version is a new key.

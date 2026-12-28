@@ -1,4 +1,4 @@
-import { dayOf, instantOf, nextDay, wallClockAt } from "./calendar/zones.ts";
+import { dayOf, instantOf, nextDay, wallClockAt } from "./zones.ts";
 
 export interface BusinessHoursWindow {
   /** 0 is Sunday. */

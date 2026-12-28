@@ -1,21 +1,11 @@
 import type { BillingConfig, ModuleLifecycle } from "@omni/auth";
-import {
-  deleteWorkspaceStorage,
-  handOverMemberMeetings,
-  handOverMemberStorage,
-  releaseCalendarTasks,
-  type Db,
-} from "@omni/db";
+import { deleteWorkspaceStorage, handOverMemberStorage, type Db } from "@omni/db";
 import type { Effect } from "effect";
 import type Stripe from "stripe";
 import type { BillingRun } from "./billing-run.ts";
-import { calendarArrived, calendarMinute } from "./calendar/jobs.ts";
 import type { JobError } from "./job-effects.ts";
 import type { Logger } from "./log.ts";
 import { mailDaily, mailMinute } from "./mail/jobs.ts";
-import { consumeMeetingDocMessage } from "./meetings/doc.ts";
-import { consumeMeetingMessage } from "./meetings/queue.ts";
-import { meetingsMinute } from "./meetings/sweep.ts";
 import type { ModuleConsumer } from "./queue.ts";
 import { billStorage, notePaymentMethod } from "./storage/billing.ts";
 import { abortExpiredStorageUploads, storageDaily } from "./storage/jobs.ts";
@@ -83,22 +73,7 @@ const storage: Module = {
   workspaceDeleted: (db, { orgId }) => deleteWorkspaceStorage(db, orgId),
 };
 
-const calendar: Module = {
-  name: "calendar",
-  minute: calendarMinute,
-  mailArrived: calendarArrived,
-  memberRemoved: (db, { orgId, memberId }) => releaseCalendarTasks(db, { orgId, memberId }),
-};
-
-const meetings: Module = {
-  name: "meetings",
-  minute: meetingsMinute,
-  consumers: { meeting: consumeMeetingMessage, "meeting-doc": consumeMeetingDocMessage },
-  memberRemoved: (db, { memberId, byMemberId }) =>
-    handOverMemberMeetings(db, { memberId, toMemberId: byMemberId }),
-};
-
-export const modules: readonly Module[] = [mail, storage, calendar, meetings];
+export const modules: readonly Module[] = [mail, storage];
 
 /** Every module's queue consumers by job kind. Two modules never consume one kind. */
 export const moduleConsumers: Record<string, ModuleConsumer> = {};

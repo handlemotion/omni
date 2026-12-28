@@ -1,5 +1,4 @@
 import { opensFull, type Message } from "@omni/client";
-import { carriesInvite, InviteCard } from "./invite-card.tsx";
 import { type ReactNode, useState } from "react";
 import { linkSegments } from "@omni/mail-core/links";
 import { SenderAvatar, byAddress } from "@/components/avatar/sender-avatar";
@@ -119,9 +118,6 @@ export function MessageItem(props: {
   const unsubscribe = <Unsubscribe threadId={threadId} message={message} />;
   const attachments = <AttachmentChips threadId={threadId} attachments={message.attachments} />;
   const label = `${message.fromMe ? "You" : sender}, ${messageTime(message.sentAt)}`;
-  const invite = carriesInvite(message.attachments) && (
-    <InviteCard threadId={threadId} messageId={message.id} />
-  );
 
   return (
     <article
@@ -140,9 +136,6 @@ export function MessageItem(props: {
         menu={menu}
         unsubscribe={unsubscribe}
       />
-      {invite && (
-        <div className={props.hideSubject ? ISLAND_BODY_COMPACT : ISLAND_BODY}>{invite}</div>
-      )}
       {full ? (
         <FullMessage threadId={threadId} messageId={message.id} />
       ) : (
