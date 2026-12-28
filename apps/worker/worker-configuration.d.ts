@@ -23,11 +23,8 @@ interface __BaseEnv_Env {
   MAIL_SERVICE_URL: string;
   SYSTEM_MAIL_FROM: string;
   SENTRY_DSN: string;
-  TRIAGE_PROVIDER: string;
   GEMINI_MODEL: string;
   GEMINI_API_URL: string;
-  JEV_MODEL: string;
-  TYPESAFE_API_URL: string;
   EXPO_PUSH_ENABLED: string;
   BILLING: string;
   STRIPE_PRICE_MONTHLY: string;
@@ -89,11 +86,8 @@ declare namespace NodeJS {
       | "MAIL_SERVICE_URL"
       | "SYSTEM_MAIL_FROM"
       | "SENTRY_DSN"
-      | "TRIAGE_PROVIDER"
       | "GEMINI_MODEL"
       | "GEMINI_API_URL"
-      | "JEV_MODEL"
-      | "TYPESAFE_API_URL"
       | "EXPO_PUSH_ENABLED"
       | "BILLING"
       | "STRIPE_PRICE_MONTHLY"

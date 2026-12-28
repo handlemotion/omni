@@ -1,13 +1,12 @@
-import Anthropic from "@anthropic-ai/sdk";
 import * as Sentry from "@sentry/cloudflare";
 import {
-  chooseTriageClient,
+  createGeminiClient,
   shouldMarkSpam,
   STALE_AFTER_DAYS,
   triage,
   triageByRule,
   triageInputFor,
-  type TriageClient,
+  type GeminiClient,
 } from "@omni/ai";
 import {
   addAiLabels,
@@ -15,6 +14,7 @@ import {
   labelsForAi,
   loadThreadForAi,
   markTriagePaused,
+  newArrivalPreviews,
   recordDeadLetter,
   saveTriage,
   threadSpamTargets,
@@ -49,6 +49,8 @@ export type AiJob = {
   requestId?: string;
   /** Judge the thread again though its latest message was judged before (`recheckLanes`). */
   recheck?: boolean;
+  /** Fresh inbox arrival waiting on Decision 2 before sending push / desktop alerts. */
+  notifyMessageId?: string;
 };
 
 // WARNING: must match `max_retries` of the `omni-ai` consumer in wrangler.jsonc.
@@ -58,7 +60,6 @@ const DAY_MS = 86_400_000;
 /** How long an AI filing under Needs reply or Awaiting reply stands before it is judged again. */
 export const RECHECK_AFTER_MS = 2 * DAY_MS;
 
-const MODEL_TIMEOUT_MS = 20_000;
 const BATCH_START_BUDGET_MS = 10 * 60 * 1000;
 
 /** A job of another kind, from a module: settles its own message, and says what it spent on AI. */
@@ -153,7 +154,7 @@ interface AiRun {
   env: Env;
   db: Db;
   config: Config;
-  models: { triage: TriageClient };
+  models: { triage: GeminiClient | null };
   queue: string;
 }
 
@@ -169,22 +170,14 @@ export async function consumeAiQueue(
   consumers: Record<string, ModuleConsumer> = {},
 ) {
   const config = loadConfig(env);
-  const anthropic = new Anthropic({
-    apiKey: config.ANTHROPIC_API_KEY ?? null,
-    timeout: MODEL_TIMEOUT_MS,
-    maxRetries: 0,
-  });
   const models = {
-    triage: chooseTriageClient({
-      provider: config.TRIAGE_PROVIDER,
-      geminiApiKey: config.GEMINI_API_KEY,
-      geminiModel: config.GEMINI_MODEL,
-      geminiApiUrl: config.GEMINI_API_URL,
-      typesafeApiKey: config.TYPESAFE_API_KEY,
-      jevModel: config.JEV_MODEL,
-      typesafeApiUrl: config.TYPESAFE_API_URL,
-      anthropic,
-    }),
+    triage: config.GEMINI_API_KEY
+      ? createGeminiClient({
+          apiKey: config.GEMINI_API_KEY,
+          model: config.GEMINI_MODEL,
+          baseUrl: config.GEMINI_API_URL,
+        })
+      : null,
   };
   await Effect.runPromise(
     Effect.gen(function* () {
@@ -239,13 +232,22 @@ function consumeAiMessage(run: AiRun, message: Message<AiJob>) {
   ) satisfies Effect.Effect<void>;
 }
 
+async function arrivalOptions(db: Db, mailboxId: string, messageId: string) {
+  const previews = await newArrivalPreviews(db, [messageId]);
+  const arrived = new Map(
+    [...previews.entries()].map(([id, items]) => [id, new Set(items.map((item) => item.threadId))]),
+  );
+  const hasArrival = (previews.get(mailboxId)?.length ?? 0) > 0;
+  return hasArrival ? { push: new Set([mailboxId]), arrived, previews } : {};
+}
+
 function processAiJob(run: AiRun, job: AiJob) {
   const { env, db, config, models } = run;
   return Effect.gen(function* () {
     if (typeof job?.threadId !== "string" || typeof job.mailboxId !== "string") {
       return yield* new Permanent({ step: "validate", cause: new Error("malformed AI job") });
     }
-    const { outcome, movedToSpam } = yield* attempt("triage", () =>
+    const { outcome, movedToSpam, spam } = yield* attempt("triage", () =>
       Sentry.withScope((scope) => {
         if (job.requestId) scope.setTag("request_id", job.requestId);
         return runAiJob(db, models, config, job);
@@ -257,9 +259,21 @@ function processAiJob(run: AiRun, job: AiJob) {
         pingMailService({ config, log, requestId: job.requestId ?? crypto.randomUUID() }),
       ).pipe(retryTransient);
     }
-    if (outcome === "triaged" || outcome === "triage_paused") {
+    const shouldPushArrival =
+      Boolean(job.notifyMessageId) &&
+      !job.recheck &&
+      ((outcome === "triaged" && !spam) ||
+        outcome === "triage_paused" ||
+        outcome === "billing_inactive" ||
+        outcome === "no_model");
+    if (outcome === "triaged" || outcome === "triage_paused" || shouldPushArrival) {
       const changes = new Map([[job.mailboxId, new Set([job.threadId])]]);
-      yield* attempt("fan_out", () => fanOut(env, db, config, changes)).pipe(retryTransient);
+      yield* attempt("fan_out", async () => {
+        const extra = shouldPushArrival
+          ? await arrivalOptions(db, job.mailboxId, job.notifyMessageId!)
+          : {};
+        await fanOut(env, db, config, changes, extra);
+      }).pipe(retryTransient);
     }
     return outcome;
   }) satisfies Effect.Effect<AiJobOutcome, JobError>;
@@ -346,17 +360,16 @@ async function modelGate(db: Db, config: Config, thread: AiThread, messageId: st
   return "triage_paused" satisfies AiJobOutcome;
 }
 
-type TriageRun = { db: Db; models: { triage: TriageClient }; config: Config };
-
-const triageEnabled = (config: Config) =>
-  Boolean(config.GEMINI_API_KEY || config.TYPESAFE_API_KEY || config.ANTHROPIC_API_KEY);
+type TriageRun = { db: Db; models: { triage: GeminiClient | null }; config: Config };
 
 async function judge(
   { db, models }: TriageRun,
   thread: AiThread,
   input: Parameters<typeof triage>[1],
+  options: { withLabels?: boolean } = {},
 ) {
-  return triage(models.triage, { ...input, labels: await labelsForAi(db, thread) });
+  const labels = options.withLabels ? await labelsForAi(db, thread) : undefined;
+  return triage(models.triage!, labels?.length ? { ...input, labels } : input);
 }
 
 async function fileThread(
@@ -372,6 +385,9 @@ async function fileThread(
       bucket: result.view,
       confidence: result.confidence,
       messageId: latest.id,
+      ...(result.verificationCode !== undefined
+        ? { verificationCode: result.verificationCode }
+        : {}),
     });
     if (!saved) return { saved: false, movedToSpam: false };
     if (!result.spam) await addAiLabels(tx, thread.id, result.labelIds ?? []);
@@ -391,7 +407,11 @@ async function fileThread(
   });
 }
 
-const jobResult = (outcome: AiJobOutcome, movedToSpam = false) => ({ outcome, movedToSpam });
+const jobResult = (outcome: AiJobOutcome, movedToSpam = false, spam = false) => ({
+  outcome,
+  movedToSpam,
+  spam,
+});
 
 async function triageLatest(
   run: TriageRun,
@@ -399,20 +419,22 @@ async function triageLatest(
   latest: AiMessage,
   requestId?: string,
 ) {
-  const { db, config } = run;
-  const enabled = triageEnabled(config);
-  const input = triageInputFor(thread.messages, (message) => message.fromUs);
+  const { db, config, models } = run;
+  const enabled = Boolean(models.triage);
+  const input = triageInputFor(thread.messages, (message) => message.fromUs, {
+    selfAddresses: thread.selfAddresses,
+  });
   const byRule = triageByRule(input);
   if (enabled && !byRule) {
     const stopped = await modelGate(db, config, thread, latest.id);
     if (stopped) return jobResult(stopped);
   }
-  const result = byRule ?? (enabled ? await judge(run, thread, input) : null);
-  if (!result) return { triaged: false, movedToSpam: false };
+  const result = byRule ?? (enabled ? await judge(run, thread, input, { withLabels: true }) : null);
+  if (!result) return { triaged: false, movedToSpam: false, spam: false };
   const allowSpamMove = !input.latestFromUs && !input.repliedBefore;
   const filed = await fileThread(db, thread, latest, result, { allowSpamMove, requestId });
   if (!filed.saved) return jobResult("superseded");
-  return { triaged: true, movedToSpam: filed.movedToSpam };
+  return { triaged: true, movedToSpam: filed.movedToSpam, spam: result.spam };
 }
 
 const OUT_OF_LANE = {
@@ -429,26 +451,35 @@ async function recheckThread(
   latest: AiMessage,
   requestId?: string,
 ) {
-  const { db, config } = run;
+  const { db, config, models } = run;
   const due = !thread.triageCheckedAt || Date.now() - +thread.triageCheckedAt >= RECHECK_AFTER_MS;
   const inLane = thread.triage === "needs_reply" || thread.triage === "waiting_on_them";
   if (!due || !inLane || thread.triageSource !== "ai") return jobResult("done_already");
-  const quietDays = Math.max(0, Math.floor((Date.now() - +latest.sentAt) / DAY_MS));
-  const input = triageInputFor(thread.messages, (message) => message.fromUs);
+  const now = new Date();
+  const quietDays = Math.max(0, Math.floor((now.getTime() - +latest.sentAt) / DAY_MS));
+  const input = triageInputFor(thread.messages, (message) => message.fromUs, {
+    selfAddresses: thread.selfAddresses,
+    now,
+  });
   let result = quietDays >= STALE_AFTER_DAYS ? OUT_OF_LANE : triageByRule(input);
   if (!result) {
-    if (!triageEnabled(config)) return jobResult("no_model");
+    if (!models.triage) return jobResult("no_model");
     if (!(await inGoodStanding(db, config, thread.orgId))) return jobResult("billing_inactive");
-    result = await judge(run, thread, { ...input, quietDays });
+    result = await judge(run, thread, { ...input, quietDays }, { withLabels: false });
   }
   const filed = await fileThread(db, thread, latest, result, {
     allowSpamMove: !input.latestFromUs && !input.repliedBefore,
     requestId,
   });
-  return jobResult(filed.saved ? "triaged" : "superseded", filed.movedToSpam);
+  return jobResult(filed.saved ? "triaged" : "superseded", filed.movedToSpam, result.spam);
 }
 
-async function runAiJob(db: Db, models: { triage: TriageClient }, config: Config, job: AiJob) {
+async function runAiJob(
+  db: Db,
+  models: { triage: GeminiClient | null },
+  config: Config,
+  job: AiJob,
+) {
   const thread = await loadThreadForAi(db, job.threadId);
   const latest = thread?.messages.at(-1);
   if (!thread || !latest) return jobResult("missing");
@@ -456,7 +487,7 @@ async function runAiJob(db: Db, models: { triage: TriageClient }, config: Config
   if (thread.triageMessageId === latest.id) return jobResult("done_already");
 
   const step = await triageLatest({ db, models, config }, thread, latest, job.requestId);
-  if ("outcome" in step) return jobResult(step.outcome, step.movedToSpam);
+  if ("outcome" in step) return jobResult(step.outcome, step.movedToSpam, step.spam);
   if (!step.triaged) return jobResult("no_model");
-  return jobResult("triaged", step.movedToSpam);
+  return jobResult("triaged", step.movedToSpam, step.spam);
 }

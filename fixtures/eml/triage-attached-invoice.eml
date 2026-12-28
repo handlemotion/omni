@@ -1,0 +1,24 @@
+Return-Path: <billing@studio-vendor.example>
+MIME-Version: 1.0
+Date: Thu, 29 Oct 2026 09:00:00 +0000
+Message-ID: <attached-inv-1.e77b@studio-vendor.example>
+Subject: October
+From: Clara Diaz <billing@studio-vendor.example>
+To: Sam Rivera <sam@example.com>
+Content-Type: multipart/mixed; boundary="BOUNDARY42"
+
+--BOUNDARY42
+Content-Type: text/plain; charset="UTF-8"
+
+Hi Sam,
+
+See attached for October. No action needed, auto-paid on file.
+
+Clara
+--BOUNDARY42
+Content-Type: application/pdf; name="Invoice-2026-10.pdf"
+Content-Disposition: attachment; filename="Invoice-2026-10.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQK
+--BOUNDARY42--

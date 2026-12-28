@@ -1,7 +1,7 @@
 {
   "name": "@omni/ai",
   "private": true,
-  "description": "triage() on Gemini, Jev or Claude, search relevance on Jev, OCR and meeting notes on Claude. No I/O besides the model calls.",
+  "description": "triage(), search relevance, and label backfill on Gemini Decision 2; OCR on Claude. No I/O besides the model calls.",
   "license": "AGPL-3.0-only",
   "type": "module",
   "exports": {
@@ -17,9 +17,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
+    "@omni/mail-core": "workspace:*",
     "zod": "^4.6.7"
-  },
-  "devDependencies": {
-    "@omni/mail-core": "workspace:*"
   }
 }

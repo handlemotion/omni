@@ -1,7 +1,7 @@
 {
   "request": {
     "model": "gemini-decision-2",
-    "input": "{\"reader_note\":\"The reader owns this inbox and wrote `latest_message`, the newest message in the thread. It went to the other people in the thread.\",\"subject\":\"Re: Kickoff for the new Northwind site\",\"latest_message\":\"Perfect, thanks! It's just me and Priya from our side.\\n\\nSam\",\"thread\":{\"message_count\":4,\"earlier_messages\":[{\"from\":\"the reader\",\"text\":\"Hi Lucía,\\n\\nThe week of November 9 works for us. Before I sign the statement of work:\\ndoes the budget include the copywriting, or is that billed separately?\\n\\nSam\"},{\"from\":\"lucia@northwind.example\",\"text\":\"Copywriting is included, up to ten pages. Could you send me the names of\\neveryone joining the workshop from your side, so I can book the room?\\n\\nLucía\"}]}}",
+    "input": "{\"reader_note\":\"The reader owns this inbox and wrote `latest_message`, the newest message in the thread. It went to the other people in the thread.\",\"to\":[\"Lucía Ortega <lucia@northwind.example>\"],\"subject\":\"Re: Kickoff for the new Northwind site\",\"sent_date\":\"Tuesday, October 27, 2026\",\"latest_message\":\"Perfect, thanks! It's just me and Priya from our side.\\n\\nSam\",\"thread\":{\"message_count\":4,\"earlier_messages\":[{\"from\":\"the reader\",\"text\":\"Hi Lucía,\\n\\nThe week of November 9 works for us. Before I sign the statement of work:\\ndoes the budget include the copywriting, or is that billed separately?\\n\\nSam\"},{\"from\":\"lucia@northwind.example\",\"text\":\"Copywriting is included, up to ten pages. Could you send me the names of\\neveryone joining the workshop from your side, so I can book the room?\\n\\nLucía\"}]}}",
     "questions": {
       "reader_asks_question": {
         "type": "noul",
@@ -32,28 +32,28 @@
   "response": {
     "answers": {
       "reader_requests_action": {
-        "confidence": 0.9946007822089704,
-        "noul": 0.005399217791029674,
-        "type": "noul"
-      },
-      "reader_asks_question": {
-        "confidence": 0.9968262974743577,
-        "noul": 0.0031737025256423157,
+        "confidence": 0.9965271273854476,
+        "noul": 0.0034728726145524195,
         "type": "noul"
       },
       "sent_by_system": {
-        "confidence": 0.9932944963624225,
-        "noul": 0.006705503637577516,
+        "confidence": 0.9951963713565836,
+        "noul": 0.004803628643416431,
+        "type": "noul"
+      },
+      "reader_asks_question": {
+        "confidence": 0.9977928547024848,
+        "noul": 0.002207145297515109,
         "type": "noul"
       }
     },
     "usage": {
-      "total_tokens": 548,
-      "total_input_tokens": 548,
+      "total_tokens": 580,
+      "total_input_tokens": 580,
       "input_tokens_by_modality": [
         {
           "modality": "text",
-          "tokens": 548
+          "tokens": 580
         }
       ],
       "total_output_tokens": 0

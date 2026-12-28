@@ -9,7 +9,6 @@ declare global {
       MAIL_SERVICE_HMAC_SECRET: string;
       ANTHROPIC_API_KEY?: string;
       GEMINI_API_KEY?: string;
-      TYPESAFE_API_KEY?: string;
       EXPO_ACCESS_TOKEN?: string;
       GOOGLE_CLIENT_SECRET?: string;
       DOMAIN_CONNECT_PRIVATE_KEY?: string;
@@ -52,13 +51,9 @@ const configSchema = z
     ANTHROPIC_API_KEY: optionalText,
     ANTHROPIC_BASE_URL: optionalText.pipe(z.url().optional()),
     DRIVE_OCR: optionalText.pipe(z.enum(["on", "off"]).default("on")),
-    TYPESAFE_API_KEY: optionalText,
     GEMINI_API_KEY: optionalText,
     GEMINI_MODEL: optionalText,
     GEMINI_API_URL: optionalText.pipe(z.url().optional()),
-    TRIAGE_PROVIDER: optionalText.pipe(z.enum(["gemini", "jev", "claude"]).optional()),
-    JEV_MODEL: optionalText,
-    TYPESAFE_API_URL: optionalText.pipe(z.url().optional()),
     EXPO_PUSH_ENABLED: z
       .enum(["true", "false", ""])
       .optional()

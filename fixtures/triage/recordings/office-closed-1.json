@@ -1,14 +1,14 @@
 {
   "request": {
     "model": "gemini-decision-2",
-    "input": "{\"reader_note\":\"The reader owns this inbox. `latest_message` is the newest message in the thread and was sent to the reader.\",\"sender\":{\"name\":\"Tomás Silva\",\"address\":\"tomas@northwind.example\"},\"subject\":\"Office closed on Friday\",\"latest_message\":\"Hi Sam,\\n\\nA heads-up: our office is closed this Friday for the holiday, so anything\\nyou courier over will be signed for on Monday. Nothing needed from you.\\n\\nTomás\",\"thread\":{\"message_count\":1,\"reader_has_replied_before\":false},\"mail_headers\":{\"has_list_unsubscribe\":false}}",
+    "input": "{\"reader_note\":\"The reader owns this inbox. `latest_message` is the newest message in the thread and was sent to the reader (check `reader_in` and `to`/`cc` to see if the reader was addressed directly or only CC'd).\",\"sender\":{\"name\":\"Tomás Silva\",\"address\":\"tomas@northwind.example\"},\"to\":[\"the reader\"],\"reader_in\":\"to\",\"subject\":\"Office closed on Friday\",\"sent_date\":\"Wednesday, October 28, 2026\",\"latest_message\":\"Hi Sam,\\n\\nA heads-up: our office is closed this Friday for the holiday, so anything\\nyou courier over will be signed for on Monday. Nothing needed from you.\\n\\nTomás\",\"thread\":{\"message_count\":1,\"reader_has_replied_before\":false},\"mail_headers\":{\"has_list_unsubscribe\":false}}",
     "questions": {
       "expects_reply": {
         "type": "noul",
         "instructions": "Does the sender of `latest_message` expect the reader to reply?",
         "criteria": {
-          "true_description": "The sender asks the reader a question, asks them to decide or confirm something, or asks for something only the reader can send.",
-          "false_description": "The sender informs, confirms, or thanks the reader and would not be waiting for an answer."
+          "true_description": "The sender asks the reader (not just another recipient while the reader is only CC'd) a question, asks them to decide or confirm something, or asks for something only the reader can send.",
+          "false_description": "The sender informs, confirms, or thanks the reader, is addressing someone else while the reader is only CC'd, or would not be waiting for an answer from the reader."
         }
       },
       "automated": {
@@ -55,44 +55,44 @@
   },
   "response": {
     "answers": {
-      "bulk": {
-        "confidence": 0.9574830270010466,
-        "noul": 0.04251697299895345,
+      "concerns_reader": {
+        "confidence": 0.5140262986440126,
+        "noul": 0.5140262986440126,
         "type": "noul"
       },
       "expects_reply": {
-        "confidence": 0.9927736437247882,
-        "noul": 0.007226356275211861,
-        "type": "noul"
-      },
-      "automated": {
-        "confidence": 0.9936284602591202,
-        "noul": 0.006371539740879907,
-        "type": "noul"
-      },
-      "concerns_reader": {
-        "confidence": 0.5002393722351303,
-        "noul": 0.49976062776486974,
+        "confidence": 0.9950961765688732,
+        "noul": 0.004903823431126963,
         "type": "noul"
       },
       "promises_follow_up": {
-        "confidence": 0.994756009402916,
-        "noul": 0.005243990597084078,
+        "confidence": 0.9951304388195866,
+        "noul": 0.004869561180413423,
+        "type": "noul"
+      },
+      "bulk": {
+        "confidence": 0.9793907517133006,
+        "noul": 0.02060924828669948,
+        "type": "noul"
+      },
+      "automated": {
+        "confidence": 0.9950558607758934,
+        "noul": 0.004944139224106656,
         "type": "noul"
       },
       "campaign": {
-        "confidence": 0.9336242122507997,
-        "noul": 0.06637578774920033,
+        "confidence": 0.9557426696931922,
+        "noul": 0.04425733030680776,
         "type": "noul"
       }
     },
     "usage": {
-      "total_tokens": 799,
-      "total_input_tokens": 799,
+      "total_tokens": 885,
+      "total_input_tokens": 885,
       "input_tokens_by_modality": [
         {
           "modality": "text",
-          "tokens": 799
+          "tokens": 885
         }
       ],
       "total_output_tokens": 0

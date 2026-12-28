@@ -130,7 +130,7 @@ mailbox, the matching (or latest) message's sender and date, `last_message_at`,
 listing-only filter a query ignored.
 
 With a query, this is today's smart search (`apps/worker/src/search.ts`): full-text recall
-through `forUser().search`, reranked by Jev when configured, falling back to text order. Message
+through `forUser().search`, reranked by Gemini Decision 2 when configured, falling back to text order. Message
 filters apply to each mailbox's 200 newest matches for the words (`SEARCH_FILTER_WINDOW`):
 filtering inside the recall made Postgres read whole mailboxes (18 ms to 570 ms on the perf
 seed). Without a query, it is `listThreads` with filters; an exact `from` address goes through
@@ -377,7 +377,7 @@ zod, as everywhere else.
 | --------------------- | ------------------------------- | ---------------------------------------------------------- |
 | `inbox`               | 250 ms                          | 5 existing reads in parallel, each already index-served    |
 | `search`, text order  | 300 ms                          | today's bounded per-mailbox recall, filters inside it      |
-| `search`, reranked    | 1.8 s                           | today's 1.5 s Jev budget; falls back to text order         |
+| `search`, reranked    | 1.8 s                           | today's 1.5 s Decision 2 budget; falls back to text order         |
 | `fetch`, 10 threads   | 300 ms                          | one batched query set (`getThreads`); no R2 reads          |
 | `query`               | 5 s hard cap                    | views on indexed columns; `statement_timeout`              |
 | `triage`, 50 changes  | 1 s                             | batched writes; outbox pinged once                         |

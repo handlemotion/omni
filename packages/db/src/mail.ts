@@ -99,10 +99,13 @@ export {
   updateLabel,
   deleteLabel,
   setThreadLabel,
+  getLabelForBackfill,
+  threadsForLabelBackfill,
   type LabelWrite,
 } from "./mail/labels.ts";
 export {
   addAiLabels,
+  addAiLabelToThreads,
   labelsForAi,
   listThreadsToRecheck,
   loadThreadForAi,

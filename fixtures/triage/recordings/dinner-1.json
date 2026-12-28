@@ -1,14 +1,14 @@
 {
   "request": {
     "model": "gemini-decision-2",
-    "input": "{\"reader_note\":\"The reader owns this inbox. `latest_message` is the newest message in the thread and was sent to the reader.\",\"sender\":{\"name\":\"Noa Levi\",\"address\":\"noa@friends.example\"},\"subject\":\"Dinner tonight?\",\"latest_message\":\"Hi Sam,\\n\\nA few of us are getting dinner tonight at 8. Do you want to join? I need to give\\nthe restaurant a number by 6.\\n\\nNoa\",\"thread\":{\"message_count\":1,\"reader_has_replied_before\":false},\"mail_headers\":{\"has_list_unsubscribe\":false}}",
+    "input": "{\"reader_note\":\"The reader owns this inbox. `latest_message` is the newest message in the thread and was sent to the reader (check `reader_in` and `to`/`cc` to see if the reader was addressed directly or only CC'd).\",\"sender\":{\"name\":\"Noa Levi\",\"address\":\"noa@friends.example\"},\"to\":[\"the reader\"],\"reader_in\":\"to\",\"subject\":\"Dinner tonight?\",\"sent_date\":\"Monday, November 16, 2026\",\"latest_message\":\"Hi Sam,\\n\\nA few of us are getting dinner tonight at 8. Do you want to join? I need to give\\nthe restaurant a number by 6.\\n\\nNoa\",\"thread\":{\"message_count\":1,\"reader_has_replied_before\":false},\"mail_headers\":{\"has_list_unsubscribe\":false}}",
     "questions": {
       "expects_reply": {
         "type": "noul",
         "instructions": "Does the sender of `latest_message` expect the reader to reply?",
         "criteria": {
-          "true_description": "The sender asks the reader a question, asks them to decide or confirm something, or asks for something only the reader can send.",
-          "false_description": "The sender informs, confirms, or thanks the reader and would not be waiting for an answer."
+          "true_description": "The sender asks the reader (not just another recipient while the reader is only CC'd) a question, asks them to decide or confirm something, or asks for something only the reader can send.",
+          "false_description": "The sender informs, confirms, or thanks the reader, is addressing someone else while the reader is only CC'd, or would not be waiting for an answer from the reader."
         }
       },
       "automated": {
@@ -55,44 +55,44 @@
   },
   "response": {
     "answers": {
-      "expects_reply": {
-        "confidence": 0.9911505387832217,
-        "noul": 0.9911505387832217,
+      "concerns_reader": {
+        "confidence": 0.7800040259877291,
+        "noul": 0.7800040259877291,
         "type": "noul"
       },
-      "concerns_reader": {
-        "confidence": 0.6412477420209989,
-        "noul": 0.6412477420209989,
+      "expects_reply": {
+        "confidence": 0.9912059056113517,
+        "noul": 0.9912059056113517,
         "type": "noul"
       },
       "promises_follow_up": {
-        "confidence": 0.9915371034001474,
-        "noul": 0.008462896599852457,
-        "type": "noul"
-      },
-      "bulk": {
-        "confidence": 0.99609581342928,
-        "noul": 0.003904186570720113,
+        "confidence": 0.9921920211083997,
+        "noul": 0.007807978891600228,
         "type": "noul"
       },
       "automated": {
-        "confidence": 0.9961195728061144,
-        "noul": 0.0038804271938854594,
+        "confidence": 0.997476178815778,
+        "noul": 0.002523821184221928,
+        "type": "noul"
+      },
+      "bulk": {
+        "confidence": 0.9968997009639481,
+        "noul": 0.0031002990360518585,
         "type": "noul"
       },
       "campaign": {
-        "confidence": 0.9930127446281374,
-        "noul": 0.006987255371862647,
+        "confidence": 0.9929065665685879,
+        "noul": 0.0070934334314120065,
         "type": "noul"
       }
     },
     "usage": {
-      "total_tokens": 794,
-      "total_input_tokens": 794,
+      "total_tokens": 880,
+      "total_input_tokens": 880,
       "input_tokens_by_modality": [
         {
           "modality": "text",
-          "tokens": 794
+          "tokens": 880
         }
       ],
       "total_output_tokens": 0

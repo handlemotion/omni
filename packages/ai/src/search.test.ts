@@ -6,27 +6,25 @@ import {
   searchNow,
   searchRecordingUrl,
 } from "../eval/search-scenarios.ts";
-import { createJevClient, JevError } from "./jev.ts";
-import { describeDate, jevSearchRequest, judgeRelevance, rankByRelevance } from "./search.ts";
+import { createGeminiClient, GeminiError } from "./gemini.ts";
+import { describeDate, judgeRelevance, rankByRelevance, searchRequest } from "./search.ts";
 
 function recorded(id: string) {
   return JSON.parse(readFileSync(searchRecordingUrl(id), "utf8")) as {
     request: unknown;
-    response: { answers: Record<string, unknown> };
+    response: { answers: Record<string, unknown>; usage: { total_input_tokens: number } };
   };
 }
 
 function replay(response: unknown) {
-  return createJevClient({ apiKey: "recorded", fetch: async () => Response.json(response) });
+  return createGeminiClient({ apiKey: "recorded", fetch: async () => Response.json(response) });
 }
 
 describe.each(searchFixture.queries)('"$query"', ({ id, query, best }) => {
   const recording = recorded(id);
 
   it("still sends the request the answers were recorded for", () => {
-    expect(jevSearchRequest(query, searchCandidates, { now: searchNow })).toEqual(
-      recording.request,
-    );
+    expect(searchRequest(query, searchCandidates, { now: searchNow })).toEqual(recording.request);
   });
 
   it(`puts ${best} first`, async () => {
@@ -34,9 +32,7 @@ describe.each(searchFixture.queries)('"$query"', ({ id, query, best }) => {
       replay(recording.response),
       query,
       searchCandidates,
-      {
-        now: searchNow,
-      },
+      { now: searchNow },
     );
     expect(rankByRelevance(searchCandidates, relevance)[0]?.id).toBe(best);
   });
@@ -48,7 +44,7 @@ describe("relevance", () => {
     const { candidate_3: _dropped, ...answers } = response.answers;
     await expect(
       judgeRelevance(replay({ ...response, answers }), "q", searchCandidates, { now: searchNow }),
-    ).rejects.toThrow(JevError);
+    ).rejects.toThrow(GeminiError);
   });
 
   it("ranks judged candidates by probability and keeps unjudged ones after, in text order", () => {

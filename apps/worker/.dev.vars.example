@@ -87,30 +87,20 @@ S2_BASIN=
 S2_ACCESS_TOKEN=
 
 # --- AI ---
-# Secret. Gemini API key: triage runs on Gemini Decision 2 when set.
+# Secret. Gemini API key: triage, search reranking, view backfill, and verification code detection
+# all run on Gemini Decision 2 when set. Without it, threads stay unsorted and search keeps text order.
 GEMINI_API_KEY=
 # Optional. Gemini decision model override. Defaults to gemini-decision-2.
 GEMINI_MODEL=
 # Optional. Gemini API base URL. Defaults to https://generativelanguage.googleapis.com.
 GEMINI_API_URL=
-# Secret. Triage when GEMINI_API_KEY and TYPESAFE_API_KEY are empty. With no key, threads stay
-# unsorted (only a wordless reply from you files itself, as FYI).
+# Secret. Anthropic key for Drive OCR (reading text in pictures and scanned PDFs).
 ANTHROPIC_API_KEY=
 # Optional. Model API base URL, for a proxy or gateway. Defaults to Anthropic's.
 ANTHROPIC_BASE_URL=
 # Optional. "off" stops Drive reading text in pictures and scanned PDFs with the model. With
 # ANTHROPIC_API_KEY set it is on: up to 8 files a minute on Claude Haiku, 1-2k tokens a page or picture.
 DRIVE_OCR=
-
-# Secret. TypeSafe key: triage runs on Jev when GEMINI_API_KEY is empty, and mail and Drive search
-# results are reordered by Jev's relevance judgment (Drive also finds files by meaning). Empty: search keeps full-text order.
-TYPESAFE_API_KEY=
-# Optional. "gemini", "jev" or "claude"; defaults to the first of them whose key is set.
-TRIAGE_PROVIDER=
-# Optional. Jev model override.
-JEV_MODEL=
-# Optional. TypeSafe API base URL. Defaults to https://api.typesafe.ai.
-TYPESAFE_API_URL=
 
 # --- Billing (optional; docs/self-hosting.md "Billing") ---
 # Leave STRIPE_SECRET_KEY empty for no billing: no plan, no limits. Set it (test mode, sk_test_...)

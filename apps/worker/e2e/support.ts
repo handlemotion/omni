@@ -153,7 +153,6 @@ const workerSecrets = {
   MAIL_SERVICE_HMAC_SECRET: HMAC_SECRET,
   ANTHROPIC_API_KEY: "",
   GEMINI_API_KEY: "",
-  TYPESAFE_API_KEY: "",
 };
 
 /** The real Worker, bound to `databaseUrl` through Hyperdrive's local connection string. */

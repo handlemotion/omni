@@ -1,14 +1,14 @@
 {
   "request": {
     "model": "gemini-decision-2",
-    "input": "{\"reader_note\":\"The reader owns this inbox. `latest_message` is the newest message in the thread and was sent to the reader.\",\"sender\":{\"name\":\"Casey at Relayforge\",\"address\":\"casey@relayforge.example\"},\"subject\":\"How can we be better?\",\"latest_message\":\"Hey Sam,\\n\\nYou signed up two weeks ago and haven't run a task yet, and I'd love to know what\\ngot in the way. Whether it was a confusing setup step, a missing feature, or just\\nbad timing, I'd really like to hear about it so we can make Relayforge better.\\n\\nHere are three options, any of them would help:\\n\\n1. Reply with one sentence on what's missing or confusing.\\n\\n2. Book 30 minutes with me and I'll set it up live: https://cal.example/casey/30min\\n\\n3. Ignore this email and I won't reach out again.\",\"thread\":{\"message_count\":1,\"reader_has_replied_before\":false},\"mail_headers\":{\"has_list_unsubscribe\":true}}",
+    "input": "{\"reader_note\":\"The reader owns this inbox. `latest_message` is the newest message in the thread and was sent to the reader (check `reader_in` and `to`/`cc` to see if the reader was addressed directly or only CC'd).\",\"sender\":{\"name\":\"Casey at Relayforge\",\"address\":\"casey@relayforge.example\"},\"to\":[\"the reader\"],\"reader_in\":\"to\",\"subject\":\"How can we be better?\",\"sent_date\":\"Wednesday, November 18, 2026\",\"latest_message\":\"Hey Sam,\\n\\nYou signed up two weeks ago and haven't run a task yet, and I'd love to know what\\ngot in the way. Whether it was a confusing setup step, a missing feature, or just\\nbad timing, I'd really like to hear about it so we can make Relayforge better.\\n\\nHere are three options, any of them would help:\\n\\n1. Reply with one sentence on what's missing or confusing.\\n\\n2. Book 30 minutes with me and I'll set it up live: https://cal.example/casey/30min\\n\\n3. Ignore this email and I won't reach out again.\",\"thread\":{\"message_count\":1,\"reader_has_replied_before\":false},\"mail_headers\":{\"has_list_unsubscribe\":true}}",
     "questions": {
       "expects_reply": {
         "type": "noul",
         "instructions": "Does the sender of `latest_message` expect the reader to reply?",
         "criteria": {
-          "true_description": "The sender asks the reader a question, asks them to decide or confirm something, or asks for something only the reader can send.",
-          "false_description": "The sender informs, confirms, or thanks the reader and would not be waiting for an answer."
+          "true_description": "The sender asks the reader (not just another recipient while the reader is only CC'd) a question, asks them to decide or confirm something, or asks for something only the reader can send.",
+          "false_description": "The sender informs, confirms, or thanks the reader, is addressing someone else while the reader is only CC'd, or would not be waiting for an answer from the reader."
         }
       },
       "automated": {
@@ -55,44 +55,44 @@
   },
   "response": {
     "answers": {
-      "promises_follow_up": {
-        "confidence": 0.9862393367658023,
-        "noul": 0.01376066323419754,
+      "expects_reply": {
+        "confidence": 0.571701685827558,
+        "noul": 0.571701685827558,
         "type": "noul"
       },
       "bulk": {
-        "confidence": 0.722612671233078,
-        "noul": 0.2773873287669219,
+        "confidence": 0.6881680736441179,
+        "noul": 0.3118319263558821,
         "type": "noul"
       },
       "campaign": {
-        "confidence": 0.9871683259537786,
-        "noul": 0.9871683259537786,
-        "type": "noul"
-      },
-      "expects_reply": {
-        "confidence": 0.5680231950037046,
-        "noul": 0.5680231950037046,
+        "confidence": 0.9878382877551493,
+        "noul": 0.9878382877551493,
         "type": "noul"
       },
       "concerns_reader": {
-        "confidence": 0.6763360306482009,
-        "noul": 0.6763360306482009,
+        "confidence": 0.6983611951422897,
+        "noul": 0.6983611951422897,
         "type": "noul"
       },
       "automated": {
-        "confidence": 0.9055217201029806,
-        "noul": 0.09447827989701942,
+        "confidence": 0.876032049209689,
+        "noul": 0.12396795079031094,
+        "type": "noul"
+      },
+      "promises_follow_up": {
+        "confidence": 0.9866813231898702,
+        "noul": 0.01331867681012972,
         "type": "noul"
       }
     },
     "usage": {
-      "total_tokens": 910,
-      "total_input_tokens": 910,
+      "total_tokens": 996,
+      "total_input_tokens": 996,
       "input_tokens_by_modality": [
         {
           "modality": "text",
-          "tokens": 910
+          "tokens": 996
         }
       ],
       "total_output_tokens": 0

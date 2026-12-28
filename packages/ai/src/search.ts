@@ -1,15 +1,19 @@
-import { ask, nouls, type JevClient } from "./jev.ts";
+import { describeDate, formatLongDate } from "./dates.ts";
+import { askGemini, geminiBody, nouls, type GeminiClient } from "./gemini.ts";
 import { truncateToTokens } from "./policy.ts";
 import {
   FILE_RELEVANCE_CRITERIA,
   FILE_RELEVANCE_INSTRUCTIONS,
   FILE_SEARCH_NOTE,
-  JEV_MODEL,
+  GEMINI_MODEL,
   RELEVANCE_CRITERIA,
   RELEVANCE_INSTRUCTIONS,
   SEARCH_EXCERPT_TOKENS,
   SEARCH_NOTE,
+  type NoulQuestion,
 } from "./questions.ts";
+
+export { describeDate } from "./dates.ts";
 
 /** A thread full-text search found, as a person would see it in the results. */
 export interface SearchCandidate {
@@ -26,55 +30,6 @@ export interface SearchCandidate {
   excerpt: string;
 }
 
-const DAY_MS = 86_400_000;
-
-const longDate = new Intl.DateTimeFormat("en-US", {
-  weekday: "long",
-  year: "numeric",
-  month: "long",
-  day: "numeric",
-  timeZone: "UTC",
-});
-const shortDate = new Intl.DateTimeFormat("en-US", {
-  year: "numeric",
-  month: "long",
-  day: "numeric",
-  timeZone: "UTC",
-});
-
-/**
- * "October 12, 2026 (3 weeks ago)": the date and its distance from `now`, both stated so the
- * model never does date arithmetic to read "last month" or "yesterday" in a query.
- */
-export function describeDate(date: Date, now: Date) {
-  const days = Math.floor(
-    (Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) -
-      Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())) /
-      DAY_MS,
-  );
-  const ago = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"} ago`;
-  const distance =
-    days <= 0
-      ? "today"
-      : days === 1
-        ? "yesterday"
-        : days < 14
-          ? ago(days, "day")
-          : days < 60
-            ? ago(Math.floor(days / 7), "week")
-            : ago(...calendar(date, now));
-  return `${shortDate.format(date)} (${distance})`;
-}
-
-const calendar: (date: Date, now: Date) => [number, string] = (date, now) => {
-  const months =
-    (now.getUTCFullYear() - date.getUTCFullYear()) * 12 +
-    now.getUTCMonth() -
-    date.getUTCMonth() -
-    (now.getUTCDate() < date.getUTCDate() ? 1 : 0);
-  return months < 24 ? [months, "month"] : [Math.floor(months / 12), "year"];
-};
-
 function questionId(index: number) {
   return `candidate_${index}`;
 }
@@ -83,7 +38,6 @@ interface Judging<C> {
   note: string;
   question: string;
   criteria: { true: string; false: string };
-  factsKey: "thread" | "file";
   facts: (candidate: C, now: Date) => Record<string, unknown>;
 }
 
@@ -93,31 +47,28 @@ function judgeRequest<C>(
   candidates: readonly C[],
   options: { now: Date; model?: string },
 ) {
-  return {
-    model: options.model ?? JEV_MODEL,
+  const questions: Record<string, NoulQuestion> = Object.fromEntries(
+    candidates.map((candidate, i) => [
+      questionId(i),
+      {
+        type: "noul" as const,
+        instructions: `${judging.question}\n${JSON.stringify(judging.facts(candidate, options.now))}`,
+        criteria: judging.criteria,
+      },
+    ]),
+  );
+  return geminiBody(options.model ?? GEMINI_MODEL, {
     state: {
-      search_note: judging.note.replace("{today}", longDate.format(options.now)),
+      search_note: judging.note.replace("{today}", formatLongDate(options.now)),
       query,
     },
-    questions: Object.fromEntries(
-      candidates.map((candidate, i) => [
-        questionId(i),
-        {
-          type: "noul",
-          instructions: {
-            question: judging.question,
-            [judging.factsKey]: judging.facts(candidate, options.now),
-          },
-          criteria: judging.criteria,
-        },
-      ]),
-    ),
-  };
+    questions,
+  });
 }
 
 async function judgeCandidates<C extends { id: string }>(
   judging: Judging<C>,
-  client: JevClient,
+  client: GeminiClient,
   query: string,
   candidates: readonly C[],
   options: { now: Date; signal?: AbortSignal },
@@ -126,7 +77,7 @@ async function judgeCandidates<C extends { id: string }>(
     return { relevance: new Map<string, number>(), model: client.model, tokensIn: 0 };
   }
   const body = judgeRequest(judging, query, candidates, { now: options.now, model: client.model });
-  const response = await ask(client, body, options.signal);
+  const response = await askGemini(client, body, options.signal);
   const judgments = nouls(
     response,
     candidates.map((_, i) => questionId(i)),
@@ -141,7 +92,6 @@ const threadJudging: Judging<SearchCandidate> = {
   note: SEARCH_NOTE,
   question: RELEVANCE_INSTRUCTIONS,
   criteria: RELEVANCE_CRITERIA,
-  factsKey: "thread",
   facts: (candidate, now) => {
     const { name, address } = candidate.from;
     return {
@@ -155,8 +105,8 @@ const threadJudging: Judging<SearchCandidate> = {
   },
 };
 
-/** The exact body sent to `POST /v1/systemone`. Exported so callers can log or replay it. */
-export function jevSearchRequest(
+/** The exact body sent to `POST /v1beta/decisions`. Exported so callers can log or replay it. */
+export function searchRequest(
   query: string,
   candidates: readonly SearchCandidate[],
   options: { now: Date; model?: string },
@@ -165,11 +115,11 @@ export function jevSearchRequest(
 }
 
 /**
- * Jev's probability, per candidate id, that the candidate is what the query looks for. A failed
- * call or a missing answer throws `JevError`; the caller decides what to show instead.
+ * Gemini Decision 2's probability, per candidate id, that the candidate is what the query looks
+ * for. A failed call or a missing answer throws `GeminiError`; the caller decides what to show.
  */
 export function judgeRelevance(
-  client: JevClient,
+  client: GeminiClient,
   query: string,
   candidates: readonly SearchCandidate[],
   options: { now: Date; signal?: AbortSignal },
@@ -193,7 +143,6 @@ const fileJudging: Judging<FileCandidate> = {
   note: FILE_SEARCH_NOTE,
   question: FILE_RELEVANCE_INSTRUCTIONS,
   criteria: FILE_RELEVANCE_CRITERIA,
-  factsKey: "file",
   facts: (candidate, now) => ({
     name: candidate.name,
     location: candidate.location,
@@ -202,8 +151,8 @@ const fileJudging: Judging<FileCandidate> = {
   }),
 };
 
-/** The exact Drive relevance body sent to `POST /v1/systemone`. */
-export function jevFileSearchRequest(
+/** The exact Drive relevance body sent to `POST /v1beta/decisions`. */
+export function fileSearchRequest(
   query: string,
   candidates: readonly FileCandidate[],
   options: { now: Date; model?: string },
@@ -211,9 +160,9 @@ export function jevFileSearchRequest(
   return judgeRequest(fileJudging, query, candidates, options);
 }
 
-/** Jev's probability, per file id, that the file is what the query looks for. Throws `JevError`. */
+/** Decision 2's probability, per file id, that the file fits the query. Throws `GeminiError`. */
 export function judgeFileRelevance(
-  client: JevClient,
+  client: GeminiClient,
   query: string,
   candidates: readonly FileCandidate[],
   options: { now: Date; signal?: AbortSignal },
@@ -222,9 +171,8 @@ export function judgeFileRelevance(
 }
 
 /**
- * Most relevant first. Candidates Jev judged come first, by probability, with full-text order
- * breaking ties; candidates it didn't judge follow in full-text order. Input order is the
- * full-text order.
+ * Most relevant first. Candidates judged by Decision 2 come first, by probability, with full-text
+ * order breaking ties; unjudged candidates follow in full-text order. Input order is text order.
  */
 export function rankByRelevance<T extends { id: string }>(
   candidates: readonly T[],

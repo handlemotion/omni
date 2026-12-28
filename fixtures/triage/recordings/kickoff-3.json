@@ -1,14 +1,14 @@
 {
   "request": {
     "model": "gemini-decision-2",
-    "input": "{\"reader_note\":\"The reader owns this inbox. `latest_message` is the newest message in the thread and was sent to the reader.\",\"sender\":{\"name\":\"Lucía Ortega\",\"address\":\"lucia@northwind.example\"},\"subject\":\"Re: Kickoff for the new Northwind site\",\"latest_message\":\"Copywriting is included, up to ten pages. Could you send me the names of\\neveryone joining the workshop from your side, so I can book the room?\\n\\nLucía\",\"thread\":{\"message_count\":3,\"reader_has_replied_before\":true,\"earlier_messages\":[{\"from\":\"lucia@northwind.example\",\"text\":\"Hi Sam,\\n\\nWe're ready to start on the new site. Could you confirm which week works\\nfor the kickoff workshop, and send over the signed statement of work when\\nyou have a moment?\\n\\nThanks,\\nLucía\"},{\"from\":\"the reader\",\"text\":\"Hi Lucía,\\n\\nThe week of November 9 works for us. Before I sign the statement of work:\\ndoes the budget include the copywriting, or is that billed separately?\\n\\nSam\"}]},\"mail_headers\":{\"has_list_unsubscribe\":false}}",
+    "input": "{\"reader_note\":\"The reader owns this inbox. `latest_message` is the newest message in the thread and was sent to the reader (check `reader_in` and `to`/`cc` to see if the reader was addressed directly or only CC'd).\",\"sender\":{\"name\":\"Lucía Ortega\",\"address\":\"lucia@northwind.example\"},\"to\":[\"the reader\"],\"reader_in\":\"to\",\"subject\":\"Re: Kickoff for the new Northwind site\",\"sent_date\":\"Tuesday, October 27, 2026\",\"latest_message\":\"Copywriting is included, up to ten pages. Could you send me the names of\\neveryone joining the workshop from your side, so I can book the room?\\n\\nLucía\",\"thread\":{\"message_count\":3,\"reader_has_replied_before\":true,\"earlier_messages\":[{\"from\":\"lucia@northwind.example\",\"text\":\"Hi Sam,\\n\\nWe're ready to start on the new site. Could you confirm which week works\\nfor the kickoff workshop, and send over the signed statement of work when\\nyou have a moment?\\n\\nThanks,\\nLucía\"},{\"from\":\"the reader\",\"text\":\"Hi Lucía,\\n\\nThe week of November 9 works for us. Before I sign the statement of work:\\ndoes the budget include the copywriting, or is that billed separately?\\n\\nSam\"}]},\"mail_headers\":{\"has_list_unsubscribe\":false}}",
     "questions": {
       "expects_reply": {
         "type": "noul",
         "instructions": "Does the sender of `latest_message` expect the reader to reply?",
         "criteria": {
-          "true_description": "The sender asks the reader a question, asks them to decide or confirm something, or asks for something only the reader can send.",
-          "false_description": "The sender informs, confirms, or thanks the reader and would not be waiting for an answer."
+          "true_description": "The sender asks the reader (not just another recipient while the reader is only CC'd) a question, asks them to decide or confirm something, or asks for something only the reader can send.",
+          "false_description": "The sender informs, confirms, or thanks the reader, is addressing someone else while the reader is only CC'd, or would not be waiting for an answer from the reader."
         }
       },
       "automated": {
@@ -55,44 +55,44 @@
   },
   "response": {
     "answers": {
-      "expects_reply": {
-        "confidence": 0.9935625452230625,
-        "noul": 0.9935625452230625,
-        "type": "noul"
-      },
       "automated": {
-        "confidence": 0.9968536648817465,
-        "noul": 0.0031463351182534614,
-        "type": "noul"
-      },
-      "promises_follow_up": {
-        "confidence": 0.9900289982064436,
-        "noul": 0.009971001793556295,
+        "confidence": 0.9971369660046336,
+        "noul": 0.002863033995366268,
         "type": "noul"
       },
       "campaign": {
-        "confidence": 0.9953357694548615,
-        "noul": 0.004664230545138652,
+        "confidence": 0.9959702288386617,
+        "noul": 0.004029771161338292,
         "type": "noul"
       },
       "concerns_reader": {
-        "confidence": 0.9917789700074277,
-        "noul": 0.9917789700074277,
+        "confidence": 0.9922577792028453,
+        "noul": 0.9922577792028453,
         "type": "noul"
       },
       "bulk": {
-        "confidence": 0.996836412114916,
-        "noul": 0.0031635878850839413,
+        "confidence": 0.997831114735152,
+        "noul": 0.002168885264848011,
+        "type": "noul"
+      },
+      "expects_reply": {
+        "confidence": 0.9926039608685646,
+        "noul": 0.9926039608685646,
+        "type": "noul"
+      },
+      "promises_follow_up": {
+        "confidence": 0.9899657410136792,
+        "noul": 0.010034258986320781,
         "type": "noul"
       }
     },
     "usage": {
-      "total_tokens": 924,
-      "total_input_tokens": 924,
+      "total_tokens": 1010,
+      "total_input_tokens": 1010,
       "input_tokens_by_modality": [
         {
           "modality": "text",
-          "tokens": 924
+          "tokens": 1010
         }
       ],
       "total_output_tokens": 0

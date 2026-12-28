@@ -49,9 +49,16 @@ async function api(cookie: string, method: string, path: string, json?: unknown)
   };
 }
 
-type Label = { id: string; name: string; color: string; parentId: string | null; kind: string };
+type Label = {
+  id: string;
+  name: string;
+  description?: string | null;
+  color: string;
+  parentId: string | null;
+  kind: string;
+};
 type Row = { id: string; labels: string[]; lane: string | null };
-type Body = { label?: Label; labels?: string[]; threads?: Row[] };
+type Body = { label?: Label; labels?: string[]; threads?: Row[]; queued?: boolean };
 
 async function labels(cookie: string) {
   return ((await api(cookie, "GET", "/labels")).body as unknown as { labels: Label[] }).labels;
@@ -187,4 +194,29 @@ test("labels nest one level, and deleting a parent takes its children off every 
   expect((await api(ana, "DELETE", `/labels/${clients.id}`)).status).toBe(204);
   expect((await labels(ana)).filter((l) => l.kind === "custom")).toEqual([]);
   expect((await rows(ana, "view=inbox")).find((r) => r.id === threadId)?.labels).toEqual([]);
+});
+
+test("a label stores optional criteria and exposes a member-scoped backfill endpoint", async () => {
+  const { ana, bea } = await sharedInbox("labels-criteria");
+  const made = await api(ana, "POST", "/labels", {
+    name: "Billing",
+    description: "Invoices and Stripe receipts",
+  });
+  expect(made).toMatchObject({
+    status: 201,
+    body: { label: { name: "Billing", description: "Invoices and Stripe receipts" } },
+  });
+  const id = made.body!.label!.id;
+
+  const updated = await api(ana, "PATCH", `/labels/${id}`, { description: "  Vendor bills  " });
+  expect(updated).toMatchObject({
+    status: 200,
+    body: { label: { description: "Vendor bills" } },
+  });
+
+  expect(await api(ana, "POST", `/labels/${id}/backfill`)).toEqual({
+    status: 202,
+    body: { queued: false },
+  });
+  expect((await api(bea, "POST", `/labels/${id}/backfill`)).status).toBe(404);
 });

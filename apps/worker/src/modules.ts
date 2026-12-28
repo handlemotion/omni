@@ -5,7 +5,7 @@ import type Stripe from "stripe";
 import type { BillingRun } from "./billing-run.ts";
 import type { JobError } from "./job-effects.ts";
 import type { Logger } from "./log.ts";
-import { mailDaily, mailMinute } from "./mail/jobs.ts";
+import { consumeLabelBackfill, mailDaily, mailMinute } from "./mail/jobs.ts";
 import type { ModuleConsumer } from "./queue.ts";
 import { abortExpiredStorageUploads, storageDaily } from "./storage/jobs.ts";
 import { foldLive, type FoldAuthor, type FoldOutcome } from "./storage/live-fold.ts";
@@ -52,6 +52,7 @@ const mail: Module = {
   name: "mail",
   minute: mailMinute,
   daily: mailDaily,
+  consumers: { label_backfill: consumeLabelBackfill },
 };
 
 const storage: Module = {

@@ -1,14 +1,14 @@
 {
   "request": {
     "model": "gemini-decision-2",
-    "input": "{\"reader_note\":\"The reader owns this inbox. `latest_message` is the newest message in the thread and was sent to the reader.\",\"sender\":{\"name\":\"Noa Levi\",\"address\":\"noa@friends.example\"},\"subject\":\"Dinner tonight?\",\"latest_message\":\"Hi Sam,\\n\\nA few of us are getting dinner tonight at 8. Do you want to join? I need to give\\nthe restaurant a number by 6.\\n\\nNoa\",\"thread\":{\"message_count\":1,\"reader_has_replied_before\":false},\"mail_headers\":{\"has_list_unsubscribe\":false}}",
+    "input": "{\"reader_note\":\"The reader owns this inbox. `latest_message` is the newest message in the thread and was sent to the reader (check `reader_in` and `to`/`cc` to see if the reader was addressed directly or only CC'd).\",\"sender\":{\"name\":\"Noa Levi\",\"address\":\"noa@friends.example\"},\"to\":[\"the reader\"],\"reader_in\":\"to\",\"subject\":\"Dinner tonight?\",\"sent_date\":\"November 16, 2026 (5 days ago)\",\"today\":\"Saturday, November 21, 2026\",\"latest_message\":\"Hi Sam,\\n\\nA few of us are getting dinner tonight at 8. Do you want to join? I need to give\\nthe restaurant a number by 6.\\n\\nNoa\",\"thread\":{\"message_count\":1,\"reader_has_replied_before\":false},\"mail_headers\":{\"has_list_unsubscribe\":false}}",
     "questions": {
       "expects_reply": {
         "type": "noul",
         "instructions": "Does the sender of `latest_message` expect the reader to reply?",
         "criteria": {
-          "true_description": "The sender asks the reader a question, asks them to decide or confirm something, or asks for something only the reader can send.",
-          "false_description": "The sender informs, confirms, or thanks the reader and would not be waiting for an answer."
+          "true_description": "The sender asks the reader (not just another recipient while the reader is only CC'd) a question, asks them to decide or confirm something, or asks for something only the reader can send.",
+          "false_description": "The sender informs, confirms, or thanks the reader, is addressing someone else while the reader is only CC'd, or would not be waiting for an answer from the reader."
         }
       },
       "automated": {
@@ -53,7 +53,7 @@
       },
       "still_open": {
         "type": "noul",
-        "instructions": "`latest_message` was sent 5 days ago and has had no answer. Is an answer from the reader still needed?",
+        "instructions": "`latest_message` was sent 5 days ago and has had no answer (see `sent_date` and `today`). Is an answer from the reader still needed?",
         "criteria": {
           "true_description": "The question, decision or request is still open and an answer would still be useful now.",
           "false_description": "The moment has passed: the event or deadline is over, the matter no longer needs an answer, or the message said it was fine not to answer."
@@ -63,49 +63,49 @@
   },
   "response": {
     "answers": {
-      "automated": {
-        "confidence": 0.9961195728061144,
-        "noul": 0.0038804271938854594,
-        "type": "noul"
-      },
-      "promises_follow_up": {
-        "confidence": 0.9915371034001474,
-        "noul": 0.008462896599852457,
-        "type": "noul"
-      },
-      "still_open": {
-        "confidence": 0.987214610245937,
-        "noul": 0.012785389754062943,
-        "type": "noul"
-      },
-      "concerns_reader": {
-        "confidence": 0.6412477420209989,
-        "noul": 0.6412477420209989,
-        "type": "noul"
-      },
-      "campaign": {
-        "confidence": 0.9930127446281374,
-        "noul": 0.006987255371862647,
+      "bulk": {
+        "confidence": 0.9960360065828588,
+        "noul": 0.003963993417141147,
         "type": "noul"
       },
       "expects_reply": {
-        "confidence": 0.9911505387832217,
-        "noul": 0.9911505387832217,
+        "confidence": 0.5246272914469469,
+        "noul": 0.5246272914469469,
         "type": "noul"
       },
-      "bulk": {
-        "confidence": 0.99609581342928,
-        "noul": 0.003904186570720113,
+      "still_open": {
+        "confidence": 0.99301423732837,
+        "noul": 0.0069857626716299925,
+        "type": "noul"
+      },
+      "campaign": {
+        "confidence": 0.991481662187084,
+        "noul": 0.008518337812915965,
+        "type": "noul"
+      },
+      "automated": {
+        "confidence": 0.9969653176667084,
+        "noul": 0.0030346823332916537,
+        "type": "noul"
+      },
+      "concerns_reader": {
+        "confidence": 0.6010649747184272,
+        "noul": 0.6010649747184272,
+        "type": "noul"
+      },
+      "promises_follow_up": {
+        "confidence": 0.9936322272492817,
+        "noul": 0.006367772750718222,
         "type": "noul"
       }
     },
     "usage": {
-      "total_tokens": 906,
-      "total_input_tokens": 906,
+      "total_tokens": 1019,
+      "total_input_tokens": 1019,
       "input_tokens_by_modality": [
         {
           "modality": "text",
-          "tokens": 906
+          "tokens": 1019
         }
       ],
       "total_output_tokens": 0

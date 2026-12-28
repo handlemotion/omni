@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { GEMINI_MODEL, type NoulQuestion } from "./questions.ts";
+import { GEMINI_MODEL, type DecisionQuestion } from "./questions.ts";
 
 export const GEMINI_API_URL = "https://generativelanguage.googleapis.com";
 const TIMEOUT_MS = 20_000;
@@ -48,24 +48,44 @@ export class GeminiError extends Error {
  */
 export function geminiBody(
   model: string,
-  request: { state: unknown; questions: Record<string, NoulQuestion> },
+  request: { state: unknown; questions: Record<string, DecisionQuestion> },
 ) {
   return {
     model,
     input: JSON.stringify(request.state),
     questions: Object.fromEntries(
-      Object.entries(request.questions).map(([key, { criteria, ...question }]) => [
-        key,
-        {
-          ...question,
-          ...(criteria && {
-            criteria: { true_description: criteria.true, false_description: criteria.false },
-          }),
-        },
-      ]),
+      Object.entries(request.questions).map(([key, question]) => {
+        if (question.type === "choice") {
+          return [
+            key,
+            {
+              type: "choice" as const,
+              instructions: question.instructions,
+              criteria: question.criteria,
+            },
+          ];
+        }
+        const { criteria, ...rest } = question;
+        return [
+          key,
+          {
+            ...rest,
+            ...(criteria && {
+              criteria: { true_description: criteria.true, false_description: criteria.false },
+            }),
+          },
+        ];
+      }),
     ),
   };
 }
+
+export const NoulAnswer = z.object({ type: z.literal("noul"), noul: z.number().min(0).max(1) });
+export const ChoiceAnswer = z.object({
+  type: z.literal("choice"),
+  choice: z.string(),
+  probabilities: z.record(z.string(), z.number().min(0).max(1)),
+});
 
 const DecisionsResponse = z.object({
   answers: z.record(z.string(), z.unknown()),
@@ -74,15 +94,20 @@ const DecisionsResponse = z.object({
 
 const ErrorResponse = z.object({ error: z.object({ code: z.unknown() }) });
 
-/** One `POST /v1beta/decisions`, answered in the shape Jev's `ask` answers in. */
-export async function askGemini(client: GeminiClient, body: ReturnType<typeof geminiBody>) {
+/** One `POST /v1beta/decisions`. `signal` cuts it short sooner than the client's own timeout. */
+export async function askGemini(
+  client: GeminiClient,
+  body: ReturnType<typeof geminiBody>,
+  signal?: AbortSignal,
+) {
+  const timeout = AbortSignal.timeout(TIMEOUT_MS);
   let response: Response;
   try {
     response = await client.fetch(`${client.baseUrl}/v1beta/decisions`, {
       method: "POST",
       headers: { "x-goog-api-key": client.apiKey, "content-type": "application/json" },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
   } catch (error) {
     throw new GeminiError(`Gemini request failed: ${String(error)}`);
@@ -107,4 +132,23 @@ export async function askGemini(client: GeminiClient, body: ReturnType<typeof ge
       output_tokens: parsed.data.usage.total_output_tokens,
     },
   };
+}
+
+/** Each key's Noul probability. A missing or malformed answer throws `GeminiError`. */
+export function nouls(response: { answers: Record<string, unknown> }, keys: readonly string[]) {
+  const judgments: Record<string, number> = {};
+  for (const key of keys) {
+    const answer = NoulAnswer.safeParse(response.answers[key]);
+    if (!answer.success) throw new GeminiError(`Gemini gave no Noul answer for ${key}`);
+    judgments[key] = answer.data.noul;
+  }
+  return judgments;
+}
+
+/** A Choice answer and its top option's probability. Missing or malformed throws `GeminiError`. */
+export function choiceAnswer(response: { answers: Record<string, unknown> }, key: string) {
+  const answer = ChoiceAnswer.safeParse(response.answers[key]);
+  if (!answer.success) throw new GeminiError(`Gemini gave no Choice answer for ${key}`);
+  const { choice, probabilities } = answer.data;
+  return { choice, probability: probabilities[choice] ?? 0, probabilities };
 }

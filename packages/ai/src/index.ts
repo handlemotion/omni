@@ -1,5 +1,12 @@
-export { chooseTriageClient, triage, type TriageClient } from "./triage.ts";
-export { createJevClient } from "./jev.ts";
+export {
+  judgeLabelBackfill,
+  labelBackfillRequest,
+  type BackfillCandidate,
+  type BackfillLabel,
+} from "./backfill.ts";
+export { createGeminiClient, GeminiError, type GeminiClient } from "./gemini.ts";
+export { triageInputFor } from "./input.ts";
+export { transcribe, type OcrSource } from "./ocr.ts";
 export {
   DEFAULT_AUTO_FILE_THRESHOLD,
   shouldMarkSpam,
@@ -9,13 +16,16 @@ export {
   usagePeriod,
   viewFor,
 } from "./policy.ts";
-export { triageInputFor } from "./input.ts";
 export {
+  fileSearchRequest,
   judgeFileRelevance,
   judgeRelevance,
   rankByRelevance,
+  searchRequest,
+  type FileCandidate,
   type SearchCandidate,
 } from "./search.ts";
+export { triage } from "./triage.ts";
 export {
   AI_MODEL,
   AI_VIEWS,
@@ -24,4 +34,3 @@ export {
   type TriageResult,
   type Usage,
 } from "./types.ts";
-export { transcribe, type OcrSource } from "./ocr.ts";
