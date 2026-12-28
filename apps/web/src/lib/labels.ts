@@ -7,44 +7,48 @@ export type LabelIcon = Extract<MailLabel, { kind: "custom" }>["icon"];
 export const LABEL_PALETTE = {
   gray: {
     name: "Gray",
-    dot: "bg-zinc-400",
-    pill: "bg-zinc-500 text-white",
+    dot: "bg-label-gray-foreground/60",
+    pill: "bg-label-gray text-label-gray-foreground",
   },
-  red: { name: "Red", dot: "bg-red-500", pill: "bg-red-600 text-white" },
+  red: {
+    name: "Red",
+    dot: "bg-label-red-foreground/70",
+    pill: "bg-label-red text-label-red-foreground",
+  },
   orange: {
     name: "Orange",
-    dot: "bg-orange-500",
-    pill: "bg-orange-600 text-white",
+    dot: "bg-label-orange-foreground/75",
+    pill: "bg-label-orange text-label-orange-foreground",
   },
   yellow: {
     name: "Yellow",
-    dot: "bg-amber-400",
-    pill: "bg-amber-600 text-white",
+    dot: "bg-label-yellow-foreground/75",
+    pill: "bg-label-yellow text-label-yellow-foreground",
   },
   green: {
     name: "Green",
-    dot: "bg-emerald-500",
-    pill: "bg-emerald-600 text-white",
+    dot: "bg-label-green-foreground/80",
+    pill: "bg-label-green text-label-green-foreground",
   },
   teal: {
     name: "Teal",
-    dot: "bg-teal-500",
-    pill: "bg-teal-600 text-white",
+    dot: "bg-label-teal-foreground/75",
+    pill: "bg-label-teal text-label-teal-foreground",
   },
   blue: {
     name: "Blue",
-    dot: "bg-blue-500",
-    pill: "bg-blue-600 text-white",
+    dot: "bg-label-blue-foreground/75",
+    pill: "bg-label-blue text-label-blue-foreground",
   },
   purple: {
     name: "Purple",
-    dot: "bg-violet-500",
-    pill: "bg-violet-600 text-white",
+    dot: "bg-label-purple-foreground/75",
+    pill: "bg-label-purple text-label-purple-foreground",
   },
   pink: {
     name: "Pink",
-    dot: "bg-pink-500",
-    pill: "bg-pink-600 text-white",
+    dot: "bg-label-pink-foreground/75",
+    pill: "bg-label-pink text-label-pink-foreground",
   },
 } as const satisfies Record<LabelColor, { name: string; dot: string; pill: string }>;
 

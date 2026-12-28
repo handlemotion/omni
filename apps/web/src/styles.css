@@ -201,6 +201,25 @@
   --warning-subtle-foreground: oklch(0.555 0.163 48.998);
   --info-subtle: oklch(0.685 0.169 237.323 / 0.15);
   --info-subtle-foreground: oklch(0.5 0.134 242.749);
+  /* Email label pills: bright pale fills with deep same-hue ink. */
+  --label-gray: #e6e6ea;
+  --label-gray-foreground: #52525b;
+  --label-red: #ffa8a8;
+  --label-red-foreground: #991b1b;
+  --label-orange: #ffc48c;
+  --label-orange-foreground: #9a3412;
+  --label-yellow: #fff08a;
+  --label-yellow-foreground: #854d0e;
+  --label-green: #83ff89;
+  --label-green-foreground: #15822f;
+  --label-teal: #8ff5ea;
+  --label-teal-foreground: #0f6b66;
+  --label-blue: #a8d4ff;
+  --label-blue-foreground: #1650a8;
+  --label-purple: #d4b8ff;
+  --label-purple-foreground: #5b21b6;
+  --label-pink: #ffb8df;
+  --label-pink-foreground: #9d174d;
 }
 
 /* The dark theme: only the raw values that differ; every token built from another follows it.
@@ -406,6 +425,24 @@ html[data-theme="dark"] {
   --color-warning-subtle-foreground: var(--warning-subtle-foreground);
   --color-info-subtle: var(--info-subtle);
   --color-info-subtle-foreground: var(--info-subtle-foreground);
+  --color-label-gray: var(--label-gray);
+  --color-label-gray-foreground: var(--label-gray-foreground);
+  --color-label-red: var(--label-red);
+  --color-label-red-foreground: var(--label-red-foreground);
+  --color-label-orange: var(--label-orange);
+  --color-label-orange-foreground: var(--label-orange-foreground);
+  --color-label-yellow: var(--label-yellow);
+  --color-label-yellow-foreground: var(--label-yellow-foreground);
+  --color-label-green: var(--label-green);
+  --color-label-green-foreground: var(--label-green-foreground);
+  --color-label-teal: var(--label-teal);
+  --color-label-teal-foreground: var(--label-teal-foreground);
+  --color-label-blue: var(--label-blue);
+  --color-label-blue-foreground: var(--label-blue-foreground);
+  --color-label-purple: var(--label-purple);
+  --color-label-purple-foreground: var(--label-purple-foreground);
+  --color-label-pink: var(--label-pink);
+  --color-label-pink-foreground: var(--label-pink-foreground);
 }
 
 /* The strong ease-out for anything the user causes, defined once (tactile-design). */

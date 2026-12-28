@@ -54,6 +54,48 @@ function hasOwnSidePadding(doc: Document) {
   return sawText;
 }
 
+const isTransparentColor = (color: string) =>
+  color === "transparent" || color === "rgba(0, 0, 0, 0)";
+
+function hasVisibleSideBorder(cs: CSSStyleDeclaration) {
+  const left =
+    Number.parseFloat(cs.borderLeftWidth) > 0 &&
+    cs.borderLeftStyle !== "none" &&
+    !isTransparentColor(cs.borderLeftColor);
+  const right =
+    Number.parseFloat(cs.borderRightWidth) > 0 &&
+    cs.borderRightStyle !== "none" &&
+    !isTransparentColor(cs.borderRightColor);
+  return left || right;
+}
+
+function hasFlushSideBorder(doc: Document, available: number) {
+  const view = doc.defaultView;
+  if (!view || available <= 0) return false;
+  for (const el of doc.body.querySelectorAll("*")) {
+    const cs = view.getComputedStyle(el);
+    if (!hasVisibleSideBorder(cs)) continue;
+    const rect = el.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) continue;
+    if (rect.left < MIN_SIDE_PADDING || available - rect.right < MIN_SIDE_PADDING) return true;
+  }
+  return false;
+}
+
+function measureFlushBorder(doc: Document, available: number) {
+  doc.documentElement.style.zoom = "";
+  doc.documentElement.style.padding = "0";
+  return hasFlushSideBorder(doc, available);
+}
+
+function framePadY(doc: Document) {
+  const style = doc.defaultView?.getComputedStyle(doc.documentElement);
+  return (
+    (Number.parseFloat(style?.paddingTop ?? "0") || 0) +
+    (Number.parseFloat(style?.paddingBottom ?? "0") || 0)
+  );
+}
+
 function fitFrameWidth(frame: HTMLIFrameElement, doc: Document) {
   const available = frame.clientWidth;
   doc.documentElement.style.zoom = "";
@@ -96,19 +138,24 @@ export function FullMessage({ threadId, messageId }: { threadId: string; message
     let refits = 0;
     let last = 0;
     let lastZoom = 1;
+    let lastWidth = -1;
+    let ownSidePadding = false;
+    let flushBorder = false;
     let step = 0;
     let repeats = 0;
     const fit = () => {
       const doc = frame.contentDocument;
       if (!doc?.documentElement || !doc.body) return;
+      const available = frame.clientWidth;
+      if (ownSidePadding && available !== lastWidth) {
+        lastWidth = available;
+        flushBorder = measureFlushBorder(doc, available);
+      }
+      doc.documentElement.style.padding = ownSidePadding && !flushBorder ? "0" : "";
       const zoom = fitFrameWidth(frame, doc);
-      const style = doc.defaultView?.getComputedStyle(doc.documentElement);
-      const padY =
-        (Number.parseFloat(style?.paddingTop ?? "0") || 0) +
-        (Number.parseFloat(style?.paddingBottom ?? "0") || 0);
       const rawHeight = Math.max(
         doc.documentElement.getBoundingClientRect().height,
-        (doc.body.scrollHeight + padY) * zoom,
+        (doc.body.scrollHeight + framePadY(doc)) * zoom,
       );
       const next = Math.ceil(rawHeight);
       const grew = next - last;
@@ -124,9 +171,9 @@ export function FullMessage({ threadId, messageId }: { threadId: string; message
       loadRemoteImages(frame);
       applyFrameDefaults(frame);
       const doc = frame.contentDocument;
-      if (doc?.documentElement && doc.body) {
-        doc.documentElement.style.padding = hasOwnSidePadding(doc) ? "0" : "";
-      }
+      ownSidePadding = !!doc?.documentElement && !!doc.body && hasOwnSidePadding(doc);
+      lastWidth = -1;
+      flushBorder = false;
       loaded.current = true;
       setScheme(applyMessageScheme(frame, darkRef.current));
       unroute();
