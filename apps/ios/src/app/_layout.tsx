@@ -1,10 +1,8 @@
-import {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  useFonts,
-} from "@expo-google-fonts/inter";
+import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
+import { Inter_500Medium } from "@expo-google-fonts/inter/500Medium";
+import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { useFonts } from "expo-font";
 import { Stack, useNavigationContainerRef, usePathname } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as WebBrowser from "expo-web-browser";
@@ -13,6 +11,7 @@ import { StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBarBlur } from "@/components/ui/edge-blur.tsx";
+import { warmSessionCookie } from "@/lib/api.ts";
 import { queryClient } from "@/lib/query-client.ts";
 import { holdSplash } from "@/lib/splash.ts";
 import { useClearCacheOnUserChange } from "@/lib/session.ts";
@@ -27,6 +26,7 @@ import { colors } from "@/theme/tokens.ts";
 WebBrowser.maybeCompleteAuthSession();
 initErrorReporting();
 holdSplash();
+warmSessionCookie();
 
 export default withErrorReporting(RootLayout);
 

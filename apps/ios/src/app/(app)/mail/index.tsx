@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DraftList } from "@/components/inbox/draft-list.tsx";
 import { SearchResults } from "@/components/inbox/search-results.tsx";
@@ -27,18 +28,32 @@ export default function Root() {
   const pager = usePager(index);
   const [scrolled, setScrolled] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => setScrolled(new Set()), [mailbox, searching]);
-  const onScrolled = (id: string, under: boolean) =>
-    setScrolled((now) => {
-      if (now.has(id) === under) return now;
-      const next = new Set(now);
-      if (under) next.add(id);
-      else next.delete(id);
-      return next;
-    });
-  const show = (at: number) => {
-    const view = views[at];
-    if (view) openMail({ page: view.page, label: view.label });
-  };
+  const onScrolled = useCallback(
+    (id: string, under: boolean) =>
+      setScrolled((now) => {
+        if (now.has(id) === under) return now;
+        const next = new Set(now);
+        if (under) next.add(id);
+        else next.delete(id);
+        return next;
+      }),
+    [],
+  );
+  const ids = useMemo(() => views.map((view) => view.id), [views]);
+  const show = useCallback(
+    (at: number) => {
+      const view = views[at];
+      if (view) openMail({ page: view.page, label: view.label });
+    },
+    [views, openMail],
+  );
+  const renderPane = useCallback(
+    (at: number) => {
+      const view = views[at];
+      return view ? <Pane view={view} onScrolled={onScrolled} /> : null;
+    },
+    [views, onScrolled],
+  );
   return (
     <RootPage
       views={<ViewLine views={views} index={index} pager={pager} onPick={show} />}
@@ -47,38 +62,33 @@ export default function Root() {
       {searching ? (
         <Search />
       ) : (
-        <TabPager
-          ids={views.map((view) => view.id)}
-          index={index}
-          pager={pager}
-          onIndex={show}
-          renderPane={(at) => {
-            const view = views[at];
-            return view ? (
-              <Pane view={view} onScrolled={(under) => onScrolled(view.id, under)} />
-            ) : null;
-          }}
-        />
+        <TabPager ids={ids} index={index} pager={pager} onIndex={show} renderPane={renderPane} />
       )}
     </RootPage>
   );
 }
 
-function Pane(props: { view: RootView; onScrolled: (under: boolean) => void }) {
-  const { page, label } = props.view;
+const Pane = memo(function Pane(props: {
+  view: RootView;
+  onScrolled: (id: string, under: boolean) => void;
+}) {
+  const { id, page, label } = props.view;
+  const { onScrolled } = props;
   const top = useShellTop();
   const place = useMenuPlace();
   const user = useSession().data?.user;
   const mailboxes = useMailboxes().data ?? [];
   const mailboxId = mailboxes.find((m) => m.id === place.mailbox)?.id;
+  const handleScroll = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const { contentOffset, contentInset } = event.nativeEvent;
+      onScrolled(id, contentOffset.y + contentInset.top > 0);
+    },
+    [id, onScrolled],
+  );
   return (
     <TopInset value={top}>
-      <ScrollEdge.Provider
-        value={(event) => {
-          const { contentOffset, contentInset } = event.nativeEvent;
-          props.onScrolled(contentOffset.y + contentInset.top > 0);
-        }}
-      >
+      <ScrollEdge.Provider value={handleScroll}>
         {page === "drafts" ? (
           <DraftList key={mailboxId} mailboxId={mailboxId} footerSpace={COMPOSE_BUTTON_SPACE} />
         ) : (
@@ -95,7 +105,7 @@ function Pane(props: { view: RootView; onScrolled: (under: boolean) => void }) {
       </ScrollEdge.Provider>
     </TopInset>
   );
-}
+});
 
 function Search() {
   const { query, setQuery } = useMenu();

@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { memo, useId, useMemo, useState } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
@@ -35,8 +35,8 @@ export function ViewLine(props: {
   const page = useWindowDimensions().width;
   const [width, setWidth] = useState(0);
   const [middles, setMiddles] = useState<Readonly<Record<string, number>>>({});
-  const stops = views.map((view) => middles[view.id] ?? 0);
-  const places = views.map((_, at) => at);
+  const stops = useMemo(() => views.map((view) => middles[view.id] ?? 0), [views, middles]);
+  const places = useMemo(() => views.map((_, at) => at), [views]);
   const ready = width > 0 && views.every((view) => middles[view.id] !== undefined);
   const grabbed = useSharedValue(0);
   const drag = usePanGesture({
@@ -71,7 +71,10 @@ export function ViewLine(props: {
       <View
         accessibilityRole="tablist"
         style={styles.window}
-        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        onLayout={(e) => {
+          const next = e.nativeEvent.layout.width;
+          setWidth((now) => (now === next ? now : next));
+        }}
       >
         <Animated.View style={[styles.line, slide]}>
           {views.map((view, at) => (
@@ -79,7 +82,8 @@ export function ViewLine(props: {
               key={view.id}
               onLayout={(e) => {
                 const { x, width: wide } = e.nativeEvent.layout;
-                setMiddles((now) => ({ ...now, [view.id]: x + wide / 2 }));
+                const mid = x + wide / 2;
+                setMiddles((now) => (now[view.id] === mid ? now : { ...now, [view.id]: mid }));
               }}
             >
               <Word
@@ -138,7 +142,7 @@ function Word(props: {
   );
 }
 
-function Edge({ side }: { side: "left" | "right" }) {
+const Edge = memo(function Edge({ side }: { side: "left" | "right" }) {
   const id = useId().replace(/:/g, "");
   const left = side === "left";
   return (
@@ -154,7 +158,7 @@ function Edge({ side }: { side: "left" | "right" }) {
       </Svg>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   window: { flex: 1, height: headerControl, overflow: "hidden" },

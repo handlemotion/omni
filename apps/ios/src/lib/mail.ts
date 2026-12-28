@@ -201,19 +201,53 @@ export const MAIL_ACTIONS_SCOPE = { id: "mail-actions" };
 export const MAIL_ACTIONS_KEY = ["mail-actions"] as const;
 
 /**
- * After a thread action: the counts refetch, and the lists and every thread's detail (not its
- * message HTML) refetch once the last queued action settles, so an earlier refetch never
- * overwrites a later optimistic edit and no acted-on thread is left stale.
+ * After a thread action: the counts refetch, and once the last queued action settles, lists and
+ * the affected thread (not every cached thread or message HTML) are invalidated so an earlier
+ * refetch never overwrites a later optimistic edit. Opening a thread to mark it read passes
+ * `refetchLists: false` so it doesn't cancel pagination or re-download every loaded page.
  */
-export function settleMailAction(client: QueryClient) {
+export function settleMailAction(
+  client: QueryClient,
+  options: { threadId?: string; refetchLists?: boolean } = {},
+) {
   void client.invalidateQueries({ queryKey: keys.counts() });
   if (client.isMutating({ mutationKey: MAIL_ACTIONS_KEY }) > 1) return;
-  void client.invalidateQueries({ queryKey: ["threads"] });
-  void client.invalidateQueries({ queryKey: ["search"] });
+  const refetchType = options.refetchLists === false ? "none" : "active";
+  void client.invalidateQueries({ queryKey: ["threads"], refetchType });
+  void client.invalidateQueries({ queryKey: ["search"], refetchType });
+  if (options.threadId) {
+    void client.invalidateQueries({ queryKey: keys.thread(options.threadId), exact: true });
+    return;
+  }
   void client.invalidateQueries({
     queryKey: ["thread"],
     predicate: (query) => query.queryKey.length === 2,
   });
+}
+
+function patchThreadInPages(data: InfiniteData<ThreadPage> | undefined, threadId: string) {
+  if (!data) return data;
+  let changed = false;
+  const pages = data.pages.map((page) => {
+    const idx = page.threads.findIndex((t) => t.id === threadId);
+    const found = idx >= 0 ? page.threads[idx] : undefined;
+    if (!found?.unread) return page;
+    changed = true;
+    const threads = page.threads.slice();
+    threads[idx] = { ...found, read: true, unread: false };
+    return { ...page, threads };
+  });
+  return changed ? { ...data, pages } : data;
+}
+
+function patchThreadInSearch(data: { results: SearchResult[] } | undefined, threadId: string) {
+  if (!data) return data;
+  const idx = data.results.findIndex((hit) => hit.threadId === threadId);
+  const found = idx >= 0 ? data.results[idx] : undefined;
+  if (!found?.unread) return data;
+  const results = data.results.slice();
+  results[idx] = { ...found, unread: false };
+  return { ...data, results };
 }
 
 interface MarkRead {
@@ -239,7 +273,6 @@ export function useMarkRead() {
     mutationKey: MAIL_ACTIONS_KEY,
     scope: MAIL_ACTIONS_SCOPE,
     onMutate: async ({ threadId, workspace }) => {
-      await client.cancelQueries({ queryKey: ["threads"] });
       await client.cancelQueries({ queryKey: keys.thread(threadId), exact: true });
       const snapshot: [QueryKey, unknown][] = [
         ...client.getQueriesData<InfiniteData<ThreadPage>>({ queryKey: ["threads"] }),
@@ -247,30 +280,13 @@ export function useMarkRead() {
         [keys.thread(threadId), client.getQueryData(keys.thread(threadId))],
       ];
       client.setQueryData<Thread>(keys.thread(threadId), (thread) =>
-        thread ? { ...thread, read: true } : thread,
+        thread && !thread.read ? { ...thread, read: true } : thread,
       );
       client.setQueriesData<InfiniteData<ThreadPage>>({ queryKey: ["threads"] }, (data) =>
-        data
-          ? {
-              ...data,
-              pages: data.pages.map((page) => ({
-                ...page,
-                threads: page.threads.map((t) =>
-                  t.id === threadId ? { ...t, read: true, unread: false } : t,
-                ),
-              })),
-            }
-          : data,
+        patchThreadInPages(data, threadId),
       );
       client.setQueriesData<{ results: SearchResult[] }>({ queryKey: ["search"] }, (data) =>
-        data
-          ? {
-              ...data,
-              results: data.results.map((hit) =>
-                hit.threadId === threadId ? { ...hit, unread: false } : hit,
-              ),
-            }
-          : data,
+        patchThreadInSearch(data, threadId),
       );
       return { snapshot, workspace };
     },
@@ -279,7 +295,8 @@ export function useMarkRead() {
         for (const [key, data] of context.snapshot) client.setQueryData(key, data);
       }
     },
-    onSettled: () => settleMailAction(client),
+    onSettled: (_data, _error, { threadId }) =>
+      settleMailAction(client, { threadId, refetchLists: false }),
   });
   const { mutate } = mutation;
   return useMemo(

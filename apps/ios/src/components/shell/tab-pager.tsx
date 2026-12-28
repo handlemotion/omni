@@ -24,9 +24,22 @@ export function TabPager(props: {
   const still = useReduceMotion();
   const shown = useRef(index);
   const [start] = useState({ x: index * width, y: 0 });
-  const [drawn, setDrawn] = useState<ReadonlySet<string>>(new Set());
-  const beside = ids.slice(Math.max(0, index - 1), index + 2);
-  if (beside.some((id) => !drawn.has(id))) setDrawn(new Set([...drawn, ...beside]));
+  const [drawn, setDrawn] = useState<ReadonlySet<string>>(() => {
+    const initial = ids[index];
+    return initial ? new Set([initial]) : new Set();
+  });
+  const [warmAdjacent, setWarmAdjacent] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setWarmAdjacent(true), 450);
+    return () => clearTimeout(timer);
+  }, []);
+  const currentId = ids[index];
+  const wanted = warmAdjacent
+    ? ids.slice(Math.max(0, index - 1), index + 2)
+    : currentId
+      ? [currentId]
+      : [];
+  if (wanted.some((id) => !drawn.has(id))) setDrawn(new Set([...drawn, ...wanted]));
 
   useEffect(() => {
     if (shown.current === index) return;

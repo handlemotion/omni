@@ -2,7 +2,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/r
 import { api, call } from "./api.ts";
 import { keys } from "./query-keys.ts";
 
-const labelsQuery = () =>
+export const labelsQuery = () =>
   queryOptions({
     queryKey: keys.labels(),
     queryFn: ({ signal }) => call(api.labels.$get({}, { init: { signal } })),
