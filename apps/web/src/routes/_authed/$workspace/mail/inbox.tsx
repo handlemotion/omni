@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, useRouter } from "@tanstack/react-router";
 import { prefetchThreads } from "../../../../lib/accounts.ts";
+import { isUnreadView } from "../../../../lib/thread-filters.ts";
 import { inboxSearch } from "../../../../lib/search-params.ts";
 import { GoogleReconnectNotice } from "../../../../components/inbox/google-reconnect-notice.tsx";
 import { NoInboxes } from "../../../../components/inbox/no-inboxes.tsx";
@@ -31,10 +32,12 @@ function Inbox() {
     }).href;
   const mailboxes = useMailboxes().data;
   const labelName = useLabels().data?.find((label) => label.id === search.label)?.name;
+  const filter = { view: "inbox" as const, ...search };
+  const inbox = isUnreadView(filter) ? "Unread" : "Inbox";
   return (
     <ThreadList
-      title={labelName ?? ((search.lane && LANE_TITLES[search.lane]) || "Inbox")}
-      filter={{ view: "inbox", ...search }}
+      title={labelName ?? ((search.lane && LANE_TITLES[search.lane]) || inbox)}
+      filter={filter}
       href={href}
       afterHeader={<GoogleReconnectNotice />}
       empty={mailboxes?.length === 0 ? <NoInboxes /> : undefined}

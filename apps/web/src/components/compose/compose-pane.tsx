@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { FileTrigger } from "@/components/ui/file-trigger";
 import { Input } from "@/components/ui/input";
+import { ISLAND } from "@/components/ui/island";
 import { appToast } from "@/components/ui/toast";
 import { Tooltip, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAccounts } from "@/hooks/use-accounts.ts";
@@ -73,12 +74,12 @@ export function ComposePane() {
   );
 }
 
-const WINDOW =
-  "fixed z-30 flex flex-col overflow-hidden bg-overlay [--border:var(--overlay-border)] shadow-(--shadow-overlay) outline-hidden md:rounded-xl md:border";
+const WINDOW = `fixed z-30 flex flex-col outline-hidden md:rounded-island md:border ${ISLAND}`;
 
 const SIZES: Record<ComposeSize, string> = {
-  minimized: "inset-x-4 bottom-4 rounded-xl border md:start-auto md:w-80",
-  open: "inset-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] md:inset-auto md:end-4 md:bottom-4 md:h-[min(--spacing(140),calc(100svh-var(--spacing-bar)-(--spacing(8))))] md:w-160 md:max-w-[calc(100vw-(--spacing(8)))] md:py-0",
+  minimized:
+    "inset-x-4 bottom-4 rounded-island border md:end-2.5 md:bottom-2.5 md:start-auto md:w-80",
+  open: "inset-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] md:inset-auto md:end-2.5 md:bottom-2.5 md:h-[min(--spacing(140),calc(100svh-var(--spacing-bar)-(--spacing(8))))] md:w-160 md:max-w-[calc(100vw-(--spacing(8)))] md:py-0",
   expanded:
     "inset-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] md:inset-x-0 md:top-15 md:bottom-4 md:mx-auto md:w-[min(--spacing(240),calc(100vw-(--spacing(8))))] md:py-0",
 };

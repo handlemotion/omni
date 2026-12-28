@@ -140,7 +140,7 @@ export function MessageItem(props: {
   );
 }
 
-const ISLAND = "flex flex-col overflow-hidden rounded-2xl border bg-background";
+const ISLAND = "flex flex-col overflow-hidden bg-background";
 const ISLAND_BODY = "px-5 pt-2 pb-5";
 
 function HtmlMenuItems(props: { full: boolean; onToggle: () => void }) {

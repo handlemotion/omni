@@ -158,6 +158,7 @@ test("a right-click on a link in an email's HTML offers the app's Open link and 
   const page = await context.newPage();
   await page.goto(new URL(`/inbox/${threadId}`, origin).toString());
   await page
+    .getByRole("region", { name: "Conversation" })
     .getByText("Your invoice is ready.")
     .filter({ visible: true })
     .last()

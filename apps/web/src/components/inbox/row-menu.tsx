@@ -9,6 +9,7 @@ import {
   IconReply,
   IconTag,
   IconTrash,
+  IconX,
 } from "@/components/icons/central";
 import { labelDotIcon } from "@/components/inbox/label-chip";
 import { contextMenuProps, type ContextMenuEntry } from "@/components/ui/context-menu";
@@ -16,6 +17,8 @@ import { useLabels } from "@/hooks/use-labels.ts";
 import { useMarkRead, useMoveToTrash, useToggleLabel } from "@/hooks/use-mail-actions.ts";
 import { isLabelled } from "@/lib/labels.ts";
 import type { ThreadListActions } from "@/hooks/use-thread-list-shortcuts.ts";
+import type { MailLabel } from "@/lib/types.ts";
+import { offerUndo } from "@/lib/undo.ts";
 import type { ListRow } from "./thread-list.tsx";
 
 /**
@@ -43,12 +46,19 @@ export function RowMenu(props: {
         onAction: () => run.label(row, label),
       };
     });
-  const entries = (row: ListRow) =>
-    [
+  const entries = (row: ListRow) => {
+    const view = labels.find((label) => label.id === row.listLabel);
+    return [
       { icon: IconReply, label: "Reply", onAction: () => run.compose(row.id, "reply") },
       { icon: IconForward, label: "Forward", onAction: () => run.compose(row.id, "forward") },
       "separator",
-      row.labels && { icon: IconTag, label: "Label", items: labelItems(row) },
+      view &&
+        isLabelled(row, view) && {
+          icon: IconX,
+          label: "Dismiss",
+          onAction: () => run.dismiss(row, view),
+        },
+      row.labels && { icon: IconTag, label: "Views", items: labelItems(row) },
       {
         icon: row.unread ? IconMailOpen : IconMail,
         label: row.unread ? "Mark read" : "Mark unread",
@@ -57,6 +67,7 @@ export function RowMenu(props: {
       !props.inTrash && "separator",
       !props.inTrash && { icon: IconTrash, label: "Move to trash", onAction: () => run.trash(row) },
     ] satisfies ContextMenuEntry[];
+  };
   const menu = contextMenuProps((target) => {
     const key = target.closest("[data-key]")?.getAttribute("data-key");
     const row = key ? props.rows.find((r) => r.id === key) : undefined;
@@ -84,6 +95,11 @@ function useRowActions(
       void navigate({ href: href(id) });
     },
     label: toggleLabel,
+    dismiss: (row: ListRow, view: MailLabel) => {
+      toggleLabel(row, view);
+      const without = { ...row, lane: null, labels: row.labels?.filter((id) => id !== view.id) };
+      offerUndo(`Dismissed from ${view.name}`, () => toggleLabel(without, view));
+    },
     read: ({ id, unread }: ListRow) => {
       if (actions.current) return actions.current.read(id);
       markRead.mutate({ threadId: id, read: unread });

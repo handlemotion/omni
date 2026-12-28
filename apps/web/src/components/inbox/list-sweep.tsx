@@ -61,7 +61,7 @@ function useListSweepContext() {
   return ctx;
 }
 
-/** Where a list's rows go: inside the sweep's scope, which this slot holds while mounted. */
+/** Where a list's rows go, up behind the bar above them: inside the sweep's scope, which this slot holds while mounted. */
 export function ListSweepSlot({ children }: { children: ReactNode }) {
   const { host, rows } = useListSweepContext();
   const slot = useRef<HTMLDivElement>(null);
@@ -69,7 +69,7 @@ export function ListSweepSlot({ children }: { children: ReactNode }) {
     slot.current?.appendChild(host);
   }, [host]);
   return (
-    <div ref={slot} className="relative min-h-0 flex-1 overflow-hidden">
+    <div ref={slot} className="relative -mt-bar min-h-0 flex-1 overflow-hidden">
       {rows && createPortal(children, rows)}
     </div>
   );

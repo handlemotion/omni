@@ -1,12 +1,12 @@
 import { cn } from "cn";
-import { IconCompose, IconSearch } from "@/components/icons/central";
-import { openSearch } from "@/components/search/command-menu";
+import { IconCompose } from "@/components/icons/central";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipTrigger } from "@/components/ui/tooltip";
 import { openCompose } from "@/hooks/use-compose-pane.ts";
 import { desktop } from "@/lib/desktop.ts";
 import { ariaKeyShortcuts } from "@/lib/shortcuts.ts";
 import { AccountsFilter } from "./accounts-filter";
+import { MailSearch } from "./mail-search.tsx";
 import { MailTabs } from "./mail-tabs";
 import { NavArrows } from "./nav-arrows";
 import { UpdateButton } from "./update-button";
@@ -24,7 +24,7 @@ export function TopBar() {
   return (
     <header
       className={cn(
-        "flex shrink-0 flex-wrap items-center gap-x-1.5 bg-background px-2 md:h-bar md:flex-nowrap",
+        "relative z-20 flex shrink-0 flex-wrap items-center gap-x-1.5 px-2 md:h-bar md:flex-nowrap",
         controls && "md:pe-36.5",
         desktop.platform === "mac" && "md:ps-22.5",
       )}
@@ -36,30 +36,19 @@ export function TopBar() {
       <div className="order-last flex h-bar min-w-0 basis-full items-center md:order-none md:flex-1 md:basis-0">
         <MailTabs />
       </div>
-      <div className="ms-auto flex h-bar shrink-0 items-center gap-1.5">
+      <div className="ms-auto flex h-bar shrink-0 items-center max-md:min-w-0 max-md:flex-1 max-md:justify-end gap-1.5">
         <UpdateButton />
-        <TooltipTrigger>
-          <Button
-            intent="ghost"
-            size="sq-sm"
-            aria-label="Search"
-            aria-keyshortcuts={ariaKeyShortcuts("search")}
-            onPress={() => openSearch()}
-          >
-            <IconSearch />
-          </Button>
-          <Tooltip>Search</Tooltip>
-        </TooltipTrigger>
+        <MailSearch />
         <AccountsFilter />
         <TooltipTrigger>
           <Button
-            intent="outline"
-            size="sq-sm"
             aria-label="Compose"
+            className="gap-x-1.5 ps-2.5 pe-3 max-md:px-2"
             aria-keyshortcuts={ariaKeyShortcuts("compose")}
             onPress={() => openCompose()}
           >
             <IconCompose />
+            <span className="max-md:hidden">Compose</span>
           </Button>
           <Tooltip>Compose</Tooltip>
         </TooltipTrigger>

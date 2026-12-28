@@ -62,11 +62,11 @@ export function LabelMenu(props: { label: MailLabel; onDialog: (dialog: LabelDia
         </MenuSubMenu>
         {!label.parentId && (
           <MenuItem
-            textValue="Add label inside"
+            textValue="Add view inside"
             onAction={() => onDialog({ kind: "new", parentId: label.id })}
           >
             <IconPlus data-slot="icon" />
-            <MenuLabel>Add label inside</MenuLabel>
+            <MenuLabel>Add view inside</MenuLabel>
           </MenuItem>
         )}
         <MenuSeparator />
@@ -99,7 +99,7 @@ export function LabelDialogs({
   if (dialog?.kind === "new") {
     return (
       <SettingsRenameDialog
-        title="New label"
+        title="New view"
         label="Name"
         name=""
         maxLength={60}
@@ -114,7 +114,7 @@ export function LabelDialogs({
   if (dialog?.kind === "rename") {
     return (
       <SettingsRenameDialog
-        title="Rename label"
+        title="Rename view"
         label="Name"
         name={dialog.label.name}
         maxLength={60}
@@ -129,8 +129,8 @@ export function LabelDialogs({
       isOpen={dialog?.kind === "delete"}
       onOpenChange={(open) => !open && onClose()}
       title={`Delete “${dialog?.label.name ?? ""}”?`}
-      description="The label comes off every thread. No mail is deleted."
-      action="Delete label"
+      description="Its emails stay in your mail."
+      action="Delete view"
       saving={remove.isPending}
       onConfirm={() => {
         if (dialog?.kind !== "delete") return;

@@ -80,7 +80,10 @@ test("a reply draft comes back where it was left, in the thread and from Drafts"
   await typeAndSave(page, threadId, "First line.");
   await typeAndSave(page, threadId, " Second line.");
 
-  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page
+    .getByRole("region", { name: "Conversation" })
+    .getByRole("button", { name: "Close" })
+    .click();
   await row.click();
   await expect.poll(() => body.innerText()).toContain("First line. Second line.");
 

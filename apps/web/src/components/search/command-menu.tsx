@@ -41,22 +41,6 @@ import { MessageGroup } from "./command-results.tsx";
 
 export type Scope = "all" | "mail" | "settings";
 
-/**
- * What search opens holding: the words already searched, the mailbox they were scoped to, and
- * the pill it starts on.
- */
-export interface SearchSeed {
-  q: string;
-  mailbox?: string | undefined;
-  scope?: Scope | undefined;
-}
-let openMounted: ((seed?: SearchSeed) => void) | undefined;
-/**
- * Opens the menu from a control elsewhere (the list's search field), as `/` does; with a `seed`,
- * to edit that search (an empty result's Edit search).
- */
-export const openSearch = (seed?: SearchSeed) => openMounted?.(seed);
-
 const COMMAND_ICONS: Partial<Record<ShortcutId, ReactNode>> = {
   compose: <IconWrite />,
   reply: <IconReply />,
@@ -86,28 +70,19 @@ const RECORD = /^thread:/;
 const filter = (value: string, search: string, keywords?: string[]) =>
   RECORD.test(value) ? 1 : value === "search:mail" ? 1e-6 : defaultFilter("", search, keywords);
 
-/** Mounted once by the workspace shell: binds `/` and ⌘K and renders the menu. */
+/** Mounted once by the workspace shell: binds ⌘K and renders the menu. */
 export function CommandMenu() {
   const [open, setOpen] = useState(false);
-  const [seed, setSeed] = useState<SearchSeed | undefined>();
   const [opening, setOpening] = useState(0);
-  const show = (next?: SearchSeed) => {
-    setSeed(next);
+  const show = () => {
     setOpening((n) => n + 1);
     setOpen(true);
   };
-  useShortcut("search", () => show());
   useShortcut("commandMenu", () => (open ? setOpen(false) : show()));
-  useEffect(() => {
-    openMounted = show;
-    return () => {
-      if (openMounted === show) openMounted = undefined;
-    };
-  });
 
   return (
     <CommandDialog label="Search and commands" isOpen={open} onOpenChange={setOpen}>
-      <MenuPanel key={opening} seed={seed} onClose={() => setOpen(false)} />
+      <MenuPanel key={opening} onClose={() => setOpen(false)} />
     </CommandDialog>
   );
 }
@@ -122,15 +97,15 @@ function sections(scope: Scope, query: string) {
   };
 }
 
-function MenuPanel({ seed, onClose }: { seed?: SearchSeed | undefined; onClose: () => void }) {
+function MenuPanel({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const workspace = useWorkspaceSlug();
   const router = useRouter();
   const available = useAvailableShortcuts();
   const settingsPages = [...useAccountPages(), ...useWorkspacePages()];
   const { threads: inbox } = useThreads({ view: "inbox", mailboxes: useAccounts().filter });
-  const [q, setQ] = useState(seed?.q ?? "");
-  const [scope, setScope] = useState<Scope>(seed?.scope ?? "all");
+  const [q, setQ] = useState("");
+  const [scope, setScope] = useState<Scope>("all");
   useWarmCommandSearch();
   const hits = useCommandSearch(q);
   const input = useRef<HTMLInputElement>(null);

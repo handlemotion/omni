@@ -12,7 +12,10 @@ import { cn } from "cn";
 import { cx } from "@/lib/primitive";
 import { Checkbox, CheckboxField } from "./checkbox";
 
-export function GridList<T extends object>({ className, ...props }: GridListProps<T>) {
+export function GridList<T extends object>({
+  className,
+  ...props
+}: GridListProps<T> & { ref?: React.Ref<HTMLDivElement> }) {
   return (
     <GridListPrimitive
       data-slot="grid-list"

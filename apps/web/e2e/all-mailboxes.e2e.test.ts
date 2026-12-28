@@ -2,7 +2,13 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { createOrgWithOwner, ensurePersonalSpace, schema } from "@omni/db";
 import { eq } from "drizzle-orm";
-import { chromium, type Browser, type BrowserContext, type Page } from "playwright-core";
+import {
+  chromium,
+  type Browser,
+  type BrowserContext,
+  type Locator,
+  type Page,
+} from "playwright-core";
 import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
 import {
   createMailbox,
@@ -147,7 +153,7 @@ test("the Inbox shows only the active workspace's mail", async () => {
   const page = await openInbox(email);
   await page.getByRole("row").filter({ hasText: "Hello from Acme" }).waitFor();
   expect(await page.getByRole("row").filter({ hasText: "Beta" }).count()).toBe(0);
-  await page.getByRole("link", { name: "Inbox 1", exact: true }).waitFor();
+  await page.getByRole("link", { name: "Unread 1", exact: true }).waitFor();
 
   await page.getByRole("button", { name: "Switch workspace, currently Acme" }).click();
   await page.getByRole("menuitem", { name: "Beta" }).click();
@@ -155,11 +161,12 @@ test("the Inbox shows only the active workspace's mail", async () => {
   await page.getByRole("row").filter({ hasText: "Hello from Beta" }).waitFor();
   await page.getByRole("row").filter({ hasText: "Beta again" }).waitFor();
   expect(await page.getByRole("row").filter({ hasText: "Acme" }).count()).toBe(0);
-  await page.getByRole("link", { name: "Inbox 2", exact: true }).waitFor();
+  await page.getByRole("link", { name: "Unread 2", exact: true }).waitFor();
 });
 
-test("a thread opens over the full page in place of the list, and Back returns to it", async () => {
-  const { email } = await ana("wide");
+test("a thread opens in a panel beside the list, which narrows to the left and still opens other rows", async () => {
+  const { email, boxes } = await ana("wide");
+  await seedMessage(db, boxes.acme, { subject: "Hello to Ana", fromAddress: "x@y.test", uid: 1 });
   const page = await openInbox(email);
   await page.keyboard.press("Escape");
   const row = page.getByRole("row").filter({ hasText: "Hello from Acme" });
@@ -175,16 +182,31 @@ test("a thread opens over the full page in place of the list, and Back returns t
   await expect.poll(async () => Math.abs(await gap())).toBeLessThan(2);
   expect(Math.abs((await width(list)) - (await width(row)) - 2 * INSET)).toBeLessThan(2);
 
-  const listWidth = await width(list);
+  const listBox = await list.boundingBox();
   await row.click();
   await page.waitForURL((url) => place(url).startsWith("/mail/inbox/"));
   await page.getByRole("button", { name: "Reply", exact: true }).last().waitFor();
-  expect(await list.isVisible()).toBe(false);
-  const open = await page.getByRole("region", { name: "Conversation" }).boundingBox();
-  expect(Math.abs(open!.x + open!.width - viewport)).toBeLessThan(2);
-  expect(Math.abs(open!.width - listWidth)).toBeLessThan(2);
+  const reader = page.getByRole("region", { name: "Conversation" });
+  const open = await reader.boundingBox();
+  expect(open).toBeTruthy();
+  expect(listBox).toBeTruthy();
+  expect(open?.x ?? 0).toBeGreaterThan(viewport / 3);
+  expect((open?.x ?? 0) + (open?.width ?? 0)).toBeLessThan(viewport);
+  expect(open?.height ?? 0).toBeGreaterThan((listBox?.height ?? 0) - 80);
+  await expect
+    .poll(async () => {
+      const box = await row.boundingBox();
+      return box ? box.x + box.width : Infinity;
+    })
+    .toBeLessThanOrEqual((open?.x ?? 0) + 1);
 
-  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page
+    .getByRole("row")
+    .filter({ hasText: "Hello to Ana" })
+    .click({ position: { x: 60, y: 20 } });
+  await reader.getByRole("heading", { name: "Hello to Ana" }).waitFor();
+
+  await reader.getByRole("button", { name: "Close" }).click();
   await page.waitForURL((url) => place(url) === "/mail/inbox");
   await expect.poll(async () => Math.abs(await gap())).toBeLessThan(2);
 
@@ -193,6 +215,45 @@ test("a thread opens over the full page in place of the list, and Back returns t
   await compose.waitFor();
   await compose.getByRole("button", { name: "Discard" }).click();
   await compose.waitFor({ state: "detached" });
+});
+
+const isAbove = async (a: Locator, b: Locator) =>
+  (await a.boundingBox())!.y < (await b.boundingBox())!.y;
+
+test("the Unread tab lists unread mail only, and the email opened from it keeps its place to step on from", async () => {
+  const { email, boxes } = await ana("unread");
+  for (const [uid, subject] of [
+    [1, "First new"],
+    [2, "Second new"],
+  ] as const)
+    await seedMessage(db, boxes.acme, { subject, fromAddress: "x@y.test", uid });
+  const page = await openInbox(email);
+  const row = (subject: string) => page.getByRole("row").filter({ hasText: subject });
+  const reader = page.getByRole("region", { name: "Conversation" });
+  const read = async (subject: string) => {
+    const saved = page.waitForResponse((r) => r.request().method() === "PATCH" && r.ok());
+    await row(subject).click({ position: { x: 60, y: 20 } });
+    await reader.getByRole("heading", { name: subject }).waitFor();
+    await saved;
+  };
+  await read("Hello from Acme");
+  await page.getByRole("link", { name: "Unread 2", exact: true }).click();
+  await row("Hello from Acme").waitFor({ state: "detached" });
+  await row("Second new").waitFor();
+  expect(await reader.count()).toBe(0);
+
+  await read("Second new");
+  const reloaded = page.waitForResponse((r) => r.url().includes("unread=true") && r.ok());
+  await page.clock.setFixedTime(Date.now() + 60_000);
+  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+  await (await reloaded).finished();
+  await row("Second new").waitFor();
+  await page.keyboard.press(
+    (await row("First new").count()) && (await isAbove(row("Second new"), row("First new")))
+      ? "j"
+      : "k",
+  );
+  await reader.getByRole("heading", { name: "First new" }).waitFor();
 });
 
 test("unticking an account in the top bar hides its mail, and a reload keeps it hidden", async () => {
@@ -208,7 +269,7 @@ test("unticking an account in the top bar hides its mail, and a reload keeps it 
   await page.getByRole("button", { name: "Accounts, 1 account shown" }).waitFor();
   await support.waitFor({ state: "detached" });
   await own.waitFor();
-  await page.getByRole("link", { name: "Inbox 1", exact: true }).waitFor();
+  await page.getByRole("link", { name: "Unread 1", exact: true }).waitFor();
 
   await page.reload();
   await own.waitFor();

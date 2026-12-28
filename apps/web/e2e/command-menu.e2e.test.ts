@@ -64,12 +64,12 @@ test("⌘K opens the command menu anywhere, finds a thread and marks it unread, 
   await page.keyboard.press("Control+k");
   await menu.waitFor({ state: "hidden" });
 
-  await page.keyboard.press("/");
+  await page.keyboard.press("Control+k");
   await page.keyboard.type("archive");
   await page.keyboard.press("Enter");
   await page.waitForURL(/\/mail\/archive$/);
   await menu.waitFor({ state: "hidden" });
-  await page.keyboard.press("/");
+  await page.keyboard.press("Control+k");
   await menu.getByRole("radio", { name: "Settings" }).click();
   await page.keyboard.type("passkey");
   await menu.getByRole("option", { name: "Security" }).click();
@@ -78,7 +78,7 @@ test("⌘K opens the command menu anywhere, finds a thread and marks it unread, 
   await page.goto(new URL("/menu/mail/inbox", origin).toString());
   const row = page.getByText("Quarterly freight rates").first();
   await row.waitFor();
-  await page.keyboard.press("/");
+  await page.keyboard.press("Control+k");
   await menu.getByRole("radio", { name: "Mail" }).click();
   await menu.getByRole("option", { name: /Quarterly freight rates/ }).waitFor();
   await page.keyboard.type("freight");
@@ -103,10 +103,21 @@ test("⌘K opens the command menu anywhere, finds a thread and marks it unread, 
     .getByLabel("Unread")
     .waitFor();
 
-  await page.keyboard.press("/");
+  await page.keyboard.press("Control+k");
   await page.keyboard.type("freight");
   await menu.getByRole("option", { name: "Search all mail for “freight”" }).click();
   await page.waitForURL((url) => url.pathname === "/menu/mail/search");
   expect(new URL(page.url()).searchParams.get("q")).toBe("freight");
+
+  const field = page.getByRole("searchbox", { name: "Search mail" });
+  await page.goto(new URL("/menu/mail/inbox", origin).toString());
+  await row.waitFor();
+  await page.keyboard.press("/");
+  await page.keyboard.type("rates");
+  await page.keyboard.press("Enter");
+  await page.waitForURL((url) => url.searchParams.get("q") === "rates");
+  await menu.waitFor({ state: "hidden" });
+  await page.getByRole("row", { name: /Quarterly freight rates/ }).waitFor();
+  await expect.poll(() => field.inputValue()).toBe("rates");
   await context.close();
 });

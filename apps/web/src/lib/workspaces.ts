@@ -162,9 +162,11 @@ const LISTS = ["/mail/inbox", "/mail/archive", "/mail/drafts", "/mail/sent"];
 function samePlace(router: Navigator) {
   const place = placeInWorkspace(router.state.location.pathname);
   if (under(place, "/settings")) return place;
-  const { lane } = router.state.location.search as { lane?: string };
+  const { lane, unread } = router.state.location.search as { lane?: string; unread?: true };
   const list = LISTS.find((each) => under(place, each)) ?? "/mail/inbox";
-  return lane && list === "/mail/inbox" ? `${list}?lane=${encodeURIComponent(lane)}` : list;
+  if (list !== "/mail/inbox") return list;
+  if (lane) return `${list}?lane=${encodeURIComponent(lane)}`;
+  return unread ? `${list}?unread=true` : list;
 }
 
 /** `place` (`/mail/inbox?lane=…`) inside the workspace with this slug. */

@@ -233,7 +233,11 @@ test("an email that sets only a text colour, or only a background, stays on the 
 
 test("a plain-text email reads in the theme's own text colour in the dark theme", async () => {
   const { page, close } = await openFixture("plain-text-notes.eml", { theme: "dark" });
-  const line = page.getByText("Quick notes from Tuesday's call").filter({ visible: true }).first();
+  const reader = page.getByRole("region", { name: "Conversation" });
+  const line = reader
+    .getByText("Quick notes from Tuesday's call")
+    .filter({ visible: true })
+    .first();
   await line.waitFor();
   expect(await page.locator(FRAME).count()).toBe(0);
   const [ink, foreground] = await line.evaluate((el) => {

@@ -119,7 +119,7 @@ test("Move to trash in an open email's header moves that email alone, not the ch
   await expect
     .poll(() => open.getByRole("heading", { level: 2 }).textContent())
     .not.toBe("Venue options");
-  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await open.getByRole("button", { name: "Close" }).click();
   await row(/Quarterly numbers/).waitFor();
   expect(await row(/Venue options/).count()).toBe(0);
 });

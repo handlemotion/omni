@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { createOrgWithOwner } from "@omni/db";
+import { createOrgWithOwner, schema } from "@omni/db";
 import { chromium, type Browser, type BrowserContext } from "playwright-core";
 import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
 import {
@@ -82,13 +82,13 @@ async function inbox(slug: string, subjects: string[]) {
   return page;
 }
 
-test("a label made in the tabs goes on a row from its menu, shows as a pill, and filters the list", async () => {
+test("a view made in the tabs goes on a row from its menu, shows as a pill, and filters the list", async () => {
   const page = await inbox("labels-web", ["Invoice 42", "Lunch plans"]);
   await page.getByRole("link", { name: /^Needs reply/ }).waitFor();
   await page.getByRole("link", { name: /^Awaiting reply/ }).waitFor();
 
-  await page.getByRole("button", { name: "Add label" }).click();
-  const dialog = page.getByRole("dialog", { name: "New label" });
+  await page.getByRole("button", { name: "Add view" }).click();
+  const dialog = page.getByRole("dialog", { name: "New view" });
   await dialog.getByRole("textbox", { name: "Name" }).fill("Billing");
   await dialog.getByRole("button", { name: "Save" }).click();
   await dialog.waitFor({ state: "hidden" });
@@ -98,7 +98,7 @@ test("a label made in the tabs goes on a row from its menu, shows as a pill, and
   const row = page.getByRole("row", { name: /Invoice 42/ });
   await row.click({ button: "right" });
   const menu = page.getByRole("menu", { name: "Thread actions" });
-  await menu.getByRole("menuitem", { name: "Label" }).hover();
+  await menu.getByRole("menuitem", { name: "Views" }).hover();
   await page.getByRole("menuitem", { name: "Billing" }).click();
   await expect.poll(() => row.innerText()).toContain("Billing");
   expect(await page.getByRole("row", { name: /Lunch plans/ }).innerText()).not.toContain("Billing");
@@ -109,8 +109,21 @@ test("a label made in the tabs goes on a row from its menu, shows as a pill, and
   await expect.poll(() => page.getByRole("row", { name: /Lunch plans/ }).count()).toBe(0);
   await page.getByRole("row", { name: /Invoice 42/ }).waitFor();
 
+  const billed = page.getByRole("row", { name: /Invoice 42/ });
+  await billed.click({ button: "right" });
+  await menu.getByRole("menuitem", { name: "Dismiss" }).click();
+  await billed.waitFor({ state: "detached" });
+  await expect
+    .poll(async () => (await db.select().from(schema.threadLabelDismissals)).length)
+    .toBe(1);
+  await page.keyboard.press("z");
+  await billed.waitFor();
+  await expect
+    .poll(async () => (await db.select().from(schema.threadLabelDismissals)).length)
+    .toBe(0);
+
   await page.getByRole("button", { name: "Actions for Billing" }).click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
-  await page.getByRole("button", { name: "Delete label" }).click();
+  await page.getByRole("button", { name: "Delete view" }).click();
   await link.waitFor({ state: "detached" });
 });

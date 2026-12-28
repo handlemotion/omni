@@ -4,9 +4,10 @@ import { memo, useEffect, useMemo, useRef, useState, type ReactNode, type RefObj
 import type { Selection } from "react-aria-components";
 import { Collection } from "react-aria-components/Collection";
 import { GridListLoadMoreItem } from "react-aria-components/GridList";
-import { ListLayout, Virtualizer } from "react-aria-components/Virtualizer";
+import { Virtualizer } from "react-aria-components/Virtualizer";
 import { Skeleton } from "skullet/react";
 import { DateHeader, RowBones, ThreadRow } from "@/components/inbox/thread-row";
+import { MailListLayout } from "@/components/inbox/list-layout";
 import { ListSweepSlot } from "@/components/inbox/list-sweep";
 import { OpenListContext } from "@/components/inbox/open-list";
 import { ThreadFilterChips } from "@/components/inbox/thread-filter";
@@ -17,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { FluidHoverHighlight } from "@/components/ui/fluid-hover-highlight";
 import { GridList, GridListSection } from "@/components/ui/grid-list";
 import { Heading } from "@/components/ui/heading";
+import { TopFade, useSlidingFade } from "@/components/ui/top-fade";
 import { useAccounts } from "@/hooks/use-accounts.ts";
 import { useFluidHoverList } from "@/hooks/use-fluid-hover-list";
 import { useMarkAllReadShortcut } from "@/hooks/use-mail-actions.ts";
@@ -27,6 +29,7 @@ import {
   type ThreadListActions,
 } from "@/hooks/use-thread-list-shortcuts.ts";
 import { groupByDate } from "@/lib/date-groups.ts";
+import { isUnreadView } from "@/lib/thread-filters.ts";
 import { senderAddress, senderLabel } from "@/lib/threads.ts";
 import type { ThreadFilter, ThreadView } from "@/lib/types.ts";
 
@@ -57,7 +60,7 @@ interface ListProps {
   title: string;
   /** Where a row opens. */
   href: (threadId: string) => string;
-  /** The open thread, in place of the list. */
+  /** The open thread, beside the list on the right (over all of it on a phone). */
   children?: ReactNode;
   afterHeader?: ReactNode;
   /** Under the header: what the list is narrowed by, as removable chips. */
@@ -73,7 +76,7 @@ export function ThreadList(props: ListProps & { filter: ThreadFilter }) {
   const { filter: mailboxes } = useAccounts();
   const filter: ThreadFilter = { ...props.filter, mailboxes };
   const {
-    threads,
+    threads: loaded,
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
@@ -82,6 +85,7 @@ export function ThreadList(props: ListProps & { filter: ThreadFilter }) {
     isSuccess,
     refetch,
   } = useThreads(filter);
+  const threads = useKeepOpen(loaded, !!props.filter.unread);
   const { lane, label } = props.filter;
   useMarkAllReadShortcut(filter, threads, hasNextPage);
   const rows = useMemo(
@@ -96,7 +100,13 @@ export function ThreadList(props: ListProps & { filter: ThreadFilter }) {
     <List
       grouped
       {...props}
-      filterBar={<ThreadFilterChips filter={props.filter} />}
+      filterBar={
+        <ThreadFilterChips
+          filter={
+            isUnreadView(props.filter) ? { ...props.filter, unread: undefined } : props.filter
+          }
+        />
+      }
       empty={
         props.empty ??
         (isError ? (
@@ -111,6 +121,19 @@ export function ThreadList(props: ListProps & { filter: ThreadFilter }) {
       loadMore={loadMore}
       isLoadingMore={isFetchingNextPage}
     />
+  );
+}
+
+function useKeepOpen(threads: ThreadSummary[], unreadOnly: boolean) {
+  const { threadId } = useParams({ strict: false });
+  const [last, setLast] = useState<{ thread: ThreadSummary; at: number }>();
+  const at = unreadOnly && threadId ? threads.findIndex((t) => t.id === threadId) : -1;
+  const open = threads[at];
+  if (open && (last?.thread !== open || last.at !== at)) setLast({ thread: open, at });
+  const kept = unreadOnly && !open && last?.thread.id === threadId ? last : undefined;
+  return useMemo(
+    () => (kept ? threads.toSpliced(kept.at, 0, { ...kept.thread, unread: false }) : threads),
+    [threads, kept],
   );
 }
 
@@ -175,6 +198,11 @@ export function List(
     ? location.pathname.slice(0, location.pathname.lastIndexOf("/")) + location.searchStr
     : undefined;
   const listRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!threadId) return;
+    const row = listRef.current?.querySelector(`[data-key="${CSS.escape(threadId)}"]`);
+    row?.scrollIntoView({ block: "nearest" });
+  }, [threadId]);
   const actions = useRef<ThreadListActions | null>(null);
   const view = props.shortcuts?.view;
   const openList = useMemo(
@@ -213,17 +241,18 @@ export function List(
       <div className="relative flex min-h-0 flex-1">
         <section
           ref={listRef}
-          className={`flex min-w-0 flex-1 flex-col pt-2 ${threadId ? "invisible absolute inset-0" : "relative"}`}
+          className={`relative flex min-w-0 flex-1 flex-col ${threadId ? "max-md:invisible" : ""}`}
         >
           <Heading className="sr-only">{props.title}</Heading>
-          {props.caption && (
-            <p className="flex h-bar shrink-0 items-center truncate px-5.5 text-sm text-muted-foreground">
-              {props.caption}
-            </p>
-          )}
-
-          {props.filterBar}
-          {props.afterHeader}
+          <div className="relative z-20 shrink-0">
+            {props.caption && (
+              <p className="flex h-bar shrink-0 items-center truncate ps-[27px] pe-5.5 text-sm text-muted-foreground">
+                {props.caption}
+              </p>
+            )}
+            {props.filterBar}
+            {props.afterHeader}
+          </div>
 
           {props.loading ? (
             <Skeleton
@@ -253,7 +282,7 @@ export function List(
             </ListSweepSlot>
           )}
           {count > 0 && !props.bulkActions && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center">
+            <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center px-5">
               <span className="rounded-full border bg-background px-3 py-1 text-sm text-muted-foreground tabular-nums shadow-(--shadow-overlay)">
                 {count} selected
               </span>
@@ -271,12 +300,17 @@ export function List(
           )}
         </section>
         {threadId && props.children && (
-          <OpenListContext value={openList}>{props.children}</OpenListContext>
+          <div className={READER}>
+            <OpenListContext value={openList}>{props.children}</OpenListContext>
+          </div>
         )}
       </div>
     </div>
   );
 }
+
+const READER =
+  "flex overflow-hidden bg-background max-md:absolute max-md:inset-0 max-md:z-20 md:mt-2 md:me-2.5 md:mb-2.5 md:w-[min(--spacing(160),50%)] md:shrink-0 md:rounded-island md:border";
 
 const Rows = memo(function Rows(props: {
   label: string;
@@ -296,48 +330,54 @@ const Rows = memo(function Rows(props: {
   );
   const row = (thread: ListRow) => <ThreadRow thread={thread} href={props.href(thread.id)} />;
   const dependencies = [props.href, today];
+  const scroller = useRef<HTMLDivElement>(null);
+  const fade = useSlidingFade(scroller);
   return (
-    <Virtualizer layout={ListLayout} layoutOptions={LIST_LAYOUT}>
-      <GridList
-        aria-label={props.label}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-none bg-transparent *:w-full *:*:w-full"
-        disallowTypeAhead
-        selectionMode="multiple"
-        selectionBehavior="toggle"
-        selectedKeys={props.selected}
-        onSelectionChange={props.onSelectionChange}
-      >
-        {groups ? (
-          <Collection items={groups} dependencies={dependencies}>
-            {(group) => (
-              <GridListSection
-                id={group.id}
-                aria-label={group.label}
-                className="divide-y-0 *:w-full"
-              >
-                <DateHeader
-                  label={group.label}
-                  count={group.rows.length}
-                  first={group === groups[0]}
-                />
-                <Collection items={group.rows} dependencies={dependencies}>
-                  {row}
-                </Collection>
-              </GridListSection>
-            )}
-          </Collection>
-        ) : (
-          <Collection items={props.rows} dependencies={dependencies}>
-            {row}
-          </Collection>
-        )}
-        <GridListLoadMoreItem
-          onLoadMore={props.loadMore}
-          isLoading={props.isLoadingMore}
-          scrollOffset={3}
-        />
-      </GridList>
-    </Virtualizer>
+    <>
+      <Virtualizer layout={MailListLayout} layoutOptions={LIST_LAYOUT}>
+        <GridList
+          ref={scroller}
+          aria-label={props.label}
+          className="scroll-pt-15 scroll-pb-2.5 min-h-0 flex-1 overflow-y-auto overscroll-none bg-transparent *:w-full *:*:w-full"
+          disallowTypeAhead
+          selectionMode="multiple"
+          selectionBehavior="toggle"
+          selectedKeys={props.selected}
+          onSelectionChange={props.onSelectionChange}
+        >
+          {groups ? (
+            <Collection items={groups} dependencies={dependencies}>
+              {(group) => (
+                <GridListSection
+                  id={group.id}
+                  aria-label={group.label}
+                  className="divide-y-0 *:w-full"
+                >
+                  <DateHeader
+                    label={group.label}
+                    count={group.rows.length}
+                    first={group === groups[0]}
+                  />
+                  <Collection items={group.rows} dependencies={dependencies}>
+                    {row}
+                  </Collection>
+                </GridListSection>
+              )}
+            </Collection>
+          ) : (
+            <Collection items={props.rows} dependencies={dependencies}>
+              {row}
+            </Collection>
+          )}
+          <GridListLoadMoreItem
+            onLoadMore={props.loadMore}
+            isLoading={props.isLoadingMore}
+            scrollOffset={3}
+          />
+        </GridList>
+      </Virtualizer>
+      <TopFade {...fade} />
+    </>
   );
 });
 

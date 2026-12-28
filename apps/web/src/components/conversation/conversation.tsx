@@ -26,7 +26,7 @@ const KEEP_FIRST = 1;
 const KEEP_LAST = 8;
 
 /**
- * The open conversation, in place of the list: its actions and subject, then the messages
+ * The open conversation, in its island over the list: its actions and subject, then the messages
  * oldest first, ending at the newest. The reply box is a card after the newest message, or docked
  * at the bottom of a single email.
  */
@@ -146,7 +146,7 @@ function isSingleEmail(thread: Thread | undefined, pending: number) {
 
 const SECTION = "flex min-w-0 flex-1 flex-col";
 const SCROLLER = "flex min-h-0 flex-1 flex-col";
-const COLUMN = `flex grow flex-col gap-3 ${READING}`;
+const COLUMN = `flex grow flex-col divide-y ${READING}`;
 
 function Column({ single, children }: { single: boolean; children: ReactNode }) {
   const composer = useComposerState();
@@ -210,7 +210,7 @@ function ConversationSkeleton() {
 
 function MessageBones({ width }: { width: string }) {
   return (
-    <div className="flex rounded-2xl border p-5">
+    <div className="flex p-5">
       <div className="flex flex-1 flex-col gap-2">
         <SkeletonBox width={120} height={10} />
         <SkeletonBox width={180} height={10} />
