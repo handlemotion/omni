@@ -1,9 +1,36 @@
 import { expoClient } from "@better-auth/expo/client";
 import { WORKSPACE_HEADER, createApi, createAuth, createCall, type Api } from "@omni/client";
+import { onlineManager } from "@tanstack/react-query";
 import * as SecureStore from "./secure-store";
 import { AppState, Platform } from "react-native";
 import { config } from "./config.ts";
 import { currentWorkspaceId } from "./workspace-id.ts";
+
+const REQUEST_TIMEOUT_MS = 20_000;
+
+async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit) {
+  const caller = init.signal;
+  if (caller?.aborted) return fetch(input, init);
+  const controller = new AbortController();
+  let timedOut = false;
+  const onAbort = () => controller.abort();
+  caller?.addEventListener("abort", onAbort, { once: true });
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(input, { ...init, signal: controller.signal });
+    onlineManager.setOnline(true);
+    return response;
+  } catch (error) {
+    if (timedOut && !caller?.aborted) throw new Error("Request timed out", { cause: error });
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    caller?.removeEventListener("abort", onAbort);
+  }
+}
 
 /** Where the auth client keeps the session: `<prefix>_cookie` in SecureStore. */
 export const STORAGE_PREFIX = "omni";
@@ -84,11 +111,11 @@ export const api: Api = createApi({
     return headers;
   },
   fetch: async (input, init) => {
-    if (Platform.OS === "web") return fetch(input, { ...init, credentials: "include" });
+    if (Platform.OS === "web") return fetchWithTimeout(input, { ...init, credentials: "include" });
     const headers = new Headers(init?.headers);
     const cookie = await getSessionCookie();
     if (cookie) headers.set("cookie", cookie);
-    const response = await fetch(input, { ...init, headers, credentials: "omit" });
+    const response = await fetchWithTimeout(input, { ...init, headers, credentials: "omit" });
     if (response.headers.get("set-cookie")) invalidateSessionCookie();
     return response;
   },
@@ -103,7 +130,9 @@ export function inWorkspace(workspace: string | null) {
 }
 
 /** Awaits a Hono RPC call and returns its typed body, or throws `ApiError`. */
-export const call = createCall();
+export const call = createCall({
+  onAnswer: () => onlineManager.setOnline(true),
+});
 
 export { ApiError } from "@omni/client";
 
