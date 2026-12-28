@@ -46,15 +46,23 @@ export type CurveOptions = {
   ease?: EaseName | Ease;
   /** scroll there is before sticky engages; a landing cannot begin above the page */
   lead?: number;
+  /** ease the take-off too; without it the element is plain sticky once it has landed — true */
+  leave?: boolean;
 };
 
-export const curve = ({ travel, span, ease = "power2", lead = Infinity }: CurveOptions) => {
+export const curve = ({
+  travel,
+  span,
+  ease = "power2",
+  lead = Infinity,
+  leave = true,
+}: CurveOptions) => {
   const E = typeof ease === "function" ? ease : eases[ease];
   const m = typeof ease === "function" ? slope(ease) : SLOPES[ease];
   const rounds = m > 1;
 
   let land = rounds ? Math.min(span / m, Math.max(0, lead)) : 0;
-  let lift = rounds ? span / m : 0;
+  let lift = rounds && leave ? span / m : 0;
 
   const past = rounds ? m - 1 : 0;
 
@@ -65,7 +73,9 @@ export const curve = ({ travel, span, ease = "power2", lead = Infinity }: CurveO
   }
 
   const into: [number, number] = [-land, past * land];
-  const outof: [number, number] = [travel - past * lift, travel + lift];
+  const outof: [number, number] = leave
+    ? [travel - past * lift, travel + lift]
+    : [into[1], into[1]];
 
   const bump = (t: number) => Math.min(m * t, 1) - E(t);
 
@@ -105,6 +115,8 @@ export type StickyOptions = {
   distance?: number;
   /** the landing curve: a name from `eases`, or any ease-out — 'power2' */
   ease?: EaseName | Ease;
+  /** ease the take-off as well as the landing — true */
+  leave?: boolean;
   /** where the correction runs; everywhere else the element is plain sticky — pointer devices */
   media?: string;
   /** 'compositor' needs scroll-driven animations, 'main' writes from the ticker, 'auto' takes
@@ -200,6 +212,7 @@ const one = (
   {
     distance = 0.4,
     ease = "power2",
+    leave,
     media = POINTER,
     engine = "auto",
     ticker = raf,
@@ -269,7 +282,7 @@ const one = (
     return {
       engage,
       span,
-      curve: curve({ travel, span, ease, lead }),
+      curve: curve({ travel, span, ease, lead, leave }),
       from: [engage, travel, span, lead],
     };
   };
