@@ -1,6 +1,6 @@
 ---
 name: surface-patterns
-description: Wok's recipes for a module's surfaces in apps/web: a list of rows, a grid of cards, a section with its own layout, a sidebar tree, a detail panel beside a list, a page header. Use when building or restyling any of them, or when a screen feels cramped, uneven or busy.
+description: Wok's recipes for a module's surfaces in apps/web: a list of rows, a grid of cards, a section with its own layout, a detail panel beside a list, a page header. Use when building or restyling any of them, or when a screen feels cramped, uneven or busy.
 ---
 
 # Surface patterns
@@ -10,7 +10,7 @@ holds the rules. This file holds what those rules look like built. Depth and pre
 `tactile-design`; measure the result with `design-balance`.
 
 The reference build: `apps/web/src/components/storage/` (`file-sections.tsx`, `file-card.tsx`,
-`sidebar-tree.tsx`, `preview/preview-panel.tsx`) and `components/shell/sidebar-tree-row.tsx`.
+`preview/preview-panel.tsx`) and `components/shell/top-bar.tsx`.
 Copy from there before writing anew.
 
 ## Type: two sizes per surface
@@ -26,7 +26,7 @@ one surface reads busy: drop one. Figures are `tabular-nums`.
 | Between                                   | Gap                                        |
 | ----------------------------------------- | ------------------------------------------ |
 | A page's edge and its content             | 20px (`px-5`; rows `mx-2.5` + `ps-2`)      |
-| A glyph or tile and its label             | 12px (`gap-3`) in rows; 10px in sidebars   |
+| A glyph or tile and its label             | 12px (`gap-3`) in rows; 10px in navs       |
 | A name and its meta line under it         | 4px (`gap-y-1`)                            |
 | A card's square and its caption           | 8px (`gap-2`)                              |
 | Cards                                     | 12px across, 16px down (`gap-x-3 gap-y-4`) |
@@ -70,23 +70,12 @@ border. Each section remembers its own layout per browser, with a sensible defau
 
 An avatar, checkbox or mark that sits on a row that can be hovered, selected or tinted takes
 `mix-blend-multiply` (and `bg-accent`/`bg-secondary` for its own fill), so it darkens with the
-row instead of punching a white hole in it. Module marks are the exception: a filled Central
-glyph (`Icon…Filled`) in white on the module colour.
-
-## Sidebar
-
-Top to bottom: the workspace row (its menu holds the workspaces, then Settings) with the bell
-after its chevrons; the module's places; then its trees under `SidebarSection label`; at the
-foot, the module row with **Switch**. No call-to-action buttons in a module's sidebar: actions
-live in the page header. Trees use `SidebarTreeRow`: 16px per level, the chevron a sibling of
-the link (a button can't sit in a link), shown on hover and while open; open state in
-`useSidebarExpanded(tree, id)`. A trailing count is meta. Content rows never shrink
-(`SidebarContent className="*:shrink-0"`); the sidebar scrolls.
+row instead of punching a white hole in it.
 
 ## Page header and detail panel
 
-48px header, no line under it on a list page; the sidebar toggle first, then the title or
-breadcrumbs (14px), then the actions as labels alone (`Button size="sm"`, no icons; outline for
+48px header, no line under it on a list page; the title or
+breadcrumbs first (14px), then the actions as labels alone (`Button size="sm"`, no icons; outline for
 secondary, primary for the one main action). A detail panel beside a list keeps its own line
 (`border-b`, `border-s`), a `ResizeGrip` on its edge with `useStoredWidth`, the list never under
 320px, and full screen hiding the list (`useFullScreen`). Its state is in the URL (`?file=`), so

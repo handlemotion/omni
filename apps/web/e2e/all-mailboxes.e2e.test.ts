@@ -17,7 +17,6 @@ import {
   SYSTEM_MAIL_FROM,
   type TestDb,
 } from "../../worker/e2e/support.ts";
-import { openModule } from "./tabs.ts";
 
 const place = (url: URL | string) => `/${new URL(url).pathname.split("/").slice(2).join("/")}`;
 
@@ -189,70 +188,51 @@ test("a thread opens over the full page in place of the list, and Back returns t
   await page.waitForURL((url) => place(url) === "/mail/inbox");
   await expect.poll(async () => Math.abs(await gap())).toBeLessThan(2);
 
-  await page.getByRole("link", { name: "Compose" }).click();
-  const compose = page.getByRole("region", { name: "New email" });
+  await page.getByRole("button", { name: "Compose" }).click();
+  const compose = page.getByRole("dialog", { name: "New email" });
   await compose.waitFor();
   await compose.getByRole("button", { name: "Discard" }).click();
   await compose.waitFor({ state: "detached" });
 });
 
-test("switching workspace keeps the module; switching module keeps the workspace", async () => {
-  const { email, acme, beta } = await ana("modules");
+test("unticking an account in the top bar hides its mail, and a reload keeps it hidden", async () => {
+  const { email, boxes } = await ana("accounts");
+  await seedMessage(db, boxes.acme, { subject: "Hello to Ana", fromAddress: "x@y.test", uid: 1 });
   const page = await openInbox(email);
+  const support = page.getByRole("row").filter({ hasText: "Hello from Acme" });
+  const own = page.getByRole("row").filter({ hasText: "Hello to Ana" });
+  await support.waitFor();
+  await page.getByRole("button", { name: "Accounts, 2 accounts shown" }).click();
+  await page.getByRole("grid", { name: "Accounts" }).getByText("support@accounts.test").click();
   await page.keyboard.press("Escape");
-  const active = () =>
-    page.evaluate(() =>
-      fetch("/api/workspaces")
-        .then((r) => r.json() as Promise<{ activeOrganizationId: string }>)
-        .then((w) => w.activeOrganizationId),
-    );
-  const before = await active();
+  await page.getByRole("button", { name: "Accounts, 1 account shown" }).waitFor();
+  await support.waitFor({ state: "detached" });
+  await own.waitFor();
+  await page.getByRole("link", { name: "Inbox 1", exact: true }).waitFor();
 
-  await openModule(page, "Drive");
-  await page.waitForURL((url) => place(url) === "/files");
-  expect(await active()).toBe(before);
-  expect(await page.getByRole("link", { name: "Sent", exact: true }).count()).toBe(0);
-
-  await page.getByRole("link", { name: "Recents", exact: true }).click();
-  await page.waitForURL((url) => place(url) === "/files/recents");
-  const other = before === acme.orgId ? "Beta" : "Acme";
-  await page.route(/\/api\/(mailboxes|counts)/, () => undefined);
-  await page.getByRole("button", { name: /^Switch workspace, currently / }).click();
-  await page.getByRole("menuitem", { name: other }).click();
-  const otherSlug = other === "Beta" ? beta.slug : acme.slug;
-  await page.waitForURL((url) => url.pathname.startsWith(`/${otherSlug}/files`), {
-    timeout: 8_000,
-  });
-  await page.getByRole("button", { name: `Switch workspace, currently ${other}` }).waitFor();
-  await page.unroute(/\/api\/(mailboxes|counts)/);
-  expect(place(page.url())).toBe("/files/recents");
-  await expect.poll(active).toBe(other === "Beta" ? beta.orgId : acme.orgId);
-
-  await openModule(page, "Calendar");
-  await page.waitForURL((url) => place(url) === "/calendar");
-  await page.goto(page.url().replace(/\/calendar.*$/, "/calendar?date=2026-11-24&view=day"));
-  const back = other === "Beta" ? "Acme" : "Beta";
-  await page.getByRole("button", { name: /^Switch workspace, currently / }).click();
-  await page.getByRole("menuitem", { name: back }).click();
-  await page.getByRole("button", { name: `Switch workspace, currently ${back}` }).waitFor();
-  const url = new URL(page.url());
-  expect(place(page.url())).toBe("/calendar");
-  expect(url.searchParams.get("date")).toBe("2026-11-24");
-  expect(url.searchParams.get("view")).toBe("day");
+  await page.reload();
+  await own.waitFor();
+  expect(await support.count()).toBe(0);
 });
 
-test("g then f, then Back, returns to the same list", async () => {
-  const { email } = await ana("gokeys");
+test("switching workspace keeps the list on screen", async () => {
+  const { email, acme, beta } = await ana("lists");
   const page = await openInbox(email);
-  await page.getByRole("row").filter({ hasText: "Hello from Acme" }).waitFor();
+  await page.getByRole("link", { name: "Sent", exact: true }).click();
+  await page.waitForURL((url) => url.pathname === `/${acme.slug}/mail/sent`);
+  await page.getByRole("button", { name: "Switch workspace, currently Acme" }).click();
+  await page.getByRole("menuitem", { name: "Beta" }).click();
+  await expect.poll(() => new URL(page.url()).pathname).toBe(`/${beta.slug}/mail/sent`);
+});
 
-  await page.keyboard.press("g");
-  await page.keyboard.press("f");
-  await page.waitForURL((url) => place(url) === "/files");
-  await page.goBack();
-  await page.waitForURL((url) => place(url) === "/mail/inbox");
-  await page.getByRole("row").filter({ hasText: "Hello from Acme" }).waitFor();
-  expect(new URL(page.url()).searchParams.has("mailbox")).toBe(false);
+test("old links to Drive, Calendar, Meetings and Notifications land on the Inbox", async () => {
+  const { email, acme } = await ana("retired");
+  const page = await openInbox(email);
+  for (const old of ["files", "calendar", "meetings", "notifications"]) {
+    await page.goto(new URL(`/${acme.slug}/${old}`, String(worker.url)).toString());
+    await page.getByRole("row").filter({ hasText: "Hello from Acme" }).waitFor();
+    expect(place(page.url())).toBe("/mail/inbox");
+  }
 });
 
 test("a thread from another workspace, opened by link, moves to its workspace and shows new mail live", async () => {
@@ -442,8 +422,8 @@ function watchSockets(page: Page, orgId: string) {
 }
 
 async function sendNewMail(page: Page, address: string) {
-  await page.getByRole("link", { name: "Compose" }).click();
-  const dialog = page.getByRole("region", { name: "New email" });
+  await page.getByRole("button", { name: "Compose" }).click();
+  const dialog = page.getByRole("dialog", { name: "New email" });
   await dialog.getByRole("button", { name: /^From / }).click();
   await page
     .getByRole("menuitemradio", { name: address })

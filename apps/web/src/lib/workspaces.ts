@@ -2,11 +2,9 @@ import { WORKSPACE_HEADER, type Member, type Workspace, type Workspaces } from "
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { api, auth, call } from "./api.ts";
 import { currentWorkspaceId, setCurrentWorkspaceId } from "./current-workspace.ts";
-import { MODULES, moduleById, moduleOf, under } from "./modules.ts";
 import { needsSetup } from "./onboarding.ts";
 import { keys } from "./query-keys.ts";
 import { authCall, sessionQuery } from "./session.ts";
-import { cancelUploads } from "./storage-uploads.ts";
 
 /**
  * `{ activeOrganizationId, workspaces }`: every org the user belongs to with its setup step and
@@ -66,16 +64,14 @@ const MAIL = new Set(["inbox", "later", "done", "archive", "all", "search", "com
 const MAIL_MORE = new Set(["drafts", "sent", "spam", "trash"]);
 
 /**
- * A path from before workspaces were in the URL (`/inbox/<id>`, `/files/my`, `/settings`), put
+ * A path from before workspaces were in the URL (`/inbox/<id>`, `/settings`), put
  * under `slug`: mail's lists move under `/mail`. Null when `pathname` is no such path.
  */
 export function legacyPath(slug: string, pathname: string) {
   const [first = ""] = pathname.split("/").filter(Boolean);
   const prefix = `/${encodeURIComponent(slug)}`;
   if (MAIL.has(first) || MAIL_MORE.has(first)) return `${prefix}/mail${pathname}`;
-  if (first === "settings" || MODULES.some((module) => module.root === `/${first}`))
-    return `${prefix}${pathname}`;
-  return null;
+  return first === "settings" ? `${prefix}${pathname}` : null;
 }
 
 const memberIn = (workspaceId: string) => [...keys.root, "member-in", workspaceId] as const;
@@ -108,8 +104,7 @@ let activating: Promise<void> = Promise.resolve();
 /**
  * Makes `workspace` this tab's: every API call names it, and every workspace query key carries it
  * (`query-keys.ts`), so nothing cached for another workspace can show here, and coming back to one
- * is served from its cache. Uploads still running go: they would land in the workspace left. The
- * session's member is read again for this workspace; when this tab already knows it (it was here
+ * is served from its cache. The session's member is read again for this workspace; when this tab already knows it (it was here
  * before, or `warmWorkspaces` read it) it shows at once and is checked behind. The session's
  * active organization follows without holding the switch, so the next load's preloads and anything
  * that names no workspace (iOS, Better Auth's defaults) agree with this tab.
@@ -119,7 +114,6 @@ let activating: Promise<void> = Promise.resolve();
 export async function enterWorkspace(client: QueryClient, workspace: Pick<Workspace, "id">) {
   const before = currentWorkspaceId();
   if (before === workspace.id) return false;
-  if (before) await cancelUploads();
   const session = await client.ensureQueryData(sessionQuery());
   if (session?.member) client.setQueryData(memberIn(session.member.orgId), session.member);
   setCurrentWorkspaceId(workspace.id);
@@ -159,56 +153,21 @@ export function placeInWorkspace(pathname: string) {
   return `/${pathname.split("/").slice(2).join("/")}`;
 }
 
-const LISTS = ["/mail/inbox", "/mail/archive"];
-const FILE_PLACES = [
-  "/files/home",
-  "/files/recents",
-  "/files/shared-with-me",
-  "/files/trash",
-  "/files/storage",
-];
+/** Whether `place` (`/mail/inbox/<id>`) is `root` or under it. */
+export const under = (place: string, root: string) =>
+  place === root || place.startsWith(`${root}/`);
+
+const LISTS = ["/mail/inbox", "/mail/archive", "/mail/drafts", "/mail/sent"];
 
 function samePlace(router: Navigator) {
-  const { pathname } = router.state.location;
-  const place = placeInWorkspace(pathname);
-  if (under(place, "/settings")) return place;
-  const module = moduleOf(pathname);
-  if (module === "mail") return sameList(router, undefined);
-  if (module === "files")
-    return FILE_PLACES.find((p) => under(place, p)) ?? moduleById(module).home;
-  if (module === "calendar") return calendarPlace(router);
-  return moduleById(module).home;
-}
-
-function calendarPlace(router: Navigator) {
-  const { date, view } = router.state.location.search as { date?: string; view?: string };
-  const query = new URLSearchParams();
-  if (date) query.set("date", date);
-  if (view) query.set("view", view);
-  return query.size ? `/calendar?${query}` : "/calendar";
-}
-
-function sameList(router: Navigator, mailbox: string | undefined) {
   const place = placeInWorkspace(router.state.location.pathname);
-  const search = router.state.location.search as { lane?: string; label?: string; view?: string };
-  const list = LISTS.find((l) => under(place, l)) ?? "/mail/inbox";
-  const inbox = list === "/mail/inbox" && !search.view;
-  const query = new URLSearchParams();
-  if (mailbox) query.set("mailbox", mailbox);
-  if (inbox && search.lane) query.set("lane", search.lane);
-  return query.size ? `${list}?${query}` : list;
+  if (under(place, "/settings")) return place;
+  const { lane } = router.state.location.search as { lane?: string };
+  const list = LISTS.find((each) => under(place, each)) ?? "/mail/inbox";
+  return lane && list === "/mail/inbox" ? `${list}?lane=${encodeURIComponent(lane)}` : list;
 }
 
-/**
- * `place` keeping `mailbox`, the mailbox the switcher shows, for the way back to mail: every
- * module's links carry it.
- */
-export const withMailbox = (place: string, mailbox: string | undefined) =>
-  mailbox
-    ? `${place}${place.includes("?") ? "&" : "?"}mailbox=${encodeURIComponent(mailbox)}`
-    : place;
-
-/** `place` (`/mail/inbox?lane=…`, `/files/my`) inside the workspace with this slug. */
+/** `place` (`/mail/inbox?lane=…`) inside the workspace with this slug. */
 export const workspaceHref = (slug: string, place: string) =>
   `/${encodeURIComponent(slug)}${place}`;
 
@@ -232,12 +191,4 @@ export async function openWorkspace(
     return;
   }
   await router.navigate({ href: at(workspace, samePlace(router)) });
-}
-
-/** Opens the same list for one of the workspace's mailboxes. */
-export async function openMailbox(
-  router: Navigator,
-  target: { workspace: Pick<Workspace, "slug">; mailboxId: string },
-) {
-  await router.navigate({ href: at(target.workspace, sameList(router, target.mailboxId)) });
 }

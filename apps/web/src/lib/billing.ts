@@ -33,7 +33,6 @@ export const startTrialMutation = (client: QueryClient) =>
       Promise.all([
         client.refetchQueries({ queryKey: keys.onboarding() }),
         client.refetchQueries({ queryKey: keys.billing() }),
-        client.invalidateQueries({ queryKey: keys.storageUsage() }),
       ]),
   });
 
@@ -63,11 +62,7 @@ export const changePlanMutation = (client: QueryClient) =>
   mutationOptions({
     meta: { handlesError: true },
     mutationFn: (choice: PlanChoice) => call(api.billing.plan.$post({ json: choice })),
-    onSuccess: () =>
-      Promise.all([
-        client.refetchQueries({ queryKey: keys.billing() }),
-        client.invalidateQueries({ queryKey: keys.storageUsage() }),
-      ]),
+    onSuccess: () => client.refetchQueries({ queryKey: keys.billing() }),
   });
 
 /** `mutate(returnPath)` leaves for the Stripe customer portal: card, interval, invoices, cancel. */
@@ -150,17 +145,16 @@ export function planOption(
   plan: {
     key: PlanKey;
     name: string | null;
-    limits: { members: number; storageGb: number; meetingMinutes: number };
+    limits: { members: number; mailboxes: number };
     prices: Record<Interval, { amount: number; currency: string } | null>;
   },
   interval: Interval,
 ) {
   const price = plan.prices[interval];
-  const hours = Math.round(plan.limits.meetingMinutes / 60);
   return {
     id: plan.key,
     label: plan.name ?? (plan.key === "team" ? "Team" : "Business"),
     price: price ? `${formatPrice(price)} a ${interval}` : null,
-    holds: `${plan.limits.members} members · ${plan.limits.storageGb} GB · ${hours} h meetings`,
+    holds: `${plan.limits.members} members · ${plan.limits.mailboxes} inboxes`,
   };
 }

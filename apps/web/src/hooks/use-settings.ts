@@ -9,13 +9,11 @@ const SETTINGS_PAGES = [
   "notifications",
   "accounts",
   "forwarding",
-  "sync",
   "general",
   "people",
   "inboxes",
   "shared",
   "billing",
-  "trash",
 ] as const;
 
 export type SettingsPageId = (typeof SETTINGS_PAGES)[number];

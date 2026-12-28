@@ -40,7 +40,7 @@ export async function connectAgent(
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
-      client_name: "Drive agent",
+      client_name: "Test agent",
       redirect_uris: [REDIRECT_URI],
       token_endpoint_auth_method: "none",
       grant_types: ["authorization_code", "refresh_token"],
@@ -88,7 +88,7 @@ export async function connectAgent(
     }),
   });
   const { access_token } = (await token.json()) as { access_token: string };
-  const client = new Client({ name: "e2e-drive-agent", version: "1.0.0" });
+  const client = new Client({ name: "e2e-agent", version: "1.0.0" });
   await client.connect(
     new StreamableHTTPClientTransport(at("/mcp"), {
       requestInit: { headers: { authorization: `Bearer ${access_token}` } },

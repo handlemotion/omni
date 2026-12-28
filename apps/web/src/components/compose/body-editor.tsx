@@ -58,6 +58,8 @@ const EXTENSIONS = [
 export interface BodyHandle {
   /** Puts plain text (a canned reply) at the caret. */
   insertText: (text: string) => void;
+  /** Shows images at the caret, as a paste does. */
+  insertImages: (files: File[]) => void;
   focus: () => void;
 }
 
@@ -85,6 +87,8 @@ export function BodyEditor(props: {
   readOnly?: boolean | undefined;
   autoFocus?: boolean | undefined;
   fill?: boolean | undefined;
+  /** The editor once it runs, for a formatting bar. */
+  onEditor?: ((editor: Editor | null) => void) | undefined;
 }) {
   const latest = useRef(props);
   latest.current = props;
@@ -115,6 +119,9 @@ export function BodyEditor(props: {
       })
       .run();
   };
+
+  const placeRef = useRef(place);
+  placeRef.current = place;
 
   const locked = useRef(!!props.readOnly);
   locked.current = !!props.readOnly;
@@ -184,9 +191,16 @@ export function BodyEditor(props: {
     [],
   );
 
+  const { onEditor } = props;
+  useEffect(() => {
+    onEditor?.(editor);
+    return () => onEditor?.(null);
+  }, [editor, onEditor]);
+
   useImperativeHandle(
     props.ref,
     () => ({
+      insertImages: (files) => editor && placeRef.current(editor, files),
       insertText: (text) => editor?.chain().focus().insertContent(textToHtml(text)).run(),
       focus: () => editor?.commands.focus(),
     }),

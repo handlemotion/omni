@@ -2,7 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { EmptyState } from "@/components/empty/empty-state";
 import { openSearch } from "@/components/search/command-menu";
 import { Button } from "@/components/ui/button";
-import { useOpenCompose } from "@/hooks/use-compose-pane.ts";
+import { openCompose } from "@/hooks/use-compose-pane.ts";
 import { activeCount } from "@/lib/thread-filters.ts";
 import type { ThreadFilter, ThreadView } from "@/lib/types.ts";
 import { useWorkspaceSlug } from "@/hooks/use-workspaces.ts";
@@ -47,7 +47,6 @@ const VIEW_PATH = {
 export function ThreadListEmpty(props: { filter: ThreadFilter }) {
   const navigate = useNavigate();
   const workspace = useWorkspaceSlug();
-  const openCompose = useOpenCompose();
   const { view, lane, label } = props.filter;
   const text = activeCount(props.filter)
     ? FILTERED_TEXT
@@ -57,19 +56,17 @@ export function ThreadListEmpty(props: { filter: ThreadFilter }) {
   const filtered = !!(lane || label || activeCount(props.filter));
   const clear = () => void navigate({ to: VIEW_PATH[view], params: { workspace }, search: {} });
   const next =
-    view === "all"
-      ? { label: "Compose", go: openCompose }
-      : view === "inbox"
-        ? { label: "Compose", go: openCompose }
-        : {
-            label: "Go to Inbox",
-            go: () =>
-              void navigate({
-                to: "/$workspace/mail/inbox",
-                params: { workspace },
-                search: {},
-              }),
-          };
+    view === "all" || view === "inbox"
+      ? { label: "Compose", go: () => openCompose() }
+      : {
+          label: "Go to Inbox",
+          go: () =>
+            void navigate({
+              to: "/$workspace/mail/inbox",
+              params: { workspace },
+              search: {},
+            }),
+        };
   return (
     <EmptyState
       figure={view === "archive" ? "cabinet" : "drawer"}

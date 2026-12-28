@@ -1,6 +1,5 @@
 import type { Message, Thread } from "@omni/client";
-import type { NewMessageDraft } from "@/hooks/use-compose-pane.ts";
-import { forwardSubject, replySubject, uploadContentId } from "@omni/mail-core/compose";
+import { forwardSubject, replySubject } from "@omni/mail-core/compose";
 import { useYourMailboxes } from "@/hooks/use-mailbox-identity.ts";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { DropZone } from "react-aria-components/DropZone";
@@ -13,7 +12,6 @@ import {
   IconTrash,
 } from "@/components/icons/central";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipTrigger } from "@/components/ui/tooltip";
 import { appToast } from "@/components/ui/toast";
 import { Menu, MenuDescription, MenuItem, MenuLabel, MenuTrigger } from "@/components/ui/menu";
@@ -36,77 +34,12 @@ import { AttachButton, ComposerFiles } from "./composer-files.tsx";
 import { useComposerState, type ReplyKind } from "./composer-state.tsx";
 import { RecipientField } from "./recipient-field.tsx";
 import { Toolbar } from "./toolbar.tsx";
-import { useNewMessage } from "./use-new-message.ts";
+import { asDraftAddresses, draftFiles, filesFromDraft, savedBody } from "./draft-content.ts";
 import { hasWords, sendable, startingContent } from "./compose-body.ts";
 import { offerUndoSend } from "./undo-send.ts";
 import { copyText } from "@/hooks/use-clipboard.ts";
 import { BodyEditor, type BodyContent, type BodyHandle } from "./body-editor.tsx";
-import {
-  carriedFiles,
-  editorHtml,
-  pastedFiles,
-  textToHtml,
-  uploadedImages,
-  wireHtml,
-} from "./body-html.ts";
-
-const savedBody = (saved: Draft) =>
-  ({
-    text: saved.bodyText,
-    html: saved.bodyHtml
-      ? editorHtml(
-          saved.bodyHtml,
-          saved.attachments.flatMap((a) => ("uploadId" in a && a.uploadId ? [a.uploadId] : [])),
-        )
-      : textToHtml(saved.bodyText),
-  }) satisfies BodyContent;
-
-const asDraftAddresses = (list: string[]) => list.map((address) => ({ name: null, address }));
-type DraftFile = { uploadId: string } | { attachmentId: string };
-const draftFiles = (files: ComposerFile[]) =>
-  files.flatMap((f) => {
-    const result: DraftFile[] =
-      f.attachment?.kind === "upload"
-        ? [{ uploadId: f.attachment.uploadId }]
-        : f.attachment?.kind === "attachment"
-          ? [{ attachmentId: f.attachment.attachmentId }]
-          : [];
-    return result;
-  }) satisfies DraftFile[];
-
-/** Files a saved draft carries, named from the thread where they came from an original. */
-export const filesFromDraft: (draft: Draft, messages?: Message[]) => ComposerFile[] = (
-  draft,
-  messages = [],
-) => {
-  const originals = messages.flatMap((m) => m.attachments);
-  return draft.attachments.map((a) => {
-    if ("attachmentId" in a && a.attachmentId) {
-      const original = originals.find((o) => o.id === a.attachmentId);
-      return {
-        id: a.attachmentId,
-        filename: original?.filename ?? "Attachment",
-        size: original?.size ?? 0,
-        mimeType: original?.mimeType ?? "",
-        status: "ready" as const,
-        progress: 1,
-        attachment: { kind: "attachment" as const, attachmentId: a.attachmentId },
-      };
-    }
-    const uploadId = "uploadId" in a ? (a.uploadId ?? "") : "";
-    const inline = draft.bodyHtml?.includes(`cid:${uploadContentId(uploadId)}`);
-    return {
-      id: uploadId,
-      ...(inline ? { inline: true } : {}),
-      filename: "Attached file",
-      size: 0,
-      mimeType: "",
-      status: "ready" as const,
-      progress: 1,
-      attachment: { kind: "upload" as const, uploadId },
-    };
-  });
-};
+import { carriedFiles, pastedFiles, textToHtml, uploadedImages, wireHtml } from "./body-html.ts";
 
 const originalFiles: (message: Message | undefined) => ComposerFile[] = (message) => {
   return (message?.attachments ?? [])
@@ -580,97 +513,6 @@ function KindMenu({ kind, onChange }: { kind: Kind; onChange: (next: Kind) => vo
   );
 }
 
-/**
- * New mail from one of your mailboxes. `initial` prefills it (deep links: `?to=&subject=`).
- * Sent mail has no thread until the mail service files it, so the form clears and the toast
- * offers undo.
- */
-export function NewMessageComposer(props: {
-  mailboxes: { id: string; address: string }[];
-  initial: {
-    mailboxId?: string | undefined;
-    to?: string | undefined;
-    subject?: string | undefined;
-  };
-  /** A bordered, rounded card on the page (full-screen compose), not the pane itself. */
-  island?: boolean;
-  /** An undone send's content, to start from instead of an empty message. */
-  restored?: NewMessageDraft | undefined;
-  /**
-   * Called once a send is queued. Without it the form clears for the next message; with it the
-   * caller closes the composer, and an undo gets the content back through `onUndone`.
-   */
-  onSent?: () => void;
-  /** Takes an undone send back; false when it can't, and the text goes to the clipboard. */
-  onUndone?: (draft: NewMessageDraft) => boolean;
-}) {
-  const mailboxId =
-    props.restored?.mailboxId || props.initial.mailboxId || props.mailboxes[0]?.id || "";
-  return mailboxId ? <NewMessage key={mailboxId} mailboxId={mailboxId} {...props} /> : null;
-}
-
-function NewMessage(props: {
-  mailboxId: string;
-  mailboxes: { id: string; address: string }[];
-  initial: { to?: string | undefined; subject?: string | undefined };
-  island?: boolean | undefined;
-  restored?: NewMessageDraft | undefined;
-  onSent?: (() => void) | undefined;
-  onUndone?: ((draft: NewMessageDraft) => boolean) | undefined;
-}) {
-  const m = useNewMessage(props);
-  const { files } = m;
-  return (
-    <ComposerFrame flat={!props.island} fill onFiles={(f) => void files.add(f)}>
-      <FromRow mailboxes={props.mailboxes} value={m.mailboxId} onChange={m.changeMailbox} />
-      <Recipients
-        to={m.to}
-        cc={m.cc}
-        bcc={m.bcc}
-        showCopies={m.showCopies}
-        onShowCopies={() => m.setShowCopies(true)}
-        autoFocus
-        onChange={(next) => {
-          if (next.to) m.setTo(next.to);
-          if (next.cc) m.setCc(next.cc);
-          if (next.bcc) m.setBcc(next.bcc);
-        }}
-      />
-      <div
-        data-composer-head
-        className="flex min-h-(--composer-row) items-center border-b px-[var(--composer-x,--spacing(3))]"
-      >
-        <Input
-          plain
-          size="sm"
-          aria-label="Subject"
-          placeholder="Subject"
-          value={m.subject}
-          onChange={(event) => m.setSubject(event.target.value)}
-        />
-      </div>
-      <BodyEditor
-        ref={m.textarea}
-        label="Message"
-        readOnly={!m.ready}
-        value={m.html}
-        onChange={m.setBody}
-        onImages={(images) => files.add(images, { inline: true })}
-        onFiles={(picked) => void files.add(picked)}
-        onSend={m.send}
-        fill
-      />
-      <ComposerFiles files={files.files} onRemove={files.remove} />
-      <Toolbar
-        start={<AttachButton onFiles={(f) => void files.add(f)} />}
-        canSend={m.canSend}
-        isPending={m.isPending}
-        onSend={m.send}
-      />
-    </ComposerFrame>
-  );
-}
-
 function composerRows(props: { row?: boolean | undefined; fill?: boolean | undefined }) {
   if (props.row)
     return "[--composer-row:--spacing(15)] [--composer-x:--spacing(4)] [--composer-y:--spacing(5)]";
@@ -696,6 +538,8 @@ export function FromRow(props: {
   mailboxes: { id: string; address: string }[];
   value: string;
   onChange: (id: string) => void;
+  /** At the row's end (the new-mail window's own controls). */
+  end?: ReactNode;
 }) {
   const yours = useYourMailboxes();
   const labelOf = (id: string) => yours.find((box) => box.id === id)?.label;
@@ -738,6 +582,7 @@ export function FromRow(props: {
       ) : (
         <span className="min-w-0 truncate ps-2 text-sm">{address}</span>
       )}
+      {props.end && <div className="ms-auto flex shrink-0 items-center">{props.end}</div>}
     </div>
   );
 }
@@ -762,8 +607,8 @@ export function ComposerFrame(props: {
       }}
       className={({ isDropTarget }) =>
         [
-          "flex flex-col bg-background outline-hidden",
-          props.flat ? "" : "rounded-xl border",
+          "flex flex-col outline-hidden",
+          props.flat ? "" : "rounded-xl border bg-background",
           props.fill ? "min-h-0 flex-1" : "",
           composerRows(props),
           isDropTarget ? (props.flat ? "ring-1 ring-ring ring-inset" : "border-ring") : "",

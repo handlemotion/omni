@@ -57,7 +57,7 @@ test("⌘K opens the command menu anywhere, finds a thread and marks it unread, 
   const page = await context.newPage();
   const menu = page.getByRole("dialog", { name: "Search and commands" });
 
-  await page.goto(new URL("/menu/files", origin).toString());
+  await page.goto(new URL("/menu/mail/sent", origin).toString());
   await page.getByRole("main").waitFor();
   await page.keyboard.press("Control+k");
   await menu.waitFor();
@@ -65,9 +65,9 @@ test("⌘K opens the command menu anywhere, finds a thread and marks it unread, 
   await menu.waitFor({ state: "hidden" });
 
   await page.keyboard.press("/");
-  await page.keyboard.type("shared with me");
+  await page.keyboard.type("archive");
   await page.keyboard.press("Enter");
-  await page.waitForURL(/\/files\/shared-with-me$/);
+  await page.waitForURL(/\/mail\/archive$/);
   await menu.waitFor({ state: "hidden" });
   await page.keyboard.press("/");
   await menu.getByRole("radio", { name: "Settings" }).click();
@@ -103,52 +103,10 @@ test("⌘K opens the command menu anywhere, finds a thread and marks it unread, 
     .getByLabel("Unread")
     .waitFor();
 
-  await page.goto(new URL("/menu/files", origin).toString());
-  await page.getByRole("main").waitFor();
-  const [spaceId, chowId, pageId] = await page.evaluate(async () => {
-    const post = async (path: string, body: object) => {
-      const res = await fetch(`/api/storage/${path}`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      return (await res.json()) as { node: { id: string } } & {
-        teamspace: { id: string };
-        upload: { id: string };
-      };
-    };
-    const space = (await post("teamspaces", { name: "Kitchen", private: true })).teamspace.id;
-    const recipes = (await post("folders", { name: "Recipes", teamspaceId: space })).node.id;
-    const chow = (await post("folders", { name: "Chow Mein", parentId: recipes })).node.id;
-    const { upload } = await post("uploads", {
-      name: "Notes",
-      size: 0,
-      mimeType: "text/vnd.omni.doc",
-      teamspaceId: space,
-    });
-    const native = (await post(`uploads/${upload.id}/complete`, {})).node.id;
-    await post("folders", { name: "Chow attachments", parentId: native });
-    return [space, chow, native];
-  });
-  await page.goto(new URL(`/menu/pages/t/${spaceId}/${pageId}`, origin).toString());
-  await page.waitForURL(new RegExp(`/files/t/${spaceId}/${pageId}$`));
-  await page.getByRole("row", { name: "Chow attachments" }).waitFor();
-  await page.goto(new URL(`/menu/files/t/${spaceId}`, origin).toString());
-  await page.getByRole("link", { name: "Search", exact: true }).click();
-  await menu.getByRole("radio", { name: "Drive", checked: true }).waitFor();
-  const searched = page.waitForResponse(
-    (response) => response.ok() && response.url().includes("/api/storage/search?q=chow"),
-  );
-  await page.keyboard.type("chow");
-  await searched;
-  await menu.getByRole("option", { name: "Chow Mein" }).waitFor();
-  await menu.getByRole("option", { name: "Chow attachments" }).waitFor();
-  const screenshot = process.env.COMMAND_MENU_SHOT;
-  if (screenshot) {
-    await menu.getByLabel("Searching", { exact: true }).waitFor({ state: "hidden" });
-    await menu.screenshot({ path: screenshot });
-  }
-  await menu.getByRole("option", { name: "Chow Mein" }).click();
-  await page.waitForURL(new RegExp(`/files/t/${spaceId}/${chowId}$`));
+  await page.keyboard.press("/");
+  await page.keyboard.type("freight");
+  await menu.getByRole("option", { name: "Search all mail for “freight”" }).click();
+  await page.waitForURL((url) => url.pathname === "/menu/mail/search");
+  expect(new URL(page.url()).searchParams.get("q")).toBe("freight");
   await context.close();
 });

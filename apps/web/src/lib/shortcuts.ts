@@ -1,5 +1,4 @@
 import { desktop } from "./desktop.ts";
-import { moduleOf, shellPlaceOf, type ModuleId, type ShellPlace } from "./modules.ts";
 
 /**
  * A key as `KeyboardEvent.key` reports it (`j`, `Enter`, `ArrowDown`, `?`), or `Mod+k`: ⌘ on a
@@ -12,10 +11,9 @@ const inDesktop = (...keys: KeySequence[]) =>
 const onWindows = desktop.platform === "windows";
 
 /**
- * Where a shortcut works: inside one module (`mail`, `files`, …) or on the settings
- * pages. A shortcut with no place works everywhere (go-to, ⌘K, `?`). See `useShortcut`.
+ * Where a shortcut works: in mail's lists and threads, or on the settings pages. A shortcut with no place works everywhere (go-to, ⌘K, `?`). See `useShortcut`.
  */
-type ShortcutPlace = ModuleId | ShellPlace;
+type ShortcutPlace = "mail" | "settings";
 
 export interface ShortcutDefinition {
   label: string;
@@ -63,7 +61,6 @@ export const SHORTCUTS = {
   },
   undo: { label: "Undo", group: "General", keys: [["z"]], command: true },
   goInbox: { label: "Inbox", group: "Go to", keys: [["g", "i"]], command: true },
-  goDrive: { label: "Drive", group: "Go to", keys: [["g", "f"]], command: true },
   compose: {
     label: "Compose",
     group: "General",
@@ -71,7 +68,6 @@ export const SHORTCUTS = {
     keys: [["c"], ...inDesktop(["Mod+n"])],
     command: true,
   },
-  newInDrive: { label: "New", group: "General", place: "files", keys: [["n"]] },
   search: { label: "Search", group: "General", keys: [["/"]] },
   commandMenu: { label: "Search and commands", group: "General", keys: [["Mod+k"]] },
   help: { label: "Keyboard shortcuts", group: "General", keys: [["?"]], command: true },
@@ -92,9 +88,10 @@ export const SHORTCUTS = {
 
 export type ShortcutId = keyof typeof SHORTCUTS;
 
-/** The place a path is in: settings, else the module it belongs to (`moduleOf`). */
+/** The place a path (`/<workspace>/…`) is in: settings, else mail. */
 export function placeOf(pathname: string) {
-  return (shellPlaceOf(pathname) ?? moduleOf(pathname)) satisfies ShortcutPlace;
+  const place: ShortcutPlace = pathname.split("/")[2] === "settings" ? "settings" : "mail";
+  return place;
 }
 
 /** The place shortcut `id` is bound to, or undefined when it works everywhere. */

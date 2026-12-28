@@ -105,22 +105,23 @@ test("Move to trash in an open email's header moves that email alone, not the ch
   const row = (name: RegExp) => page.getByRole("row", { name });
   await row(/Signed contract/).waitFor();
   const open = page.getByRole("region", { name: "Conversation" });
-  await row(/Venue options/).click();
-  await open.getByRole("heading", { name: "Venue options" }).waitFor();
   await row(/Quarterly numbers/).focus();
   await page.keyboard.press("x");
   await row(/Venue options/).focus();
   await page.keyboard.press("x");
   await page.getByText("2 selected").waitFor();
+  await page.keyboard.press("o");
+  await open.getByRole("heading", { name: "Venue options" }).waitFor();
 
   const saved = page.waitForResponse((r) => r.request().method() === "POST" && r.ok());
   await open.getByRole("button", { name: "Move to trash" }).click();
   await saved;
-  await row(/Venue options/).waitFor({ state: "detached" });
-  expect(await row(/Quarterly numbers/).count()).toBe(1);
   await expect
     .poll(() => open.getByRole("heading", { level: 2 }).textContent())
     .not.toBe("Venue options");
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await row(/Quarterly numbers/).waitFor();
+  expect(await row(/Venue options/).count()).toBe(0);
 });
 
 test("a Mark read the server refuses says what failed and what to do, and the row is not shown read", async () => {

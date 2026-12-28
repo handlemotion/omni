@@ -1,5 +1,7 @@
 # Wok pages in Drive
 
+> Dormant since Dec 28, 2026: the web app and `/mcp` are mail only (`docs/spec/modules.md`).
+
 A Wok page is a native document (`text/vnd.omni.doc`). Pages used to have their own module; it
 is retired, and pages live in Drive with everything else.
 

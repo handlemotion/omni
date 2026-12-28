@@ -1,11 +1,9 @@
 import { readFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import type { Client } from "@modelcontextprotocol/client";
 import { schema } from "@omni/db";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { connectAgent } from "./mcp-support.ts";
 import { startStorageStack, type StorageStack } from "./storage-support.ts";
 import { WEB_ORIGIN } from "./support.ts";
 
@@ -63,11 +61,6 @@ async function indexAll() {
   for (let run = 0; run < 3; run++) expect(await stack.cron("* * * * *")).toBe("ok");
 }
 
-async function search(agent: Client, query: string) {
-  const result = await agent.callTool({ name: "drive_search", arguments: { query } });
-  return (result.structuredContent as { results: { id: string; title: string }[] }).results;
-}
-
 async function textRow(nodeId: string) {
   const [row] = await stack.db
     .select()
@@ -75,47 +68,6 @@ async function textRow(nodeId: string) {
     .where(eq(schema.storageTexts.nodeId, nodeId));
   return row;
 }
-
-test("an agent finds a photo and a scanned PDF by the words in them", async () => {
-  const org = await stack.company("ocr");
-  const ana = await stack.member(org.id);
-  const made = await stack.api(ana.jar, "POST", "/teamspaces", { name: "Ana", private: true });
-  const teamspaceId = made.body.teamspace.id as string;
-  const receipt = await stack.upload(
-    ana.jar,
-    { teamspaceId },
-    "IMG_2041.jpg",
-    fixture("receipt.jpg"),
-    "image/jpeg",
-  );
-  const minutes = await stack.upload(
-    ana.jar,
-    { teamspaceId },
-    "scan-0001.pdf",
-    fixture("minutes-scan.pdf"),
-    "application/pdf",
-  );
-  await indexAll();
-
-  const sent = model.requests.map((r) => r.messages[0]!.content[0]!);
-  expect(sent.map((block) => block.type).toSorted()).toEqual(["document", "image"]);
-  expect(sent.find((block) => block.type === "image")?.source?.media_type).toBe("image/jpeg");
-
-  const agent = await connectAgent(stack.worker.url, ana.jar, {
-    scope: "openid mail:read drive:read",
-    workspace: org.id,
-  });
-  expect((await search(agent, "farolito")).map((hit) => hit.id)).toEqual([receipt.id]);
-  expect((await search(agent, "impermeabilización")).map((hit) => hit.id)).toEqual([minutes.id]);
-  const read = await agent.callTool({ name: "drive_fetch", arguments: { id: minutes.id } });
-  expect((read.structuredContent as { text: string }).text).toMatch(
-    /--- Page 2 ---\nAcuerdos y responsables/,
-  );
-
-  const calls = model.requests.length;
-  await indexAll();
-  expect(model.requests.length).toBe(calls);
-});
 
 test("a photo read before OCR was set up is read again, and a model outage is tried again later", async () => {
   const org = await stack.company("backfill");

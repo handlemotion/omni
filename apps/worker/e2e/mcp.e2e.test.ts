@@ -54,8 +54,7 @@ const at = (path: string) => new URL(path, worker.url);
 
 const NAVIGATION = { accept: "text/html", "sec-fetch-mode": "navigate" };
 
-const AGENT_SCOPES =
-  "mail:read mail:triage mail:draft drive:read drive:write meetings:read meetings:write calendar:read calendar:write";
+const AGENT_SCOPES = "mail:read mail:triage mail:draft";
 
 function challenged(response: Response) {
   return /scope="([^"]*)"/.exec(response.headers.get("www-authenticate") ?? "")?.[1]?.split(" ");
@@ -269,7 +268,7 @@ describe("discovery", () => {
     expect(server.token_endpoint_auth_methods_supported).toContain("none");
   });
 
-  test("a client that requests what the first challenge names can use Drive and mail tools", async () => {
+  test("a client that requests what the first challenge names can use every tool", async () => {
     const org = await createOrg(db, "challenged");
     await createMember(db, org.id, "kim@challenged.test");
     const jar = new CookieJar();
@@ -282,7 +281,7 @@ describe("discovery", () => {
     const scope = ["openid", ...challenged(first)!, "offline_access"].join(" ");
     const { access_token } = await connect(jar, { scope });
     for (const [name, args] of [
-      ["drive_search", { query: "plan" }],
+      ["search", { query: "plan" }],
       ["triage", { changes: [] }],
     ] as const) {
       const response = await legacyCall(access_token, {
@@ -293,6 +292,38 @@ describe("discovery", () => {
       });
       expect([name, response.status]).toEqual([name, 200]);
     }
+  });
+
+  test("a connection made for Drive, meetings and calendar tools keeps its mail and refreshes, with only mail tools", async () => {
+    const org = await createOrg(db, "retired");
+    await createMember(db, org.id, "rae@retired.test");
+    const jar = new CookieJar();
+    await signIn(worker, db, "rae@retired.test", jar);
+    const { access_token, refresh_token, clientId } = await connect(jar, {
+      scope: "openid offline_access mail:read drive:read drive:write meetings:read calendar:write",
+    });
+    const refreshed = await fetch(at("/api/auth/oauth2/token"), {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: refresh_token!,
+        client_id: clientId,
+        resource: RESOURCE,
+      }),
+    });
+    expect(refreshed.status).toBe(200);
+    const client = await agent(access_token);
+    const names = (await client.listTools()).tools.map((t) => t.name).toSorted();
+    await client.close();
+    expect(names).toEqual(["draft_reply", "fetch", "inbox", "report_feedback", "search", "triage"]);
+    const gone = await legacyCall(access_token, {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name: "drive_search", arguments: { query: "plan" } },
+    });
+    expect(gone.status).toBe(400);
   });
 
   test("signing in returns to the agent's authorization request", async () => {

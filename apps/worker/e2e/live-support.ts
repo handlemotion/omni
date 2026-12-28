@@ -1,4 +1,3 @@
-import type { Client } from "@modelcontextprotocol/client";
 import { expect } from "vitest";
 import type { StorageStack } from "./storage-support.ts";
 import { pushFrame, WEB_ORIGIN, type CookieJar } from "./support.ts";
@@ -95,10 +94,4 @@ export async function appendRaw(nodeId: string, record: Record<string, unknown>)
     },
   );
   expect(response.status).toBe(200);
-}
-
-export async function call(agent: Client, name: string, args: Record<string, unknown>) {
-  const result = await agent.callTool({ name, arguments: args });
-  if (result.isError) return { error: (result.content as { text: string }[])[0]!.text };
-  return result.structuredContent as Record<string, unknown>;
 }

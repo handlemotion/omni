@@ -7,7 +7,7 @@ import {
   DescriptionTerm,
 } from "@/components/ui/description-list";
 import { Dialog, DialogBody, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useOpenCompose } from "@/hooks/use-compose-pane.ts";
+import { openCompose } from "@/hooks/use-compose-pane.ts";
 import {
   useAnnouncement,
   useAvailableShortcuts,
@@ -15,7 +15,6 @@ import {
   useShortcutListener,
 } from "@/hooks/use-shortcuts.ts";
 import { keyLabel, SHORTCUT_IDS, SHORTCUTS, type KeySequence } from "@/lib/shortcuts.ts";
-import { useOpenModule } from "./module-switcher";
 import { useWorkspaceSlug } from "@/hooks/use-workspaces.ts";
 
 /**
@@ -27,15 +26,12 @@ export function KeyboardShortcuts() {
   const navigate = useNavigate();
   const workspace = useWorkspaceSlug();
   const [help, setHelp] = useState(false);
-  const openCompose = useOpenCompose();
   useShortcutListener();
-  useShortcut("compose", openCompose);
+  useShortcut("compose", () => openCompose());
   useShortcut(
     "goInbox",
     () => void navigate({ to: "/$workspace/mail/inbox", params: { workspace } }),
   );
-  const openModule = useOpenModule();
-  useShortcut("goDrive", () => openModule("files"));
   useShortcut("help", () => setHelp(true));
 
   return (

@@ -1,7 +1,6 @@
 import {
   IconMailOpen,
   IconCreditCard,
-  IconFolder,
   IconForward,
   IconInbox,
   IconKeyboard,
@@ -9,7 +8,6 @@ import {
   IconMailbox,
   IconSettings,
   IconShield,
-  IconTrash,
   IconUsersRound,
 } from "@/components/icons/central";
 import { type ComponentType, type CSSProperties, type ReactNode, useMemo } from "react";
@@ -17,7 +15,6 @@ import { Avatar } from "@/components/ui/avatar";
 import { useMember } from "@/hooks/use-session.ts";
 import type { SettingsPageId } from "@/hooks/use-settings.ts";
 import { useBilling } from "@/hooks/use-billing.ts";
-import { canSyncDrive } from "@/hooks/use-desktop-sync.ts";
 import { SHORTCUT_IDS, SHORTCUTS } from "@/lib/shortcuts.ts";
 import { isManager } from "./workspace-pages";
 
@@ -70,7 +67,7 @@ export const useAccountPages: () => PageDefinition[] = () => {
         id: "notifications",
         title: "Notifications",
         icon: glyph(IconMail),
-        terms: ["desktop", "alerts", "comments"],
+        terms: ["desktop", "alerts", "new mail"],
       },
       {
         id: "accounts",
@@ -95,16 +92,6 @@ export const useAccountPages: () => PageDefinition[] = () => {
         icon: glyph(IconForward),
         terms: ["crm", "attio", "hubspot", "bcc", "forwarding address", "copy"],
       },
-      ...(canSyncDrive
-        ? [
-            {
-              id: "sync" as const,
-              title: "Drive sync",
-              icon: glyph(IconFolder),
-              terms: ["finder", "files", "folder", "drive", "storage", "this mac", "offline"],
-            },
-          ]
-        : []),
       {
         id: "shortcuts",
         title: "Shortcuts",
@@ -151,12 +138,6 @@ export const WORKSPACE_PAGES: PageDefinition[] = [
     title: "Shared",
     icon: glyph(IconMailbox),
     terms: ["shared mailboxes", "access", "who can see", "team", "add mailbox", "hello"],
-  },
-  {
-    id: "trash",
-    title: "Trash",
-    icon: glyph(IconTrash),
-    terms: ["drive", "deleted", "restore", "delete forever", "files", "recover"],
   },
   {
     id: "billing",

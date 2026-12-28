@@ -1,5 +1,5 @@
 import { isOmniDoc } from "@omni/docs/file";
-import { useParams, useSearch } from "@tanstack/react-router";
+import { useParams } from "@tanstack/react-router";
 import { useMemo } from "react";
 import {
   driveOf,
@@ -8,7 +8,7 @@ import {
   type StorageNode,
   type StorageSpace,
 } from "@/lib/storage.ts";
-import { withMailbox, workspaceHref } from "@/lib/workspaces.ts";
+import { workspaceHref } from "@/lib/workspaces.ts";
 
 type Root = StorageSpace | DriveRoot;
 type Placed = Pick<StorageNode, "space" | "teamspaceId" | "parentId">;
@@ -24,11 +24,10 @@ const rootOf = (drive: Root) => (typeof drive === "string" ? { space: drive } : 
  * the workspace (`at`). Null on a page outside a workspace (a shared link).
  */
 export function useOptionalStorageLinks() {
-  const { mailbox } = useSearch({ strict: false }) as { mailbox?: string };
   const { workspace } = useParams({ strict: false }) as { workspace?: string };
   return useMemo(() => {
     if (!workspace) return null;
-    const link = (path: string) => workspaceHref(workspace, withMailbox(path, mailbox));
+    const link = (path: string) => workspaceHref(workspace, path);
     const folder = (drive: Root, id?: string) => link(drivePath(rootOf(drive), id));
     const inFolder = (node: Placed, open: "file" | "comments", id: string) => {
       const at = folder(driveOf(node), node.parentId ?? undefined);
@@ -39,7 +38,7 @@ export function useOptionalStorageLinks() {
         ? folder(driveOf(each), each.id)
         : inFolder(each, "file", each.id);
     return { at: link, folder, node, inFolder };
-  }, [mailbox, workspace]);
+  }, [workspace]);
 }
 
 export function useStorageLinks() {

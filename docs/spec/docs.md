@@ -1,5 +1,7 @@
 # Wok docs: Drive's own documents
 
+> Dormant since Dec 28, 2026: the web app and `/mcp` are mail only (`docs/spec/modules.md`).
+
 Nov 21, 2026 · Draft for review · Extends `docs/spec/v1.md` and `docs/spec/mcp.md` ("Docs")
 
 [Wok pages in Drive](pages.md) specifies how pages and their attachments show in Drive.

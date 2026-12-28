@@ -1,5 +1,4 @@
 import type { ThreadSummary } from "@omni/client";
-import { SearchButton } from "@/components/search/search-trigger";
 import { useLocation, useParams } from "@tanstack/react-router";
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { Selection } from "react-aria-components";
@@ -14,11 +13,11 @@ import { ThreadFilterChips } from "@/components/inbox/thread-filter";
 import { RowMenu } from "@/components/inbox/row-menu";
 import { EmptyState } from "@/components/empty/empty-state";
 import { ThreadListEmpty } from "@/components/inbox/list-empty";
-import { Button, PageBarActions } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { FluidHoverHighlight } from "@/components/ui/fluid-hover-highlight";
 import { GridList, GridListSection } from "@/components/ui/grid-list";
 import { Heading } from "@/components/ui/heading";
-import { PageNav } from "@/components/shell/page-nav";
+import { useAccounts } from "@/hooks/use-accounts.ts";
 import { useFluidHoverList } from "@/hooks/use-fluid-hover-list";
 import { useMarkAllReadShortcut } from "@/hooks/use-mail-actions.ts";
 import { useThreads } from "@/hooks/use-mail.ts";
@@ -71,6 +70,8 @@ interface ListProps {
 
 /** One view's threads (inbox, a label, all mail...), loading more as it scrolls. */
 export function ThreadList(props: ListProps & { filter: ThreadFilter }) {
+  const { filter: mailboxes } = useAccounts();
+  const filter: ThreadFilter = { ...props.filter, mailboxes };
   const {
     threads,
     hasNextPage,
@@ -80,9 +81,9 @@ export function ThreadList(props: ListProps & { filter: ThreadFilter }) {
     isError,
     isSuccess,
     refetch,
-  } = useThreads(props.filter);
+  } = useThreads(filter);
   const { lane, label } = props.filter;
-  useMarkAllReadShortcut(props.filter, threads, hasNextPage);
+  useMarkAllReadShortcut(filter, threads, hasNextPage);
   const rows = useMemo(
     () => threads.map((thread) => ({ ...toRow(thread), listLabel: label ?? lane })),
     [threads, lane, label],
@@ -150,14 +151,14 @@ export function List(
      * shows it.
      */
     loading?: boolean;
-    /** What the header says about the rows' order or scope, after the title. */
+    /** What the rows are of, above them (a search's words). */
     caption?: ReactNode;
     /** Loads the next page, called as the end of the list nears. */
     loadMore?: (() => void) | undefined;
     isLoadingMore?: boolean;
     /** The list keys (j/k, x, e, ...), for lists of threads. */
     shortcuts?: ShortcutsSource;
-    /** Shown in the header while rows are selected: what to do with them. */
+    /** Shown over the list's foot while rows are selected: what to do with them. */
     bulkActions?: (selection: { ids: string[]; clear: () => void }) => ReactNode;
     /** Shown in place of the rows when there are none (or they failed to load). */
     empty?: ReactNode;
@@ -212,27 +213,14 @@ export function List(
       <div className="relative flex min-h-0 flex-1">
         <section
           ref={listRef}
-          className={`flex min-w-0 flex-1 flex-col ${threadId ? "invisible absolute inset-0" : "relative"}`}
+          className={`flex min-w-0 flex-1 flex-col pt-2 ${threadId ? "invisible absolute inset-0" : "relative"}`}
         >
-          <header className="@container/list-head flex h-bar shrink-0 items-center gap-2 ps-5.5 pe-2">
-            <PageNav />
-            <Heading className="shrink-0 text-md whitespace-nowrap">{props.title}</Heading>
-            <span className="min-w-0 flex-1 truncate text-xs text-subtle-foreground">
+          <Heading className="sr-only">{props.title}</Heading>
+          {props.caption && (
+            <p className="flex h-bar shrink-0 items-center truncate px-5.5 text-sm text-muted-foreground">
               {props.caption}
-            </span>
-            {count > 0 && !props.bulkActions && (
-              <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
-                {count} selected
-              </span>
-            )}
-            <div className="flex min-w-0 items-center gap-1.5 *:shrink-0">
-              <PageBarActions>
-                <span className="flex md:hidden">
-                  <SearchButton />
-                </span>
-              </PageBarActions>
-            </div>
-          </header>
+            </p>
+          )}
 
           {props.filterBar}
           {props.afterHeader}
@@ -263,6 +251,13 @@ export function List(
                 </RowMenu>
               )}
             </ListSweepSlot>
+          )}
+          {count > 0 && !props.bulkActions && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center">
+              <span className="rounded-full border bg-background px-3 py-1 text-sm text-muted-foreground tabular-nums shadow-(--shadow-overlay)">
+                {count} selected
+              </span>
+            </div>
           )}
           {count > 0 && props.bulkActions && (
             <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center px-5">

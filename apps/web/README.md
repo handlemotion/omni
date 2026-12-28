@@ -27,20 +27,6 @@ opening a thread, loading older mail and scrolling in that Chromium against the 
 with the CPU slowed 4x (`scripts/bench.ts`). Run it before and after a performance change.
 `BENCH_LATENCY=80` adds a round trip to every request; `BENCH_H2=1` serves the app over HTTP/2 as
 production does (`wrangler dev` alone is HTTP/1.1, which queues the scripts six at a time).
-`pnpm bench:drive` does the same for Drive (`scripts/bench-drive.ts`): startup on My files,
-switching places, opening a folder, loading 3,000 files of a 5,000-file folder, scrolling them,
-and selecting one, against the seed's Drive (`perf:seed` makes it too).
-`pnpm bench:meetings` does it for Meetings (`scripts/bench-meetings.ts`), against a fresh seed of 340
-meetings in 60 groups with the database `BENCH_DB_LATENCY` ms away and a stand-in model that takes
-`BENCH_MODEL_MS` (default 3000) to write a group's summary: startup on Meetings and on a meeting's
-link, opening a meeting from the sidebar (straight, and after a 200 ms hover), back to one seen
-before, the Transcript tab of a 1,200-turn meeting (first turn, every turn, long tasks), back to
-Summary, and a series' page (its timeline, then its summary). `BENCH_CALLS=1` adds each API call's
-median time.
-`pnpm bench:preview` opens files in Drive's preview (a 12 MP photo, a PDF, a 6,000-function
-TypeScript file, a 5,000-row CSV, uploaded fresh each run): from the press until the panel shows,
-until the file's content shows, and until all of it has, the first time and again, and stepping
-with → between them (`scripts/bench-preview.ts`).
 
 ## Layout
 
@@ -63,25 +49,22 @@ Every page inside a workspace starts with its slug (`$ws` below); mail has its o
 `/mail` prefix. A path from before (`/inbox/<id>`, `/files/my`, `/settings`) is sent on under the
 session's workspace.
 
-| Path                                               | Search params                        | Loader                                           |
-| -------------------------------------------------- | ------------------------------------ | ------------------------------------------------ |
-| `/`                                                |                                      | redirect to the workspace's `/$ws/mail/inbox`    |
-| `/login`                                           | `redirect?`, `error?`                | signed-in members are sent on to `redirect`      |
-| `/invite/$invitationId`                            |                                      | the invitation (any signed-in user)              |
-| `/onboarding`                                      |                                      | setup status (may create, or finishing one)      |
-| `/$ws/mail/inbox`, `/$ws/mail/inbox/$threadId`     | `mailbox?`, `lane?`, `view?`, `tag?` | first page of the list; the thread               |
-| `/$ws/mail/later`, `/$ws/mail/later/$id`           | `mailbox?`                           | same, Later view                                 |
-| `/$ws/mail/done`, `/$ws/mail/done/$id`             | `mailbox?`                           | same, done view                                  |
-| `/$ws/mail/archive`, `/$ws/mail/archive/$id`       | `mailbox?`                           | same, archive view                               |
-| `/$ws/mail/all`, `/$ws/mail/all/$id`               | `mailbox?`                           | same, all mail                                   |
-| `/$ws/mail/{drafts,sent,spam,trash}[/$id]`         | `mailbox?`                           | same, those folders                              |
-| `/$ws/mail/search`, `/$ws/mail/search/$id`         | `q`, `mailbox?`                      | results for `q`; the thread                      |
-| `/$ws/mail/compose`                                | `mailbox?`, `to?`, `subject?`        | (mailboxes come from the shell)                  |
-| `/$ws/settings`, `/$ws/settings/$page`             |                                      | the settings page shown last (⌘. anywhere)       |
-| `/$ws/files/my`, `/$ws/files/my/$folderId`         | `mailbox?`                           | a folder of My files                             |
-| `/$ws/files/shared`, `/$ws/files/shared/$folderId` | `mailbox?`                           | a folder of Shared (companies only)              |
-| `/$ws/files/shared-with-me`, `/$ws/files/trash`    | `mailbox?`                           | what was shared with you; Trash                  |
-| `/s/$shareId`                                      | `node?`                              | a shared link, signed in or not; 404 → not found |
+| Path                                           | Search params                        | Loader                                           |
+| ---------------------------------------------- | ------------------------------------ | ------------------------------------------------ |
+| `/`                                            |                                      | redirect to the workspace's `/$ws/mail/inbox`    |
+| `/login`                                       | `redirect?`, `error?`                | signed-in members are sent on to `redirect`      |
+| `/invite/$invitationId`                        |                                      | the invitation (any signed-in user)              |
+| `/onboarding`                                  |                                      | setup status (may create, or finishing one)      |
+| `/$ws/mail/inbox`, `/$ws/mail/inbox/$threadId` | `mailbox?`, `lane?`, `view?`, `tag?` | first page of the list; the thread               |
+| `/$ws/mail/later`, `/$ws/mail/later/$id`       | `mailbox?`                           | same, Later view                                 |
+| `/$ws/mail/done`, `/$ws/mail/done/$id`         | `mailbox?`                           | same, done view                                  |
+| `/$ws/mail/archive`, `/$ws/mail/archive/$id`   | `mailbox?`                           | same, archive view                               |
+| `/$ws/mail/all`, `/$ws/mail/all/$id`           | `mailbox?`                           | same, all mail                                   |
+| `/$ws/mail/{drafts,sent,spam,trash}[/$id]`     | `mailbox?`                           | same, those folders                              |
+| `/$ws/mail/search`, `/$ws/mail/search/$id`     | `q`, `mailbox?`                      | results for `q`; the thread                      |
+| `/$ws/mail/compose`                            | `mailbox?`, `to?`, `subject?`        | opens the composer over the Inbox                |
+| `/$ws/settings`, `/$ws/settings/$page`         |                                      | the settings page shown last (⌘. anywhere)       |
+| `/s/$shareId`                                  | `node?`                              | a shared link, signed in or not; 404 → not found |
 
 Guards: `_authed` needs a user. `_authed/$workspace` resolves the slug, makes it the tab's
 workspace (`lib/workspaces.ts` `enterWorkspace`: every API call sends `omni-workspace`, every
@@ -149,14 +132,11 @@ browser says so or a request got no answer at all, online again when the API ans
 response, the socket opening, or a probe of `/api/me` with backoff). While offline, queries keep
 their data and actions pause after their optimistic update; they run when the connection is back,
 one at a time in the order they were made (one mutation `scope`), with the idempotency keys they
-started with. `useConnectivity()` gives `{ online, queued }`; the sidebar shows a small badge
-while offline. Queued actions live in memory: closing the tab while offline drops them.
+started with. `useConnectivity()` gives `{ online, queued }`; a small badge at the bottom left
+shows while offline. Queued actions live in memory: closing the tab while offline drops them.
 
 **Optimistic updates.** Archive, read/unread, later and done change every cached list and the
 thread at once (`lib/cache.ts`), then roll back if the request fails. Move just refetches.
-
-**Calendar task writes** show immediately and roll back on failure. A new task has a pending id
-until the Worker answers. Edits made before then wait for the real id.
 
 **Done and Later** are yours alone, even on a shared mailbox. Later has no
 time: a thread stays there until moved back (`useMoveToLater().mutate({ threadId, later })`). Pass the thread's
@@ -194,7 +174,9 @@ reconnects realtime for the new member. Any 401 does the same, which sends the u
 | `usePasskeys()`, `useAddPasskey()`, `useDeletePasskey()`                                                                                           | passkeys                                                                                         |
 | `useOnboarding()`, `useCreateWorkspace()`, `useAddDomain()`, `useCheckDomain()`, `useCreateMailboxes()`, `useFinishSetup()`, `useOnboardingExit()` | workspace setup (`hooks/use-onboarding.ts`)                                                      |
 | `useWorkspaces()`, `useOpenWorkspace()`, `useOpenMailbox()`                                                                                        | switcher (`hooks/use-workspaces.ts`)                                                             |
-| `useMailboxes()`, `useCounts()`                                                                                                                    | sidebar data                                                                                     |
+| `useMailboxes()`, `useCounts()`                                                                                                                    | inboxes and their counts                                                                         |
+| `useAccounts()`, `useShownCounts()`                                                                                                                | the accounts the lists show, `show(ids)`; the counts of those alone                              |
+| `openCompose(start?)`, `useComposeWindow()`                                                                                                        | the floating composer (`hooks/use-compose-pane.ts`)                                              |
 | `useThreads({ view, mailbox?, lane? })`                                                                                                            | `{ threads, fetchNextPage, hasNextPage, … }`                                                     |
 | `useThread(id)`, `useSuspenseThread(id)`                                                                                                           | `{ thread, pending, … }`                                                                         |
 | `useSearch(q, mailbox?)`                                                                                                                           | results                                                                                          |
@@ -215,9 +197,6 @@ reconnects realtime for the new member. Any 401 does the same, which sends the u
 | `useConversations(filter)`, `useConversationCounts()`                                                                                              | helpdesk lists (`conversations`, paging) and the navigation's counts                             |
 | `useThreadListShortcuts({ …, helpdesk: { filter, conversations } })`                                                                               | on a helpdesk list e/h/i resolve, snooze, assign to me (one bulk request, one undo)              |
 | `useBulkChange()`                                                                                                                                  | `run(threadIds, change, { mailboxId, tag?, undo? })`: one request per 100, failed rows roll back |
-| `useStorageList(place)`, `useStorageTrash()`, `useSharedWithMe()`, `useStorageLink(shareId, node?)`, `useStorageUsage()`                           | Storage: folders, Trash, shared with you, a link's contents, usage                               |
-| `useCreateFolder()`, `useChangeNode()`, `useTrashNode()`, `useRestoreNode()`, `useDeleteForever()`, `useUploads()`                                 | changes and uploads; pass `shareId` to go through a link's door (an Editor)                      |
-| `useStorageSharing(id)`, `usePutStoragePerson()`, `useRemoveStoragePerson()`, `useSetStorageLink()`                                                | who an item is shared with, and its link                                                         |
 | `useSlaSettings(mailboxId)`                                                                                                                        | `{ policies, businessHours, autoAssign }` for an inbox                                           |
 | `usePutSlaPolicy()`, `useDeleteSlaPolicy()`, `usePutBusinessHours()`, `useDeleteBusinessHours()`, `useSetAutoAssign()`                             | inbox SLA settings (owners and admins; optimistic, rollback)                                     |
 
@@ -229,7 +208,7 @@ Message HTML goes in a sandboxed iframe: `messageHtmlUrl(threadId, messageId)`; 
 `lib/shortcuts.ts` is the one definition: id, label, keys. The shell mounts one document listener
 (`useShortcutListener`) and the `?` list (`components/shell/keyboard-shortcuts.tsx`), both read
 from that table. A screen binds what a key does with `useShortcut(id, run)`. `/` and ⌘K are
-listed there but bound by the title-bar search popover; its command rows are `COMMAND_IDS`,
+listed there but bound by the search menu; its command rows are `COMMAND_IDS`,
 filtered by `useAvailableShortcuts()` (what the screen handles right now) and run with
 `runShortcut(id)`, so a command and its key can't disagree. Keys never fire in a field, a dialog
 or a menu, or when a focused widget already handled them (React Aria's list moves on the arrows

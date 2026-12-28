@@ -1,18 +1,11 @@
-import { connectRealtime, WORKSPACE_HEADER, type RealtimeEvent } from "@omni/client";
+import { connectRealtime } from "@omni/client";
 import type { QueryClient } from "@tanstack/react-query";
-import { api, call } from "./api.ts";
 import { onWake } from "./connectivity.ts";
-import {
-  claimThread,
-  createNotifier,
-  shouldShow,
-  showNotification,
-} from "./desktop-notifications.ts";
+import { claimThread, shouldShow, showNotification } from "./desktop-notifications.ts";
 import { threadQuery } from "./mail-queries.ts";
-import { NOTIFICATION_PAGE_SIZE } from "./notifications.ts";
 
-/** What a click opens: a thread, the workspace's inbox, or its notifications (`panel`). */
-export type WatchTarget = { orgId: string; threadId?: string; panel?: boolean };
+/** What a click opens: a thread, or the workspace's inbox. */
+export type WatchTarget = { orgId: string; threadId?: string };
 
 const ONE_BY_ONE = 3;
 
@@ -35,31 +28,12 @@ export function watchWorkspaces(
 }
 
 function watchWorkspace(client: QueryClient, orgId: string, options: WatchOptions) {
-  const notify = createNotifier(orgId, (notice) =>
-    options.open(notice.threadId ? { orgId, threadId: notice.threadId } : { orgId, panel: true }),
-  );
-  const readNotifications = () =>
-    call(
-      api.notifications.$get(
-        { query: { unread: "true", limit: String(NOTIFICATION_PAGE_SIZE) } },
-        { headers: { [WORKSPACE_HEADER]: orgId } },
-      ),
-    )
-      .then((page) => notify(page.notifications))
-      .catch((error: unknown) => console.warn("notifications: could not read", orgId, error));
-
-  const onEvent = (event: RealtimeEvent) => {
-    if (event.type === "notification") void readNotifications();
-    else if (event.type === "mail.arrived")
-      void announceMail(client, orgId, event.threadIds, options);
-  };
   const socket = connectRealtime({
     baseUrl: window.location.origin,
     orgId,
     watch: true,
-    onEvent,
-    onStatus: (status) => {
-      if (status === "open") void readNotifications();
+    onEvent: (event) => {
+      if (event.type === "mail.arrived") void announceMail(client, orgId, event.threadIds, options);
     },
   });
   const stopWaking = onWake(() => socket.wake());

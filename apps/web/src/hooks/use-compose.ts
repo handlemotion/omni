@@ -242,7 +242,7 @@ const AUTOSAVE_MS = 800;
  * A shared draft for one composer (drafts live in Postgres, everyone on the inbox sees
  * them). `draft` is the saved one this composer resumes, if any. `save(content)` autosaves
  * (creating the draft on the first change); a teammate's newer save wins and comes back through
- * `onConflict`. `discard()` deletes it; `id` is what a send passes as `draftId`.
+ * `onConflict`. `discard()` deletes it; `currentId()` names it once it is saved.
  */
 export function useDraft(
   where: Omit<NewDraft, keyof DraftContent> & { threadId?: string | undefined },
@@ -251,20 +251,26 @@ export function useDraft(
     enabled?: boolean;
     /** Resume only a draft for `sourceMessageId` (a forward always does; a reply to a chosen message). */
     matchSource?: boolean;
+    /** The draft a new message goes on with; without it a new message starts a draft of its own. */
+    resume?: Draft | undefined;
   } = {},
 ) {
   const client = useQueryClient();
+  const isNew = where.kind === "new";
   const list = useQuery({
     ...draftsQuery(where.threadId ? { threadId: where.threadId } : { mailboxId: where.mailboxId }),
-    enabled: options.enabled !== false,
+    enabled: !isNew && options.enabled !== false,
   });
   const matchSource = options.matchSource ?? where.kind === "forward";
-  const existing = list.data?.find(
-    (d) =>
-      d.kind === where.kind &&
-      (where.kind === "new" ? !d.threadId : true) &&
-      (matchSource && where.sourceMessageId ? d.sourceMessageId === where.sourceMessageId : true),
-  );
+  const existing = isNew
+    ? options.resume
+    : list.data?.find(
+        (d) =>
+          d.kind === where.kind &&
+          (matchSource && where.sourceMessageId
+            ? d.sourceMessageId === where.sourceMessageId
+            : true),
+      );
   const state = useRef<{ id?: string; version?: number; creating?: Promise<Draft | undefined> }>(
     {},
   );
@@ -396,9 +402,12 @@ export function useDraft(
 
   useEffect(() => () => void flush(), [flush]);
 
+  const currentId = useCallback(() => state.current.id, []);
+
   return {
     draft: existing,
-    isLoading: list.isLoading || list.isRefetching,
+    isLoading: !isNew && (list.isLoading || list.isRefetching),
+    currentId,
     save,
     flush,
     forget,

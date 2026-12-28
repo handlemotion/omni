@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { IconFolder, IconUserRound } from "@/components/icons/central";
+import { IconArchive } from "@/components/icons/central";
 import {
   IconBubble,
   IconBubbleAnnotation,
@@ -36,26 +36,7 @@ export const MAIL_PAGES: Page[] = [
   },
   { id: "drafts", title: "Drafts", icon: <IconWrite />, href: "/mail/drafts" },
   { id: "sent", title: "Sent", icon: <IconPaperPlane />, href: "/mail/sent" },
+  { id: "archive", title: "Archive", icon: <IconArchive />, href: "/mail/archive" },
   { id: "mail-trash", title: "Trash", icon: <IconTrash />, href: "/mail/trash" },
   { id: "spam", title: "Spam", icon: <IconWarning />, href: "/mail/spam" },
 ];
-
-/** Drive's places, as its nav has them. */
-export const drivePages: () => Page[] = () => {
-  return [
-    {
-      id: "drive",
-      title: "Drive",
-      icon: <IconFolder />,
-      href: "/files",
-      shortcut: "goDrive",
-    },
-    {
-      id: "shared-with-me",
-      title: "Shared with me",
-      icon: <IconUserRound />,
-      href: "/files/shared-with-me",
-    },
-    { id: "drive-trash", title: "Trash", icon: <IconTrash />, href: "/files/trash" },
-  ];
-};

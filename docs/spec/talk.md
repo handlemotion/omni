@@ -1,5 +1,7 @@
 # Talk: who is here, and a quick line to them
 
+> Dormant since Dec 28, 2026: the web app and `/mcp` are mail only (`docs/spec/modules.md`).
+
 Nov 22, 2026 · Draft · Extends `docs/spec/modules.md` ("What is shared") and `docs/spec/v1.md`
 (Drive)
 

@@ -4,7 +4,6 @@ import { useLocation, useParams, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect } from "react";
 import { threadQuery } from "../lib/mail-queries.ts";
 import {
-  openMailbox,
   inOtherWorkspace,
   openWorkspace,
   placeInWorkspace,
@@ -38,8 +37,8 @@ export function useWorkspaceSlug() {
 }
 
 /**
- * For links written as paths: `href("/files/my")` is that place in this page's workspace, and
- * `place` is where this page is inside it (`/files/my` on `/<slug>/files/my`).
+ * For links written as paths: `href("/mail/sent")` is that place in this page's workspace, and
+ * `place` is where this page is inside it (`/mail/sent` on `/<slug>/mail/sent`).
  */
 export function useWorkspacePaths() {
   const workspace = useWorkspaceSlug();
@@ -50,7 +49,7 @@ export function useWorkspacePaths() {
 
 /**
  * `mutate(workspace)` opens `/onboarding` when its setup is unfinished and you can finish it
- * (owner or admin), else the same place in the module on screen, in that workspace.
+ * (owner or admin), else the same list, in that workspace.
  */
 export function useOpenWorkspace() {
   const client = useQueryClient();
@@ -59,16 +58,6 @@ export function useOpenWorkspace() {
     meta: { handlesError: true },
     mutationFn: (workspace: Pick<Workspace, "id" | "slug" | "role" | "setup">) =>
       openWorkspace(client, router, workspace),
-  });
-}
-
-/** `mutate({ workspace, mailboxId })` opens the same list for that mailbox, in its workspace. */
-export function useOpenMailbox() {
-  const router = useRouter();
-  return useMutation({
-    meta: { handlesError: true },
-    mutationFn: (target: { workspace: Pick<Workspace, "slug">; mailboxId: string }) =>
-      openMailbox(router, target),
   });
 }
 

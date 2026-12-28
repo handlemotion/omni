@@ -20,18 +20,8 @@ import { Route as BookSlugRouteImport } from "./routes/book.$slug";
 import { Route as SShareIdRouteImport } from "./routes/s.$shareId";
 import { Route as SignRequestIdRouteImport } from "./routes/sign.$requestId";
 import { Route as AuthedWorkspaceSplatRouteImport } from "./routes/_authed/$workspace/$";
-import { Route as AuthedWorkspaceCalendarRouteImport } from "./routes/_authed/$workspace/calendar";
-import { Route as AuthedWorkspaceMeetingsRouteImport } from "./routes/_authed/$workspace/meetings";
-import { Route as AuthedWorkspaceNotificationsRouteImport } from "./routes/_authed/$workspace/notifications";
 import { Route as AuthedInviteInvitationIdRouteImport } from "./routes/_authed/invite.$invitationId";
 import { Route as AuthedOauthConsentRouteImport } from "./routes/_authed/oauth/consent";
-import { Route as AuthedWorkspaceFilesIndexRouteImport } from "./routes/_authed/$workspace/files/index";
-import { Route as AuthedWorkspaceFilesDraftsRouteImport } from "./routes/_authed/$workspace/files/drafts";
-import { Route as AuthedWorkspaceFilesHomeRouteImport } from "./routes/_authed/$workspace/files/home";
-import { Route as AuthedWorkspaceFilesRecentsRouteImport } from "./routes/_authed/$workspace/files/recents";
-import { Route as AuthedWorkspaceFilesSharedWithMeRouteImport } from "./routes/_authed/$workspace/files/shared-with-me";
-import { Route as AuthedWorkspaceFilesStorageRouteImport } from "./routes/_authed/$workspace/files/storage";
-import { Route as AuthedWorkspaceFilesTrashRouteImport } from "./routes/_authed/$workspace/files/trash";
 import { Route as AuthedWorkspaceMailArchiveRouteImport } from "./routes/_authed/$workspace/mail/archive";
 import { Route as AuthedWorkspaceMailComposeRouteImport } from "./routes/_authed/$workspace/mail/compose";
 import { Route as AuthedWorkspaceMailDraftsRouteImport } from "./routes/_authed/$workspace/mail/drafts";
@@ -40,17 +30,9 @@ import { Route as AuthedWorkspaceMailSearchRouteImport } from "./routes/_authed/
 import { Route as AuthedWorkspaceMailSentRouteImport } from "./routes/_authed/$workspace/mail/sent";
 import { Route as AuthedWorkspaceMailSpamRouteImport } from "./routes/_authed/$workspace/mail/spam";
 import { Route as AuthedWorkspaceMailTrashRouteImport } from "./routes/_authed/$workspace/mail/trash";
-import { Route as AuthedWorkspaceMeetingsIndexRouteImport } from "./routes/_authed/$workspace/meetings.index";
-import { Route as AuthedWorkspaceMeetingsIdRouteImport } from "./routes/_authed/$workspace/meetings.$id";
-import { Route as AuthedWorkspacePagesIndexRouteImport } from "./routes/_authed/$workspace/pages/index";
-import { Route as AuthedWorkspacePagesSplatRouteImport } from "./routes/_authed/$workspace/pages/$";
 import { Route as AuthedWorkspaceSettingsIndexRouteImport } from "./routes/_authed/$workspace/settings/index";
 import { Route as AuthedWorkspaceSettingsPageRouteImport } from "./routes/_authed/$workspace/settings/$page";
 import { Route as AuthedSettingsEmailsVerifyRouteImport } from "./routes/_authed/settings/emails.verify";
-import { Route as AuthedWorkspaceFilesMyIndexRouteImport } from "./routes/_authed/$workspace/files/my.index";
-import { Route as AuthedWorkspaceFilesMyFolderIdRouteImport } from "./routes/_authed/$workspace/files/my.$folderId";
-import { Route as AuthedWorkspaceFilesSharedIndexRouteImport } from "./routes/_authed/$workspace/files/shared.index";
-import { Route as AuthedWorkspaceFilesSharedFolderIdRouteImport } from "./routes/_authed/$workspace/files/shared.$folderId";
 import { Route as AuthedWorkspaceMailAllIndexRouteImport } from "./routes/_authed/$workspace/mail/all.index";
 import { Route as AuthedWorkspaceMailAllThreadIdRouteImport } from "./routes/_authed/$workspace/mail/all.$threadId";
 import { Route as AuthedWorkspaceMailArchiveThreadIdRouteImport } from "./routes/_authed/$workspace/mail/archive.$threadId";
@@ -60,9 +42,6 @@ import { Route as AuthedWorkspaceMailSearchThreadIdRouteImport } from "./routes/
 import { Route as AuthedWorkspaceMailSentThreadIdRouteImport } from "./routes/_authed/$workspace/mail/sent.$threadId";
 import { Route as AuthedWorkspaceMailSpamThreadIdRouteImport } from "./routes/_authed/$workspace/mail/spam.$threadId";
 import { Route as AuthedWorkspaceMailTrashThreadIdRouteImport } from "./routes/_authed/$workspace/mail/trash.$threadId";
-import { Route as AuthedWorkspaceMeetingsGKeyRouteImport } from "./routes/_authed/$workspace/meetings.g.$key";
-import { Route as AuthedWorkspaceFilesTTeamspaceIdIndexRouteImport } from "./routes/_authed/$workspace/files/t.$teamspaceId.index";
-import { Route as AuthedWorkspaceFilesTTeamspaceIdFolderIdRouteImport } from "./routes/_authed/$workspace/files/t.$teamspaceId.$folderId";
 
 const IndexRoute = IndexRouteImport.update({
   id: "/",
@@ -118,22 +97,6 @@ const AuthedWorkspaceSplatRoute = AuthedWorkspaceSplatRouteImport.update({
   path: "/$",
   getParentRoute: () => AuthedWorkspaceRoute,
 } as any);
-const AuthedWorkspaceCalendarRoute = AuthedWorkspaceCalendarRouteImport.update({
-  id: "/calendar",
-  path: "/calendar",
-  getParentRoute: () => AuthedWorkspaceRoute,
-} as any);
-const AuthedWorkspaceMeetingsRoute = AuthedWorkspaceMeetingsRouteImport.update({
-  id: "/meetings",
-  path: "/meetings",
-  getParentRoute: () => AuthedWorkspaceRoute,
-} as any);
-const AuthedWorkspaceNotificationsRoute =
-  AuthedWorkspaceNotificationsRouteImport.update({
-    id: "/notifications",
-    path: "/notifications",
-    getParentRoute: () => AuthedWorkspaceRoute,
-  } as any);
 const AuthedInviteInvitationIdRoute =
   AuthedInviteInvitationIdRouteImport.update({
     id: "/invite/$invitationId",
@@ -145,48 +108,6 @@ const AuthedOauthConsentRoute = AuthedOauthConsentRouteImport.update({
   path: "/oauth/consent",
   getParentRoute: () => AuthedRoute,
 } as any);
-const AuthedWorkspaceFilesIndexRoute =
-  AuthedWorkspaceFilesIndexRouteImport.update({
-    id: "/files/",
-    path: "/files/",
-    getParentRoute: () => AuthedWorkspaceRoute,
-  } as any);
-const AuthedWorkspaceFilesDraftsRoute =
-  AuthedWorkspaceFilesDraftsRouteImport.update({
-    id: "/files/drafts",
-    path: "/files/drafts",
-    getParentRoute: () => AuthedWorkspaceRoute,
-  } as any);
-const AuthedWorkspaceFilesHomeRoute =
-  AuthedWorkspaceFilesHomeRouteImport.update({
-    id: "/files/home",
-    path: "/files/home",
-    getParentRoute: () => AuthedWorkspaceRoute,
-  } as any);
-const AuthedWorkspaceFilesRecentsRoute =
-  AuthedWorkspaceFilesRecentsRouteImport.update({
-    id: "/files/recents",
-    path: "/files/recents",
-    getParentRoute: () => AuthedWorkspaceRoute,
-  } as any);
-const AuthedWorkspaceFilesSharedWithMeRoute =
-  AuthedWorkspaceFilesSharedWithMeRouteImport.update({
-    id: "/files/shared-with-me",
-    path: "/files/shared-with-me",
-    getParentRoute: () => AuthedWorkspaceRoute,
-  } as any);
-const AuthedWorkspaceFilesStorageRoute =
-  AuthedWorkspaceFilesStorageRouteImport.update({
-    id: "/files/storage",
-    path: "/files/storage",
-    getParentRoute: () => AuthedWorkspaceRoute,
-  } as any);
-const AuthedWorkspaceFilesTrashRoute =
-  AuthedWorkspaceFilesTrashRouteImport.update({
-    id: "/files/trash",
-    path: "/files/trash",
-    getParentRoute: () => AuthedWorkspaceRoute,
-  } as any);
 const AuthedWorkspaceMailArchiveRoute =
   AuthedWorkspaceMailArchiveRouteImport.update({
     id: "/mail/archive",
@@ -233,30 +154,6 @@ const AuthedWorkspaceMailTrashRoute =
     path: "/mail/trash",
     getParentRoute: () => AuthedWorkspaceRoute,
   } as any);
-const AuthedWorkspaceMeetingsIndexRoute =
-  AuthedWorkspaceMeetingsIndexRouteImport.update({
-    id: "/",
-    path: "/",
-    getParentRoute: () => AuthedWorkspaceMeetingsRoute,
-  } as any);
-const AuthedWorkspaceMeetingsIdRoute =
-  AuthedWorkspaceMeetingsIdRouteImport.update({
-    id: "/$id",
-    path: "/$id",
-    getParentRoute: () => AuthedWorkspaceMeetingsRoute,
-  } as any);
-const AuthedWorkspacePagesIndexRoute =
-  AuthedWorkspacePagesIndexRouteImport.update({
-    id: "/pages/",
-    path: "/pages/",
-    getParentRoute: () => AuthedWorkspaceRoute,
-  } as any);
-const AuthedWorkspacePagesSplatRoute =
-  AuthedWorkspacePagesSplatRouteImport.update({
-    id: "/pages/$",
-    path: "/pages/$",
-    getParentRoute: () => AuthedWorkspaceRoute,
-  } as any);
 const AuthedWorkspaceSettingsIndexRoute =
   AuthedWorkspaceSettingsIndexRouteImport.update({
     id: "/settings/",
@@ -274,30 +171,6 @@ const AuthedSettingsEmailsVerifyRoute =
     id: "/settings/emails/verify",
     path: "/settings/emails/verify",
     getParentRoute: () => AuthedRoute,
-  } as any);
-const AuthedWorkspaceFilesMyIndexRoute =
-  AuthedWorkspaceFilesMyIndexRouteImport.update({
-    id: "/files/my/",
-    path: "/files/my/",
-    getParentRoute: () => AuthedWorkspaceRoute,
-  } as any);
-const AuthedWorkspaceFilesMyFolderIdRoute =
-  AuthedWorkspaceFilesMyFolderIdRouteImport.update({
-    id: "/files/my/$folderId",
-    path: "/files/my/$folderId",
-    getParentRoute: () => AuthedWorkspaceRoute,
-  } as any);
-const AuthedWorkspaceFilesSharedIndexRoute =
-  AuthedWorkspaceFilesSharedIndexRouteImport.update({
-    id: "/files/shared/",
-    path: "/files/shared/",
-    getParentRoute: () => AuthedWorkspaceRoute,
-  } as any);
-const AuthedWorkspaceFilesSharedFolderIdRoute =
-  AuthedWorkspaceFilesSharedFolderIdRouteImport.update({
-    id: "/files/shared/$folderId",
-    path: "/files/shared/$folderId",
-    getParentRoute: () => AuthedWorkspaceRoute,
   } as any);
 const AuthedWorkspaceMailAllIndexRoute =
   AuthedWorkspaceMailAllIndexRouteImport.update({
@@ -353,24 +226,6 @@ const AuthedWorkspaceMailTrashThreadIdRoute =
     path: "/$threadId",
     getParentRoute: () => AuthedWorkspaceMailTrashRoute,
   } as any);
-const AuthedWorkspaceMeetingsGKeyRoute =
-  AuthedWorkspaceMeetingsGKeyRouteImport.update({
-    id: "/g/$key",
-    path: "/g/$key",
-    getParentRoute: () => AuthedWorkspaceMeetingsRoute,
-  } as any);
-const AuthedWorkspaceFilesTTeamspaceIdIndexRoute =
-  AuthedWorkspaceFilesTTeamspaceIdIndexRouteImport.update({
-    id: "/files/t/$teamspaceId/",
-    path: "/files/t/$teamspaceId/",
-    getParentRoute: () => AuthedWorkspaceRoute,
-  } as any);
-const AuthedWorkspaceFilesTTeamspaceIdFolderIdRoute =
-  AuthedWorkspaceFilesTTeamspaceIdFolderIdRouteImport.update({
-    id: "/files/t/$teamspaceId/$folderId",
-    path: "/files/t/$teamspaceId/$folderId",
-    getParentRoute: () => AuthedWorkspaceRoute,
-  } as any);
 
 export interface FileRoutesByFullPath {
   "/": typeof IndexRoute;
@@ -383,17 +238,8 @@ export interface FileRoutesByFullPath {
   "/s/$shareId": typeof SShareIdRoute;
   "/sign/$requestId": typeof SignRequestIdRoute;
   "/$workspace/$": typeof AuthedWorkspaceSplatRoute;
-  "/$workspace/calendar": typeof AuthedWorkspaceCalendarRoute;
-  "/$workspace/meetings": typeof AuthedWorkspaceMeetingsRouteWithChildren;
-  "/$workspace/notifications": typeof AuthedWorkspaceNotificationsRoute;
   "/invite/$invitationId": typeof AuthedInviteInvitationIdRoute;
   "/oauth/consent": typeof AuthedOauthConsentRoute;
-  "/$workspace/files/drafts": typeof AuthedWorkspaceFilesDraftsRoute;
-  "/$workspace/files/home": typeof AuthedWorkspaceFilesHomeRoute;
-  "/$workspace/files/recents": typeof AuthedWorkspaceFilesRecentsRoute;
-  "/$workspace/files/shared-with-me": typeof AuthedWorkspaceFilesSharedWithMeRoute;
-  "/$workspace/files/storage": typeof AuthedWorkspaceFilesStorageRoute;
-  "/$workspace/files/trash": typeof AuthedWorkspaceFilesTrashRoute;
   "/$workspace/mail/archive": typeof AuthedWorkspaceMailArchiveRouteWithChildren;
   "/$workspace/mail/compose": typeof AuthedWorkspaceMailComposeRoute;
   "/$workspace/mail/drafts": typeof AuthedWorkspaceMailDraftsRouteWithChildren;
@@ -402,16 +248,9 @@ export interface FileRoutesByFullPath {
   "/$workspace/mail/sent": typeof AuthedWorkspaceMailSentRouteWithChildren;
   "/$workspace/mail/spam": typeof AuthedWorkspaceMailSpamRouteWithChildren;
   "/$workspace/mail/trash": typeof AuthedWorkspaceMailTrashRouteWithChildren;
-  "/$workspace/meetings/$id": typeof AuthedWorkspaceMeetingsIdRoute;
-  "/$workspace/pages/$": typeof AuthedWorkspacePagesSplatRoute;
   "/$workspace/settings/$page": typeof AuthedWorkspaceSettingsPageRoute;
   "/settings/emails/verify": typeof AuthedSettingsEmailsVerifyRoute;
-  "/$workspace/files/": typeof AuthedWorkspaceFilesIndexRoute;
-  "/$workspace/meetings/": typeof AuthedWorkspaceMeetingsIndexRoute;
-  "/$workspace/pages/": typeof AuthedWorkspacePagesIndexRoute;
   "/$workspace/settings/": typeof AuthedWorkspaceSettingsIndexRoute;
-  "/$workspace/files/my/$folderId": typeof AuthedWorkspaceFilesMyFolderIdRoute;
-  "/$workspace/files/shared/$folderId": typeof AuthedWorkspaceFilesSharedFolderIdRoute;
   "/$workspace/mail/all/$threadId": typeof AuthedWorkspaceMailAllThreadIdRoute;
   "/$workspace/mail/archive/$threadId": typeof AuthedWorkspaceMailArchiveThreadIdRoute;
   "/$workspace/mail/drafts/$threadId": typeof AuthedWorkspaceMailDraftsThreadIdRoute;
@@ -420,12 +259,7 @@ export interface FileRoutesByFullPath {
   "/$workspace/mail/sent/$threadId": typeof AuthedWorkspaceMailSentThreadIdRoute;
   "/$workspace/mail/spam/$threadId": typeof AuthedWorkspaceMailSpamThreadIdRoute;
   "/$workspace/mail/trash/$threadId": typeof AuthedWorkspaceMailTrashThreadIdRoute;
-  "/$workspace/meetings/g/$key": typeof AuthedWorkspaceMeetingsGKeyRoute;
-  "/$workspace/files/my/": typeof AuthedWorkspaceFilesMyIndexRoute;
-  "/$workspace/files/shared/": typeof AuthedWorkspaceFilesSharedIndexRoute;
   "/$workspace/mail/all/": typeof AuthedWorkspaceMailAllIndexRoute;
-  "/$workspace/files/t/$teamspaceId/$folderId": typeof AuthedWorkspaceFilesTTeamspaceIdFolderIdRoute;
-  "/$workspace/files/t/$teamspaceId/": typeof AuthedWorkspaceFilesTTeamspaceIdIndexRoute;
 }
 export interface FileRoutesByTo {
   "/": typeof IndexRoute;
@@ -438,16 +272,8 @@ export interface FileRoutesByTo {
   "/s/$shareId": typeof SShareIdRoute;
   "/sign/$requestId": typeof SignRequestIdRoute;
   "/$workspace/$": typeof AuthedWorkspaceSplatRoute;
-  "/$workspace/calendar": typeof AuthedWorkspaceCalendarRoute;
-  "/$workspace/notifications": typeof AuthedWorkspaceNotificationsRoute;
   "/invite/$invitationId": typeof AuthedInviteInvitationIdRoute;
   "/oauth/consent": typeof AuthedOauthConsentRoute;
-  "/$workspace/files/drafts": typeof AuthedWorkspaceFilesDraftsRoute;
-  "/$workspace/files/home": typeof AuthedWorkspaceFilesHomeRoute;
-  "/$workspace/files/recents": typeof AuthedWorkspaceFilesRecentsRoute;
-  "/$workspace/files/shared-with-me": typeof AuthedWorkspaceFilesSharedWithMeRoute;
-  "/$workspace/files/storage": typeof AuthedWorkspaceFilesStorageRoute;
-  "/$workspace/files/trash": typeof AuthedWorkspaceFilesTrashRoute;
   "/$workspace/mail/archive": typeof AuthedWorkspaceMailArchiveRouteWithChildren;
   "/$workspace/mail/compose": typeof AuthedWorkspaceMailComposeRoute;
   "/$workspace/mail/drafts": typeof AuthedWorkspaceMailDraftsRouteWithChildren;
@@ -456,16 +282,9 @@ export interface FileRoutesByTo {
   "/$workspace/mail/sent": typeof AuthedWorkspaceMailSentRouteWithChildren;
   "/$workspace/mail/spam": typeof AuthedWorkspaceMailSpamRouteWithChildren;
   "/$workspace/mail/trash": typeof AuthedWorkspaceMailTrashRouteWithChildren;
-  "/$workspace/meetings/$id": typeof AuthedWorkspaceMeetingsIdRoute;
-  "/$workspace/pages/$": typeof AuthedWorkspacePagesSplatRoute;
   "/$workspace/settings/$page": typeof AuthedWorkspaceSettingsPageRoute;
   "/settings/emails/verify": typeof AuthedSettingsEmailsVerifyRoute;
-  "/$workspace/files": typeof AuthedWorkspaceFilesIndexRoute;
-  "/$workspace/meetings": typeof AuthedWorkspaceMeetingsIndexRoute;
-  "/$workspace/pages": typeof AuthedWorkspacePagesIndexRoute;
   "/$workspace/settings": typeof AuthedWorkspaceSettingsIndexRoute;
-  "/$workspace/files/my/$folderId": typeof AuthedWorkspaceFilesMyFolderIdRoute;
-  "/$workspace/files/shared/$folderId": typeof AuthedWorkspaceFilesSharedFolderIdRoute;
   "/$workspace/mail/all/$threadId": typeof AuthedWorkspaceMailAllThreadIdRoute;
   "/$workspace/mail/archive/$threadId": typeof AuthedWorkspaceMailArchiveThreadIdRoute;
   "/$workspace/mail/drafts/$threadId": typeof AuthedWorkspaceMailDraftsThreadIdRoute;
@@ -474,12 +293,7 @@ export interface FileRoutesByTo {
   "/$workspace/mail/sent/$threadId": typeof AuthedWorkspaceMailSentThreadIdRoute;
   "/$workspace/mail/spam/$threadId": typeof AuthedWorkspaceMailSpamThreadIdRoute;
   "/$workspace/mail/trash/$threadId": typeof AuthedWorkspaceMailTrashThreadIdRoute;
-  "/$workspace/meetings/g/$key": typeof AuthedWorkspaceMeetingsGKeyRoute;
-  "/$workspace/files/my": typeof AuthedWorkspaceFilesMyIndexRoute;
-  "/$workspace/files/shared": typeof AuthedWorkspaceFilesSharedIndexRoute;
   "/$workspace/mail/all": typeof AuthedWorkspaceMailAllIndexRoute;
-  "/$workspace/files/t/$teamspaceId/$folderId": typeof AuthedWorkspaceFilesTTeamspaceIdFolderIdRoute;
-  "/$workspace/files/t/$teamspaceId": typeof AuthedWorkspaceFilesTTeamspaceIdIndexRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
@@ -494,17 +308,8 @@ export interface FileRoutesById {
   "/s/$shareId": typeof SShareIdRoute;
   "/sign/$requestId": typeof SignRequestIdRoute;
   "/_authed/$workspace/$": typeof AuthedWorkspaceSplatRoute;
-  "/_authed/$workspace/calendar": typeof AuthedWorkspaceCalendarRoute;
-  "/_authed/$workspace/meetings": typeof AuthedWorkspaceMeetingsRouteWithChildren;
-  "/_authed/$workspace/notifications": typeof AuthedWorkspaceNotificationsRoute;
   "/_authed/invite/$invitationId": typeof AuthedInviteInvitationIdRoute;
   "/_authed/oauth/consent": typeof AuthedOauthConsentRoute;
-  "/_authed/$workspace/files/drafts": typeof AuthedWorkspaceFilesDraftsRoute;
-  "/_authed/$workspace/files/home": typeof AuthedWorkspaceFilesHomeRoute;
-  "/_authed/$workspace/files/recents": typeof AuthedWorkspaceFilesRecentsRoute;
-  "/_authed/$workspace/files/shared-with-me": typeof AuthedWorkspaceFilesSharedWithMeRoute;
-  "/_authed/$workspace/files/storage": typeof AuthedWorkspaceFilesStorageRoute;
-  "/_authed/$workspace/files/trash": typeof AuthedWorkspaceFilesTrashRoute;
   "/_authed/$workspace/mail/archive": typeof AuthedWorkspaceMailArchiveRouteWithChildren;
   "/_authed/$workspace/mail/compose": typeof AuthedWorkspaceMailComposeRoute;
   "/_authed/$workspace/mail/drafts": typeof AuthedWorkspaceMailDraftsRouteWithChildren;
@@ -513,16 +318,9 @@ export interface FileRoutesById {
   "/_authed/$workspace/mail/sent": typeof AuthedWorkspaceMailSentRouteWithChildren;
   "/_authed/$workspace/mail/spam": typeof AuthedWorkspaceMailSpamRouteWithChildren;
   "/_authed/$workspace/mail/trash": typeof AuthedWorkspaceMailTrashRouteWithChildren;
-  "/_authed/$workspace/meetings/$id": typeof AuthedWorkspaceMeetingsIdRoute;
-  "/_authed/$workspace/pages/$": typeof AuthedWorkspacePagesSplatRoute;
   "/_authed/$workspace/settings/$page": typeof AuthedWorkspaceSettingsPageRoute;
   "/_authed/settings/emails/verify": typeof AuthedSettingsEmailsVerifyRoute;
-  "/_authed/$workspace/files/": typeof AuthedWorkspaceFilesIndexRoute;
-  "/_authed/$workspace/meetings/": typeof AuthedWorkspaceMeetingsIndexRoute;
-  "/_authed/$workspace/pages/": typeof AuthedWorkspacePagesIndexRoute;
   "/_authed/$workspace/settings/": typeof AuthedWorkspaceSettingsIndexRoute;
-  "/_authed/$workspace/files/my/$folderId": typeof AuthedWorkspaceFilesMyFolderIdRoute;
-  "/_authed/$workspace/files/shared/$folderId": typeof AuthedWorkspaceFilesSharedFolderIdRoute;
   "/_authed/$workspace/mail/all/$threadId": typeof AuthedWorkspaceMailAllThreadIdRoute;
   "/_authed/$workspace/mail/archive/$threadId": typeof AuthedWorkspaceMailArchiveThreadIdRoute;
   "/_authed/$workspace/mail/drafts/$threadId": typeof AuthedWorkspaceMailDraftsThreadIdRoute;
@@ -531,12 +329,7 @@ export interface FileRoutesById {
   "/_authed/$workspace/mail/sent/$threadId": typeof AuthedWorkspaceMailSentThreadIdRoute;
   "/_authed/$workspace/mail/spam/$threadId": typeof AuthedWorkspaceMailSpamThreadIdRoute;
   "/_authed/$workspace/mail/trash/$threadId": typeof AuthedWorkspaceMailTrashThreadIdRoute;
-  "/_authed/$workspace/meetings/g/$key": typeof AuthedWorkspaceMeetingsGKeyRoute;
-  "/_authed/$workspace/files/my/": typeof AuthedWorkspaceFilesMyIndexRoute;
-  "/_authed/$workspace/files/shared/": typeof AuthedWorkspaceFilesSharedIndexRoute;
   "/_authed/$workspace/mail/all/": typeof AuthedWorkspaceMailAllIndexRoute;
-  "/_authed/$workspace/files/t/$teamspaceId/$folderId": typeof AuthedWorkspaceFilesTTeamspaceIdFolderIdRoute;
-  "/_authed/$workspace/files/t/$teamspaceId/": typeof AuthedWorkspaceFilesTTeamspaceIdIndexRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
@@ -551,17 +344,8 @@ export interface FileRouteTypes {
     | "/s/$shareId"
     | "/sign/$requestId"
     | "/$workspace/$"
-    | "/$workspace/calendar"
-    | "/$workspace/meetings"
-    | "/$workspace/notifications"
     | "/invite/$invitationId"
     | "/oauth/consent"
-    | "/$workspace/files/drafts"
-    | "/$workspace/files/home"
-    | "/$workspace/files/recents"
-    | "/$workspace/files/shared-with-me"
-    | "/$workspace/files/storage"
-    | "/$workspace/files/trash"
     | "/$workspace/mail/archive"
     | "/$workspace/mail/compose"
     | "/$workspace/mail/drafts"
@@ -570,16 +354,9 @@ export interface FileRouteTypes {
     | "/$workspace/mail/sent"
     | "/$workspace/mail/spam"
     | "/$workspace/mail/trash"
-    | "/$workspace/meetings/$id"
-    | "/$workspace/pages/$"
     | "/$workspace/settings/$page"
     | "/settings/emails/verify"
-    | "/$workspace/files/"
-    | "/$workspace/meetings/"
-    | "/$workspace/pages/"
     | "/$workspace/settings/"
-    | "/$workspace/files/my/$folderId"
-    | "/$workspace/files/shared/$folderId"
     | "/$workspace/mail/all/$threadId"
     | "/$workspace/mail/archive/$threadId"
     | "/$workspace/mail/drafts/$threadId"
@@ -588,12 +365,7 @@ export interface FileRouteTypes {
     | "/$workspace/mail/sent/$threadId"
     | "/$workspace/mail/spam/$threadId"
     | "/$workspace/mail/trash/$threadId"
-    | "/$workspace/meetings/g/$key"
-    | "/$workspace/files/my/"
-    | "/$workspace/files/shared/"
-    | "/$workspace/mail/all/"
-    | "/$workspace/files/t/$teamspaceId/$folderId"
-    | "/$workspace/files/t/$teamspaceId/";
+    | "/$workspace/mail/all/";
   fileRoutesByTo: FileRoutesByTo;
   to:
     | "/"
@@ -606,16 +378,8 @@ export interface FileRouteTypes {
     | "/s/$shareId"
     | "/sign/$requestId"
     | "/$workspace/$"
-    | "/$workspace/calendar"
-    | "/$workspace/notifications"
     | "/invite/$invitationId"
     | "/oauth/consent"
-    | "/$workspace/files/drafts"
-    | "/$workspace/files/home"
-    | "/$workspace/files/recents"
-    | "/$workspace/files/shared-with-me"
-    | "/$workspace/files/storage"
-    | "/$workspace/files/trash"
     | "/$workspace/mail/archive"
     | "/$workspace/mail/compose"
     | "/$workspace/mail/drafts"
@@ -624,16 +388,9 @@ export interface FileRouteTypes {
     | "/$workspace/mail/sent"
     | "/$workspace/mail/spam"
     | "/$workspace/mail/trash"
-    | "/$workspace/meetings/$id"
-    | "/$workspace/pages/$"
     | "/$workspace/settings/$page"
     | "/settings/emails/verify"
-    | "/$workspace/files"
-    | "/$workspace/meetings"
-    | "/$workspace/pages"
     | "/$workspace/settings"
-    | "/$workspace/files/my/$folderId"
-    | "/$workspace/files/shared/$folderId"
     | "/$workspace/mail/all/$threadId"
     | "/$workspace/mail/archive/$threadId"
     | "/$workspace/mail/drafts/$threadId"
@@ -642,12 +399,7 @@ export interface FileRouteTypes {
     | "/$workspace/mail/sent/$threadId"
     | "/$workspace/mail/spam/$threadId"
     | "/$workspace/mail/trash/$threadId"
-    | "/$workspace/meetings/g/$key"
-    | "/$workspace/files/my"
-    | "/$workspace/files/shared"
-    | "/$workspace/mail/all"
-    | "/$workspace/files/t/$teamspaceId/$folderId"
-    | "/$workspace/files/t/$teamspaceId";
+    | "/$workspace/mail/all";
   id:
     | "__root__"
     | "/"
@@ -661,17 +413,8 @@ export interface FileRouteTypes {
     | "/s/$shareId"
     | "/sign/$requestId"
     | "/_authed/$workspace/$"
-    | "/_authed/$workspace/calendar"
-    | "/_authed/$workspace/meetings"
-    | "/_authed/$workspace/notifications"
     | "/_authed/invite/$invitationId"
     | "/_authed/oauth/consent"
-    | "/_authed/$workspace/files/drafts"
-    | "/_authed/$workspace/files/home"
-    | "/_authed/$workspace/files/recents"
-    | "/_authed/$workspace/files/shared-with-me"
-    | "/_authed/$workspace/files/storage"
-    | "/_authed/$workspace/files/trash"
     | "/_authed/$workspace/mail/archive"
     | "/_authed/$workspace/mail/compose"
     | "/_authed/$workspace/mail/drafts"
@@ -680,16 +423,9 @@ export interface FileRouteTypes {
     | "/_authed/$workspace/mail/sent"
     | "/_authed/$workspace/mail/spam"
     | "/_authed/$workspace/mail/trash"
-    | "/_authed/$workspace/meetings/$id"
-    | "/_authed/$workspace/pages/$"
     | "/_authed/$workspace/settings/$page"
     | "/_authed/settings/emails/verify"
-    | "/_authed/$workspace/files/"
-    | "/_authed/$workspace/meetings/"
-    | "/_authed/$workspace/pages/"
     | "/_authed/$workspace/settings/"
-    | "/_authed/$workspace/files/my/$folderId"
-    | "/_authed/$workspace/files/shared/$folderId"
     | "/_authed/$workspace/mail/all/$threadId"
     | "/_authed/$workspace/mail/archive/$threadId"
     | "/_authed/$workspace/mail/drafts/$threadId"
@@ -698,12 +434,7 @@ export interface FileRouteTypes {
     | "/_authed/$workspace/mail/sent/$threadId"
     | "/_authed/$workspace/mail/spam/$threadId"
     | "/_authed/$workspace/mail/trash/$threadId"
-    | "/_authed/$workspace/meetings/g/$key"
-    | "/_authed/$workspace/files/my/"
-    | "/_authed/$workspace/files/shared/"
-    | "/_authed/$workspace/mail/all/"
-    | "/_authed/$workspace/files/t/$teamspaceId/$folderId"
-    | "/_authed/$workspace/files/t/$teamspaceId/";
+    | "/_authed/$workspace/mail/all/";
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
@@ -794,27 +525,6 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthedWorkspaceSplatRouteImport;
       parentRoute: typeof AuthedWorkspaceRoute;
     };
-    "/_authed/$workspace/calendar": {
-      id: "/_authed/$workspace/calendar";
-      path: "/calendar";
-      fullPath: "/$workspace/calendar";
-      preLoaderRoute: typeof AuthedWorkspaceCalendarRouteImport;
-      parentRoute: typeof AuthedWorkspaceRoute;
-    };
-    "/_authed/$workspace/meetings": {
-      id: "/_authed/$workspace/meetings";
-      path: "/meetings";
-      fullPath: "/$workspace/meetings";
-      preLoaderRoute: typeof AuthedWorkspaceMeetingsRouteImport;
-      parentRoute: typeof AuthedWorkspaceRoute;
-    };
-    "/_authed/$workspace/notifications": {
-      id: "/_authed/$workspace/notifications";
-      path: "/notifications";
-      fullPath: "/$workspace/notifications";
-      preLoaderRoute: typeof AuthedWorkspaceNotificationsRouteImport;
-      parentRoute: typeof AuthedWorkspaceRoute;
-    };
     "/_authed/invite/$invitationId": {
       id: "/_authed/invite/$invitationId";
       path: "/invite/$invitationId";
@@ -828,55 +538,6 @@ declare module "@tanstack/react-router" {
       fullPath: "/oauth/consent";
       preLoaderRoute: typeof AuthedOauthConsentRouteImport;
       parentRoute: typeof AuthedRoute;
-    };
-    "/_authed/$workspace/files/": {
-      id: "/_authed/$workspace/files/";
-      path: "/files";
-      fullPath: "/$workspace/files/";
-      preLoaderRoute: typeof AuthedWorkspaceFilesIndexRouteImport;
-      parentRoute: typeof AuthedWorkspaceRoute;
-    };
-    "/_authed/$workspace/files/drafts": {
-      id: "/_authed/$workspace/files/drafts";
-      path: "/files/drafts";
-      fullPath: "/$workspace/files/drafts";
-      preLoaderRoute: typeof AuthedWorkspaceFilesDraftsRouteImport;
-      parentRoute: typeof AuthedWorkspaceRoute;
-    };
-    "/_authed/$workspace/files/home": {
-      id: "/_authed/$workspace/files/home";
-      path: "/files/home";
-      fullPath: "/$workspace/files/home";
-      preLoaderRoute: typeof AuthedWorkspaceFilesHomeRouteImport;
-      parentRoute: typeof AuthedWorkspaceRoute;
-    };
-    "/_authed/$workspace/files/recents": {
-      id: "/_authed/$workspace/files/recents";
-      path: "/files/recents";
-      fullPath: "/$workspace/files/recents";
-      preLoaderRoute: typeof AuthedWorkspaceFilesRecentsRouteImport;
-      parentRoute: typeof AuthedWorkspaceRoute;
-    };
-    "/_authed/$workspace/files/shared-with-me": {
-      id: "/_authed/$workspace/files/shared-with-me";
-      path: "/files/shared-with-me";
-      fullPath: "/$workspace/files/shared-with-me";
-      preLoaderRoute: typeof AuthedWorkspaceFilesSharedWithMeRouteImport;
-      parentRoute: typeof AuthedWorkspaceRoute;
-    };
-    "/_authed/$workspace/files/storage": {
-      id: "/_authed/$workspace/files/storage";
-      path: "/files/storage";
-      fullPath: "/$workspace/files/storage";
-      preLoaderRoute: typeof AuthedWorkspaceFilesStorageRouteImport;
-      parentRoute: typeof AuthedWorkspaceRoute;
-    };
-    "/_authed/$workspace/files/trash": {
-      id: "/_authed/$workspace/files/trash";
-      path: "/files/trash";
-      fullPath: "/$workspace/files/trash";
-      preLoaderRoute: typeof AuthedWorkspaceFilesTrashRouteImport;
-      parentRoute: typeof AuthedWorkspaceRoute;
     };
     "/_authed/$workspace/mail/archive": {
       id: "/_authed/$workspace/mail/archive";
@@ -934,34 +595,6 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthedWorkspaceMailTrashRouteImport;
       parentRoute: typeof AuthedWorkspaceRoute;
     };
-    "/_authed/$workspace/meetings/": {
-      id: "/_authed/$workspace/meetings/";
-      path: "/";
-      fullPath: "/$workspace/meetings/";
-      preLoaderRoute: typeof AuthedWorkspaceMeetingsIndexRouteImport;
-      parentRoute: typeof AuthedWorkspaceMeetingsRoute;
-    };
-    "/_authed/$workspace/meetings/$id": {
-      id: "/_authed/$workspace/meetings/$id";
-      path: "/$id";
-      fullPath: "/$workspace/meetings/$id";
-      preLoaderRoute: typeof AuthedWorkspaceMeetingsIdRouteImport;
-      parentRoute: typeof AuthedWorkspaceMeetingsRoute;
-    };
-    "/_authed/$workspace/pages/": {
-      id: "/_authed/$workspace/pages/";
-      path: "/pages";
-      fullPath: "/$workspace/pages/";
-      preLoaderRoute: typeof AuthedWorkspacePagesIndexRouteImport;
-      parentRoute: typeof AuthedWorkspaceRoute;
-    };
-    "/_authed/$workspace/pages/$": {
-      id: "/_authed/$workspace/pages/$";
-      path: "/pages/$";
-      fullPath: "/$workspace/pages/$";
-      preLoaderRoute: typeof AuthedWorkspacePagesSplatRouteImport;
-      parentRoute: typeof AuthedWorkspaceRoute;
-    };
     "/_authed/$workspace/settings/": {
       id: "/_authed/$workspace/settings/";
       path: "/settings";
@@ -982,34 +615,6 @@ declare module "@tanstack/react-router" {
       fullPath: "/settings/emails/verify";
       preLoaderRoute: typeof AuthedSettingsEmailsVerifyRouteImport;
       parentRoute: typeof AuthedRoute;
-    };
-    "/_authed/$workspace/files/my/": {
-      id: "/_authed/$workspace/files/my/";
-      path: "/files/my";
-      fullPath: "/$workspace/files/my/";
-      preLoaderRoute: typeof AuthedWorkspaceFilesMyIndexRouteImport;
-      parentRoute: typeof AuthedWorkspaceRoute;
-    };
-    "/_authed/$workspace/files/my/$folderId": {
-      id: "/_authed/$workspace/files/my/$folderId";
-      path: "/files/my/$folderId";
-      fullPath: "/$workspace/files/my/$folderId";
-      preLoaderRoute: typeof AuthedWorkspaceFilesMyFolderIdRouteImport;
-      parentRoute: typeof AuthedWorkspaceRoute;
-    };
-    "/_authed/$workspace/files/shared/": {
-      id: "/_authed/$workspace/files/shared/";
-      path: "/files/shared";
-      fullPath: "/$workspace/files/shared/";
-      preLoaderRoute: typeof AuthedWorkspaceFilesSharedIndexRouteImport;
-      parentRoute: typeof AuthedWorkspaceRoute;
-    };
-    "/_authed/$workspace/files/shared/$folderId": {
-      id: "/_authed/$workspace/files/shared/$folderId";
-      path: "/files/shared/$folderId";
-      fullPath: "/$workspace/files/shared/$folderId";
-      preLoaderRoute: typeof AuthedWorkspaceFilesSharedFolderIdRouteImport;
-      parentRoute: typeof AuthedWorkspaceRoute;
     };
     "/_authed/$workspace/mail/all/": {
       id: "/_authed/$workspace/mail/all/";
@@ -1074,47 +679,8 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthedWorkspaceMailTrashThreadIdRouteImport;
       parentRoute: typeof AuthedWorkspaceMailTrashRoute;
     };
-    "/_authed/$workspace/meetings/g/$key": {
-      id: "/_authed/$workspace/meetings/g/$key";
-      path: "/g/$key";
-      fullPath: "/$workspace/meetings/g/$key";
-      preLoaderRoute: typeof AuthedWorkspaceMeetingsGKeyRouteImport;
-      parentRoute: typeof AuthedWorkspaceMeetingsRoute;
-    };
-    "/_authed/$workspace/files/t/$teamspaceId/": {
-      id: "/_authed/$workspace/files/t/$teamspaceId/";
-      path: "/files/t/$teamspaceId";
-      fullPath: "/$workspace/files/t/$teamspaceId/";
-      preLoaderRoute: typeof AuthedWorkspaceFilesTTeamspaceIdIndexRouteImport;
-      parentRoute: typeof AuthedWorkspaceRoute;
-    };
-    "/_authed/$workspace/files/t/$teamspaceId/$folderId": {
-      id: "/_authed/$workspace/files/t/$teamspaceId/$folderId";
-      path: "/files/t/$teamspaceId/$folderId";
-      fullPath: "/$workspace/files/t/$teamspaceId/$folderId";
-      preLoaderRoute: typeof AuthedWorkspaceFilesTTeamspaceIdFolderIdRouteImport;
-      parentRoute: typeof AuthedWorkspaceRoute;
-    };
   }
 }
-
-interface AuthedWorkspaceMeetingsRouteChildren {
-  AuthedWorkspaceMeetingsIdRoute: typeof AuthedWorkspaceMeetingsIdRoute;
-  AuthedWorkspaceMeetingsIndexRoute: typeof AuthedWorkspaceMeetingsIndexRoute;
-  AuthedWorkspaceMeetingsGKeyRoute: typeof AuthedWorkspaceMeetingsGKeyRoute;
-}
-
-const AuthedWorkspaceMeetingsRouteChildren: AuthedWorkspaceMeetingsRouteChildren =
-  {
-    AuthedWorkspaceMeetingsIdRoute: AuthedWorkspaceMeetingsIdRoute,
-    AuthedWorkspaceMeetingsIndexRoute: AuthedWorkspaceMeetingsIndexRoute,
-    AuthedWorkspaceMeetingsGKeyRoute: AuthedWorkspaceMeetingsGKeyRoute,
-  };
-
-const AuthedWorkspaceMeetingsRouteWithChildren =
-  AuthedWorkspaceMeetingsRoute._addFileChildren(
-    AuthedWorkspaceMeetingsRouteChildren,
-  );
 
 interface AuthedWorkspaceMailArchiveRouteChildren {
   AuthedWorkspaceMailArchiveThreadIdRoute: typeof AuthedWorkspaceMailArchiveThreadIdRoute;
@@ -1221,15 +787,6 @@ const AuthedWorkspaceMailTrashRouteWithChildren =
 
 interface AuthedWorkspaceRouteChildren {
   AuthedWorkspaceSplatRoute: typeof AuthedWorkspaceSplatRoute;
-  AuthedWorkspaceCalendarRoute: typeof AuthedWorkspaceCalendarRoute;
-  AuthedWorkspaceMeetingsRoute: typeof AuthedWorkspaceMeetingsRouteWithChildren;
-  AuthedWorkspaceNotificationsRoute: typeof AuthedWorkspaceNotificationsRoute;
-  AuthedWorkspaceFilesDraftsRoute: typeof AuthedWorkspaceFilesDraftsRoute;
-  AuthedWorkspaceFilesHomeRoute: typeof AuthedWorkspaceFilesHomeRoute;
-  AuthedWorkspaceFilesRecentsRoute: typeof AuthedWorkspaceFilesRecentsRoute;
-  AuthedWorkspaceFilesSharedWithMeRoute: typeof AuthedWorkspaceFilesSharedWithMeRoute;
-  AuthedWorkspaceFilesStorageRoute: typeof AuthedWorkspaceFilesStorageRoute;
-  AuthedWorkspaceFilesTrashRoute: typeof AuthedWorkspaceFilesTrashRoute;
   AuthedWorkspaceMailArchiveRoute: typeof AuthedWorkspaceMailArchiveRouteWithChildren;
   AuthedWorkspaceMailComposeRoute: typeof AuthedWorkspaceMailComposeRoute;
   AuthedWorkspaceMailDraftsRoute: typeof AuthedWorkspaceMailDraftsRouteWithChildren;
@@ -1238,32 +795,14 @@ interface AuthedWorkspaceRouteChildren {
   AuthedWorkspaceMailSentRoute: typeof AuthedWorkspaceMailSentRouteWithChildren;
   AuthedWorkspaceMailSpamRoute: typeof AuthedWorkspaceMailSpamRouteWithChildren;
   AuthedWorkspaceMailTrashRoute: typeof AuthedWorkspaceMailTrashRouteWithChildren;
-  AuthedWorkspacePagesSplatRoute: typeof AuthedWorkspacePagesSplatRoute;
   AuthedWorkspaceSettingsPageRoute: typeof AuthedWorkspaceSettingsPageRoute;
-  AuthedWorkspaceFilesIndexRoute: typeof AuthedWorkspaceFilesIndexRoute;
-  AuthedWorkspacePagesIndexRoute: typeof AuthedWorkspacePagesIndexRoute;
   AuthedWorkspaceSettingsIndexRoute: typeof AuthedWorkspaceSettingsIndexRoute;
-  AuthedWorkspaceFilesMyFolderIdRoute: typeof AuthedWorkspaceFilesMyFolderIdRoute;
-  AuthedWorkspaceFilesSharedFolderIdRoute: typeof AuthedWorkspaceFilesSharedFolderIdRoute;
   AuthedWorkspaceMailAllThreadIdRoute: typeof AuthedWorkspaceMailAllThreadIdRoute;
-  AuthedWorkspaceFilesMyIndexRoute: typeof AuthedWorkspaceFilesMyIndexRoute;
-  AuthedWorkspaceFilesSharedIndexRoute: typeof AuthedWorkspaceFilesSharedIndexRoute;
   AuthedWorkspaceMailAllIndexRoute: typeof AuthedWorkspaceMailAllIndexRoute;
-  AuthedWorkspaceFilesTTeamspaceIdFolderIdRoute: typeof AuthedWorkspaceFilesTTeamspaceIdFolderIdRoute;
-  AuthedWorkspaceFilesTTeamspaceIdIndexRoute: typeof AuthedWorkspaceFilesTTeamspaceIdIndexRoute;
 }
 
 const AuthedWorkspaceRouteChildren: AuthedWorkspaceRouteChildren = {
   AuthedWorkspaceSplatRoute: AuthedWorkspaceSplatRoute,
-  AuthedWorkspaceCalendarRoute: AuthedWorkspaceCalendarRoute,
-  AuthedWorkspaceMeetingsRoute: AuthedWorkspaceMeetingsRouteWithChildren,
-  AuthedWorkspaceNotificationsRoute: AuthedWorkspaceNotificationsRoute,
-  AuthedWorkspaceFilesDraftsRoute: AuthedWorkspaceFilesDraftsRoute,
-  AuthedWorkspaceFilesHomeRoute: AuthedWorkspaceFilesHomeRoute,
-  AuthedWorkspaceFilesRecentsRoute: AuthedWorkspaceFilesRecentsRoute,
-  AuthedWorkspaceFilesSharedWithMeRoute: AuthedWorkspaceFilesSharedWithMeRoute,
-  AuthedWorkspaceFilesStorageRoute: AuthedWorkspaceFilesStorageRoute,
-  AuthedWorkspaceFilesTrashRoute: AuthedWorkspaceFilesTrashRoute,
   AuthedWorkspaceMailArchiveRoute: AuthedWorkspaceMailArchiveRouteWithChildren,
   AuthedWorkspaceMailComposeRoute: AuthedWorkspaceMailComposeRoute,
   AuthedWorkspaceMailDraftsRoute: AuthedWorkspaceMailDraftsRouteWithChildren,
@@ -1272,22 +811,10 @@ const AuthedWorkspaceRouteChildren: AuthedWorkspaceRouteChildren = {
   AuthedWorkspaceMailSentRoute: AuthedWorkspaceMailSentRouteWithChildren,
   AuthedWorkspaceMailSpamRoute: AuthedWorkspaceMailSpamRouteWithChildren,
   AuthedWorkspaceMailTrashRoute: AuthedWorkspaceMailTrashRouteWithChildren,
-  AuthedWorkspacePagesSplatRoute: AuthedWorkspacePagesSplatRoute,
   AuthedWorkspaceSettingsPageRoute: AuthedWorkspaceSettingsPageRoute,
-  AuthedWorkspaceFilesIndexRoute: AuthedWorkspaceFilesIndexRoute,
-  AuthedWorkspacePagesIndexRoute: AuthedWorkspacePagesIndexRoute,
   AuthedWorkspaceSettingsIndexRoute: AuthedWorkspaceSettingsIndexRoute,
-  AuthedWorkspaceFilesMyFolderIdRoute: AuthedWorkspaceFilesMyFolderIdRoute,
-  AuthedWorkspaceFilesSharedFolderIdRoute:
-    AuthedWorkspaceFilesSharedFolderIdRoute,
   AuthedWorkspaceMailAllThreadIdRoute: AuthedWorkspaceMailAllThreadIdRoute,
-  AuthedWorkspaceFilesMyIndexRoute: AuthedWorkspaceFilesMyIndexRoute,
-  AuthedWorkspaceFilesSharedIndexRoute: AuthedWorkspaceFilesSharedIndexRoute,
   AuthedWorkspaceMailAllIndexRoute: AuthedWorkspaceMailAllIndexRoute,
-  AuthedWorkspaceFilesTTeamspaceIdFolderIdRoute:
-    AuthedWorkspaceFilesTTeamspaceIdFolderIdRoute,
-  AuthedWorkspaceFilesTTeamspaceIdIndexRoute:
-    AuthedWorkspaceFilesTTeamspaceIdIndexRoute,
 };
 
 const AuthedWorkspaceRouteWithChildren = AuthedWorkspaceRoute._addFileChildren(

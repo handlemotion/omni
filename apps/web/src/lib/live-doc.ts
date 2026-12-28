@@ -13,7 +13,7 @@ import {
   removeAwarenessStates,
 } from "y-protocols/awareness";
 import * as Y from "yjs";
-import { memberChannel, sharedChannel, type LiveChannel, type SharedLive } from "./live-channel.ts";
+import { sharedChannel, type LiveChannel, type SharedLive } from "./live-channel.ts";
 
 export type { SharedLive } from "./live-channel.ts";
 
@@ -71,7 +71,7 @@ interface LiveDocOptions {
    * Opened through a share link by someone outside the workspace: its own socket, and a reader
    * that never seeds, snaps or saves (the Worker does, `docs/spec/live-sharing.md`).
    */
-  shared?: SharedLive | undefined;
+  shared: SharedLive;
   nodeId: string;
   /** The content version of the file as the editor read it. */
   contentVersion: number;
@@ -158,9 +158,7 @@ export class LiveDoc {
 
   constructor(options: LiveDocOptions) {
     this.options = options;
-    this.channel = options.shared
-      ? sharedChannel(options.shared, options.nodeId)
-      : memberChannel(options.orgId);
+    this.channel = sharedChannel(options.shared, options.nodeId);
     this.stops.push(
       this.channel.onEvent((event) => {
         if (event.nodeId !== this.options.nodeId) return;

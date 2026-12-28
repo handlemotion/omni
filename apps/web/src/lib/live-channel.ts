@@ -6,7 +6,6 @@ import {
 } from "@omni/client";
 import type { InferResponseType } from "hono/client";
 import { api, call } from "./api.ts";
-import { onDocEvent, onRealtimeOpen, sendRealtime } from "./realtime.ts";
 
 type ChannelEvent = Extract<
   RealtimeEvent,
@@ -29,22 +28,6 @@ export interface LiveChannel {
   onOpen(listener: () => void): () => void;
   close(): void;
 }
-
-export const memberChannel: (orgId: string) => LiveChannel = (orgId) => {
-  return {
-    send: (message) => void sendRealtime(orgId, message),
-    read: (nodeId, from) =>
-      call(
-        api.storage.files[":id"].live.$get({
-          param: { id: nodeId },
-          query: { from: String(from) },
-        }),
-      ),
-    onEvent: (listener) => onDocEvent(listener),
-    onOpen: (listener) => onRealtimeOpen((opened) => opened === orgId && listener()),
-    close: () => {},
-  };
-};
 
 export const sharedChannel: (shared: SharedLive, nodeId: string) => LiveChannel = (
   shared,

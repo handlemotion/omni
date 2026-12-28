@@ -10,7 +10,6 @@ import { cn } from "cn";
 import { useState } from "react";
 import { Skeleton } from "skullet/react";
 import { CardBrandMark } from "@/components/icons/card-brand-mark";
-import { StorageUsageSection } from "@/components/storage/storage-usage";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { appToast } from "@/components/ui/toast";
@@ -193,8 +192,6 @@ export function BillingPage() {
         </SettingsSection>
       )}
 
-      {(data === undefined || enabled) && <StorageUsageSection />}
-
       {(data === undefined || enabled) &&
         (manager ? (
           <>
@@ -367,11 +364,6 @@ function UsageGroup({ billing }: { billing: EnabledBilling }) {
     { label: "Domains", used: usage.domains, limit: limits.domains },
     { label: "Emails triaged", used: usage.triage, limit: limits.triage },
     { label: "Drafts and asks", used: usage.assist, limit: limits.assist },
-    {
-      label: "Meeting hours",
-      used: Math.round((usage.meetingMinutes / 60) * 10) / 10,
-      limit: limits.meetingMinutes / 60,
-    },
   ];
   return (
     <SettingsGroup>
