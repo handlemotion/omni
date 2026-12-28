@@ -7,7 +7,7 @@ import type { ThreadView } from "../lib/types.ts";
 import { offerUndo } from "../lib/undo.ts";
 import { usePrefetchThread } from "./use-mail.ts";
 import { useMarkRead, useMoveToTrash } from "./use-mail-actions.ts";
-import { announce, useShortcut } from "./use-shortcuts.ts";
+import { announce, EDITABLE, OWN_KEYS, useShortcut } from "./use-shortcuts.ts";
 import { useUndo } from "./use-undo.ts";
 
 const each =
@@ -31,7 +31,7 @@ export interface ThreadListActions {
 export function useThreadListShortcuts(options: {
   view: ThreadView;
   threads: ThreadSummary[];
-  /** The open thread, if any. It hides the list, so j/k open the neighbour. */
+  /** The open thread, if any. Its list stays beside it on desktop, so j/k and arrows open the neighbour. */
   threadId: string | undefined;
   href: (threadId: string) => string;
   selected: Selection;
@@ -100,9 +100,38 @@ export function useThreadListShortcuts(options: {
     prefetch(id);
     const ahead = ids[next + delta];
     if (ahead) prefetch(ahead);
-    if (threadId) open(id);
-    else focusRow(id);
+    cursorRef.current = id;
+    if (threadId) {
+      const keepFocus = !!listRef.current?.contains(document.activeElement);
+      open(id);
+      if (keepFocus) focusRow(id);
+    } else {
+      focusRow(id);
+    }
   };
+  const moveRef = useRef(move);
+  useEffect(() => {
+    moveRef.current = move;
+  });
+  const has = threads.length > 0;
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || !threadId || !has) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing) return;
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const delta = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+      if (!delta) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target?.closest("[data-key]")) return;
+      if (target.closest(EDITABLE) || target.closest(OWN_KEYS)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      moveRef.current(delta);
+    };
+    list.addEventListener("keydown", onKeyDown, true);
+    return () => list.removeEventListener("keydown", onKeyDown, true);
+  }, [listRef, threadId, has]);
 
   const targets = (row?: string) => {
     const checked = (id: string) => selected === "all" || selected.has(id);
@@ -143,7 +172,6 @@ export function useThreadListShortcuts(options: {
     }
   };
 
-  const has = threads.length > 0;
   useShortcut("next", () => move(1), has);
   useShortcut("previous", () => move(-1), has);
   useShortcut(

@@ -9,6 +9,7 @@ import { messageHtmlUrl } from "@/lib/urls.ts";
 
 const MAX_REFITS = 200;
 const RUNAWAY_STEPS = 3;
+const MIN_SIDE_PADDING = 12;
 
 const FRAME_DEFAULTS =
   'html{padding:8px 20px 20px}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}';
@@ -33,10 +34,27 @@ function frameClass(scheme: MessageScheme | undefined) {
   return `block w-full ${scheme === "light" ? "bg-paper" : ""}`;
 }
 
-function fitFrameWidth(frame: HTMLIFrameElement, doc: Document) {
-  if (doc.body.querySelector("table, [style*='max-width'], [style*='width']")) {
-    doc.documentElement.style.padding = "0";
+function hasOwnSidePadding(doc: Document) {
+  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+  let sawText = false;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (!node.textContent?.trim()) continue;
+    const parent = node.parentElement;
+    if (!parent || parent.getClientRects().length === 0) continue;
+    sawText = true;
+    let left = 0;
+    let right = 0;
+    for (let el: Element | null = parent; el && el !== doc.documentElement; el = el.parentElement) {
+      const cs = doc.defaultView?.getComputedStyle(el);
+      left += Number.parseFloat(cs?.paddingLeft ?? "0") || 0;
+      right += Number.parseFloat(cs?.paddingRight ?? "0") || 0;
+    }
+    if (left < MIN_SIDE_PADDING || right < MIN_SIDE_PADDING) return false;
   }
+  return sawText;
+}
+
+function fitFrameWidth(frame: HTMLIFrameElement, doc: Document) {
   const available = frame.clientWidth;
   doc.documentElement.style.zoom = "";
   const natural = Math.max(doc.documentElement.scrollWidth, doc.body.scrollWidth);
@@ -105,6 +123,10 @@ export function FullMessage({ threadId, messageId }: { threadId: string; message
     const onLoad = () => {
       loadRemoteImages(frame);
       applyFrameDefaults(frame);
+      const doc = frame.contentDocument;
+      if (doc?.documentElement && doc.body) {
+        doc.documentElement.style.padding = hasOwnSidePadding(doc) ? "0" : "";
+      }
       loaded.current = true;
       setScheme(applyMessageScheme(frame, darkRef.current));
       unroute();
