@@ -33,7 +33,10 @@ export async function fanOut(
   } = {},
 ) {
   const audience = await mailboxAudience(db, [...changes.keys()]);
-  const offlineByMailbox = new Map<string, { address: string; memberIds: string[] }>();
+  const offlineByMailbox = new Map<
+    string,
+    { orgId: string; address: string; memberIds: string[]; threadId?: string }
+  >();
   const deliveries: Promise<void>[] = [];
   for (const [mailboxId, threadSet] of changes) {
     const rows = audience.filter((row) => row.mailboxId === mailboxId);
@@ -43,6 +46,8 @@ export async function fanOut(
     const stub = realtimeOf(env, first.orgId);
     const arrived = options.arrived?.get(mailboxId);
     const previews = options.previews?.get(mailboxId);
+    const targetThreadId =
+      arrived?.size === 1 ? [...arrived][0] : threadIds.length === 1 ? threadIds[0] : undefined;
     deliveries.push(
       (async () => {
         const offline = await stub.send(
@@ -63,7 +68,12 @@ export async function fanOut(
           ],
         );
         if (options.push?.has(mailboxId) && offline.length > 0) {
-          offlineByMailbox.set(mailboxId, { address: first.address, memberIds: offline });
+          offlineByMailbox.set(mailboxId, {
+            orgId: first.orgId,
+            address: first.address,
+            memberIds: offline,
+            ...(targetThreadId ? { threadId: targetThreadId } : {}),
+          });
         }
       })(),
     );
@@ -78,12 +88,21 @@ export async function fanOut(
       const accepted = new Set(
         await membersAccepting(pushConn.db, allOffline, "customer_reply", "push"),
       );
-      const items = [...offlineByMailbox.values()].flatMap(({ address, memberIds }) => {
-        const pushTargets = memberIds.filter((id) => accepted.has(id));
-        return pushTargets.length > 0
-          ? [{ memberIds: pushTargets, title: address, body: "New message" }]
-          : [];
-      });
+      const items = [...offlineByMailbox.values()].flatMap(
+        ({ orgId, address, memberIds, threadId }) => {
+          const pushTargets = memberIds.filter((id) => accepted.has(id));
+          return pushTargets.length > 0
+            ? [
+                {
+                  memberIds: pushTargets,
+                  title: address,
+                  body: "New message",
+                  data: { orgId, ...(threadId ? { threadId } : {}) },
+                },
+              ]
+            : [];
+        },
+      );
       if (items.length > 0) await sendExpoPushes(pushConn.db, config, items);
     } finally {
       await pushConn.close({ timeout: 0 });
@@ -171,7 +190,10 @@ export async function notifyMembers(
     try {
       const pushTargets = await membersAccepting(pushConn.db, input.memberIds, input.kind, "push");
       if (pushTargets.length > 0) {
-        await sendExpoPush(pushConn.db, config, pushTargets, PUSH_COPY[input.kind]);
+        await sendExpoPush(pushConn.db, config, pushTargets, {
+          ...PUSH_COPY[input.kind],
+          data: { orgId: input.orgId, ...(input.threadId ? { threadId: input.threadId } : {}) },
+        });
       }
     } finally {
       await pushConn.close({ timeout: 0 });

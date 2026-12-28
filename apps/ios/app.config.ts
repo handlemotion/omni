@@ -6,6 +6,7 @@ const scheme = process.env.OMNI_IOS_SCHEME || "omni";
 const linkHost = process.env.OMNI_IOS_LINK_HOST;
 const easProjectId = process.env.OMNI_IOS_EAS_PROJECT_ID;
 const updateChannel = process.env.OMNI_IOS_UPDATE_CHANNEL || "production";
+const apsMode = updateChannel === "production" ? "production" : "development";
 
 const MICROPHONE_USE = "Wok listens while you dictate a search.";
 
@@ -38,6 +39,9 @@ const config: ExpoConfig = {
   plugins: [
     "expo-router",
     "expo-secure-store",
+    ...(easProjectId
+      ? [["expo-notifications", { mode: apsMode }] as [string, { mode: string }]]
+      : []),
     [
       "expo-splash-screen",
       { backgroundColor: "#ffffff", image: "./assets/splash-icon.png", imageWidth: 88 },

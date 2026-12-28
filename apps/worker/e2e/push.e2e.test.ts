@@ -115,6 +115,7 @@ describe("Expo push delivery", () => {
         to: deadToken,
         title: "Wok",
         body: "A conversation was assigned to you",
+        data: { orgId: org.id, threadId: thread.id },
         sound: "default",
         priority: "high",
       },
