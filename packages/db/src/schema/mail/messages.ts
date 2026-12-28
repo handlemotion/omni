@@ -232,6 +232,11 @@ export const messages = pgTable(
      */
     automated: boolean("automated").notNull().default(false),
     /**
+     * One-time verification or sign-in code chosen by Gemini Decision 2 during triage. Null when
+     * the message has none or has not been triaged yet.
+     */
+    verificationCode: text("verification_code"),
+    /**
      * When the Worker applied this message to its conversation (status rule, first response,
      * SLA). Claimed once, so a redelivered `message.created` cannot apply an old message again.
      */

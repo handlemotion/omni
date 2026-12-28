@@ -23,6 +23,8 @@ export const labels = pgTable(
     orgId: orgId(),
     memberId: memberId(),
     name: text("name").notNull(),
+    /** Optional member-written criteria for what mail belongs under this label. */
+    description: text("description"),
     /** A colour name from `LABEL_COLORS`, not a hex value. */
     color: text("color").notNull().default("gray"),
     /** An icon name from `LABEL_ICONS`. */
