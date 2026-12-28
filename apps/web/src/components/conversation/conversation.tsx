@@ -75,7 +75,7 @@ export function Conversation({ threadId }: { threadId: string }) {
 
   return (
     <section aria-label="Conversation" className={SECTION}>
-      <ConversationHeader thread={thread} subject={subject} />
+      <ConversationHeader thread={thread} />
       <ComposerProvider
         key={threadId}
         threadId={threadId}
@@ -88,9 +88,15 @@ export function Conversation({ threadId }: { threadId: string }) {
           className={`${SCROLLER} overflow-y-auto overscroll-none`}
         >
           <Column single={single}>
-            <Timeline key={threadId} thread={thread} messages={reader.shown} single={single} />
+            <Timeline
+              key={threadId}
+              thread={thread}
+              messages={reader.shown}
+              single={single}
+              subject={subject}
+            />
             {pending.map((send) => (
-              <PendingItem key={send.key} send={send} />
+              <PendingItem key={send.key} send={send} card={!single} />
             ))}
           </Column>
           <Foot
@@ -146,12 +152,17 @@ function isSingleEmail(thread: Thread | undefined, pending: number) {
 
 const SECTION = "flex min-w-0 flex-1 flex-col";
 const SCROLLER = "flex min-h-0 flex-1 flex-col";
-const COLUMN = `flex grow flex-col divide-y ${READING}`;
+const COLUMN_SINGLE = `flex grow flex-col ${READING}`;
+const COLUMN_THREAD = `flex grow flex-col gap-3 px-3 pt-3 ${READING}`;
 
 function Column({ single, children }: { single: boolean; children: ReactNode }) {
   const composer = useComposerState();
   const replying = !single && composer.email;
-  return <div className={`${COLUMN} ${replying ? "pb-6" : "pb-20"}`}>{children}</div>;
+  return (
+    <div className={`${single ? COLUMN_SINGLE : COLUMN_THREAD} ${replying ? "pb-6" : "pb-20"}`}>
+      {children}
+    </div>
+  );
 }
 
 function ConversationPlaceholder(props: { fetchStatus: FetchStatus; error: unknown }) {
@@ -193,7 +204,7 @@ function ConversationSkeleton() {
               </div>
             </div>
             <div className={`${SCROLLER} overflow-hidden`}>
-              <div className={COLUMN}>
+              <div className={COLUMN_THREAD}>
                 <MessageBones width="55%" />
                 <MessageBones width="25%" />
                 <MessageBones width="40%" />
@@ -220,8 +231,13 @@ function MessageBones({ width }: { width: string }) {
   );
 }
 
-function Timeline(props: { thread: Thread; messages: Message[]; single: boolean }) {
-  const { thread, messages, single } = props;
+function Timeline(props: {
+  thread: Thread;
+  messages: Message[];
+  single: boolean;
+  subject: string;
+}) {
+  const { thread, messages, single, subject } = props;
   const composer = useComposerState();
   const [unfolded, setUnfolded] = useState(false);
   const show = (id: string) => {
@@ -234,7 +250,8 @@ function Timeline(props: { thread: Thread; messages: Message[]; single: boolean 
       ? (composer.forwardId ?? composer.replyToId ?? messages.at(-1)?.id)
       : undefined;
   const byHeader = new Map(messages.map((m) => [m.messageIdHeader, m]));
-  const entries: { at: string; key: string; node: ReactNode }[] = messages.map((message) => ({
+  const sorted = messages.toSorted((a, b) => Date.parse(a.sentAt) - Date.parse(b.sentAt));
+  const entries: { at: string; key: string; node: ReactNode }[] = sorted.map((message, index) => ({
     at: message.sentAt,
     key: message.id,
     node: (
@@ -244,6 +261,9 @@ function Timeline(props: { thread: Thread; messages: Message[]; single: boolean 
           threadId={thread.id}
           message={message}
           self={thread.mailboxAddress}
+          subject={subject}
+          isFirst={index === 0}
+          card={!single}
           repliedTo={message.inReplyTo ? byHeader.get(message.inReplyTo) : undefined}
           onShow={show}
         />
@@ -251,7 +271,6 @@ function Timeline(props: { thread: Thread; messages: Message[]; single: boolean 
       </>
     ),
   }));
-  entries.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 
   const targetFolded =
     !!replyTargetId &&
@@ -281,7 +300,7 @@ function Timeline(props: { thread: Thread; messages: Message[]; single: boolean 
 
 function Entry({ children }: { children: ReactNode }) {
   return (
-    <div className="-mx-2 flex flex-col gap-3 px-2 [contain-intrinsic-size:auto_160px] [content-visibility:auto]">
+    <div className="flex flex-col gap-3 [contain-intrinsic-size:auto_160px] [content-visibility:auto]">
       {children}
     </div>
   );

@@ -54,18 +54,18 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   to the left side so rows stay clear of the panel, and another row opens in it. On a phone it
   fills the page. The panel and the composer share the `island` radius (20px), the largest in the
   app.
-  Messages fill the panel's full width, parted by hairlines rather than nested cards. Each
-  message's header is the sender's picture, name and address over the recipients, with Reply,
-  Forward, ⋯ and the time at the end.
-- **An open email's header stays put while the messages scroll.** On desktop, the subject (two
-  lines at most) shares the top row with the thread's actions and Close on the right, over a
-  hairline (on a phone, Back, previous and next share the top row with the actions above the
-  subject). Thread labels sit under the subject.
+  Single-email threads fill the panel's full width on the page surface; multi-message threads
+  render each message as an indented card on an elevated surface (`thread-card`). Each message's
+  header shows the sender's picture, name and address, its subject, and recipients, with Reply,
+  Forward, ⋯ and the time at the end, over a hairline.
+- **An open email's header stays put while the messages scroll.** It shows the message count and
+  thread labels on the left (on a phone, Back, previous and next as well) and the thread's actions
+  and Close on the right, over a hairline.
 - **Buttons in a page.** A page's own bars use bordered buttons (`outline`) or `primary`,
   icon-only ones included; an open email's bar and the composer's are the exceptions. Buttons are
-  fully round. The top bar's controls are 32px tall pills: each view bordered with its icon (your
-  own with its colour's dot), Search a filled field that searches mail on Enter, the accounts
-  bordered, Compose `primary`. The workspace's mark keeps its square.
+  fully round. The top bar's controls are 32px tall pills: each view is a borderless text-only
+  pill (filled `accent` when current), Search a filled field that searches mail on Enter, the
+  accounts bordered, Compose `primary`. The workspace's mark keeps its square.
 - **Lists scroll behind the top bar** under `TopFade`, and end 10px short of the window's edge.
 - **Brand.** The brand is orange (`brand`): sign-in, onboarding and its toasts. A primary
   button is light blue (`primary-button`). `primary` is the accent color: selected and active components, with
@@ -75,16 +75,13 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   one. Pick the size the frame shows; don't resize a control with classes.
 - **Destructive actions.** `<Button intent="danger">`: filled red with a darker edge. Use it only
   for actions that delete or can't be undone, and say what happens on the button itself.
-- **Icons come from Central Icons.** Every icon is a Central glyph exported from
-  `@/components/icons/central` under our own `Icon<Name>` (add one there if it's missing). Never
-  draw an icon inline, paste SVG paths, or add a one-off icon file; when a glyph looks wrong, pick
-  another Central glyph. Where a glyph comes in sizes (`Small`, `Medium`, `Large`), use `Medium`,
-  always: it matches the rest of the set. The glyphs come from Central's npm packages, never from
-  this repository: copying a glyph's SVG into the repo would publish it, which Central's licence
-  forbids.
-- **Line glyphs in the settings nav.** Its rows use Central's outlined glyphs
-  (`central-icons-outlined`), at `size-icon`, in the row's text colour. Filled glyphs
-  (`Icon<Name>Filled`) are for a few marked states only.
+- **Icons come from Central Icons Filled (`central-icons-filled`).** Every icon is a filled Central
+  glyph exported from `@/components/icons/central` under our own `Icon<Name>` (add one there if
+  it's missing). Never draw an icon inline, paste SVG paths, or add a one-off icon file; when a
+  glyph looks wrong, pick another Central glyph. Where a glyph comes in sizes (`Small`, `Medium`,
+  `Large`), use `Medium`, always: it matches the rest of the set. The glyphs come from Central's
+  npm packages, never from this repository: copying a glyph's SVG into the repo would publish it,
+  which Central's licence forbids.
 - **File types a brand owns show its mark.** PDF, Word, Excel and PowerPoint files show their
   brand's icon from svgl (`@ridemountainpig/svgl-react`), in its own colours, wherever a file's
   type is drawn: `FileGlyph` and `FileTile` for files, `AttachmentGlyph` for attachment chips

@@ -16,7 +16,6 @@ import { LabelDot, LabelPill } from "@/components/inbox/label-chip";
 import { useOpenList } from "@/components/inbox/open-list";
 import type { ListRow } from "@/components/inbox/thread-list";
 import { Button } from "@/components/ui/button";
-import { Heading } from "@/components/ui/heading";
 import { Menu, MenuItem, MenuLabel, MenuTrigger } from "@/components/ui/menu";
 import { Tooltip, TooltipTrigger } from "@/components/ui/tooltip";
 import { useLabels } from "@/hooks/use-labels.ts";
@@ -26,26 +25,30 @@ import { isLabelled, rowLabels } from "@/lib/labels.ts";
 import { leavesView } from "@/lib/threads.ts";
 
 /**
- * The open conversation's header, which stays put while the messages scroll: on desktop the subject
- * sits on the same row as the thread's actions and Close; on a phone, Back and stepping through the
- * list share the top row with the actions above the subject. Labels sit under the subject.
+ * The open conversation's header, which stays put while the messages scroll: message count and
+ * thread labels on the left (plus Back and stepping on a phone), with thread actions and Close on
+ * the right. Each message carries its own subject in its header.
  */
-export function ConversationHeader({ thread, subject }: { thread: Thread; subject: string }) {
+export function ConversationHeader({ thread }: { thread: Thread }) {
   const list = useOpenList();
   const row = list?.rows.find((each) => each.id === thread.id);
   const allLabels = useLabels().data;
   const labels = row ? rowLabels(allLabels, row) : [];
+  const count = thread.messages.length;
   return (
     <header className="shrink-0 border-b bg-background">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-2 py-2 md:flex-nowrap md:items-start md:px-5 md:py-3.5">
+      <div className="flex h-bar items-center gap-2 px-2 md:px-4">
         <Steps threadId={thread.id} />
-        <Heading
-          level={2}
-          className="order-last line-clamp-2 min-w-0 basis-full px-3 pb-1 text-lg/7 font-semibold text-pretty md:order-none md:flex-1 md:basis-0 md:px-0 md:pt-0.5 md:pb-0"
-          title={subject || undefined}
-        >
-          {subject || "(no subject)"}
-        </Heading>
+        <span className="truncate text-xs font-medium text-muted-foreground tabular-nums">
+          {count} {count === 1 ? "Message" : "Messages"}
+        </span>
+        {labels.length > 0 && (
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            {labels.map((label) => (
+              <LabelPill key={label.id} label={label} />
+            ))}
+          </div>
+        )}
         <div className="ms-auto flex shrink-0 items-center gap-1">
           <ReadAction threadId={thread.id} unread={row?.unread ?? !thread.read} />
           {row?.labels && <LabelAction row={row} />}
@@ -55,13 +58,6 @@ export function ConversationHeader({ thread, subject }: { thread: Thread; subjec
           </span>
         </div>
       </div>
-      {labels.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 px-5 pb-3">
-          {labels.map((label) => (
-            <LabelPill key={label.id} label={label} />
-          ))}
-        </div>
-      )}
     </header>
   );
 }

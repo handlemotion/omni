@@ -1,23 +1,13 @@
 import { useLocation, useNavigate, useSearch } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type ComponentType } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   IconArchive,
-  IconArchiveFilled,
   IconCircleAlert,
-  IconCircleAlertFilled,
-  IconClock3Filled,
-  IconDraftFilled,
   IconEllipsis,
-  IconInboxFilled,
-  IconMailFilled,
   IconPlus,
-  IconReplyFilled,
-  IconSendFilled,
   IconTrash,
-  IconTrashFilled,
 } from "@/components/icons/central";
-import { LabelDot } from "@/components/inbox/label-chip";
-import { LabelDialogs, LabelMenu, type LabelDialog } from "@/components/inbox/label-menu";
+import { LabelDialogs, useOpenLabelMenu, type LabelDialog } from "@/components/inbox/label-menu";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/components/ui/link";
 import { Menu, MenuItem, MenuLabel, MenuTrigger } from "@/components/ui/menu";
@@ -32,32 +22,19 @@ interface View {
   id: string;
   name: string;
   place: string;
-  icon?: ComponentType<{ className?: string }>;
   count?: number;
   label?: MailLabel;
 }
 
 const PLACES: View[] = [
-  { id: "drafts", name: "Drafts", place: "/mail/drafts", icon: IconDraftFilled },
-  { id: "sent", name: "Sent", place: "/mail/sent", icon: IconSendFilled },
+  { id: "drafts", name: "Drafts", place: "/mail/drafts" },
+  { id: "sent", name: "Sent", place: "/mail/sent" },
 ];
 
 const MORE = [
-  {
-    id: "archive",
-    name: "Archive",
-    place: "/mail/archive",
-    icon: IconArchiveFilled,
-    menuIcon: IconArchive,
-  },
-  {
-    id: "spam",
-    name: "Spam",
-    place: "/mail/spam",
-    icon: IconCircleAlertFilled,
-    menuIcon: IconCircleAlert,
-  },
-  { id: "trash", name: "Trash", place: "/mail/trash", icon: IconTrashFilled, menuIcon: IconTrash },
+  { id: "archive", name: "Archive", place: "/mail/archive", icon: IconArchive },
+  { id: "spam", name: "Spam", place: "/mail/spam", icon: IconCircleAlert },
+  { id: "trash", name: "Trash", place: "/mail/trash", icon: IconTrash },
 ];
 
 function useCurrentView() {
@@ -77,12 +54,11 @@ function useViews() {
   const total = (of: (count: (typeof counts)[number]) => number | undefined) =>
     counts.reduce((sum, count) => sum + (of(count) ?? 0), 0);
   const views: View[] = [
-    { id: "inbox", name: "Inbox", place: "/mail/inbox", icon: IconInboxFilled },
+    { id: "inbox", name: "Inbox", place: "/mail/inbox" },
     {
       id: "unread",
       name: "Unread",
       place: "/mail/inbox?unread=true",
-      icon: IconMailFilled,
       count: total((count) => count.unread),
     },
   ];
@@ -92,7 +68,6 @@ function useViews() {
       id: label.id,
       name: label.name,
       place: `/mail/inbox?lane=${label.id}`,
-      icon: label.id === "needs_reply" ? IconReplyFilled : IconClock3Filled,
       count: total((count) => count.lanes[label.id as keyof typeof count.lanes]),
     });
   }
@@ -114,6 +89,7 @@ export function MailTabs() {
   const navigate = useNavigate();
   const current = useCurrentView();
   const [dialog, setDialog] = useState<LabelDialog | null>(null);
+  const openLabelMenu = useOpenLabelMenu(setDialog);
   const views: View[] = [...useViews(), ...MORE.filter((view) => view.id === current)];
   const strip = useRef<HTMLDivElement>(null);
   const shown = views.some((view) => view.id === current);
@@ -127,25 +103,25 @@ export function MailTabs() {
     <nav aria-label="Mail" className="flex min-w-0 items-center gap-0.5">
       <div
         ref={strip}
-        className="flex min-w-0 items-center gap-1.5 overflow-x-auto overscroll-x-contain"
+        className="flex min-w-0 items-center gap-1 overflow-x-auto overscroll-x-contain"
         onWheel={(event) => {
           if (!event.deltaX) event.currentTarget.scrollLeft += event.deltaY;
         }}
       >
         {views.map((view) => {
           const isCurrent = view.id === current;
+          const { label } = view;
           return (
             <div
               key={view.id}
-              className={`flex shrink-0 items-center rounded-full border ${isCurrent ? "bg-accent" : "hover:bg-hover"}`}
+              onContextMenu={label ? (event) => openLabelMenu(event, label) : undefined}
+              className={`flex shrink-0 items-center rounded-full ${isCurrent ? "bg-accent" : "hover:bg-hover"}`}
             >
               <Link
                 href={workspaceHref(workspace, view.place)}
                 aria-current={isCurrent ? "page" : undefined}
-                className="flex h-7.5 max-w-48 items-center gap-1.5 rounded-full ps-2.5 pe-3 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-offset-[-2px] aria-[current=page]:text-foreground"
+                className="flex h-8 max-w-48 items-center gap-1.5 rounded-full px-3 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-offset-[-2px] aria-[current=page]:text-foreground"
               >
-                {view.icon && <view.icon className="size-3.5 shrink-0 opacity-70" />}
-                {view.label && <LabelDot color={view.label.color} />}
                 <span className="truncate">{view.name}</span>
                 {!!view.count && (
                   <span className="text-subtle-foreground tabular-nums">
@@ -153,7 +129,6 @@ export function MailTabs() {
                   </span>
                 )}
               </Link>
-              {isCurrent && view.label && <LabelMenu label={view.label} onDialog={setDialog} />}
             </div>
           );
         })}
@@ -169,7 +144,7 @@ export function MailTabs() {
               textValue={view.name}
               onAction={() => void navigate({ href: workspaceHref(workspace, view.place) })}
             >
-              <view.menuIcon data-slot="icon" />
+              <view.icon data-slot="icon" />
               <MenuLabel>{view.name}</MenuLabel>
             </MenuItem>
           ))}
