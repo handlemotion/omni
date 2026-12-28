@@ -1,3 +1,4 @@
+import { useParams } from "@tanstack/react-router";
 import { useRef } from "react";
 import { SkeletonBox } from "skullet/react";
 import { SenderAvatar, byAddress } from "@/components/avatar/sender-avatar";
@@ -13,7 +14,8 @@ import { rowLabels } from "@/lib/labels.ts";
 import { rowTime } from "@/lib/dates.ts";
 
 const HOVER_INTENT = 80;
-const SENDER = "w-[min(--spacing(56),25%)] shrink-0";
+const SENDER = "w-[min(--spacing(44),25%)] shrink-0";
+const SUBJECT = "ms-3 min-w-0 flex-1 @2xl:w-[32%] @2xl:max-w-100 @2xl:flex-none";
 
 function useHoverIntent(threadId: string) {
   const prefetch = usePrefetchThread();
@@ -31,6 +33,7 @@ export function ThreadRow({ thread, href }: { thread: ListRow; href: string }) {
   const sender = thread.sender;
   const tone = thread.unread ? "text-foreground" : "text-muted-foreground";
   const hover = useHoverIntent(thread.id);
+  const isOpen = useParams({ strict: false, select: (p) => p.threadId === thread.id });
   const labels = rowLabels(useLabels().data, thread).filter((l) => l.id !== thread.listLabel);
   return (
     <GridListItem
@@ -40,7 +43,7 @@ export function ThreadRow({ thread, href }: { thread: ListRow; href: string }) {
       onHoverEnd={hover.end}
       textValue={`${sender} ${thread.subject}`}
       checkbox={false}
-      className="mx-2.5 h-10 gap-3 rounded-[14px] px-3 selected:bg-primary-subtle"
+      className={`mx-2.5 h-10 gap-3 rounded-[14px] ps-[17px] pe-3 selected:bg-primary-subtle ${isOpen ? "bg-accent" : ""}`}
     >
       <span className="flex w-1.5 shrink-0">
         {thread.unread ? (
@@ -63,19 +66,19 @@ export function ThreadRow({ thread, href }: { thread: ListRow; href: string }) {
         name={sender}
         className="shrink-0 bg-accent text-foreground outline-0 mix-blend-tint [--avatar-radius:var(--radius-sm)] [--avatar-size:--spacing(5)]"
       />
-      <span className="ms-3 flex min-w-0 flex-1 items-center gap-2">
+      <span className={`${SUBJECT} flex items-center gap-2`}>
         {labels.map((label) => (
           <LabelPill key={label.id} label={label} />
         ))}
-        <span className="min-w-0 flex-1 truncate">
-          <span className={tone}>{thread.subject || "(no subject)"}</span>
-          {thread.snippet && <span className="ms-2 text-subtle-foreground">{thread.snippet}</span>}
-        </span>
+        <span className={`min-w-0 truncate ${tone}`}>{thread.subject || "(no subject)"}</span>
+      </span>
+      <span className="hidden min-w-0 flex-1 truncate text-subtle-foreground @2xl:block">
+        {thread.snippet}
       </span>
       <span className="flex shrink-0 items-center gap-1.5">
         <RowMailbox mailboxId={thread.mailboxId} />
         {thread.date && (
-          <span className="shrink-0 text-end text-xs text-subtle-foreground tabular-nums">
+          <span className="min-w-13 text-end text-xs whitespace-nowrap text-subtle-foreground tabular-nums">
             {rowTime(thread.date)}
           </span>
         )}
@@ -94,7 +97,7 @@ function RowMailbox({ mailboxId }: { mailboxId: string | undefined }) {
     <span
       title={mailbox.address}
       aria-label={`In ${mailbox.address}`}
-      className="shrink-0 opacity-70"
+      className="flex shrink-0 opacity-70"
     >
       <MailboxAvatar
         mailbox={mailbox}
@@ -114,7 +117,7 @@ export function DateHeader(props: { label: string; count: number; first: boolean
   return (
     <GridListHeader
       data-fluid-hover-skip
-      className={`mx-2.5 flex items-end gap-1.5 px-3 pb-3 text-sm text-muted-foreground ${props.first ? "h-9" : "h-12"}`}
+      className={`mx-2.5 flex items-end gap-1.5 ps-[17px] pe-3 pb-3 text-sm text-muted-foreground ${props.first ? "h-9" : "h-12"}`}
     >
       {label}
       <span className="text-subtle-foreground tabular-nums">{count}</span>
@@ -129,9 +132,9 @@ export function DateHeader(props: { label: string; count: number; first: boolean
  */
 export function RowBones() {
   return (
-    <div className="px-2.5 pt-2">
+    <div className="px-2.5 pt-4">
       {Array.from({ length: 20 }, (_, i) => (
-        <div key={i} className="flex h-10 items-center gap-3 px-3">
+        <div key={i} className="flex h-10 items-center gap-3 ps-[17px] pe-3">
           <span className="w-1.5 shrink-0" />
           <span className={SENDER}>
             <SkeletonBox width={`${45 + ((i * 17) % 30)}%`} height={10} />

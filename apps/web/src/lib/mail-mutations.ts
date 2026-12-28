@@ -93,10 +93,10 @@ export const threadLaneMutation = (client: QueryClient) =>
       ({ threadId, lane }: ThreadLaneVariables) => ({
         threadId,
         patch: { lane, triage: lane, triageSource: "person" },
+        leaves: (_view, filter) => !!filter.lane && filter.lane !== lane,
       }),
-      () => "Couldn't change the label",
+      () => "Couldn't change the view",
     ),
-    onSettled: () => void client.invalidateQueries({ queryKey: keys.counts() }),
   });
 
 export interface ThreadLaneVariables extends Keyed {
@@ -117,11 +117,12 @@ export const threadLabelMutation = (client: QueryClient) =>
     },
     ...optimistic(
       client,
-      ({ threadId, labels }: ThreadLabelVariables) => ({
+      ({ threadId, labelId, on, labels }: ThreadLabelVariables) => ({
         threadId,
         patch: { labels },
+        leaves: (_view, filter) => !on && filter.label === labelId,
       }),
-      ({ on }) => (on ? "Couldn't add the label" : "Couldn't remove the label"),
+      ({ on }) => (on ? "Couldn't add it to the view" : "Couldn't take it out of the view"),
     ),
   });
 

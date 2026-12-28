@@ -182,3 +182,11 @@ export { IconAlignmentLeft as IconDescription } from "central-icons-outlined/Ico
 export { IconMinusMedium as IconMinus } from "central-icons-outlined/IconMinusMedium";
 export { IconUnderline } from "central-icons-outlined/IconUnderline";
 export { IconEraserSimple as IconClearFormat } from "central-icons-outlined/IconEraserSimple";
+export { IconInboxEmpty as IconInboxFilled } from "central-icons-filled/IconInboxEmpty";
+export { IconArrowShareLeft as IconReplyFilled } from "central-icons-filled/IconArrowShareLeft";
+export { IconClock3OClock as IconClock3Filled } from "central-icons-filled/IconClock3OClock";
+export { IconPencilLine as IconDraftFilled } from "central-icons-filled/IconPencilLine";
+export { IconPaperPlane as IconSendFilled } from "central-icons-filled/IconPaperPlane";
+export { IconArchive as IconArchiveFilled } from "central-icons-filled/IconArchive";
+export { IconExclamationCircle as IconCircleAlertFilled } from "central-icons-filled/IconExclamationCircle";
+export { IconTrashCanSimple as IconTrashFilled } from "central-icons-filled/IconTrashCanSimple";

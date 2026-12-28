@@ -140,7 +140,10 @@ test("a draft with a pasted image comes back with the image showing", async () =
   const uploadId = (draft?.attachments[0] as { uploadId?: string } | undefined)?.uploadId ?? "";
   expect(draft?.bodyHtml).toContain(`cid:${uploadContentId(uploadId)}`);
 
-  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page
+    .getByRole("region", { name: "Conversation" })
+    .getByRole("button", { name: "Close" })
+    .click();
   await page.getByRole("row").filter({ hasText: "Sidebar question" }).click();
   const img = body.locator("img");
   await expect.poll(() => img.getAttribute("src")).toBe(`/api/uploads/${uploadId}`);

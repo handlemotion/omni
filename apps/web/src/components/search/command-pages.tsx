@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { IconArchive } from "@/components/icons/central";
+import { IconArchive, IconMail } from "@/components/icons/central";
 import {
   IconBubble,
   IconBubbleAnnotation,
@@ -22,6 +22,7 @@ export interface Page {
 
 export const MAIL_PAGES: Page[] = [
   { id: "inbox", title: "Inbox", icon: <IconInbox />, href: "/mail/inbox", shortcut: "goInbox" },
+  { id: "unread", title: "Unread", icon: <IconMail />, href: "/mail/inbox?unread=true" },
   {
     id: "needs-reply",
     title: "Needs reply",

@@ -54,13 +54,13 @@ type ThreadPatch = Partial<ThreadSummary> & Partial<Thread>;
 export interface ThreadEffect {
   threadId: string;
   patch: ThreadPatch;
-  leaves?: (view: ThreadView | undefined) => boolean;
+  leaves?: (view: ThreadView | undefined, filter: ThreadFilter) => boolean;
 }
 
 /** Applies `effect` to every cached list and to the thread. */
 export function applyEffect(client: QueryClient, { threadId, patch, leaves }: ThreadEffect) {
   patchThread(client, threadId, patch);
-  if (leaves) removeFromLists(client, threadId, (filter) => leaves(filter.view));
+  if (leaves) removeFromLists(client, threadId, (filter) => leaves(filter.view, filter));
 }
 
 /**
@@ -85,7 +85,7 @@ export function withPendingEffects(client: QueryClient, filter: ThreadFilter, pa
       ...current,
       threads: current.threads.flatMap((row) => {
         if (row.id !== threadId) return [row];
-        return leaves?.(filter.view) ? [] : [{ ...row, ...patch }];
+        return leaves?.(filter.view, filter) ? [] : [{ ...row, ...patch }];
       }),
     }),
     page,

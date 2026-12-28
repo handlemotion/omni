@@ -1,9 +1,9 @@
 import { useNavigate } from "@tanstack/react-router";
 import { EmptyState } from "@/components/empty/empty-state";
-import { openSearch } from "@/components/search/command-menu";
 import { Button } from "@/components/ui/button";
 import { openCompose } from "@/hooks/use-compose-pane.ts";
-import { activeCount } from "@/lib/thread-filters.ts";
+import { runShortcut } from "@/hooks/use-shortcuts.ts";
+import { activeCount, isUnreadView } from "@/lib/thread-filters.ts";
 import type { ThreadFilter, ThreadView } from "@/lib/types.ts";
 import { useWorkspaceSlug } from "@/hooks/use-workspaces.ts";
 
@@ -32,7 +32,9 @@ const LANE_TEXT: Partial<Record<string, { title: string; description: string }>>
 
 const FILTERED_TEXT: { title: string; description?: string } = { title: "Nothing matches" };
 
-const LABEL_TEXT: { title: string; description?: string } = { title: "Nothing with this label" };
+const UNREAD_TEXT: { title: string; description?: string } = { title: "Nothing unread" };
+
+const LABEL_TEXT: { title: string; description?: string } = { title: "Nothing in this view" };
 
 const VIEW_PATH = {
   inbox: "/$workspace/mail/inbox",
@@ -48,11 +50,15 @@ export function ThreadListEmpty(props: { filter: ThreadFilter }) {
   const navigate = useNavigate();
   const workspace = useWorkspaceSlug();
   const { view, lane, label } = props.filter;
-  const text = activeCount(props.filter)
-    ? FILTERED_TEXT
-    : label
-      ? LABEL_TEXT
-      : (view === "inbox" && lane && LANE_TEXT[lane]) || VIEW_TEXT[view];
+  const others = activeCount({ ...props.filter, unread: undefined });
+  const text =
+    isUnreadView(props.filter) && !others
+      ? UNREAD_TEXT
+      : activeCount(props.filter)
+        ? FILTERED_TEXT
+        : label
+          ? LABEL_TEXT
+          : (view === "inbox" && lane && LANE_TEXT[lane]) || VIEW_TEXT[view];
   const filtered = !!(lane || label || activeCount(props.filter));
   const clear = () => void navigate({ to: VIEW_PATH[view], params: { workspace }, search: {} });
   const next =
@@ -95,7 +101,7 @@ export function SearchEmpty(props: { q: string; mailbox?: string | undefined }) 
       title="No matches"
       description={`Nothing matches “${props.q}”. Try fewer words, a sender, or a date.`}
     >
-      <Button size="sm" onPress={() => openSearch({ q: props.q, mailbox: props.mailbox })}>
+      <Button size="sm" onPress={() => runShortcut("search")}>
         Edit search
       </Button>
       {props.mailbox ? (

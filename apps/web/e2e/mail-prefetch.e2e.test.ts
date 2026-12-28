@@ -83,7 +83,7 @@ test("the next email paints without going back to the network", async () => {
   await (await warmed).finished();
 
   await context.setOffline(true);
-  await page.getByRole("button", { name: "Next email" }).click();
+  await page.keyboard.press("j");
   await expect.poll(() => page.url()).toContain(next.threadId);
   await frame.getByText("Second sale body").waitFor({ timeout: 5_000 });
   await context.close();

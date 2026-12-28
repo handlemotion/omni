@@ -49,17 +49,24 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
 - **New mail floats.** The composer (`ComposePane`) is a window at the bottom right, over the page,
   with `--shadow-overlay`: it minimizes to a bar and expands to the middle. On a phone it fills the
   screen.
-- **An open email fills the page.** It takes the list's place at any width, never a panel beside
-  it; back returns to the list where it was left.
-  The subject and the emails share one 768px column, centred on the page. Each email, and the
-  reply, is its own island: a bordered card, 12px apart, with no dividers. Its header
-  is the sender's picture, name and address over the recipients, with Reply, Forward, ⋯ and the time at the end.
-- **An open email's header is two rows, with no line under them.** The bar, in bare icons: back, previous and next on
-  the left, what to do with the thread on the right. Under it, the subject in full (two lines at
-  most) and the thread's labels. It stays put while the messages scroll.
+- **An open email sits beside the list.** It is a bordered panel at the right, on the page's own
+  surface (no lifted fill or shadow), as tall as the list and 640px wide at most: the list narrows
+  to the left side so rows stay clear of the panel, and another row opens in it. On a phone it
+  fills the page. The panel and the composer share the `island` radius (20px), the largest in the
+  app.
+  Messages fill the panel's full width, parted by hairlines rather than nested cards. Each
+  message's header is the sender's picture, name and address over the recipients, with Reply,
+  Forward, ⋯ and the time at the end.
+- **An open email's header stays put while the messages scroll.** On desktop, the subject (two
+  lines at most) shares the top row with the thread's actions and Close on the right, over a
+  hairline (on a phone, Back, previous and next share the top row with the actions above the
+  subject). Thread labels sit under the subject.
 - **Buttons in a page.** A page's own bars use bordered buttons (`outline`) or `primary`,
-  icon-only ones included; an open email's bar and the composer's are the exceptions. In the top
-  bar, Search and "⋯" are bare icons; the accounts and Compose are bordered.
+  icon-only ones included; an open email's bar and the composer's are the exceptions. Buttons are
+  fully round. The top bar's controls are 32px tall pills: each view bordered with its icon (your
+  own with its colour's dot), Search a filled field that searches mail on Enter, the accounts
+  bordered, Compose `primary`. The workspace's mark keeps its square.
+- **Lists scroll behind the top bar** under `TopFade`, and end 10px short of the window's edge.
 - **Brand.** The brand is orange (`brand`): sign-in, onboarding and its toasts. A primary
   button is light blue (`primary-button`). `primary` is the accent color: selected and active components, with
   `primary-foreground` text on it. Use it sparingly; most controls are neutral.

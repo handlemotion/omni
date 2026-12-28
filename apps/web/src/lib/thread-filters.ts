@@ -27,6 +27,14 @@ export interface ListFilters {
   before?: string | undefined;
 }
 
+/** Whether a list is the Unread tab: the whole Inbox's unread mail, not a label's or a search's. */
+export const isUnreadView = (filter: {
+  view: string;
+  lane?: string | undefined;
+  label?: string | undefined;
+  unread?: boolean | undefined;
+}) => filter.view === "inbox" && !!filter.unread && !filter.lane && !filter.label;
+
 /** The search patch that clears every filter, for `search: (prev) => ({ ...prev, ...CLEARED })`. */
 export const CLEARED: Record<keyof ListFilters, undefined> = {
   labels: undefined,

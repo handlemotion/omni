@@ -38,7 +38,11 @@ export function AccountsFilter() {
   };
   return (
     <PopoverTrigger onOpenChange={(open) => !open && setQuery("")}>
-      <Button intent="outline" size="sm" aria-label={`Accounts, ${countOf(shown.length)} shown`}>
+      <Button
+        intent="outline"
+        className="gap-x-1.5 ps-2 pe-3"
+        aria-label={`Accounts, ${countOf(shown.length)} shown`}
+      >
         <span className="flex items-center -space-x-1">
           {shown.slice(0, FACES).map((account) => (
             <MailboxAvatar
