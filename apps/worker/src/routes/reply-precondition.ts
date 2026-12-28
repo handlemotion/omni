@@ -24,8 +24,8 @@ export class StaleThread extends Error {
 
 /**
  * Throws `StaleThread` with the messages after `basedOnMessageId`, in the order the thread shows
- * them (sent time, then id). Automated mail (bounces, auto-replies) does not count, as the
- * helpdesk ignores it too. An id that is not in the thread is 404, like an unknown `messageId`.
+ * them (sent time, then id). Automated mail (bounces, auto-replies) does not count.
+ * An id that is not in the thread is 404, like an unknown `messageId`.
  */
 export function assertLatest(messages: ThreadMessage[], basedOnMessageId: string | undefined) {
   if (!basedOnMessageId) return;

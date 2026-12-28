@@ -341,7 +341,7 @@ test("each triaged email counts once; past the allowance mail arrives untriaged 
   await redeliver(reader, request);
   await database.db
     .update(schema.threads)
-    .set({ triageMessageId: null, summaryMessageId: null })
+    .set({ triageMessageId: null })
     .where(eq(schema.threads.id, request.threadId));
   await redeliver(reader, request);
   await waitFor(

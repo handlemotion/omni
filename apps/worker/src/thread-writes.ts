@@ -1,9 +1,11 @@
 import {
   enqueueAction,
   forMember,
+  markThreadArchived,
   setThreadArchived,
   threadActionTargets,
   type Db,
+  type Executor,
   type MailActionRequest,
 } from "@omni/db";
 
@@ -13,16 +15,23 @@ export interface ThreadWriter {
   requestId: string;
 }
 
+export interface OutboxWriter {
+  db: Executor;
+  memberId: string | null;
+  requestId: string | null;
+}
+
 /**
- * Queues actions that each target one folder's copies, keyed by member, `key`, kind and folder,
- * so a retry under the same key queues nothing new. Returns the action ids.
+ * Queues actions that each target one folder's copies, keyed so a retry under the same key queues
+ * nothing new. Returns the action ids.
  */
 export async function enqueuePerFolder(
-  writer: ThreadWriter,
+  writer: OutboxWriter,
   mailbox: { orgId: string; mailboxId: string },
   key: string,
   requests: Exclude<MailActionRequest, { kind: "send" | "forward_copy" }>[],
 ) {
+  const scope = writer.memberId ?? "ai";
   const actionIds: string[] = [];
   for (const request of requests) {
     const action = await enqueueAction(writer.db, {
@@ -30,12 +39,30 @@ export async function enqueuePerFolder(
       mailboxId: mailbox.mailboxId,
       memberId: writer.memberId,
       requestId: writer.requestId,
-      idempotencyKey: [writer.memberId, key, request.kind, request.payload.folder].join(":"),
+      idempotencyKey: [scope, key, request.kind, request.payload.folder].join(":"),
       ...request,
     });
     actionIds.push(action.id);
   }
   return actionIds;
+}
+
+/** Archives `threadId` and queues IMAP `spam` moves for each target copy. */
+export async function archiveAsSpam(
+  writer: OutboxWriter,
+  mailbox: { orgId: string; mailboxId: string },
+  threadId: string,
+  key: string,
+  targets: ThreadTargets,
+) {
+  if (targets.length === 0) return [];
+  await markThreadArchived(writer.db, threadId);
+  return enqueuePerFolder(
+    writer,
+    mailbox,
+    key,
+    targets.map(({ role: _role, ...target }) => ({ kind: "spam", payload: target })),
+  );
 }
 
 type StateRow = NonNullable<Awaited<ReturnType<ReturnType<typeof forMember>["setThreadState"]>>>;
