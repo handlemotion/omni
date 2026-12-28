@@ -13,6 +13,7 @@ import {
   type QueryClient,
   type QueryKey,
 } from "@tanstack/react-query";
+import { useCallback, useMemo } from "react";
 import { Alert } from "react-native";
 import { api, call, inWorkspace } from "./api.ts";
 import { idempotencyKey } from "./ids.ts";
@@ -60,17 +61,21 @@ function restore(client: QueryClient, snapshot: Snapshot | undefined) {
   for (const [key, data] of snapshot ?? []) client.setQueryData(key, data);
 }
 
-function mapPages(data: ThreadPages | undefined, fn: (page: ThreadPage) => ThreadPage) {
-  return data ? { ...data, pages: data.pages.map(fn) } : data;
-}
-
 function patchThread(client: QueryClient, threadId: string, patch: ThreadPatch) {
-  client.setQueriesData<ThreadPages>({ queryKey: keys.threadLists() }, (data) =>
-    mapPages(data, (page) => ({
-      ...page,
-      threads: page.threads.map((row) => (row.id === threadId ? { ...row, ...patch } : row)),
-    })),
-  );
+  client.setQueriesData<ThreadPages>({ queryKey: keys.threadLists() }, (data) => {
+    if (!data) return data;
+    let changed = false;
+    const pages = data.pages.map((page) => {
+      const idx = page.threads.findIndex((row) => row.id === threadId);
+      const found = idx >= 0 ? page.threads[idx] : undefined;
+      if (!found) return page;
+      changed = true;
+      const threads = page.threads.slice();
+      threads[idx] = { ...found, ...patch };
+      return { ...page, threads };
+    });
+    return changed ? { ...data, pages } : data;
+  });
   client.setQueryData<Thread>(keys.thread(threadId), (thread) =>
     thread ? { ...thread, ...patch } : thread,
   );
@@ -80,12 +85,16 @@ function removeFromLists(client: QueryClient, threadId: string, action: ThreadAc
   for (const query of client.getQueryCache().findAll({ queryKey: keys.threadLists() })) {
     const page = query.queryKey[1];
     if (typeof page !== "string" || !leavesPage(action, page)) continue;
-    client.setQueryData<ThreadPages>(query.queryKey, (data) =>
-      mapPages(data, (one) => ({
-        ...one,
-        threads: one.threads.filter((row) => row.id !== threadId),
-      })),
-    );
+    client.setQueryData<ThreadPages>(query.queryKey, (data) => {
+      if (!data) return data;
+      let changed = false;
+      const pages = data.pages.map((one) => {
+        if (!one.threads.some((row) => row.id === threadId)) return one;
+        changed = true;
+        return { ...one, threads: one.threads.filter((row) => row.id !== threadId) };
+      });
+      return changed ? { ...data, pages } : data;
+    });
   }
 }
 
@@ -141,13 +150,14 @@ function useThreadMutation<V extends { threadId: string }>(spec: ThreadMutation<
       if (context?.workspace === currentWorkspaceId()) restore(client, context.snapshot);
       alertFailure(error);
     },
-    onSettled: () => settleMailAction(client),
+    onSettled: (_data, _error, vars) => settleMailAction(client, { threadId: vars.threadId }),
   });
-  return {
-    isPending: mutation.isPending,
-    mutate: (vars: V) =>
-      mutation.mutate({ ...vars, key: idempotencyKey(), workspace: currentWorkspaceId() }),
-  };
+  const { mutate: rawMutate, isPending } = mutation;
+  const mutate = useCallback(
+    (vars: V) => rawMutate({ ...vars, key: idempotencyKey(), workspace: currentWorkspaceId() }),
+    [rawMutate],
+  );
+  return useMemo(() => ({ isPending, mutate }), [isPending, mutate]);
 }
 
 const thread = (threadId: string) => ({ param: { id: threadId } });
@@ -223,7 +233,7 @@ export function useUnsubscribe() {
     retry,
     mutationKey: MAIL_ACTIONS_KEY,
     scope: MAIL_ACTIONS_SCOPE,
-    onSettled: () => settleMailAction(client),
+    onSettled: (_data, _error, vars) => settleMailAction(client, { threadId: vars.threadId }),
     onError: (error) => alertFailure(error, "Unsubscribe failed"),
   });
   return {

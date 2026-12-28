@@ -1,6 +1,6 @@
 import { mailboxName, type Mailbox, type ThreadSummary } from "@omni/client";
 import { Link } from "expo-router";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { IconInbox } from "@/components/icons.ts";
 import { InfiniteList } from "@/components/ui/infinite-list.tsx";
 import { SectionHeading } from "@/components/ui/section-heading.tsx";
@@ -47,88 +47,97 @@ export function ThreadList({
       ),
     [mailboxId, mailboxes, you],
   );
+  const renderItem = useCallback(
+    (row: ReturnType<typeof sections>[number]) =>
+      row.kind === "heading" ? (
+        <SectionHeading variant="group" label={row.label} />
+      ) : (
+        <Link
+          href={{
+            pathname: "/mail/thread/[id]",
+            params: { id: row.item.id, page },
+          }}
+          asChild
+        >
+          <Link.Trigger withAppleZoom>
+            <ThreadRow
+              thread={{
+                ...row.item,
+                sender: row.item.latestFrom?.name || row.item.latestFrom?.address || "",
+                senderAddress: row.item.latestFrom?.address,
+              }}
+              sharedInbox={shared.get(row.item.mailboxId)}
+              onPressIn={() => prefetch(row.item.id)}
+            />
+          </Link.Trigger>
+          <Link.Preview />
+          <Link.Menu>
+            <Link.Menu inline>
+              <Link.MenuAction
+                icon={row.item.unread ? "envelope.open" : "envelope.badge"}
+                onPress={() => actions.read(row.item)}
+              >
+                {row.item.unread ? "Mark as read" : "Mark as unread"}
+              </Link.MenuAction>
+            </Link.Menu>
+            <Link.Menu inline>
+              {page === "archive" ? null : (
+                <Link.MenuAction icon="archivebox" onPress={() => actions.archive(row.item)}>
+                  Archive
+                </Link.MenuAction>
+              )}
+              <Link.MenuAction
+                icon={page === "spam" ? "tray" : "exclamationmark.octagon"}
+                onPress={() => actions.spam(row.item, page !== "spam")}
+              >
+                {page === "spam" ? "Not spam" : "Report spam"}
+              </Link.MenuAction>
+            </Link.Menu>
+            {page === "trash" ? null : (
+              <Link.Menu inline>
+                <Link.MenuAction icon="trash" destructive onPress={() => actions.trash(row.item)}>
+                  Move to trash
+                </Link.MenuAction>
+              </Link.Menu>
+            )}
+          </Link.Menu>
+        </Link>
+      ),
+    [page, shared, prefetch, actions],
+  );
   return (
     <InfiniteList
       query={threads}
       rows={sections}
-      keyOf={(row) => row.id}
-      typeOf={(row) => row.kind}
+      keyOf={keyOf}
+      typeOf={typeOf}
       icon={IconInbox}
       empty={label ? "Nothing here" : MAIL_PAGES[page].empty}
       skeleton={<ThreadListSkeleton />}
       footerSpace={footerSpace}
-      renderItem={(row) =>
-        row.kind === "heading" ? (
-          <SectionHeading variant="group" label={row.label} />
-        ) : (
-          <Link
-            href={{
-              pathname: "/mail/thread/[id]",
-              params: { id: row.item.id, page },
-            }}
-            asChild
-          >
-            <Link.Trigger withAppleZoom>
-              <ThreadRow
-                thread={{
-                  ...row.item,
-                  sender: row.item.latestFrom?.name || row.item.latestFrom?.address || "",
-                  senderAddress: row.item.latestFrom?.address,
-                }}
-                sharedInbox={shared.get(row.item.mailboxId)}
-                onPressIn={() => prefetch(row.item.id)}
-              />
-            </Link.Trigger>
-            <Link.Preview />
-            <Link.Menu>
-              <Link.Menu inline>
-                <Link.MenuAction
-                  icon={row.item.unread ? "envelope.open" : "envelope.badge"}
-                  onPress={() => actions.read(row.item)}
-                >
-                  {row.item.unread ? "Mark as read" : "Mark as unread"}
-                </Link.MenuAction>
-              </Link.Menu>
-              <Link.Menu inline>
-                {page === "archive" ? null : (
-                  <Link.MenuAction icon="archivebox" onPress={() => actions.archive(row.item)}>
-                    Archive
-                  </Link.MenuAction>
-                )}
-                <Link.MenuAction
-                  icon={page === "spam" ? "tray" : "exclamationmark.octagon"}
-                  onPress={() => actions.spam(row.item, page !== "spam")}
-                >
-                  {page === "spam" ? "Not spam" : "Report spam"}
-                </Link.MenuAction>
-              </Link.Menu>
-              {page === "trash" ? null : (
-                <Link.Menu inline>
-                  <Link.MenuAction icon="trash" destructive onPress={() => actions.trash(row.item)}>
-                    Move to trash
-                  </Link.MenuAction>
-                </Link.Menu>
-              )}
-            </Link.Menu>
-          </Link>
-        )
-      }
+      renderItem={renderItem}
     />
   );
 }
+
+const keyOf = (row: ReturnType<typeof sections>[number]) => row.id;
+const typeOf = (row: ReturnType<typeof sections>[number]) => row.kind;
 
 function useRowActions() {
   const read = useMarkUnread();
   const archive = useArchive();
   const spam = useSpam();
   const trash = useTrash();
-  return {
-    read: (thread: ThreadSummary) => read.mutate({ threadId: thread.id, read: thread.unread }),
-    archive: (thread: ThreadSummary) => archive.mutate({ threadId: thread.id }),
-    spam: (thread: ThreadSummary, into: boolean) =>
-      spam.mutate({ threadId: thread.id, spam: into }),
-    trash: (thread: ThreadSummary) => trash.mutate({ threadId: thread.id }),
-  };
+  return useMemo(
+    () => ({
+      read: (thread: ThreadSummary) => read.mutate({ threadId: thread.id, read: thread.unread }),
+      archive: (thread: ThreadSummary) => archive.mutate({ threadId: thread.id }),
+      spam: (thread: ThreadSummary, into: boolean) =>
+        spam.mutate({ threadId: thread.id, spam: into }),
+      trash: (thread: ThreadSummary) => trash.mutate({ threadId: thread.id }),
+    }),
+    [read.mutate, archive.mutate, spam.mutate, trash.mutate],
+  );
 }
 
 const sections = (threads: ThreadSummary[]) =>

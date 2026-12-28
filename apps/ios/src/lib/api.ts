@@ -1,7 +1,7 @@
 import { expoClient } from "@better-auth/expo/client";
 import { WORKSPACE_HEADER, createApi, createAuth, createCall, type Api } from "@omni/client";
 import * as SecureStore from "./secure-store";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 import { config } from "./config.ts";
 import { currentWorkspaceId } from "./workspace-id.ts";
 
@@ -14,6 +14,62 @@ export const auth = createAuth({
     expoClient({ scheme: config.scheme, storagePrefix: STORAGE_PREFIX, storage: SecureStore }),
   ],
 });
+
+let cachedCookie: string | null | undefined;
+let cookieRead: Promise<string | null> | undefined;
+let cookieVersion = 0;
+
+if (Platform.OS !== "web") {
+  AppState.addEventListener("change", (state) => {
+    if (state === "active") invalidateSessionCookie();
+  });
+}
+
+/** Drops the in-memory session cookie so the next read pulls the latest value from Keychain. */
+export function invalidateSessionCookie() {
+  cookieVersion += 1;
+  cachedCookie = undefined;
+  cookieRead = undefined;
+}
+
+/** The cached session cookie if already loaded, else undefined (never touches Keychain). */
+export function peekSessionCookie() {
+  if (Platform.OS === "web") return null;
+  return cachedCookie;
+}
+
+/**
+ * The session cookie, cached in memory while the app stays in the foreground so requests,
+ * avatar logos, and message views avoid repeating async Keychain reads.
+ */
+export function getSessionCookie() {
+  if (Platform.OS === "web") return Promise.resolve<string | null>(null);
+  if (cachedCookie !== undefined) return Promise.resolve(cachedCookie);
+  if (cookieRead) return cookieRead;
+  const version = cookieVersion;
+  const pending = Promise.resolve(auth.getCookie()).then(
+    (value) => {
+      const normalized = value || null;
+      if (cookieVersion === version) {
+        cachedCookie = normalized;
+        cookieRead = undefined;
+      }
+      return normalized;
+    },
+    (error) => {
+      if (cookieVersion === version) cookieRead = undefined;
+      throw error;
+    },
+  );
+  cookieRead = pending;
+  return pending;
+}
+
+/** Starts reading the session cookie early during launch so the first requests skip waiting. */
+export function warmSessionCookie() {
+  if (Platform.OS === "web") return;
+  void getSessionCookie().catch(() => {});
+}
 
 /**
  * Typed Hono RPC calls with the session attached, naming the app's workspace. Prefer `call()` to
@@ -30,9 +86,11 @@ export const api: Api = createApi({
   fetch: async (input, init) => {
     if (Platform.OS === "web") return fetch(input, { ...init, credentials: "include" });
     const headers = new Headers(init?.headers);
-    const cookie = await auth.getCookie();
+    const cookie = await getSessionCookie();
     if (cookie) headers.set("cookie", cookie);
-    return fetch(input, { ...init, headers, credentials: "omit" });
+    const response = await fetch(input, { ...init, headers, credentials: "omit" });
+    if (response.headers.get("set-cookie")) invalidateSessionCookie();
+    return response;
   },
 });
 
@@ -49,14 +107,22 @@ export const call = createCall();
 
 export { ApiError } from "@omni/client";
 
+/** Build session + workspace headers synchronously from a known cookie (used by fast image paths). */
+export function buildSessionHeaders(
+  cookie: string | null,
+  workspace: string | null = currentWorkspaceId(),
+) {
+  const headers: Record<string, string> = {};
+  if (cookie) headers.cookie = cookie;
+  if (workspace) headers[WORKSPACE_HEADER] = workspace;
+  return headers;
+}
+
 /**
  * The session and the workspace, for a request the app makes outside `call()`: a download, an
  * upload, an image the system loads.
  */
 export async function sessionHeaders(workspace = currentWorkspaceId()) {
-  const headers: Record<string, string> = {};
-  const cookie = await auth.getCookie();
-  if (cookie) headers.cookie = cookie;
-  if (workspace) headers[WORKSPACE_HEADER] = workspace;
-  return headers;
+  const cookie = await getSessionCookie();
+  return buildSessionHeaders(cookie, workspace);
 }

@@ -10,13 +10,23 @@ const startOfDay = (date: Date) =>
 export const daysAgo = (date: Date, now: Date) =>
   Math.round((startOfDay(now) - startOfDay(date)) / DAY_MS);
 
-const formats = new Map<string, Intl.DateTimeFormat>();
-const format = (locale: string | undefined, options: Intl.DateTimeFormatOptions) => {
-  const key = `${locale ?? ""}|${JSON.stringify(options)}`;
-  let found = formats.get(key);
+interface LocaleFormatters {
+  time?: Intl.DateTimeFormat;
+  weekdayShort?: Intl.DateTimeFormat;
+  weekdayLong?: Intl.DateTimeFormat;
+  monthDay?: Intl.DateTimeFormat;
+  monthDayYear?: Intl.DateTimeFormat;
+  month?: Intl.DateTimeFormat;
+  monthYear?: Intl.DateTimeFormat;
+}
+
+const formattersByLocale = new Map<string, LocaleFormatters>();
+const getFormatters = (locale: string | undefined) => {
+  const key = locale ?? "";
+  let found = formattersByLocale.get(key);
   if (!found) {
-    found = new Intl.DateTimeFormat(locale, options);
-    formats.set(key, found);
+    found = {};
+    formattersByLocale.set(key, found);
   }
   return found;
 };
@@ -24,30 +34,54 @@ const format = (locale: string | undefined, options: Intl.DateTimeFormatOptions)
 /** A row's time: the clock today, the weekday within the week, the date before (its year when not this one). */
 export function listTime(iso: string, now = new Date(), locale?: string) {
   const date = new Date(iso);
-  const ago = daysAgo(date, now);
-  if (ago <= 0) return format(locale, { hour: "numeric", minute: "2-digit" }).format(date);
-  if (ago < 7) return format(locale, { weekday: "short" }).format(date);
-  return format(
-    locale,
-    date.getFullYear() === now.getFullYear()
-      ? { month: "short", day: "numeric" }
-      : { month: "short", day: "numeric", year: "numeric" },
-  ).format(date);
+  const ago = Math.round((startOfDay(now) - startOfDay(date)) / DAY_MS);
+  const fmt = getFormatters(locale);
+  if (ago <= 0) {
+    fmt.time ??= new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" });
+    return fmt.time.format(date);
+  }
+  if (ago < 7) {
+    fmt.weekdayShort ??= new Intl.DateTimeFormat(locale, { weekday: "short" });
+    return fmt.weekdayShort.format(date);
+  }
+  if (date.getFullYear() === now.getFullYear()) {
+    fmt.monthDay ??= new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" });
+    return fmt.monthDay.format(date);
+  }
+  fmt.monthDayYear ??= new Intl.DateTimeFormat(locale, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+  return fmt.monthDayYear.format(date);
+}
+
+function dayHeadingFrom(
+  iso: string,
+  nowStart: number,
+  nowYear: number,
+  locale: string | undefined,
+  fmt: LocaleFormatters,
+) {
+  const date = new Date(iso);
+  const ago = Math.round((nowStart - startOfDay(date)) / DAY_MS);
+  if (ago <= 0) return "Today";
+  if (ago === 1) return "Yesterday";
+  if (ago < 7) {
+    fmt.weekdayLong ??= new Intl.DateTimeFormat(locale, { weekday: "long" });
+    return fmt.weekdayLong.format(date);
+  }
+  if (date.getFullYear() === nowYear) {
+    fmt.month ??= new Intl.DateTimeFormat(locale, { month: "long" });
+    return fmt.month.format(date);
+  }
+  fmt.monthYear ??= new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" });
+  return fmt.monthYear.format(date);
 }
 
 /** The heading a day's rows sit under: Today, Yesterday, a weekday within the week, then a month. */
 export function dayHeading(iso: string, now = new Date(), locale?: string) {
-  const date = new Date(iso);
-  const ago = daysAgo(date, now);
-  if (ago <= 0) return "Today";
-  if (ago === 1) return "Yesterday";
-  if (ago < 7) return format(locale, { weekday: "long" }).format(date);
-  return format(
-    locale,
-    date.getFullYear() === now.getFullYear()
-      ? { month: "long" }
-      : { month: "long", year: "numeric" },
-  ).format(date);
+  return dayHeadingFrom(iso, startOfDay(now), now.getFullYear(), locale, getFormatters(locale));
 }
 
 export type Sectioned<T> =
@@ -67,8 +101,11 @@ export function bySection<T>(
 ) {
   const out: Sectioned<T>[] = [];
   const seen = new Set<string>();
+  const nowStart = startOfDay(now);
+  const nowYear = now.getFullYear();
+  const fmt = getFormatters(locale);
   for (const item of items) {
-    const label = dayHeading(isoOf(item), now, locale);
+    const label = dayHeadingFrom(isoOf(item), nowStart, nowYear, locale, fmt);
     if (!seen.has(label)) {
       seen.add(label);
       out.push({ kind: "heading", id: `heading:${label}`, label });

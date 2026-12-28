@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import * as Linking from "expo-linking";
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { api, auth, call } from "./api.ts";
+import { api, auth, call, invalidateSessionCookie } from "./api.ts";
 import { forgetDriveFiles } from "./drive-leftovers.ts";
 import { unregisterPushToken } from "./push.ts";
 import { queryClient } from "./query-client.ts";
@@ -20,6 +20,7 @@ export async function signInWithSocial(provider: "google" | "apple") {
     errorCallbackURL: Linking.createURL("/sign-in", { queryParams: { error: provider } }),
   });
   if (error) throw new Error(error.message || `Could not sign in with ${provider}`);
+  invalidateSessionCookie();
 }
 
 /** Sends a 6-digit sign-in code to `email`. */
@@ -38,6 +39,7 @@ export async function verifyEmailOtp(email: string, otp: string) {
     otp: otp.trim(),
   });
   if (error) throw new Error(error.message || "Invalid code");
+  invalidateSessionCookie();
 }
 
 /** Which optional OAuth providers (`google`, `apple`) this deployment has configured. */
@@ -52,6 +54,7 @@ export function useSignInMethods() {
 export async function signOut() {
   await unregisterPushToken();
   await auth.signOut();
+  invalidateSessionCookie();
   await queryClient.cancelQueries();
   queryClient.clear();
   forgetDriveFiles();
@@ -78,6 +81,7 @@ export function useClearCacheOnUserChange() {
   const last = useRef(userId);
   useEffect(() => {
     if (last.current !== null && last.current !== userId) {
+      invalidateSessionCookie();
       queryClient.getMutationCache().clear();
       forgetDriveFiles();
       resetCache(null);
