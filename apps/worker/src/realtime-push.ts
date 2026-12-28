@@ -10,10 +10,14 @@ interface ExpoPushTicket {
   details?: { error?: string };
 }
 
-export interface ExpoPushItem {
-  memberIds: string[];
+export interface ExpoPushMessage {
   title: string;
   body: string;
+  data?: Record<string, string>;
+}
+
+export interface ExpoPushItem extends ExpoPushMessage {
+  memberIds: string[];
 }
 
 /** A push to these members' phones; failures are logged and dropped. */
@@ -21,14 +25,14 @@ export const pushToMembers = (
   db: Db,
   config: Config,
   memberIds: string[],
-  message: { title: string; body: string },
+  message: ExpoPushMessage,
 ) => sendExpoPush(db, config, memberIds, message);
 
 export const sendExpoPush = (
   db: Db,
   config: Config,
   memberIds: string[],
-  message: { title: string; body: string },
+  message: ExpoPushMessage,
 ) => sendExpoPushes(db, config, [{ memberIds, ...message }]);
 
 /**
@@ -53,6 +57,7 @@ export async function sendExpoPushes(db: Db, config: Config, items: ExpoPushItem
         to,
         title: item.title,
         body: item.body,
+        ...(item.data ? { data: item.data } : {}),
         sound: "default",
         priority: "high",
       })),

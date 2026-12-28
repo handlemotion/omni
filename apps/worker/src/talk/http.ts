@@ -62,5 +62,9 @@ async function delivered(
   });
   const away = offline.filter((id) => id === thread.otherMemberId);
   if (away.length === 0 || !c.var.config.EXPO_PUSH_ENABLED) return;
-  await pushToMembers(c.var.db, c.var.config, away, { title: c.var.user.email, body: preview });
+  await pushToMembers(c.var.db, c.var.config, away, {
+    title: c.var.user.email,
+    body: preview,
+    data: { orgId: c.var.member.orgId, talkThreadId: thread.id },
+  });
 }

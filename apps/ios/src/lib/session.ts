@@ -4,6 +4,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { api, auth, call } from "./api.ts";
 import { forgetDriveFiles } from "./drive-files.ts";
 import { cancelUploads } from "./drive-uploads.ts";
+import { unregisterPushToken } from "./push.ts";
 import { persistOptions, queryClient } from "./query-client.ts";
 import { resetCache } from "./workspace.ts";
 import { storeWorkspaceId } from "./workspace-id.ts";
@@ -51,6 +52,7 @@ export function useSignInMethods() {
 
 export async function signOut() {
   await cancelUploads();
+  await unregisterPushToken();
   await auth.signOut();
   await queryClient.cancelQueries();
   queryClient.clear();

@@ -6,6 +6,7 @@ import { ClearSearchOnModuleChange } from "@/components/shell/shell.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { EmptyState } from "@/components/ui/empty-state.tsx";
 import { Screen } from "@/components/ui/screen.tsx";
+import { usePushNotifications } from "@/lib/push.ts";
 import { useRealtime } from "@/lib/realtime.ts";
 import { useSession } from "@/lib/session.ts";
 import { useSplashDone } from "@/lib/splash.ts";
@@ -27,6 +28,7 @@ export default function SignedInLayout() {
   const { active, ready, workspaces } = useWorkspace();
   const signedIn = session.data && ready ? active?.id : undefined;
   useRealtime(signedIn, session.data?.user.id);
+  usePushNotifications(signedIn, session.data?.user.id);
   useSplashDone(ready || workspaces.isError);
   if (session.isPending && !session.data) return null;
   if (!session.data) return <Redirect href="/sign-in" />;
