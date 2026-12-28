@@ -191,13 +191,19 @@ test("the date stays on top of a scrolled list, also once an email opens beside 
   await expect.poll(top).toBeDefined();
   const start = await top();
 
-  await list.evaluate((el) => el.scrollTo(0, 400));
+  await list.evaluate(
+    (el) =>
+      new Promise((done) => {
+        el.addEventListener("scrollend", done, { once: true });
+        el.scrollTo(0, 400);
+      }),
+  );
   await expect.poll(top).toBe(start);
-  const opened = async () => {
-    await page.getByRole("row", { name: /Thread 15/ }).click();
-    return new URL(page.url()).pathname;
-  };
-  await expect.poll(opened, { interval: 300 }).toMatch(/\/mail\/inbox\/.+/);
+  await expect
+    .poll(() => list.evaluate((el) => getComputedStyle(el.firstElementChild ?? el).pointerEvents))
+    .toBe("auto");
+  await page.getByRole("row", { name: /Thread 15/ }).click();
+  await page.waitForURL(/\/mail\/inbox\/.+/);
   await expect.poll(top).toBe(start);
   await context.close();
 });

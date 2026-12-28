@@ -44,8 +44,9 @@ it. It holds no values: colors, sizes, and radii live in code, so they cannot dr
   workspace's mark and name (its menu), the accounts shown, Compose and Mail's views as 32px rows,
   10px corners, the current one filled `shell-current`, then the member's own under Views, ending in
   New view; at its foot search and settings. Icons are `subtle-foreground` until their row is
-  hovered or current. The list has no box of its own; its date headers stick to its top, easing in
-  and out, on the line of the workspace's name, the rows blurring out behind them under `TopFade`. Settings swaps the views for its own pages,
+  hovered or current. The list has no box of its own; its date headers stick to its top, easing in,
+  on the line of the workspace's name, the rows blurring out behind them under `TopFade`. Settings
+  swaps the views for its own pages,
   with Back above them. The desktop app swaps the sidebar's ends: the icons sit in the top row, beside
   a Mac's traffic lights and on their centre line, and the workspace is at the foot, its menu opening
   upwards. A page fills `--shell-height`, never `h-svh`. On a phone the sidebar gives way to

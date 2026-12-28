@@ -122,7 +122,7 @@ const stickHeader = (header: HTMLElement | null) => {
   };
   fade();
   list.addEventListener("scroll", fade, { passive: true });
-  const stopEasing = easeSticky(stuck, { distance: HEADER_EASE });
+  const stopEasing = easeSticky(stuck, { distance: HEADER_EASE, leave: false });
   return () => {
     list.removeEventListener("scroll", fade);
     stopEasing();
