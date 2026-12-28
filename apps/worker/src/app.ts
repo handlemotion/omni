@@ -30,6 +30,7 @@ import { MEMBER_HEADER, WATCH_HEADER } from "./realtime.ts";
 import { OUTSIDE_HEADER } from "./realtime-outside.ts";
 import { TEAM_HEADER } from "./realtime-talk.ts";
 import { account } from "./routes/account.ts";
+import { devSignIn } from "./routes/dev-sign-in.ts";
 import { internal } from "./routes/internal.ts";
 import { assets } from "./routes/assets.ts";
 import { billing } from "./routes/billing.ts";
@@ -237,6 +238,7 @@ export const app = new Hono<AppEnv>()
   .route("/api/booking", bookingPublic)
   .route("/api/storage/sync", storageSync)
   .route("/api/storage/transfer", storageTransfer)
+  .route("/api/dev", devSignIn)
   .use("/api/connect/google/callback", desktopGoogleReturn)
   .route("/api", api)
   .onError(answerThrown);
