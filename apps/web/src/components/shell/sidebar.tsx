@@ -61,6 +61,7 @@ function SidebarIcons({ inSettings }: { inSettings: boolean }) {
           size="sq-sm"
           aria-label="Search"
           aria-keyshortcuts={ariaKeyShortcuts("search")}
+          className="rounded-xl"
           onPress={openSearch}
         >
           <IconSearch />
@@ -74,6 +75,7 @@ function SidebarIcons({ inSettings }: { inSettings: boolean }) {
           aria-label="Settings"
           aria-pressed={inSettings}
           aria-keyshortcuts={ariaKeyShortcuts("settings")}
+          className="rounded-xl"
           onPress={toggleSettings}
         >
           <IconSettingsGear1 />
