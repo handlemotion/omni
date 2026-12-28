@@ -16,6 +16,7 @@ export function ResizeGrip({
   onReset,
   onResize,
   onResizingChange,
+  side = "left",
   width,
 }: {
   className?: string;
@@ -24,9 +25,12 @@ export function ResizeGrip({
   onResize: (width: number) => void;
   /** Told when a drag starts and ends, e.g. to turn off width transitions while dragging. */
   onResizingChange?: (resizing: boolean) => void;
+  /** Which side of the hairline the resized column sits on (`left` grows dragging right; `right` grows dragging left). */
+  side?: "left" | "right";
   /** The column's current width in pixels. */
   width: () => number;
 }) {
+  const direction = side === "right" ? -1 : 1;
   const [resizing, setResizing] = useState(false);
   const drag = useRef<{ moved: boolean; startWidth: number; startX: number } | null>(null);
   const setDragging = (next: boolean) => {
@@ -50,7 +54,7 @@ export function ResizeGrip({
           event.key === "ArrowLeft" ? -KEY_STEP_PX : event.key === "ArrowRight" ? KEY_STEP_PX : 0;
         if (!step) return;
         event.preventDefault();
-        onResize(width() + step);
+        onResize(width() + step * direction);
       }}
       onLostPointerCapture={() => {
         drag.current = null;
@@ -68,7 +72,7 @@ export function ResizeGrip({
         if (!current) return;
         const delta = event.clientX - current.startX;
         if (Math.abs(delta) > CLICK_TOLERANCE_PX) current.moved = true;
-        if (current.moved) onResize(current.startWidth + delta);
+        if (current.moved) onResize(current.startWidth + delta * direction);
       }}
       onPointerUp={(event) => {
         if (drag.current && !drag.current.moved) onReset();

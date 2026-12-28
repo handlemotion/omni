@@ -33,6 +33,18 @@ function frameClass(scheme: MessageScheme | undefined) {
   return `block w-full ${scheme === "light" ? "bg-paper" : ""}`;
 }
 
+function fitFrameWidth(frame: HTMLIFrameElement, doc: Document) {
+  if (doc.body.querySelector("table, [style*='max-width'], [style*='width']")) {
+    doc.documentElement.style.padding = "0";
+  }
+  const available = frame.clientWidth;
+  doc.documentElement.style.zoom = "";
+  const natural = Math.max(doc.documentElement.scrollWidth, doc.body.scrollWidth);
+  const zoom = available > 0 && natural > available + 1 ? available / natural : 1;
+  if (zoom < 1) doc.documentElement.style.zoom = String(zoom);
+  return zoom;
+}
+
 function loadRemoteImages(frame: HTMLIFrameElement | null) {
   for (const img of frame?.contentDocument?.querySelectorAll(`img[${BLOCKED_SRC_ATTR}]`) ?? []) {
     img.setAttribute("src", img.getAttribute(BLOCKED_SRC_ATTR) ?? "");
@@ -65,20 +77,26 @@ export function FullMessage({ threadId, messageId }: { threadId: string; message
     let unrouteLinks = () => {};
     let refits = 0;
     let last = 0;
+    let lastZoom = 1;
     let step = 0;
     let repeats = 0;
     const fit = () => {
       const doc = frame.contentDocument;
       if (!doc?.documentElement || !doc.body) return;
+      const zoom = fitFrameWidth(frame, doc);
       const style = doc.defaultView?.getComputedStyle(doc.documentElement);
       const padY =
         (Number.parseFloat(style?.paddingTop ?? "0") || 0) +
         (Number.parseFloat(style?.paddingBottom ?? "0") || 0);
-      const next = Math.ceil(
-        Math.max(doc.documentElement.getBoundingClientRect().height, doc.body.scrollHeight + padY),
+      const rawHeight = Math.max(
+        doc.documentElement.getBoundingClientRect().height,
+        (doc.body.scrollHeight + padY) * zoom,
       );
+      const next = Math.ceil(rawHeight);
       const grew = next - last;
-      repeats = grew > 0 && grew === step ? repeats + 1 : 0;
+      const zoomChanged = Math.abs(zoom - lastZoom) > 0.002;
+      lastZoom = zoom;
+      repeats = !zoomChanged && grew > 0 && grew === step ? repeats + 1 : 0;
       step = grew;
       last = next;
       if (++refits > MAX_REFITS || repeats >= RUNAWAY_STEPS) return observer?.disconnect();
@@ -95,15 +113,15 @@ export function FullMessage({ threadId, messageId }: { threadId: string; message
       unrouteLinks = routeFrameLinks(frame);
       refits = 0;
       last = 0;
+      lastZoom = 1;
       step = 0;
       repeats = 0;
       fit();
       observer?.disconnect();
+      observer = new ResizeObserver(fit);
+      observer.observe(frame);
       const body = frame.contentDocument?.body;
-      if (body) {
-        observer = new ResizeObserver(fit);
-        observer.observe(body);
-      }
+      if (body) observer.observe(body);
     };
     frame.addEventListener("load", onLoad);
     return () => {

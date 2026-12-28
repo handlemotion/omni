@@ -393,8 +393,8 @@ html[data-theme="dark"] {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     -webkit-tap-highlight-color: transparent;
-    /* Keep the window from swiping back/forward on horizontal overscroll while panes bounce vertically. */
-    overscroll-behavior-x: none;
+    /* Keep the window and top bar locked; individual panes use overscroll-y-contain to bounce inside. */
+    overscroll-behavior: none;
   }
   /* No visible scrollbars anywhere; every pane still scrolls by wheel, touch and keys. */
   * {

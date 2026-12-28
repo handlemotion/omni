@@ -1,6 +1,15 @@
 import type { ThreadSummary } from "@omni/client";
 import { useLocation, useNavigate, useParams } from "@tanstack/react-router";
-import { memo, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import {
+  memo,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import type { Selection } from "react-aria-components";
 import { Collection } from "react-aria-components/Collection";
 import { GridListLoadMoreItem } from "react-aria-components/GridList";
@@ -18,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { FluidHoverHighlight } from "@/components/ui/fluid-hover-highlight";
 import { GridList, GridListSection } from "@/components/ui/grid-list";
 import { Heading } from "@/components/ui/heading";
+import { ResizeGrip, useStoredWidth } from "@/components/ui/resize-grip";
 import { TopFade, useSlidingFade } from "@/components/ui/top-fade";
 import { useAccounts } from "@/hooks/use-accounts.ts";
 import { useFluidHoverList } from "@/hooks/use-fluid-hover-list";
@@ -204,6 +214,9 @@ export function List(
     if (to) void navigate({ href: to });
   };
   const listRef = useRef<HTMLElement>(null);
+  const readerRef = useRef<HTMLDivElement>(null);
+  const readerWidth = useStoredWidth("omni.reader.width", DEFAULT_READER_WIDTH, 420, 960);
+  const [resizing, setResizing] = useState(false);
   useEffect(() => {
     if (!threadId) return;
     const row = listRef.current?.querySelector(`[data-key="${CSS.escape(threadId)}"]`);
@@ -244,7 +257,9 @@ export function List(
           actions={actions}
         />
       )}
-      <div className="relative flex min-h-0 flex-1">
+      <div
+        className={`relative flex min-h-0 flex-1 ${resizing ? "cursor-ew-resize select-none" : ""}`}
+      >
         <section
           ref={listRef}
           className={`relative flex min-w-0 flex-1 flex-col ${threadId ? "max-md:invisible" : ""}`}
@@ -307,8 +322,29 @@ export function List(
           )}
         </section>
         {threadId && props.children && (
-          <div className={READER}>
-            <OpenListContext value={openList}>{props.children}</OpenListContext>
+          <div
+            ref={readerRef}
+            className={READER}
+            style={
+              readerWidth.isSet
+                ? ({ "--reader-w": `min(${readerWidth.width}px, 75%)` } as CSSProperties)
+                : undefined
+            }
+          >
+            <ResizeGrip
+              side="right"
+              label="Resize email panel"
+              className="hidden md:block -left-2.5 w-3.5 before:left-1"
+              width={() => readerRef.current?.getBoundingClientRect().width ?? readerWidth.width}
+              onResize={readerWidth.set}
+              onReset={readerWidth.reset}
+              onResizingChange={setResizing}
+            />
+            <div
+              className={`flex min-h-0 min-w-0 flex-1 overflow-hidden ${resizing ? "pointer-events-none" : ""}`}
+            >
+              <OpenListContext value={openList}>{props.children}</OpenListContext>
+            </div>
           </div>
         )}
       </div>
@@ -316,8 +352,9 @@ export function List(
   );
 }
 
+const DEFAULT_READER_WIDTH = 640;
 const READER =
-  "flex overflow-hidden bg-background max-md:absolute max-md:inset-0 max-md:z-20 md:mt-2 md:me-2.5 md:mb-2.5 md:w-[min(--spacing(160),50%)] md:shrink-0 md:rounded-island md:border";
+  "flex bg-background max-md:absolute max-md:inset-0 max-md:z-20 md:relative md:mt-2 md:me-2.5 md:mb-2.5 md:w-[var(--reader-w,min(--spacing(160),50%))] md:shrink-0 md:rounded-island md:border";
 
 const Rows = memo(function Rows(props: {
   label: string;
@@ -345,7 +382,7 @@ const Rows = memo(function Rows(props: {
         <GridList
           ref={scroller}
           aria-label={props.label}
-          className="scroll-pt-15 scroll-pb-3 min-h-0 flex-1 overflow-y-auto bg-transparent *:w-full *:shrink-0 *:*:w-full"
+          className="scroll-pt-15 scroll-pb-3 min-h-0 flex-1 overflow-y-auto overscroll-y-contain bg-transparent *:w-full *:shrink-0 *:*:w-full"
           disallowTypeAhead
           selectionMode="multiple"
           selectionBehavior="toggle"
