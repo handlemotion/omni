@@ -35,7 +35,7 @@ export function WorkspaceMark({ workspace, size }: { workspace: Workspace; size:
       initials={workspace.name.slice(0, 1).toUpperCase()}
       className={
         workspace.logo
-          ? "overflow-hidden bg-muted text-foreground outline-0 mix-blend-tint [--avatar-radius:30%]"
+          ? "overflow-hidden text-foreground outline-0 [--avatar-radius:30%]"
           : "bg-accent text-foreground outline-0 [--avatar-radius:30%]"
       }
       style={{ "--avatar-size": `${size}px` } as CSSProperties}
@@ -130,6 +130,7 @@ export function WorkspaceSwitcher({
     />
   );
 
+  const showName = workspacesOnly || named;
   return (
     <div ref={row} className="flex min-w-0 shrink-0 items-center">
       <MenuTrigger>
@@ -140,10 +141,10 @@ export function WorkspaceSwitcher({
           <TriggerMark
             workspace={active}
             busy={openWorkspace.isPending || pending}
-            size={workspacesOnly ? 18 : 24}
+            size={showName ? 18 : 24}
           />
-          {(workspacesOnly || named) && <span className="min-w-0 truncate">{label(active)}</span>}
-          {(workspacesOnly || named) && (
+          {showName && <span className="min-w-0 truncate">{label(active)}</span>}
+          {showName && (
             <IconChevronsUpDown
               className={`ms-auto shrink-0 text-subtle-foreground group-hover/sidebar-item:text-foreground group-aria-expanded/sidebar-item:text-foreground ${named ? "size-4" : "-me-[1.5px] size-3.5"}`}
             />
@@ -158,7 +159,7 @@ export function WorkspaceSwitcher({
 const MARK =
   "size-6 justify-center rounded-md p-0 transition-opacity hover:bg-transparent hover:opacity-80 aria-expanded:bg-transparent aria-expanded:opacity-80";
 const NAMED =
-  "gap-1.5 rounded-[10px] ps-1.5 hover:[--btn-overlay:var(--hover)] aria-expanded:[--btn-bg:var(--shell-current)] aria-expanded:[--btn-overlay:var(--shell-current)]";
+  "gap-[9px] rounded-[10px] ps-[9px] hover:[--btn-overlay:var(--hover)] aria-expanded:[--btn-bg:var(--shell-current)] aria-expanded:[--btn-overlay:var(--shell-current)]";
 
 function WorkspaceMenu(props: {
   anchor: { getBoundingClientRect: () => DOMRect };
