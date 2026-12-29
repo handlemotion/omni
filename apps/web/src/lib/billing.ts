@@ -13,11 +13,12 @@ export const billingQuery = () =>
   });
 
 export type Interval = "month" | "year";
-export type PlanKey = "team" | "business";
+export type PaidPlanKey = "team" | "business";
+export type PlanKey = "free" | PaidPlanKey;
 
 /** A plan and how often it is billed. */
 export interface PlanChoice {
-  plan: PlanKey;
+  plan: PaidPlanKey;
   interval: Interval;
 }
 
@@ -143,18 +144,20 @@ export const removeCardMutation = (client: QueryClient) =>
 /** What a plan option shows: its name, its price for `interval`, and what it holds. */
 export function planOption(
   plan: {
-    key: PlanKey;
+    key: PaidPlanKey;
     name: string | null;
-    limits: { members: number; mailboxes: number };
+    limits: { members: number; mailboxes: number | null };
     prices: Record<Interval, { amount: number; currency: string } | null>;
   },
   interval: Interval,
 ) {
   const price = plan.prices[interval];
+  const mailboxes =
+    plan.limits.mailboxes === null ? "unlimited inboxes" : `${plan.limits.mailboxes} inboxes`;
   return {
     id: plan.key,
     label: plan.name ?? (plan.key === "team" ? "Startup" : "Business"),
     price: price ? `${formatPrice(price)} a ${interval}` : null,
-    holds: `${plan.limits.members} members · ${plan.limits.mailboxes} inboxes`,
+    holds: `${plan.limits.members} members · ${mailboxes}`,
   };
 }

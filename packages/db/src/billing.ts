@@ -2,7 +2,7 @@ import { and, count, desc, eq, gt, isNotNull, notExists, or, sql } from "drizzle
 import { uuidv7 } from "uuidv7";
 import type { Db } from "./client.ts";
 import { organizations, subscriptions } from "./schema/auth.ts";
-import { planKeyOf, type Meter, type PlanKey } from "@omni/contracts";
+import { FREE_PLAN, planKeyOf, type Meter, type PlanKey } from "@omni/contracts";
 import { stripeEvents, trialClaims, triageUsage, usageClaims } from "./schema/billing.ts";
 
 /**
@@ -93,15 +93,17 @@ export function isPaid(status: string) {
 }
 
 /**
- * The plan a workspace's current subscription gives: its plan while in good standing, a trial
- * included (a paid one Wok cannot name is Team, the first plan), else null: no plan, so the
- * workspace is read-only. The one place this is decided.
+ * The plan a workspace's current subscription gives: its paid plan while in good standing, a
+ * trial included (a paid one Wok cannot name is Startup/`team`), else `free`. The one place this
+ * is decided.
  */
 export function planOf(
   subscription: Pick<NonNullable<WorkspaceSubscription>, "status" | "plan"> | null,
 ) {
-  const plan: PlanKey | null =
-    subscription && isPaid(subscription.status) ? (planKeyOf(subscription.plan) ?? "team") : null;
+  const plan: PlanKey =
+    subscription && isPaid(subscription.status)
+      ? (planKeyOf(subscription.plan) ?? "team")
+      : FREE_PLAN;
   return plan;
 }
 

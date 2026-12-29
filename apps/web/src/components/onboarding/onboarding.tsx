@@ -185,15 +185,15 @@ function Step(props: {
         <PageForm
           title="Your plan is set"
           description="Change it any time in Settings, Billing."
-          submit="Finish setup"
-          isPending={finish.isPending}
-          problem={finish.problem}
-          onSubmit={finish.run}
+          submit="Continue"
+          isPending={false}
+          problem={null}
+          onSubmit={props.onDone}
         >
           {null}
         </PageForm>
       ) : (
-        <PlanForm finishing={finish.isPending} finishProblem={finish.problem} onDone={finish.run} />
+        <PlanForm finishing={false} finishProblem={null} onDone={props.onDone} />
       );
   }
 }

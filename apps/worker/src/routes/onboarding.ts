@@ -26,7 +26,7 @@ import { Hono, type Context } from "hono";
 import { createMiddleware } from "hono/factory";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
-import { inGoodStanding, requireCap } from "../billing.ts";
+import { hasPaidPlan, requireCap } from "../billing.ts";
 import { requireMember, signedIn, type AppEnv } from "../context.ts";
 import { apiError } from "../errors.ts";
 import {
@@ -143,7 +143,7 @@ export const onboarding = new Hono<AppEnv>()
         name: org?.name ?? "",
         role: member.role,
         setup: await orgSetupStep(db, member.orgId),
-        needsPlan: !(await inGoodStanding(db, config, member.orgId)),
+        needsPlan: !(await hasPaidPlan(db, config, member.orgId)),
       },
       ...views,
     });
@@ -356,7 +356,7 @@ export const onboarding = new Hono<AppEnv>()
     if (SETUP_STEPS.indexOf(step) < SETUP_STEPS.indexOf("mailboxes_created")) {
       throw new HTTPException(409, { message: "create a mailbox before finishing setup" });
     }
-    if (!(await inGoodStanding(db, c.var.config, member.orgId))) {
+    if (!(await hasPaidPlan(db, c.var.config, member.orgId))) {
       return apiError(
         c,
         "billing_required",

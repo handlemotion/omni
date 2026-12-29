@@ -216,7 +216,10 @@ function SettingsItems(props: { team: boolean; onLogOut: () => void }) {
   const upgrade =
     team &&
     !!plan?.canManage &&
-    (plan.readOnly || !plan.subscription || plan.subscription.status === "trialing");
+    (plan.plan === "free" ||
+      plan.readOnly ||
+      !plan.subscription ||
+      plan.subscription.status === "trialing");
   const openSettings = useOpenSettings();
   return (
     <>

@@ -60,15 +60,15 @@ export const PAGE_TITLES: Record<OnboardingPage, string> = {
   Plan: "Plan",
 };
 
-/** This setup's steps. */
+/** This setup's steps. Plan comes before Domain so custom domains have a paid plan or trial. */
 export function onboardingPages(data: Pick<Onboarding, "billing"> | undefined) {
   return [
     "Workspace",
+    ...(data?.billing.enabled ? (["Plan"] as const) : []),
     "Domain",
     "Records",
     "Inbox",
     "Team",
-    ...(data?.billing.enabled ? (["Plan"] as const) : []),
   ] satisfies OnboardingPage[];
 }
 
@@ -111,11 +111,7 @@ export function pageDone(page: OnboardingPage, data: Onboarding | undefined) {
     case "Inbox":
       return !!data?.mailboxes.length;
     case "Team":
-      return (
-        org?.setup === "invites_sent" ||
-        org?.setup === "complete" ||
-        (!!data?.billing.enabled && !!org && !org.needsPlan)
-      );
+      return org?.setup === "invites_sent" || org?.setup === "complete";
     case "Plan":
       return !!org && !org.needsPlan;
   }

@@ -89,7 +89,7 @@ test("without billing, an upload that would pass the Personal cap answers 402 an
   expect((await unbilled.api(jar, "GET", "/nodes?space=shared")).status).toBe(200);
 });
 
-test("a read-only workspace still lists and downloads, and every change answers 402 BILLING_INACTIVE", async () => {
+test("a workspace that drops to Free keeps its files and remains writable", async () => {
   const paid = await stack.company("paid-before");
   const ana = await stack.member(paid.id, "owner");
   const [subscription] = await stack.db
@@ -105,11 +105,6 @@ test("a read-only workspace still lists and downloads, and every change answers 
     .returning();
   const bytes = randomBytes(1000);
   const file = await stack.upload(ana.jar, { space: "shared" }, "report.pdf", bytes);
-  const pending = await stack.api(ana.jar, "POST", "/uploads", {
-    name: "late.bin",
-    size: 4,
-    space: "shared",
-  });
   await stack.db
     .update(schema.subscriptions)
     .set({ status: "canceled" })
@@ -121,30 +116,13 @@ test("a read-only workspace still lists and downloads, and every change answers 
   const download = await stack.download(ana.jar, file.id);
   expect(download.status).toBe(200);
   expect(Buffer.from(await download.arrayBuffer())).toEqual(bytes);
-  expect((await stack.api(ana.jar, "GET", "/trash")).status).toBe(200);
   expect((await stack.api(ana.jar, "GET", "/usage")).body).toMatchObject({
     usedBytes: 1000,
-    uploadsBlocked: "billing_inactive",
+    uploadsBlocked: null,
   });
-
-  const uploadId = pending.body.upload.id as string;
-  const changes = [
-    await stack.api(ana.jar, "POST", "/uploads", { name: "new.bin", size: 1, space: "shared" }),
-    await stack.api(ana.jar, "POST", `/uploads/${uploadId}/complete`),
-    await stack.api(ana.jar, "DELETE", `/uploads/${uploadId}`),
-    await stack.api(ana.jar, "POST", "/folders", { name: "New", space: "shared" }),
-    await stack.api(ana.jar, "PATCH", `/nodes/${file.id}`, { name: "renamed.pdf" }),
-    await stack.api(ana.jar, "DELETE", `/nodes/${file.id}`),
-    await stack.api(ana.jar, "POST", `/nodes/${file.id}/restore`),
-  ];
-  for (const change of changes) {
-    expect(change).toMatchObject({ status: 402, body: { code: "BILLING_INACTIVE" } });
-  }
-  const part = await stack.putPart(ana.jar, uploadId, 1, randomBytes(4));
-  expect(part.status).toBe(402);
-  expect(names((await stack.api(ana.jar, "GET", "/nodes?space=shared")).body)).toEqual([
-    "report.pdf",
-  ]);
+  expect(
+    (await stack.api(ana.jar, "POST", "/folders", { name: "New", space: "shared" })).status,
+  ).toBe(201);
 });
 
 async function soloPerson() {

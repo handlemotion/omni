@@ -1,8 +1,8 @@
 import { usagePeriod } from "@omni/ai";
 import {
+  isPaidPlan,
   METERS,
   PLAN_LIMITS,
-  TRIAL_PLAN,
   type Cap,
   type Meter,
   type PlanKey,
@@ -40,21 +40,24 @@ export type Entitlements =
   | { enabled: false }
   | {
       enabled: true;
-      /** Null: no plan in good standing, so the workspace is read-only. */
-      plan: PlanKey | null;
-      /** The plan's limits; before it has one, the trial plan's, for setting up. */
+      /** The workspace's active plan (`free` when there is no paid subscription in good standing). */
+      plan: PlanKey;
       limits: PlanLimits;
-      readOnly: boolean;
+      /** Whether the workspace has a paid subscription in good standing (trial included). */
+      paid: boolean;
+      /** Always false now that Free is writable; kept for API compatibility. */
+      readOnly: false;
       /** The subscription the plan comes from, or the lapsed one, or null. */
       subscription: WorkspaceSubscription;
-      /** The usage month meters count in now; null with no plan. */
+      /** The usage month meters count in now; null on Free. */
       month: { start: Date; end: Date } | null;
     };
 
 /**
  * What `orgId` may do now: the one place a workspace's plan is decided. A subscription in good
- * standing, a trial included, gives its plan; anything else leaves the workspace read-only until
- * it starts a trial or pays. Billing off has no plan and no limit.
+ * standing, a trial included, gives its paid plan; anything else puts the workspace on Free
+ * (writable for connected accounts, no custom domains or email classification). Billing off has
+ * no plan and no limit.
  */
 export const entitlements: (
   db: Db,
@@ -67,13 +70,15 @@ export const entitlements: (
   }
   const subscription = await workspaceSubscription(db, orgId);
   const plan = planOf(subscription);
+  const paid = isPaidPlan(plan);
   return {
     enabled: true,
     plan,
-    limits: PLAN_LIMITS[plan ?? TRIAL_PLAN],
-    readOnly: plan === null,
+    limits: PLAN_LIMITS[plan],
+    paid,
+    readOnly: false,
     subscription,
-    month: plan === null ? null : period(subscription, now),
+    month: paid ? period(subscription, now) : null,
   };
 };
 
@@ -92,10 +97,14 @@ export async function capRefusal(db: Db, config: Config, orgId: string, cap: Cap
   const plan = await entitlements(db, config, orgId);
   if (!plan.enabled) return null;
   const max = plan.limits[cap];
+  if (max === null) return null;
   const held = await capUsage(db, orgId, cap);
   if (held + adding <= max) return null;
   return {
-    message: `this workspace's plan holds ${max} ${CAP_NAMES[cap]}; move to a bigger plan for more`,
+    message:
+      max === 0
+        ? `the ${plan.plan} plan does not include ${CAP_NAMES[cap]}; upgrade to a paid plan`
+        : `this workspace's plan holds ${max} ${CAP_NAMES[cap]}; move to a bigger plan for more`,
     details: { cap, max, held, plan: plan.plan },
   };
 }
@@ -125,7 +134,7 @@ export async function gateMeter(
 ) {
   const plan = await entitlements(db, config, input.orgId, now);
   if (!plan.enabled) return { run: true } satisfies MeterGate as MeterGate;
-  if (!plan.month)
+  if (!plan.month || plan.limits[input.meter] === 0)
     return { run: false, reason: "billing_inactive" } satisfies MeterGate as MeterGate;
   const allowance = plan.limits[input.meter];
   const claim = await claimUsage(db, {
@@ -167,7 +176,8 @@ export async function requireMeter(
 export async function hasAllowance(db: Db, config: Config, orgId: string, meter: Meter) {
   const plan = await entitlements(db, config, orgId);
   if (!plan.enabled) return { ok: true as const };
-  if (!plan.month) return { ok: false as const, reason: "billing_inactive" as const };
+  if (!plan.month || plan.limits[meter] === 0)
+    return { ok: false as const, reason: "billing_inactive" as const };
   const used = await usageOf(db, orgId, plan.month.start, meter);
   return used < plan.limits[meter]
     ? { ok: true as const }
@@ -195,7 +205,19 @@ export const gateTriage: (
 ) => Promise<MeterGate> = (db, config, input, now) =>
   gateMeter(db, config, { orgId: input.orgId, meter: "triage", key: input.messageId }, now);
 
-/** A subscription in good standing (or billing off): the workspace may write and use AI. */
+/** Whether the workspace has a paid plan in good standing (trial included), or billing is off. */
+export async function hasPaidPlan(db: Db, config: Config, orgId: string) {
+  const plan = await entitlements(db, config, orgId);
+  return !plan.enabled || plan.paid;
+}
+
+/** Whether the workspace's plan includes AI email classification (triage and view backfill). */
+export async function canClassify(db: Db, config: Config, orgId: string) {
+  const plan = await entitlements(db, config, orgId);
+  return !plan.enabled || plan.limits.triage > 0;
+}
+
+/** Whether the workspace is writable (always true on Free and paid plans, or with billing off). */
 export async function inGoodStanding(db: Db, config: Config, orgId: string) {
   const plan = await entitlements(db, config, orgId);
   return !plan.enabled || !plan.readOnly;

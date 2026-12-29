@@ -8,8 +8,9 @@ import { mailboxAddress } from "@omni/mail-core/domains";
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
-import { requireCap } from "./billing.ts";
+import { entitlements, requireCap } from "./billing.ts";
 import type { AppEnv } from "./context.ts";
+import { ApiFailure } from "./errors.ts";
 import { callMailService } from "./mail-service.ts";
 
 const server = z.object({
@@ -110,7 +111,17 @@ export async function provisionMailbox(
         : "shared"
       : target.kind;
   const existing = await mailboxAtAddress(db, member.orgId, address);
-  if (!existing) await requireCap(db, c.var.config, member.orgId, "mailboxes");
+  if (!existing) {
+    const plan = await entitlements(db, c.var.config, member.orgId);
+    if (plan.enabled && plan.limits.domains === 0) {
+      throw new ApiFailure(
+        "plan_limit",
+        "the free plan only supports connecting your own accounts; upgrade to a paid plan for custom-domain mailboxes",
+        { details: { cap: "domains", max: 0, held: 0, plan: plan.plan } },
+      );
+    }
+    await requireCap(db, c.var.config, member.orgId, "mailboxes");
+  }
   if (
     existing &&
     (existing.kind !== kind ||

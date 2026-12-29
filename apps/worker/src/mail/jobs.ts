@@ -8,7 +8,7 @@ import {
   type Db,
 } from "@omni/db";
 import { Effect } from "effect";
-import { inGoodStanding } from "../billing.ts";
+import { canClassify } from "../billing.ts";
 import { attempt, Permanent, retried, retryTransient, runJob, scopedDb } from "../job-effects.ts";
 import { createLogger, type Logger } from "../log.ts";
 import { RECHECK_AFTER_MS, type AiJob, type ModuleConsumer } from "../queue.ts";
@@ -138,7 +138,7 @@ export const consumeLabelBackfill: ModuleConsumer = async (run, message, maxRetr
       );
       if (!label) return { status: "missing" as const, tokensIn: 0, tokensOut: 0, added: 0 };
       const standing = yield* retried("billing", () =>
-        inGoodStanding(run.db, run.config, label.orgId),
+        canClassify(run.db, run.config, label.orgId),
       );
       if (!standing) {
         return { status: "billing_inactive" as const, tokensIn: 0, tokensOut: 0, added: 0 };

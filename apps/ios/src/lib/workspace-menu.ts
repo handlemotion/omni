@@ -30,7 +30,10 @@ export function useWorkspaceMenu(active: Workspace | undefined) {
   const upgrade =
     team &&
     !!plan?.canManage &&
-    (plan.readOnly || !plan.subscription || plan.subscription.status === "trialing");
+    (plan.plan === "free" ||
+      plan.readOnly ||
+      !plan.subscription ||
+      plan.subscription.status === "trialing");
   return { canCreate: onboarding.data?.canCreateOrganization === true, team, upgrade };
 }
 
