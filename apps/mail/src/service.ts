@@ -187,6 +187,7 @@ export async function startService(config: Config, log: Logger) {
   let stopping = false;
   const gmailSyncDays = config.GMAIL_SYNC_DAYS;
   const unreadableLogins = new Map<string, string>();
+  const mailboxOrgs = new Map<string, string>();
   async function reconcileOnce() {
     if (stopping) return;
     await rehomeMailboxes({
@@ -198,14 +199,22 @@ export async function startService(config: Config, log: Logger) {
     const rows = await listServiceMailboxes(db);
     const wanted = new Set(rows.map((row) => row.id));
     for (const id of supervisor.mailboxIds()) {
-      if (!wanted.has(id)) await supervisor.remove(id);
+      if (!wanted.has(id)) {
+        await supervisor.remove(id);
+        mailboxOrgs.delete(id);
+        store.evictMailbox(id);
+      }
     }
     for (const id of unreadableLogins.keys()) {
       if (!wanted.has(id)) unreadableLogins.delete(id);
     }
     for (const row of rows) {
       if (stopping) return;
-      if (supervisor.has(row.id)) continue;
+      if (supervisor.has(row.id)) {
+        if (mailboxOrgs.get(row.id) === row.orgId) continue;
+        await supervisor.retire(row.id);
+        store.evictMailbox(row.id);
+      }
       if (unreadableLogins.get(row.id) === row.credentialsEnc) continue;
       let credentials;
       let auth;
@@ -250,6 +259,7 @@ export async function startService(config: Config, log: Logger) {
         continue;
       }
       unreadableLogins.delete(row.id);
+      mailboxOrgs.set(row.id, row.orgId);
       const traits = providerTraits(row.provider);
       const connection = supervisor.add({
         id: row.id,

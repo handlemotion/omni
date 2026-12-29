@@ -37,7 +37,9 @@ export const mailActions = pgTable(
       name: "mail_actions_mailbox_org_fk",
       columns: [t.mailboxId, t.orgId],
       foreignColumns: [mailboxes.id, mailboxes.orgId],
-    }).onDelete("cascade"),
+    })
+      .onDelete("cascade")
+      .onUpdate("cascade"),
     index("mail_actions_claim_idx")
       .on(t.runAfter)
       .where(sql`${t.status} in ('pending', 'running')`),
@@ -79,7 +81,9 @@ export const uploads = pgTable(
       name: "uploads_mailbox_org_fk",
       columns: [t.mailboxId, t.orgId],
       foreignColumns: [mailboxes.id, mailboxes.orgId],
-    }).onDelete("cascade"),
+    })
+      .onDelete("cascade")
+      .onUpdate("cascade"),
     index("uploads_expiry_idx")
       .on(t.expiresAt)
       .where(sql`${t.usedAt} is null`),
@@ -126,7 +130,9 @@ export const drafts = pgTable(
       name: "drafts_mailbox_org_fk",
       columns: [t.mailboxId, t.orgId],
       foreignColumns: [mailboxes.id, mailboxes.orgId],
-    }).onDelete("cascade"),
+    })
+      .onDelete("cascade")
+      .onUpdate("cascade"),
     index("drafts_thread_idx").on(t.threadId),
     index("drafts_mailbox_idx").on(t.mailboxId, t.updatedAt.desc().nullsFirst()),
   ],
@@ -150,7 +156,9 @@ export const signatures = pgTable(
       name: "signatures_mailbox_org_fk",
       columns: [t.mailboxId, t.orgId],
       foreignColumns: [mailboxes.id, mailboxes.orgId],
-    }).onDelete("cascade"),
+    })
+      .onDelete("cascade")
+      .onUpdate("cascade"),
     unique("signatures_mailbox_member_unique").on(t.mailboxId, t.memberId).nullsNotDistinct(),
   ],
 );

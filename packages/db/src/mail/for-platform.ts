@@ -8,13 +8,16 @@ export function orgHasMailbox(orgId: SQL | string) {
   return sql`exists (select 1 from ${mailboxes} mb where mb.org_id = ${orgId})`;
 }
 
-/** Mailboxes `orgId` has on `domain`. A domain with any cannot be released or moved. */
+/** Mailboxes `orgId` has on `domain`. */
 export async function countMailboxesOnDomain(db: Db, orgId: string, domain: string) {
   const rows = await db
     .select({ id: mailboxes.id })
     .from(mailboxes)
     .where(
-      and(eq(mailboxes.orgId, orgId), sql`split_part(${mailboxes.address}, '@', 2) = ${domain}`),
+      and(
+        eq(mailboxes.orgId, orgId),
+        sql`lower(split_part(${mailboxes.address}, '@', 2)) = ${domain}`,
+      ),
     );
   return rows.length;
 }

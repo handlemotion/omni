@@ -263,7 +263,10 @@ test("an owner moves a domain to another workspace they run or releases it, and 
   const moved = await api(a.jar, "POST", `/onboarding/domains/${a.domainId}/transfer`, {
     organizationId: a.homeOrgId,
   });
-  expect(moved).toEqual({ status: 200, body: { transferred: true, organizationId: a.homeOrgId } });
+  expect(moved).toEqual({
+    status: 200,
+    body: { transferred: true, organizationId: a.homeOrgId, movedMailboxes: 0 },
+  });
   expect((await api(a.jar, "GET", "/onboarding")).body.domains).toEqual([]);
   expect(await auditOf(a.orgId, a.domain)).toEqual([
     "domain.claimed",
@@ -291,4 +294,105 @@ test("an owner moves a domain to another workspace they run or releases it, and 
   expect((await check(stranger.jar, claimed.body.id as string)).body).toMatchObject({
     status: "verified",
   });
+});
+
+test("an admin moves a domain with its mailboxes and threads to another workspace they administer", async () => {
+  const { db } = stack.database;
+  const a = await stack.workspaceWithDomain();
+  const created = await api(a.jar, "POST", "/onboarding/mailboxes", {
+    domainId: a.domainId,
+    localPart: "team",
+    login: {
+      password: "app-password",
+      imap: { host: greenmail.host, port: greenmail.imapPort },
+      smtp: { host: greenmail.host, port: greenmail.smtpPort },
+    },
+  });
+  expect(created.status).toBe(200);
+  const mailboxId = created.body.mailboxId as string;
+
+  await db.update(schema.members).set({ role: "admin" }).where(eq(schema.members.userId, a.userId));
+
+  const [thread] = await db
+    .insert(schema.threads)
+    .values({
+      orgId: a.orgId,
+      mailboxId,
+      subjectKey: "migrate me",
+      lastMessageAt: new Date(),
+    })
+    .returning();
+  const [message] = await db
+    .insert(schema.messages)
+    .values({
+      orgId: a.orgId,
+      mailboxId,
+      threadId: thread!.id,
+      messageIdHeader: `<migrate-${randomUUID()}@${a.domain}>`,
+      subject: "Migrate me",
+      fromAddress: "sender@outside.test",
+      sentAt: new Date(),
+      cleanText: "Still readable after workspace migration.",
+    })
+    .returning();
+  await db.insert(schema.attachments).values({
+    orgId: a.orgId,
+    messageId: message!.id,
+    filename: "spec.txt",
+    mimeType: "text/plain",
+    size: 4,
+    r2Key: `${a.orgId}/${mailboxId}/att/abc`,
+  });
+  const [srcMember] = await db
+    .select({ id: schema.members.id })
+    .from(schema.members)
+    .where(and(eq(schema.members.userId, a.userId), eq(schema.members.organizationId, a.orgId)));
+  await db.insert(schema.threadState).values({
+    orgId: a.orgId,
+    threadId: thread!.id,
+    memberId: srcMember!.id,
+    read: true,
+  });
+
+  const moved = await api(a.jar, "POST", `/onboarding/domains/${a.domainId}/transfer`, {
+    organizationId: a.homeOrgId,
+  });
+  expect(moved).toEqual({
+    status: 200,
+    body: { transferred: true, organizationId: a.homeOrgId, movedMailboxes: 1 },
+  });
+
+  const active = await authPost(stack.worker, a.jar, "/organization/set-active", {
+    organizationId: a.homeOrgId,
+  });
+  expect(active.status).toBe(200);
+  const home = await api(a.jar, "GET", "/onboarding");
+  expect(home.body.domains).toEqual([
+    expect.objectContaining({ id: a.domainId, domain: a.domain, status: "verified" }),
+  ]);
+  expect(home.body.mailboxes).toEqual([
+    expect.objectContaining({ id: mailboxId, address: `team@${a.domain}` }),
+  ]);
+
+  const [destMember] = await db
+    .select({ id: schema.members.id })
+    .from(schema.members)
+    .where(
+      and(eq(schema.members.userId, a.userId), eq(schema.members.organizationId, a.homeOrgId)),
+    );
+  const [movedThread] = await db
+    .select()
+    .from(schema.threads)
+    .where(eq(schema.threads.id, thread!.id));
+  expect(movedThread!.orgId).toBe(a.homeOrgId);
+  const [movedState] = await db
+    .select()
+    .from(schema.threadState)
+    .where(eq(schema.threadState.threadId, thread!.id));
+  expect(movedState).toMatchObject({ orgId: a.homeOrgId, memberId: destMember!.id, read: true });
+  const [movedAtt] = await db
+    .select()
+    .from(schema.attachments)
+    .where(eq(schema.attachments.messageId, message!.id));
+  expect(movedAtt!.orgId).toBe(a.homeOrgId);
 });

@@ -10,6 +10,7 @@ import {
   onboardingQuery,
   removeDomainMutation,
   rotateChallengeMutation,
+  transferDomainMutation,
 } from "../lib/onboarding.ts";
 import { signOut } from "../lib/session.ts";
 import { openWorkspace, workspacesQuery } from "../lib/workspaces.ts";
@@ -82,4 +83,9 @@ export function useRemoveDomain() {
 /** `mutate(domainId)` makes a new challenge value (the old one stops counting). */
 export function useRotateChallenge() {
   return useMutation(rotateChallengeMutation(useQueryClient()));
+}
+
+/** `mutate({ id, organizationId })` moves a verified domain and its mailboxes to another workspace. */
+export function useTransferDomain() {
+  return useMutation(transferDomainMutation(useQueryClient()));
 }

@@ -858,27 +858,30 @@ test("a domain locks to the first org whose challenge verifies, once, and only o
   ]);
 
   const box = await createMailbox(db, winner.org.id, "hello@claimed.test");
+  expect(await releaseDomain(db, { orgId: winner.org.id, domain: "claimed.test" })).toEqual({
+    ok: false,
+    reason: "has_mailboxes",
+  });
   expect(
     await transferDomain(db, {
       fromOrgId: winner.org.id,
       toOrgId: loser.id,
       domain: "claimed.test",
     }),
-  ).toEqual({ ok: false, reason: "has_mailboxes" });
-  await db.delete(schemaMailboxes).where(eq(schemaMailboxes.id, box.id));
-  expect(
-    await transferDomain(db, {
-      fromOrgId: winner.org.id,
-      toOrgId: loser.id,
-      domain: "claimed.test",
-    }),
-  ).toEqual({ ok: true });
+  ).toEqual({ ok: true, movedMailboxes: 1 });
   const [moved] = await db.select().from(mailDomains).where(eq(mailDomains.domain, "claimed.test"));
   expect(moved!.orgId).toBe(loser.id);
+  const [movedBox] = await db.select().from(schemaMailboxes).where(eq(schemaMailboxes.id, box.id));
+  expect(movedBox!.orgId).toBe(loser.id);
   expect(await releaseDomain(db, { orgId: winner.org.id, domain: "claimed.test" })).toEqual({
     ok: false,
     reason: "not_locked",
   });
+  expect(await releaseDomain(db, { orgId: loser.id, domain: "claimed.test" })).toEqual({
+    ok: false,
+    reason: "has_mailboxes",
+  });
+  await db.delete(schemaMailboxes).where(eq(schemaMailboxes.id, box.id));
   expect(await releaseDomain(db, { orgId: loser.id, domain: "claimed.test" })).toEqual({
     ok: true,
   });

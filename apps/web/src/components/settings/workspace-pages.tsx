@@ -1,5 +1,6 @@
 import type { OnboardingDomain, Workspace, WorkspaceMember } from "@omni/client";
 import {
+  IconArrowRight,
   IconPlus,
   IconCircleX,
   IconGlobe,
@@ -30,6 +31,7 @@ import {
   useOnboarding,
   useRemoveDomain,
   useRotateChallenge,
+  useTransferDomain,
 } from "@/hooks/use-onboarding.ts";
 import { challengePasses, recordPasses, rememberedChallenge } from "@/lib/onboarding.ts";
 import {
@@ -42,6 +44,7 @@ import {
   useResendInvitation,
   useUpdateMemberRole,
 } from "@/hooks/use-organization.ts";
+import { useWorkspaceMailboxes } from "@/hooks/use-mailbox-members.ts";
 import { useWorkspaceMembers } from "@/hooks/use-workspace-admin.ts";
 import { useMember } from "@/hooks/use-session.ts";
 import { useRemoveWorkspaceLogo, useUploadWorkspaceLogo } from "@/hooks/use-pictures.ts";
@@ -222,17 +225,22 @@ function domainState(domain: OnboardingDomain) {
 type DomainDialog =
   | { kind: "add" }
   | { kind: "records"; domainId: string }
+  | { kind: "move"; domainId: string }
   | { kind: "remove"; domainId: string };
 
 function DomainsSection() {
   const { member } = useMember();
   const onboarding = useOnboarding();
+  const workspaces = useWorkspaces();
   const [dialog, setDialog] = useState<DomainDialog | null>(null);
   const close = () => setDialog(null);
   const domains = onboarding.data?.domains;
   const target =
     dialog && dialog.kind !== "add" ? domains?.find((d) => d.id === dialog.domainId) : undefined;
   const isOwner = /\bowner\b/.test(member.role);
+  const destinations = (workspaces.data?.workspaces ?? []).filter(
+    (w) => w.id !== member.orgId && isManager(w.role),
+  );
 
   return (
     <SettingsSection title="Domains">
@@ -274,6 +282,16 @@ function DomainsSection() {
                               label: "DNS records",
                               onAction: () => setDialog({ kind: "records", domainId: domain.id }),
                             },
+                            ...(domain.status === "verified" && destinations.length > 0
+                              ? [
+                                  {
+                                    icon: IconArrowRight,
+                                    label: "Move to workspace",
+                                    onAction: () =>
+                                      setDialog({ kind: "move", domainId: domain.id }),
+                                  },
+                                ]
+                              : []),
                             ...(isOwner || domain.status !== "verified"
                               ? [
                                   {
@@ -304,6 +322,11 @@ function DomainsSection() {
       {dialog?.kind === "records" && target && (
         <DomainRecordsDialog domain={target} onClose={close} />
       )}
+      <MoveDomainDialog
+        domain={dialog?.kind === "move" ? target : undefined}
+        destinations={destinations}
+        onClose={close}
+      />
       <RemoveDomainDialog domain={dialog?.kind === "remove" ? target : undefined} onClose={close} />
     </SettingsSection>
   );
@@ -340,6 +363,70 @@ function AddDomainDialog(props: {
         <Label>Domain</Label>
         <Input placeholder="example.com" autoComplete="off" spellCheck={false} />
       </TextField>
+    </SettingsFormDialog>
+  );
+}
+
+function MoveDomainDialog(props: {
+  domain: OnboardingDomain | undefined;
+  destinations: Workspace[];
+  onClose: () => void;
+}) {
+  const transfer = useTransferDomain();
+  const inboxes = useWorkspaceMailboxes(!!props.domain);
+  const [shown, setShown] = useState(props.domain);
+  if (props.domain && props.domain !== shown) setShown(props.domain);
+  const [selectedId, setSelectedId] = useState<string>("");
+  const targetId = props.destinations.some((w) => w.id === selectedId)
+    ? selectedId
+    : (props.destinations[0]?.id ?? "");
+  const target = props.destinations.find((w) => w.id === targetId);
+  const mailboxCount = shown
+    ? (inboxes.data?.inboxes.filter(
+        (m) => m.address.toLowerCase().split("@")[1] === shown.domain.toLowerCase(),
+      ).length ?? 0)
+    : 0;
+  return (
+    <SettingsFormDialog
+      isOpen={!!props.domain}
+      onOpenChange={(open) => !open && props.onClose()}
+      title={`Move ${shown?.domain ?? "domain"}`}
+      description={
+        mailboxCount > 0
+          ? `Moves this domain and its ${mailboxCount} ${mailboxCount === 1 ? "inbox" : "inboxes"}.`
+          : undefined
+      }
+      action="Move domain"
+      disabled={!shown || !target}
+      saving={transfer.isPending}
+      onSubmit={() =>
+        shown &&
+        target &&
+        transfer.mutate(
+          { id: shown.id, organizationId: target.id },
+          {
+            onSuccess: () => {
+              props.onClose();
+              appToast.success(`${shown.domain} moved to ${target.name}`);
+            },
+            onError: (error) =>
+              appToast.error(error.message || `${shown.domain} could not be moved.`),
+          },
+        )
+      }
+    >
+      <Select value={targetId} onChange={(next) => next && setSelectedId(String(next))}>
+        <Label>Workspace</Label>
+        <SelectTrigger />
+        <SelectContent items={props.destinations}>
+          {(workspace) => (
+            <SelectItem id={workspace.id} textValue={workspace.name}>
+              <WorkspaceAvatar workspace={workspace} size={16} />
+              {workspace.name}
+            </SelectItem>
+          )}
+        </SelectContent>
+      </Select>
     </SettingsFormDialog>
   );
 }
