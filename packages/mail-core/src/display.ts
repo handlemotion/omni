@@ -1,6 +1,24 @@
 /** Spec "Rendering rules": over about 120 words renders as a card. */
 export const CARD_MIN_WORDS = 121;
 
+/** The newest messages whose HTML is warmed or inlined before a thread opens. */
+export const WARM_NEWEST = 3;
+
+/**
+ * Whether a message opens as the sender's HTML rather than its text: it has no text of its own,
+ * or it is outside mail whose images carry it.
+ */
+export function opensFull(message: {
+  hasHtml: boolean;
+  cleanText: string;
+  fromTeam: boolean;
+  remoteImageCount: number;
+}) {
+  if (!message.hasHtml) return false;
+  if (!message.cleanText.trim()) return true;
+  return !message.fromTeam && (message.remoteImageCount > 0 || /\[image: /.test(message.cleanText));
+}
+
 /** `bubble` for a short message, `card` for a long one, judged on the stripped text. */
 export const messageDisplay: (cleanText: string) => "bubble" | "card" = (cleanText) => {
   let words = 0;

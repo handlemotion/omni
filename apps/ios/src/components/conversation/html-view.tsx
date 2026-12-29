@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Linking } from "react-native";
-import { WebView } from "react-native-webview";
+import { WebView, type WebViewMessageEvent } from "react-native-webview";
+import type { ShouldStartLoadRequest } from "react-native-webview/lib/WebViewTypes";
 import { getSessionCookie, peekSessionCookie } from "@/lib/api.ts";
 import { messageDocument } from "@/lib/message-html.ts";
 import { colors } from "@/theme/tokens.ts";
@@ -54,17 +55,32 @@ export function HtmlView({ html, baseUrl }: { html: string; baseUrl: string }) {
   const [height, setHeight] = useState(INITIAL_HEIGHT);
   const cookie = useSessionCookie();
   const source = useMemo(() => ({ html: messageDocument(html), baseUrl }), [html, baseUrl]);
+  const script = useMemo(
+    () => (cookie === null ? "" : fitScript(cookie, baseUrl.startsWith("https:"))),
+    [cookie, baseUrl],
+  );
+  const onMessage = useCallback((event: WebViewMessageEvent) => {
+    const next = Number(event.nativeEvent.data);
+    if (next > 0) setHeight(next);
+  }, []);
+  const onShouldStartLoadWithRequest = useCallback(
+    (request: ShouldStartLoadRequest) => {
+      if (request.navigationType === "click") {
+        void Linking.openURL(request.url);
+        return false;
+      }
+      return request.url === "about:blank" || request.url.startsWith(baseUrl);
+    },
+    [baseUrl],
+  );
   if (cookie === null) return null;
   return (
     <WebView
       source={source}
       style={{ flex: 0, height, backgroundColor: colors.background }}
       containerStyle={{ flex: 0, height }}
-      injectedJavaScriptBeforeContentLoaded={fitScript(cookie, baseUrl.startsWith("https:"))}
-      onMessage={(event) => {
-        const next = Number(event.nativeEvent.data);
-        if (next > 0) setHeight(next);
-      }}
+      injectedJavaScriptBeforeContentLoaded={script}
+      onMessage={onMessage}
       incognito
       scrollEnabled={false}
       bounces={false}
@@ -72,13 +88,7 @@ export function HtmlView({ html, baseUrl }: { html: string; baseUrl: string }) {
       setSupportMultipleWindows={false}
       allowsLinkPreview={false}
       dataDetectorTypes="none"
-      onShouldStartLoadWithRequest={(request) => {
-        if (request.navigationType === "click") {
-          void Linking.openURL(request.url);
-          return false;
-        }
-        return request.url === "about:blank" || request.url.startsWith(baseUrl);
-      }}
+      onShouldStartLoadWithRequest={onShouldStartLoadWithRequest}
     />
   );
 }

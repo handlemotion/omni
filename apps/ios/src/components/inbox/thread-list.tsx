@@ -1,13 +1,24 @@
 import { mailboxName, type Mailbox, type ThreadSummary } from "@omni/client";
+import type { ViewToken } from "@shopify/flash-list";
 import { Link } from "expo-router";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { IconInbox } from "@/components/icons.ts";
 import { InfiniteList } from "@/components/ui/infinite-list.tsx";
 import { SectionHeading } from "@/components/ui/section-heading.tsx";
-import { MAIL_PAGES, bySection, usePrefetchThread, useThreads, type MailPage } from "@/lib/mail.ts";
+import {
+  MAIL_PAGES,
+  bySection,
+  usePrefetchThread,
+  useThreads,
+  useWarmThreads,
+  type MailPage,
+} from "@/lib/mail.ts";
 import { useArchive, useMarkUnread, useSpam, useTrash } from "@/lib/thread-actions.ts";
 import { ThreadListSkeleton } from "./thread-list-skeleton.tsx";
 import { ThreadRow } from "./thread-row.tsx";
+
+const WARM_VISIBLE_LIMIT = 6;
+const VIEWABILITY_CONFIG = { itemVisiblePercentThreshold: 30, minimumViewTime: 250 };
 
 export interface ThreadListProps {
   page: MailPage;
@@ -38,6 +49,27 @@ export function ThreadList({
   const threads = useThreads(page, mailboxId, label);
   const actions = useRowActions();
   const prefetch = usePrefetchThread();
+  const [visibleIds, setVisibleIds] = useState<string[]>([]);
+  const topIds = useMemo(
+    () => (threads.data ?? []).slice(0, WARM_VISIBLE_LIMIT).map((item) => item.id),
+    [threads.data],
+  );
+  useWarmThreads(visibleIds.length > 0 ? visibleIds : topIds);
+  const onViewableItemsChanged = useCallback(
+    ({ viewableItems }: { viewableItems: ViewToken<ReturnType<typeof sections>[number]>[] }) => {
+      const next: string[] = [];
+      for (const token of viewableItems) {
+        if (token.item.kind !== "row") continue;
+        next.push(token.item.item.id);
+        if (next.length >= WARM_VISIBLE_LIMIT) break;
+      }
+      if (next.length === 0) return;
+      setVisibleIds((prev) =>
+        prev.length === next.length && prev.every((id, i) => id === next[i]) ? prev : next,
+      );
+    },
+    [],
+  );
   const shared = useMemo(
     () =>
       new Map(
@@ -115,6 +147,8 @@ export function ThreadList({
       empty={label ? "Nothing here" : MAIL_PAGES[page].empty}
       skeleton={<ThreadListSkeleton />}
       footerSpace={footerSpace}
+      onViewableItemsChanged={onViewableItemsChanged}
+      viewabilityConfig={VIEWABILITY_CONFIG}
       renderItem={renderItem}
     />
   );

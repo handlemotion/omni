@@ -121,5 +121,25 @@ describe("attachments and message HTML", () => {
     expect((await get(`/threads/${threadId}/messages/${messageId}/html`, beaCookie)).status).toBe(
       404,
     );
+
+    const withoutHtml = await get(`/threads/${threadId}`, anaCookie);
+    expect(withoutHtml.status).toBe(200);
+    const plainThread = (await withoutHtml.json()) as {
+      messages: { id: string; hasHtml: boolean; html?: string }[];
+    };
+    expect(plainThread.messages[0]?.hasHtml).toBe(true);
+    expect(plainThread.messages[0]?.html).toBeUndefined();
+
+    await db
+      .update(schema.messages)
+      .set({ remoteImageCount: 1 })
+      .where(eq(schema.messages.id, messageId));
+    const withHtml = await get(`/threads/${threadId}?includeHtml=true`, anaCookie);
+    expect(withHtml.status).toBe(200);
+    const inlinedThread = (await withHtml.json()) as {
+      messages: { id: string; hasHtml: boolean; html?: string }[];
+    };
+    expect(inlinedThread.messages[0]?.html).toBe("<p>Hello <img src='/api/attachments/x'></p>");
+    expect((await get(`/threads/${threadId}?includeHtml=true`, beaCookie)).status).toBe(404);
   });
 });
