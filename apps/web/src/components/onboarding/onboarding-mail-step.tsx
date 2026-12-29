@@ -244,7 +244,7 @@ function RouterCard(props: {
       onClick={props.onSelect}
       className={cn(
         "flex flex-col overflow-hidden rounded-xl border bg-background text-start transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-        props.selected ? "border-foreground/45" : "border-border hover:border-foreground/25",
+        props.selected ? "border-primary" : "border-border hover:border-foreground/25",
       )}
     >
       <div className="flex h-24 w-full items-center justify-center border-b border-border px-4">
@@ -255,7 +255,7 @@ function RouterCard(props: {
           <span className="text-sm font-medium text-foreground">{props.title}</span>
           <SelectionDot selected={props.selected} />
         </div>
-        <span className="text-xs/4 text-muted-foreground">{props.description}</span>
+        <span className="pe-7 text-xs/4 text-muted-foreground">{props.description}</span>
       </div>
     </button>
   );

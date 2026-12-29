@@ -3,7 +3,7 @@ import { Cloudflare, Google, MicrosoftOutlook } from "@ridemountainpig/svgl-reac
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Skeleton } from "skullet/react";
-import { IconArrowRotateClockwise, IconMail, IconUsers } from "@/components/icons/central";
+import { IconArrowRotateClockwise, IconMail, IconPlus } from "@/components/icons/central";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/field";
@@ -21,11 +21,7 @@ import { PlanPicker, SAMPLE_PLANS } from "@/components/billing/plan-picker";
 import { WokSettingsKitProvider } from "@/components/settings/settings-kit-provider";
 import { SettingsAddRow } from "@/components/settings/kit/settings-add-row";
 import { SettingsInputRow } from "@/components/settings/kit/settings-input-row";
-import {
-  SettingsGroup,
-  SettingsSection,
-  SettingsSections,
-} from "@/components/settings/kit/settings-layout";
+import { SettingsGroup, SettingsSections } from "@/components/settings/kit/settings-layout";
 import { SettingsRow } from "@/components/settings/kit/settings-row";
 import {
   useCheckDomain,
@@ -70,6 +66,7 @@ import {
   watchDomain,
   type OnboardingPage,
 } from "@/lib/onboarding";
+import { keys as queryKeys } from "@/lib/query-keys";
 import { useRealtimeConnection } from "@/hooks/use-realtime";
 import { useSession } from "@/hooks/use-session";
 import { OnboardingShell, PageFrame } from "./onboarding-chrome";
@@ -159,7 +156,12 @@ function OnboardingFlow() {
         workspaceName={resuming ? status.data?.organization?.name : undefined}
         onWorkspace={() => {
           setResuming(true);
-          next();
+          const fresh =
+            client.getQueryData<OnboardingStatus>(queryKeys.onboarding()) ?? status.data;
+          const freshPages = onboardingPages(fresh);
+          const after = freshPages[freshPages.indexOf(currentPage) + 1];
+          if (after) setPage(after);
+          else finish.run();
         }}
         onDomain={chooseDomain}
         onDomainClaimed={handleDomainClaimed}
@@ -930,27 +932,25 @@ function InviteForm(props: {
       onSkip={typed ? props.onDone : undefined}
       onSubmit={() => void submit()}
     >
-      <SettingsSections>
-        <SettingsSection title="Teammates">
-          <SettingsGroup>
-            {emails.map((value, i) => (
-              <SettingsInputRow
-                key={i}
-                id={`onboarding-invite-${i}`}
-                icon={i === 0 ? IconUsers : undefined}
-                label={`Email ${i + 1}`}
-                placeholder="teammate@acme.com"
-                value={value}
-                autoFocus={emails.length <= 2 ? i === 0 : i === emails.length - 1}
-                onChange={(event) =>
-                  setEmails(emails.map((old, j) => (j === i ? event.target.value : old)))
-                }
-              />
-            ))}
-            <SettingsAddRow label="Add another" onPress={() => setEmails([...emails, ""])} />
-          </SettingsGroup>
-        </SettingsSection>
-      </SettingsSections>
+      <div className="flex flex-col gap-3">
+        {emails.map((value, i) => (
+          <TextField
+            key={i}
+            aria-label={`Teammate email ${i + 1}`}
+            value={value}
+            autoFocus={emails.length <= 2 ? i === 0 : i === emails.length - 1}
+            onChange={(next) => setEmails(emails.map((old, j) => (j === i ? next : old)))}
+          >
+            <Input id={`onboarding-invite-${i}`} placeholder="teammate@acme.com" />
+          </TextField>
+        ))}
+        <div>
+          <Button intent="outline" size="sm" onPress={() => setEmails([...emails, ""])}>
+            <IconPlus aria-hidden />
+            Add another
+          </Button>
+        </div>
+      </div>
     </PageFrame>
   );
 }

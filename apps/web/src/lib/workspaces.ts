@@ -4,7 +4,7 @@ import { api, auth, call } from "./api.ts";
 import { currentWorkspaceId, setCurrentWorkspaceId } from "./current-workspace.ts";
 import { needsSetup } from "./onboarding.ts";
 import { keys } from "./query-keys.ts";
-import { authCall, sessionQuery } from "./session.ts";
+import { authCall, sessionQuery, type Session } from "./session.ts";
 
 /**
  * `{ activeOrganizationId, workspaces }`: every org the user belongs to with its setup step and
@@ -100,6 +100,10 @@ export function warmWorkspaces(client: QueryClient, workspaces: readonly Pick<Wo
 }
 
 let activating: Promise<void> = Promise.resolve();
+let activeOrgId: string | undefined;
+
+/** Waits for any in-flight active-organization switch to commit on the server. */
+export const waitForActiveWorkspace = () => activating.catch(() => undefined);
 
 /**
  * Makes `workspace` this tab's: every API call names it, and every workspace query key carries it
@@ -118,15 +122,31 @@ export async function enterWorkspace(client: QueryClient, workspace: Pick<Worksp
   if (session?.member) client.setQueryData(memberIn(session.member.orgId), session.member);
   setCurrentWorkspaceId(workspace.id);
   if (!session) return !!before;
-  if (session.session.activeOrganizationId !== workspace.id) {
-    activating = authCall(auth.organization.setActive({ organizationId: workspace.id })).then(
-      () =>
-        void client.setQueryData<Workspaces>(
+  if (session.session.activeOrganizationId !== workspace.id || activeOrgId !== workspace.id) {
+    const target = workspace.id;
+    activeOrgId = target;
+    activating = activating
+      .catch(() => undefined)
+      .then(() => authCall(auth.organization.setActive({ organizationId: target })))
+      .then(() => {
+        if (activeOrgId !== target) return undefined;
+        client.setQueryData<Workspaces>(
           keys.workspaces(),
-          (data) => data && { ...data, activeOrganizationId: workspace.id },
-        ),
-    );
-    activating.catch(() => undefined);
+          (data) => data && { ...data, activeOrganizationId: target },
+        );
+        client.setQueryData<Session | null>(
+          keys.session(),
+          (data) =>
+            data && {
+              ...data,
+              session: { ...data.session, activeOrganizationId: target },
+            },
+        );
+        return undefined;
+      });
+    activating.catch(() => {
+      if (activeOrgId === target) activeOrgId = undefined;
+    });
   }
   if (session.member?.orgId === workspace.id) return !!before;
   // WARNING: a session read still out for the workspace left would answer with its member.

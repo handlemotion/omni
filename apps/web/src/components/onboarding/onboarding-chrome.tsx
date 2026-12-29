@@ -101,7 +101,7 @@ export function SelectionDot({ selected }: { selected: boolean }) {
       className={cn(
         "inline-flex size-4.5 shrink-0 items-center justify-center rounded-full border transition-colors",
         selected
-          ? "border-foreground bg-foreground text-background"
+          ? "border-primary bg-primary text-primary-foreground"
           : "border-border bg-transparent",
       )}
     >

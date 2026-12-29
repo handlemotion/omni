@@ -204,7 +204,7 @@ export function PlanPicker(props: {
               aria-checked={selected}
               className={cn(
                 "flex flex-col justify-between gap-4 rounded-xl border bg-background p-4 text-start transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-                selected ? "border-foreground/45" : "border-border hover:border-foreground/25",
+                selected ? "border-primary" : "border-border hover:border-foreground/25",
               )}
               onClick={() => {
                 if (col.key === "free") free?.onSelect();
@@ -222,7 +222,7 @@ export function PlanPicker(props: {
                     className={cn(
                       "inline-flex size-4.5 shrink-0 items-center justify-center rounded-full border transition-colors",
                       selected
-                        ? "border-foreground bg-foreground text-background"
+                        ? "border-primary bg-primary text-primary-foreground"
                         : "border-border bg-transparent",
                     )}
                   >

@@ -37,8 +37,10 @@ const isSettings = (pathname: string) => pathname.split("/")[2] === "settings";
  * Onboarding is for someone who may create a company, or who is finishing the active one.
  * Everyone else goes to their inbox.
  */
-export async function requireOnboarding(client: QueryClient) {
-  const status = await client.ensureQueryData(onboardingQuery());
+export async function requireOnboarding(client: QueryClient, fresh = false) {
+  const status = fresh
+    ? await client.fetchQuery({ ...onboardingQuery(), staleTime: 0 })
+    : await client.ensureQueryData(onboardingQuery());
   if (status.canCreateOrganization || needsSetup(status.organization)) return status;
   throw redirect({ to: "/" });
 }
