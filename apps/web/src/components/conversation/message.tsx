@@ -157,7 +157,7 @@ const SINGLE_EMAIL = "group/message flex flex-col overflow-hidden bg-background"
 const THREAD_CARD =
   "group/message flex flex-col overflow-hidden rounded-[14px] border border-foreground/6 bg-thread-card";
 const ISLAND_BODY = "px-5 pt-4 pb-5";
-const ISLAND_BODY_COMPACT = "px-5 pt-3 pb-5";
+const ISLAND_BODY_COMPACT = "px-5 pt-2 pb-5";
 const MESSAGE_TOOLBAR =
   "absolute end-5 -bottom-px z-10 flex translate-y-1/2 items-center gap-0.5 rounded-full border border-foreground/8 bg-overlay p-0.5 opacity-0 shadow-(--shadow-overlay) transition-opacity duration-150 ease-out group-focus-within/message:opacity-100 group-hover/message:opacity-100 has-[button[aria-expanded=true]]:opacity-100 [@media(hover:none)]:opacity-100";
 
@@ -241,7 +241,7 @@ function EmailHeader(props: {
   const recipients = [...message.to, ...message.cc].map(name);
   return (
     <header
-      className={`relative flex flex-col gap-3 px-5 pt-4 ${hideSubject ? "pb-2" : "border-b border-foreground/6 pb-3.5"}`}
+      className={`relative flex flex-col gap-3 px-5 pt-4 ${hideSubject ? "pb-4" : "border-b border-foreground/6 pb-3.5"}`}
     >
       <div className={`flex w-full gap-3 ${hideSubject ? "items-center" : "items-start"}`}>
         <SenderAvatar
