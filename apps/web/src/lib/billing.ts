@@ -56,6 +56,22 @@ export const checkoutMutation = () =>
   });
 
 /**
+ * `mutate(sessionId)` confirms a completed Stripe Checkout session immediately on return so
+ * onboarding and billing don't wait on the webhook.
+ */
+export const confirmCheckoutMutation = (client: QueryClient) =>
+  mutationOptions({
+    meta: { handlesError: true },
+    mutationFn: (sessionId: string) =>
+      call(api.billing.checkout.confirm.$post({ json: { sessionId } })),
+    onSuccess: () =>
+      Promise.all([
+        client.refetchQueries({ queryKey: keys.onboarding() }),
+        client.refetchQueries({ queryKey: keys.billing() }),
+      ]),
+  });
+
+/**
  * `mutate(choice)` moves a workspace with a plan to another plan or interval. A move up is
  * charged now and applies once paid (`pending` while it isn't); a move down is credited.
  */
@@ -156,7 +172,7 @@ export function planOption(
     plan.limits.mailboxes === null ? "unlimited inboxes" : `${plan.limits.mailboxes} inboxes`;
   return {
     id: plan.key,
-    label: plan.name ?? (plan.key === "team" ? "Startup" : "Business"),
+    label: plan.key === "team" ? "Wok Startup" : "Wok Business",
     price: price ? `${formatPrice(price)} a ${interval}` : null,
     holds: `${plan.limits.members} members · ${mailboxes}`,
   };

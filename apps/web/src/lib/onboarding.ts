@@ -1,7 +1,7 @@
 import type { Onboarding, OnboardingDomain, SetupStep, Workspace } from "@omni/client";
 import { cancelUploads } from "./storage-uploads.ts";
 import { mutationOptions, queryOptions, type QueryClient } from "@tanstack/react-query";
-import { api, auth, call } from "./api.ts";
+import { ApiError, api, auth, call } from "./api.ts";
 import { keys } from "./query-keys.ts";
 import { authCall, resetSession } from "./session.ts";
 
@@ -60,16 +60,19 @@ export const PAGE_TITLES: Record<OnboardingPage, string> = {
   Plan: "Plan",
 };
 
-/** This setup's steps. Plan comes before Domain so custom domains have a paid plan or trial. */
-export function onboardingPages(data: Pick<Onboarding, "billing"> | undefined) {
-  return [
+/** This setup's steps. Workspace + Plan share step 1; Records/Inbox appear once a domain is added; Team only appears on paid plans. */
+export function onboardingPages(
+  data: Pick<Onboarding, "billing" | "domains" | "organization"> | undefined,
+) {
+  const hasDomain = (data?.domains.length ?? 0) > 0;
+  const canInviteTeam = !data?.billing.enabled || !data?.organization?.needsPlan;
+  const pages: OnboardingPage[] = [
     "Workspace",
-    ...(data?.billing.enabled ? (["Plan"] as const) : []),
     "Domain",
-    "Records",
-    "Inbox",
-    "Team",
-  ] satisfies OnboardingPage[];
+    ...(hasDomain ? (["Records", "Inbox"] as const) : []),
+    ...(canInviteTeam ? (["Team"] as const) : []),
+  ];
+  return pages;
 }
 
 /**
@@ -193,6 +196,55 @@ function storeDomain(client: QueryClient, domain: OnboardingDomain) {
     data ? { ...data, domains: [...data.domains.filter((d) => d.id !== domain.id), domain] } : data,
   );
 }
+
+/** Structured conflict when another workspace already holds the requested domain. */
+export interface DomainConflict {
+  domain: string;
+  lockedDomain: string;
+  canTransfer: boolean;
+  sourceOrgName?: string;
+  canRequestTransfer: boolean;
+}
+
+/** Extracts `DomainConflict` details from an `addDomain` error, or null for any other error. */
+export function domainConflictOf(error: unknown) {
+  if (!(error instanceof ApiError) || error.details?.kind !== "domain_in_use") return null;
+  const { domain, lockedDomain, canTransfer, sourceOrgName, canRequestTransfer } = error.details;
+  if (typeof domain !== "string" || typeof lockedDomain !== "string") return null;
+  return {
+    domain,
+    lockedDomain,
+    canTransfer: canTransfer === true,
+    ...(typeof sourceOrgName === "string" ? { sourceOrgName } : {}),
+    canRequestTransfer: canRequestTransfer === true,
+  } satisfies DomainConflict;
+}
+
+/** `mutate(domain)`: moves a domain from another workspace the user manages into this one. */
+export const claimExistingDomainMutation = (client: QueryClient) =>
+  mutationOptions({
+    meta: { handlesError: true },
+    mutationFn: (domain: string) =>
+      call(api.onboarding.domains["claim-existing"].$post({ json: { domain } })),
+    onSuccess: (result) => {
+      if (result.domain) storeDomain(client, result.domain);
+    },
+    onSettled: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: keys.onboarding() }),
+        client.invalidateQueries({ queryKey: keys.mailboxes() }),
+        client.invalidateQueries({ queryKey: keys.workspaceMailboxes() }),
+        client.invalidateQueries({ queryKey: keys.workspaces() }),
+      ]),
+  });
+
+/** `mutate(domain)`: emails the owners of the workspace currently holding `domain`. */
+export const requestDomainTransferMutation = () =>
+  mutationOptions({
+    meta: { handlesError: true },
+    mutationFn: (domain: string) =>
+      call(api.onboarding.domains["request-transfer"].$post({ json: { domain } })),
+  });
 
 /** `mutate(domain)`: claims it and returns the DNS records to add, each checked. */
 export const addDomainMutation = (client: QueryClient) =>

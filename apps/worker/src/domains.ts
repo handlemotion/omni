@@ -14,9 +14,11 @@ import {
   type DomainAuditAction,
   type DomainClaim,
   type DomainSetup,
+  isManager,
   listVerifiedLocks,
   type MailDomain,
   lockClaim,
+  memberInOrg,
   openClaim,
   orgOwnerEmails,
   recordAudit,
@@ -28,6 +30,7 @@ import {
 import { challengeRecordName } from "@omni/mail-core/domains";
 import { eq } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
+import { ApiFailure } from "./errors.ts";
 import { systemMailSender } from "./system-mail.ts";
 import { inspectDomain } from "./dns-check.ts";
 import { callMailService, type MailServiceScope } from "./mail-service.ts";
@@ -165,19 +168,35 @@ async function challengeInDns(scope: MailServiceScope, domain: string, hash: str
  */
 export async function claimDomain(
   deps: DomainDeps,
-  member: { id: string; orgId: string },
+  member: { id: string; orgId: string; userId?: string },
   domain: string,
   host?: "gmail" | "microsoft" | "icloud",
 ) {
   const { db } = deps;
   const conflict = await conflictingLock(db, member.orgId, domain);
   if (conflict) {
-    throw new HTTPException(409, {
-      message:
-        conflict.domain === domain
-          ? `${domain} is already set up by another workspace`
-          : `${domain} is under ${conflict.domain}, which another workspace set up`,
-    });
+    const exact = conflict.domain === domain;
+    const managerInSource =
+      exact && member.userId
+        ? await memberInOrg(db, member.userId, conflict.orgId).then((m) => !!m && isManager(m.role))
+        : false;
+    const sourceOrgName = managerInSource ? await orgName(db, conflict.orgId) : undefined;
+    throw new ApiFailure(
+      "conflict",
+      exact
+        ? `${domain} is already set up by another workspace`
+        : `${domain} is under ${conflict.domain}, which another workspace set up`,
+      {
+        details: {
+          kind: "domain_in_use",
+          domain,
+          lockedDomain: conflict.domain,
+          canTransfer: managerInSource,
+          ...(sourceOrgName ? { sourceOrgName } : {}),
+          canRequestTransfer: true,
+        },
+      },
+    );
   }
   const provision =
     host === "gmail" || host === "microsoft" || host === "icloud"

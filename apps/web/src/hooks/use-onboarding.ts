@@ -3,12 +3,14 @@ import { useNavigate, useRouter } from "@tanstack/react-router";
 import {
   addDomainMutation,
   checkDomainMutation,
+  claimExistingDomainMutation,
   createMailboxesMutation,
   createWorkspace,
   finishSetupMutation,
   onboardingExit,
   onboardingQuery,
   removeDomainMutation,
+  requestDomainTransferMutation,
   rotateChallengeMutation,
   transferDomainMutation,
 } from "../lib/onboarding.ts";
@@ -83,6 +85,16 @@ export function useRemoveDomain() {
 /** `mutate(domainId)` makes a new challenge value (the old one stops counting). */
 export function useRotateChallenge() {
   return useMutation(rotateChallengeMutation(useQueryClient()));
+}
+
+/** `mutate(domain)`: moves a domain from another workspace the user manages into this one. */
+export function useClaimExistingDomain() {
+  return useMutation(claimExistingDomainMutation(useQueryClient()));
+}
+
+/** `mutate(domain)`: emails the owners of the workspace currently holding `domain`. */
+export function useRequestDomainTransfer() {
+  return useMutation(requestDomainTransferMutation());
 }
 
 /** `mutate({ id, organizationId })` moves a verified domain and its mailboxes to another workspace. */
