@@ -144,6 +144,10 @@ function workerVars(options: WorkerOptions) {
     SYSTEM_MAIL_FROM,
     SENTRY_DSN: "",
     ENVIRONMENT: "test",
+    STRIPE_PRICE_MONTHLY: "",
+    STRIPE_PRICE_YEARLY: "",
+    STRIPE_PRICE_BUSINESS_MONTHLY: "",
+    STRIPE_PRICE_BUSINESS_YEARLY: "",
     ...options.vars,
   };
 }
