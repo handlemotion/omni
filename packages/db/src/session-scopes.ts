@@ -1,6 +1,7 @@
-import { desc, eq, or, sql } from "drizzle-orm";
+import { asc, desc, eq, or, sql } from "drizzle-orm";
 import type { Db } from "./client.ts";
-import { sessions } from "./schema/auth.ts";
+import { isCompany } from "./personal-space.ts";
+import { members, sessions } from "./schema/auth.ts";
 import { sessionScopes } from "./schema/identity.ts";
 import { mailDomains } from "./schema/domains.ts";
 
@@ -50,4 +51,55 @@ export const sessionAccess: (
     .leftJoin(sessionScopes, eq(sessionScopes.sessionId, sessions.id))
     .where(eq(sessions.id, sessionId));
   return row ? { scopeOrgId: row.scopeOrgId } : null;
+};
+
+export interface SessionMember {
+  id: string;
+  orgId: string;
+  userId: string;
+  role: string;
+}
+
+/**
+ * Resolves a session's scope and active member in one query, avoiding the sequential
+ * `sessionAccess` then `findMember` round trips. Returns null when the session no longer exists.
+ */
+export const resolveSessionMember: (
+  db: Db,
+  input: { sessionId: string; userId: string; activeOrg?: string | null },
+) => Promise<{ scopeOrgId: string | null; member: SessionMember | null } | null> = async (
+  db,
+  { sessionId, userId, activeOrg },
+) => {
+  const orgParam = activeOrg ?? null;
+  const activeMember = sql<SessionMember | null>`(
+    select jsonb_build_object(
+      'id', ${members.id},
+      'orgId', ${members.organizationId},
+      'userId', ${members.userId},
+      'role', ${members.role}
+    )
+    from ${members}
+    where ${members.userId} = ${userId}
+      and (
+        (${sessionScopes.orgId} is not null
+          and (${orgParam}::text is null or ${orgParam}::text = ${sessionScopes.orgId})
+          and ${members.organizationId} = ${sessionScopes.orgId})
+        or
+        (${sessionScopes.orgId} is null
+          and (${orgParam}::text is null or ${members.organizationId} = ${orgParam}::text))
+      )
+    order by case when ${isCompany(db, members.organizationId)} then 0 else 1 end, ${asc(members.createdAt)}
+    limit 1
+  )`;
+  const [row] = await db
+    .select({
+      scopeOrgId: sessionScopes.orgId,
+      member: activeMember,
+    })
+    .from(sessions)
+    .leftJoin(sessionScopes, eq(sessionScopes.sessionId, sessions.id))
+    .where(eq(sessions.id, sessionId))
+    .limit(1);
+  return row ? { scopeOrgId: row.scopeOrgId, member: row.member } : null;
 };

@@ -1,4 +1,5 @@
 export { memberMail, userMail, type MemberQueries } from "./mail/queries.ts";
+export { resolveThreadSessionMember } from "./mail/member-lookup.ts";
 export {
   TRIAGE_AUTO_FILE_CONFIDENCE,
   LANES,

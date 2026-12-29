@@ -10,8 +10,9 @@ import {
   ensurePersonalSpace,
   forUser,
   isCompany,
+  resolveSessionMember,
+  resolveThreadSessionMember,
   schema,
-  sessionAccess,
   talkRole,
   type Db,
   type OpenUploadLinkResult,
@@ -146,16 +147,22 @@ export const resolveSession: (
     c.req.raw.headers.get(WORKSPACE_HEADER) ||
     new URL(c.req.raw.url).searchParams.get(WORKSPACE_PARAM) ||
     (session.session as { activeOrganizationId?: string | null }).activeOrganizationId;
-  const access = await sessionAccess(c.var.db, session.session.id);
+  const access = threadId
+    ? await resolveThreadSessionMember(c.var.db, {
+        sessionId: session.session.id,
+        userId: session.user.id,
+        activeOrg,
+        threadId,
+      })
+    : await resolveSessionMember(c.var.db, {
+        sessionId: session.session.id,
+        userId: session.user.id,
+        activeOrg,
+      });
   if (!access) return null;
-  const { scopeOrgId } = access;
-  const [active, ofThread] = await Promise.all([
-    findMember(c.var.db, session.user.id, activeOrg ?? undefined, scopeOrgId),
-    threadId ? forUser(c.var.db, session.user.id, scopeOrgId).memberFor(threadId) : null,
-  ]);
   return {
-    user: { id: session.user.id, email: session.user.email, scopeOrgId },
-    member: ofThread ?? active,
+    user: { id: session.user.id, email: session.user.email, scopeOrgId: access.scopeOrgId },
+    member: access.member,
   };
 };
 

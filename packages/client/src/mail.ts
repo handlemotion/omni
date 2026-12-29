@@ -1,17 +1,7 @@
-import type { Mailbox, Message } from "./api.ts";
+import { opensFull, WARM_NEWEST } from "@omni/mail-core/display";
+import type { Mailbox } from "./api.ts";
 
-/**
- * Whether a message opens as the sender's HTML rather than its text: it has no text of its own,
- * or it is outside mail whose images carry it.
- */
-export function opensFull(message: Message) {
-  if (!message.hasHtml) return false;
-  if (!message.cleanText.trim()) return true;
-  return !message.fromTeam && (message.remoteImageCount > 0 || /\[image: /.test(message.cleanText));
-}
-
-/** The newest messages whose HTML is fetched before a thread opens. */
-export const WARM_NEWEST = 3;
+export { opensFull, WARM_NEWEST };
 
 /**
  * What a mailbox is called: its label ("Work"), else you for your personal one and its local

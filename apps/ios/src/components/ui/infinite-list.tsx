@@ -1,4 +1,4 @@
-import { FlashList } from "@shopify/flash-list";
+import { FlashList, type FlashListProps } from "@shopify/flash-list";
 import type { UseInfiniteQueryResult } from "@tanstack/react-query";
 import { useCallback, useMemo, useState, type ComponentType, type ReactElement } from "react";
 import { RefreshControl, StyleSheet, View } from "react-native";
@@ -27,6 +27,8 @@ interface Paged<T, R> {
   skeleton?: ReactElement;
   /** Room past the last row, for what floats over the list's bottom (the floating bar). */
   footerSpace?: number;
+  onViewableItemsChanged?: FlashListProps<R>["onViewableItemsChanged"];
+  viewabilityConfig?: FlashListProps<R>["viewabilityConfig"];
 }
 
 /**
@@ -91,6 +93,8 @@ export function InfiniteList<T, R = T>(props: Paged<T, R>) {
         if (query.hasNextPage && !query.isFetchingNextPage) void query.fetchNextPage();
       }}
       onEndReachedThreshold={1.5}
+      onViewableItemsChanged={props.onViewableItemsChanged}
+      viewabilityConfig={props.viewabilityConfig}
       refreshControl={refresh}
     />
   );

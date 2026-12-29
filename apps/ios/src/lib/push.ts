@@ -12,6 +12,7 @@ import { currentWorkspaceId } from "./workspace-id.ts";
 const TOKEN_KEY = "omni_push_token";
 let handledResponseId: string | null = null;
 let lastRegistered: string | null = null;
+let inFlightRegistration: string | null = null;
 
 if (Platform.OS !== "web") {
   Notifications.setNotificationHandler({
@@ -58,20 +59,26 @@ async function registerToken(
   });
   if (!expoToken) return;
   const registration = `${workspaceId}:${expoToken}`;
-  if (lastRegistered === registration) return;
-  await call(
-    api["push-tokens"].$post(
-      { json: { expoToken, device: deviceLabel() } },
-      inWorkspace(workspaceId),
-    ),
-  );
-  lastRegistered = registration;
-  SecureStore.setItem(TOKEN_KEY, expoToken);
+  if (lastRegistered === registration || inFlightRegistration === registration) return;
+  inFlightRegistration = registration;
+  try {
+    await call(
+      api["push-tokens"].$post(
+        { json: { expoToken, device: deviceLabel() } },
+        inWorkspace(workspaceId),
+      ),
+    );
+    lastRegistered = registration;
+    SecureStore.setItem(TOKEN_KEY, expoToken);
+  } finally {
+    if (inFlightRegistration === registration) inFlightRegistration = null;
+  }
 }
 
 /** Removes the device's registered push token on sign-out. Never throws. */
 export async function unregisterPushToken() {
   lastRegistered = null;
+  inFlightRegistration = null;
   const token = SecureStore.getItem(TOKEN_KEY);
   if (!token) return;
   await SecureStore.deleteItemAsync(TOKEN_KEY).catch(() => {});
