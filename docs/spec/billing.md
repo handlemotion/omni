@@ -4,8 +4,8 @@ Nov 22, 2026 · Agreed · Replaces the one flat plan in `docs/spec/v1.md` ("Sinc
 
 ## Summary
 
-Wok has a **Free** tier for one person connecting any number of their own accounts (Gmail today,
-Outlook when added), with no custom domains and no AI email classification. Paid plans are billed
+Wok has a **Free** tier for one person connecting any number of their own accounts (Gmail and
+Outlook), with no custom domains and no AI email classification. Paid plans are billed
 per workspace, never per member, the way Google Workspace and Skiff were meant to feel for a small
 team: one modest price, no bill that grows with every hire. A workspace gets one free week to try a
 paid plan, then pays or drops back to Free. Two paid plans are email-only size bands, **Startup**
@@ -89,7 +89,7 @@ the guards. Each cap is counted in one place, `capUsage`.
 | Limit | Checked at |
 | --- | --- |
 | Members | Better Auth's `beforeCreateInvitation`, `beforeAddMember`, `beforeAcceptInvitation`; `POST /workspace/invitations` before it makes the invitee's inbox; accepting a join request |
-| Inboxes | `provisionMailbox` (refuses custom-domain mailboxes on Free, enforces `mailboxes` cap on paid plans); the mail service when a Gmail account lands in a workspace (`planCaps` on the connect call: unlimited on Free, capped on paid plans) |
+| Inboxes | `provisionMailbox` (refuses custom-domain mailboxes on Free, enforces `mailboxes` cap on paid plans); the mail service when a Gmail or Outlook account lands in a workspace (`planCaps` on the connect call: unlimited on Free, capped on paid plans) |
 | Domains | `POST /onboarding/domains`, unless the workspace already claims that domain; `POST /onboarding/domains/:id/transfer`, unless the destination already holds it |
 | Email classification | `gateTriage` in the AI job; `canClassify` in lane re-check (`recheckThread`) and custom view backfill (`queueBackfill` and `consumeLabelBackfill`) |
 | Drafts and asks | `gateMeter` with `assist`, before the model runs when drafted replies ship |
