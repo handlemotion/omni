@@ -27,10 +27,18 @@ import {
   triageFeedback,
   uploads,
 } from "../schema/index.ts";
+import { companyForAddress } from "../session-scopes.ts";
 import { ensureMailboxTeam } from "./mailbox-teams.ts";
+
+const CONNECTED_PROVIDERS = new Set(["gmail", "microsoft", "icloud"]);
 
 export type TransferMailboxesResult =
   | { ok: true; movedIds: string[] }
+  | { ok: false; reason: "mailbox_conflict"; addresses: string[] };
+
+export type TransferConnectedMailboxResult =
+  | { ok: true; mailboxId: string }
+  | { ok: false; reason: "not_found" | "not_movable" | "domain_locked" }
   | { ok: false; reason: "mailbox_conflict"; addresses: string[] };
 
 const toArray = (ids: string[]) =>
@@ -187,36 +195,16 @@ async function remapMemberReferences(
   `);
 }
 
-/**
- * Moves every mailbox on `domain` from `fromOrgId` to `toOrgId`, keeping all mail, drafts, tags,
- * notes, SLA rules, signatures and per-member state for people who belong to both workspaces.
- * Must run inside the same transaction as moving `mail_domains`.
- */
-export async function transferDomainMailboxes(
+async function moveMailboxes(
   tx: Db,
+  moving: { id: string; address: string; kind: (typeof mailboxes.$inferSelect)["kind"] }[],
   input: {
     fromOrgId: string;
     toOrgId: string;
-    domain: string;
     toActorMemberId?: string | null;
-    now?: Date;
+    now: Date;
   },
 ) {
-  const now = input.now ?? new Date();
-  const moving = await tx
-    .select({
-      id: mailboxes.id,
-      address: mailboxes.address,
-      kind: mailboxes.kind,
-    })
-    .from(mailboxes)
-    .where(
-      and(
-        eq(mailboxes.orgId, input.fromOrgId),
-        sql`lower(split_part(${mailboxes.address}, '@', 2)) = ${input.domain}`,
-      ),
-    )
-    .for("update");
   if (moving.length === 0) return { ok: true, movedIds: [] } satisfies TransferMailboxesResult;
 
   const movedIds = moving.map((m) => m.id);
@@ -250,9 +238,9 @@ export async function transferDomainMailboxes(
 
   await tx.delete(mailboxAccess).where(inArray(mailboxAccess.mailboxId, movedIds));
   await cleanupOrgScopedRows(tx, movedIds, input.fromOrgId, input.toOrgId);
-  await remapCustomers(tx, movedIds, input.toOrgId, now);
+  await remapCustomers(tx, movedIds, input.toOrgId, input.now);
 
-  const at = sql`${now.toISOString()}::timestamptz`;
+  const at = sql`${input.now.toISOString()}::timestamptz`;
   await tx.execute(sql`
     update ${mailboxes} mb
     set
@@ -289,10 +277,10 @@ export async function transferDomainMailboxes(
     memberId: g.to_member_id,
     role: g.role,
   }));
-  const sharedWithGrant = new Set(grantsToInsert.map((g) => g.mailboxId));
+  const withGrant = new Set(grantsToInsert.map((g) => g.mailboxId));
   if (input.toActorMemberId) {
     for (const m of moving) {
-      if (m.kind === "shared" && !sharedWithGrant.has(m.id)) {
+      if (!withGrant.has(m.id)) {
         grantsToInsert.push({
           orgId: input.toOrgId,
           mailboxId: m.id,
@@ -310,4 +298,101 @@ export async function transferDomainMailboxes(
   }
 
   return { ok: true, movedIds } satisfies TransferMailboxesResult;
+}
+
+/**
+ * Moves every mailbox on `domain` from `fromOrgId` to `toOrgId`, keeping all mail, drafts, tags,
+ * notes, SLA rules, signatures and per-member state for people who belong to both workspaces.
+ * Must run inside the same transaction as moving `mail_domains`.
+ */
+export async function transferDomainMailboxes(
+  tx: Db,
+  input: {
+    fromOrgId: string;
+    toOrgId: string;
+    domain: string;
+    toActorMemberId?: string | null;
+    now?: Date;
+  },
+) {
+  const now = input.now ?? new Date();
+  const moving = await tx
+    .select({
+      id: mailboxes.id,
+      address: mailboxes.address,
+      kind: mailboxes.kind,
+    })
+    .from(mailboxes)
+    .where(
+      and(
+        eq(mailboxes.orgId, input.fromOrgId),
+        sql`lower(split_part(${mailboxes.address}, '@', 2)) = ${input.domain}`,
+      ),
+    )
+    .for("update");
+  return moveMailboxes(tx, moving, {
+    fromOrgId: input.fromOrgId,
+    toOrgId: input.toOrgId,
+    toActorMemberId: input.toActorMemberId,
+    now,
+  });
+}
+
+/**
+ * Moves one personal connected account (Google, Outlook, iCloud) from `fromOrgId` to `toOrgId`,
+ * keeping all mail, drafts, signatures, unsubscribes and read/done state. Refused when the
+ * address's domain is locked to another workspace (move the domain instead) or the destination
+ * already holds that address.
+ */
+export async function transferConnectedMailbox(
+  db: Db,
+  input: {
+    mailboxId: string;
+    fromOrgId: string;
+    fromMemberId: string;
+    toOrgId: string;
+    toMemberId: string;
+    now?: Date;
+  },
+) {
+  const now = input.now ?? new Date();
+  return db.transaction<TransferConnectedMailboxResult>(async (tx) => {
+    const [mailbox] = await tx
+      .select({
+        id: mailboxes.id,
+        address: mailboxes.address,
+        kind: mailboxes.kind,
+        provider: mailboxes.provider,
+      })
+      .from(mailboxes)
+      .where(and(eq(mailboxes.id, input.mailboxId), eq(mailboxes.orgId, input.fromOrgId)))
+      .for("update");
+    if (!mailbox) return { ok: false, reason: "not_found" } as const;
+    if (mailbox.kind !== "personal" || !CONNECTED_PROVIDERS.has(mailbox.provider)) {
+      return { ok: false, reason: "not_movable" } as const;
+    }
+    const [grant] = await tx
+      .select({ memberId: mailboxAccess.memberId })
+      .from(mailboxAccess)
+      .where(
+        and(
+          eq(mailboxAccess.mailboxId, mailbox.id),
+          eq(mailboxAccess.memberId, input.fromMemberId),
+          eq(mailboxAccess.role, "owner"),
+        ),
+      );
+    if (!grant) return { ok: false, reason: "not_found" } as const;
+    const lockedBy = await companyForAddress(tx as unknown as Db, mailbox.address);
+    if (lockedBy && lockedBy !== input.toOrgId) {
+      return { ok: false, reason: "domain_locked" } as const;
+    }
+    const moved = await moveMailboxes(tx as unknown as Db, [mailbox], {
+      fromOrgId: input.fromOrgId,
+      toOrgId: input.toOrgId,
+      toActorMemberId: input.toMemberId,
+      now,
+    });
+    if (!moved.ok) return moved;
+    return { ok: true, mailboxId: mailbox.id } as const;
+  });
 }

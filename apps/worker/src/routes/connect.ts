@@ -13,11 +13,13 @@ import {
   microsoftDisconnectResultSchema,
 } from "@omni/contracts";
 import { randomToken, sha256, toBase64Url } from "@omni/crypto";
-import { advanceOrgSetup, forUser } from "@omni/db";
+import { advanceOrgSetup, forMember, memberInOrg, transferConnectedMailbox } from "@omni/db";
 import { Hono, type Context } from "hono";
 import { deleteCookie, getSignedCookie, setSignedCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
+import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
+import { requireCap } from "../billing.ts";
 import { findMember, type AppEnv } from "../context.ts";
 import { apiError, notFound } from "../errors.ts";
 import { callMailService, MailServiceError } from "../mail-service.ts";
@@ -59,7 +61,7 @@ const GOOGLE_SPEC: OAuthProviderSpec = {
   connectResultSchema: googleConnectResultSchema,
   disconnectResultSchema: googleDisconnectResultSchema,
   client: (c) => c.var.config.auth.google,
-  accounts: (c) => forUser(c.var.db, c.var.user.id, c.var.user.scopeOrgId).googleAccounts(),
+  accounts: (c) => forMember(c.var.db, c.var.member.id).googleAccounts(),
 };
 
 const MICROSOFT_SPEC: OAuthProviderSpec = {
@@ -85,7 +87,7 @@ const MICROSOFT_SPEC: OAuthProviderSpec = {
   connectResultSchema: microsoftConnectResultSchema,
   disconnectResultSchema: microsoftDisconnectResultSchema,
   client: (c) => c.var.config.auth.microsoft,
-  accounts: (c) => forUser(c.var.db, c.var.user.id, c.var.user.scopeOrgId).microsoftAccounts(),
+  accounts: (c) => forMember(c.var.db, c.var.member.id).microsoftAccounts(),
 };
 
 function redirectUri(c: Context<AppEnv>, spec: OAuthProviderSpec) {
@@ -278,7 +280,7 @@ const icloudConnectRequestSchema = z.object({
 });
 
 async function listIcloudAccounts(c: Context<AppEnv>) {
-  const accounts = await forUser(c.var.db, c.var.user.id, c.var.user.scopeOrgId).icloudAccounts();
+  const accounts = await forMember(c.var.db, c.var.member.id).icloudAccounts();
   return c.json({
     available: true,
     accounts: accounts.map(({ id, orgId, address, status }) => ({
@@ -292,9 +294,9 @@ async function listIcloudAccounts(c: Context<AppEnv>) {
 
 async function disconnectIcloudAccount(c: Context<AppEnv>) {
   const mailboxId = c.req.param("mailboxId");
-  const account = (
-    await forUser(c.var.db, c.var.user.id, c.var.user.scopeOrgId).icloudAccounts()
-  ).find((m) => m.id === mailboxId);
+  const account = (await forMember(c.var.db, c.var.member.id).icloudAccounts()).find(
+    (m) => m.id === mailboxId,
+  );
   if (!account) notFound();
   await callMailService(
     c.var,
@@ -349,4 +351,55 @@ export const connect = new Hono<AppEnv>()
       return c.json(connected, connected.created ? 201 : 200);
     },
   )
-  .delete("/icloud/:mailboxId", limitPerMember("provision"), (c) => disconnectIcloudAccount(c));
+  .delete("/icloud/:mailboxId", limitPerMember("provision"), (c) => disconnectIcloudAccount(c))
+  .post(
+    "/:mailboxId/transfer",
+    limitPerMember("provision"),
+    zValidator("json", z.object({ organizationId: z.string().min(1) })),
+    async (c) => {
+      const { db, member, user } = c.var;
+      const to = c.req.valid("json").organizationId;
+      if (to === member.orgId) throw new HTTPException(400, { message: "that is this workspace" });
+      if (user.scopeOrgId) {
+        throw new HTTPException(403, {
+          message: "signed in with a work address: sign in another way to move an inbox",
+        });
+      }
+      const target = await memberInOrg(db, user.id, to);
+      if (!target) {
+        throw new HTTPException(403, {
+          message: "you can only move an inbox to a workspace you belong to",
+        });
+      }
+      await requireCap(db, c.var.config, to, "mailboxes");
+      const mailboxId = c.req.param("mailboxId");
+      const result = await transferConnectedMailbox(db, {
+        mailboxId,
+        fromOrgId: member.orgId,
+        fromMemberId: member.id,
+        toOrgId: to,
+        toMemberId: target.id,
+      });
+      if (!result.ok) {
+        if (result.reason === "mailbox_conflict") {
+          throw new HTTPException(409, {
+            message: `the destination workspace already has ${result.addresses.join(", ")}`,
+          });
+        }
+        if (result.reason === "not_movable") {
+          throw new HTTPException(400, {
+            message:
+              "only connected Google, Outlook, and iCloud accounts can be moved individually",
+          });
+        }
+        if (result.reason === "domain_locked") {
+          throw new HTTPException(409, {
+            message: "this address belongs to a workspace domain: move the domain instead",
+          });
+        }
+        notFound();
+      }
+      await advanceOrgSetup(db, to, "mailboxes_created");
+      return c.json({ transferred: true, mailboxId: result.mailboxId, organizationId: to });
+    },
+  );

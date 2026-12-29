@@ -9,7 +9,6 @@ import {
   type Db,
   deleteMailbox,
   findOrgMailboxById,
-  forUser,
   mailboxOwnerIds,
   setMailboxStatus,
 } from "@omni/db";
@@ -56,13 +55,6 @@ export const disconnectGoogle: (
   input: GoogleDisconnectBody,
 ) => Promise<{ mailboxId: string }> = async (deps, input) => {
   const { db } = deps;
-  if (input.userId) {
-    const owned = (await forUser(db, input.userId).googleAccounts()).find(
-      (account) => account.id === input.mailboxId,
-    );
-    if (!owned) return { mailboxId: input.mailboxId };
-    input = { ...input, orgId: owned.orgId, memberId: owned.memberId };
-  }
   const mailbox = await findOrgMailboxById(db, input.orgId, input.mailboxId);
   if (!mailbox) return { mailboxId: input.mailboxId };
   const owners = await mailboxOwnerIds(db, mailbox.id);
@@ -86,13 +78,6 @@ export const disconnectMicrosoft: (
   input: MicrosoftDisconnectBody,
 ) => Promise<{ mailboxId: string }> = async (deps, input) => {
   const { db } = deps;
-  if (input.userId) {
-    const owned = (await forUser(db, input.userId).microsoftAccounts()).find(
-      (account) => account.id === input.mailboxId,
-    );
-    if (!owned) return { mailboxId: input.mailboxId };
-    input = { ...input, orgId: owned.orgId, memberId: owned.memberId };
-  }
   const mailbox = await findOrgMailboxById(db, input.orgId, input.mailboxId);
   if (!mailbox) return { mailboxId: input.mailboxId };
   const owners = await mailboxOwnerIds(db, mailbox.id);
@@ -116,13 +101,6 @@ export const disconnectIcloud: (
   input: IcloudDisconnectBody,
 ) => Promise<{ mailboxId: string }> = async (deps, input) => {
   const { db } = deps;
-  if (input.userId) {
-    const owned = (await forUser(db, input.userId).icloudAccounts()).find(
-      (account) => account.id === input.mailboxId,
-    );
-    if (!owned) return { mailboxId: input.mailboxId };
-    input = { ...input, orgId: owned.orgId, memberId: owned.memberId };
-  }
   const mailbox = await findOrgMailboxById(db, input.orgId, input.mailboxId);
   if (!mailbox) return { mailboxId: input.mailboxId };
   const owners = await mailboxOwnerIds(db, mailbox.id);

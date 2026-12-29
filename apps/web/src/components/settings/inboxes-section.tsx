@@ -2,6 +2,7 @@ import { AppleLight, Google, MicrosoftOutlook } from "@ridemountainpig/svgl-reac
 import { useEffect, useRef, useState } from "react";
 import { Skeleton } from "skullet/react";
 import {
+  IconArrowRight,
   IconArrowRotateClockwise,
   IconBox2AltFill,
   IconSignature,
@@ -15,7 +16,7 @@ import { useLabelMailbox, useSenderName, useYourMailboxes } from "@/hooks/use-ma
 import { useOnboarding } from "@/hooks/use-onboarding.ts";
 import { useMember } from "@/hooks/use-session.ts";
 import { useSignInEmails } from "@/hooks/use-sign-in-emails.ts";
-import { usePersonalWorkspace } from "@/hooks/use-workspaces.ts";
+import { usePersonalWorkspace, useWorkspaces } from "@/hooks/use-workspaces.ts";
 import {
   useConnectGoogle,
   useGoogleAccounts,
@@ -31,6 +32,7 @@ import { googleErrorText } from "@/lib/google-connection";
 import { microsoftErrorText } from "@/lib/microsoft-connection";
 import { ConnectIcloudDialog } from "./connect-icloud-dialog";
 import { DeleteInboxDialog, type DeletingInbox } from "./delete-inbox-dialog";
+import { MoveInboxDialog, type MovingInbox } from "./move-inbox-dialog";
 import { SettingsAddRow } from "./kit/settings-add-row";
 import { SettingsGroup, SettingsSection } from "./kit/settings-layout";
 import { SettingsRow } from "./kit/settings-row";
@@ -167,6 +169,7 @@ function useInboxRows() {
   return {
     rows,
     owned,
+    lockedDomains: new Set([...googleDomains, ...microsoftDomains, ...icloudDomains]),
     googleReady,
     microsoftReady,
     icloudReady,
@@ -176,12 +179,17 @@ function useInboxRows() {
 
 export function InboxesSection() {
   useOAuthReturnToasts();
-  const { rows, owned, googleReady, microsoftReady, icloudReady, canManage } = useInboxRows();
+  const { member } = useMember();
+  const workspaces = useWorkspaces();
+  const destinations = (workspaces.data?.workspaces ?? []).filter((w) => w.id !== member.orgId);
+  const { rows, owned, lockedDomains, googleReady, microsoftReady, icloudReady, canManage } =
+    useInboxRows();
   const connectGoogle = useConnectGoogle("settings");
   const connectMicrosoft = useConnectMicrosoft("settings");
   const [icloudDialog, setIcloudDialog] = useState<{ initialEmail?: string } | null>(null);
   const own = useOwnInboxCreation();
   const [deleting, setDeleting] = useState<DeletingInbox | null>(null);
+  const [moving, setMoving] = useState<MovingInbox | null>(null);
   const [labelling, setLabelling] = useState<{ mailboxId: string; label: string } | null>(null);
   const labelMailbox = useLabelMailbox();
   const [naming, setNaming] = useState<{ mailboxId: string; name: string } | null>(null);
@@ -252,6 +260,14 @@ export function InboxesSection() {
                   onClearLabel={(mailboxId) => saveLabel(mailboxId, null)}
                   onEditSenderName={(mailboxId, name) => setNaming({ mailboxId, name })}
                   onClearSenderName={(mailboxId) => saveSenderName(mailboxId, null)}
+                  onMove={
+                    row.kind !== "hosted" &&
+                    row.mailboxId &&
+                    destinations.length > 0 &&
+                    !lockedDomains.has(row.address.split("@")[1]?.toLowerCase() ?? "")
+                      ? () => setMoving({ mailboxId: row.mailboxId!, address: row.address })
+                      : undefined
+                  }
                   onDelete={setDeleting}
                 />
               );
@@ -306,6 +322,7 @@ export function InboxesSection() {
           onSave={(name) => saveSenderName(naming.mailboxId, name)}
         />
       )}
+      <MoveInboxDialog inbox={moving} destinations={destinations} onClose={() => setMoving(null)} />
       <DeleteInboxDialog deleting={deleting} onClose={() => setDeleting(null)} />
     </SettingsSection>
   );
@@ -324,6 +341,7 @@ function InboxListRow(props: {
   onClearLabel: (mailboxId: string) => void;
   onEditSenderName: (mailboxId: string, name: string) => void;
   onClearSenderName: (mailboxId: string) => void;
+  onMove?: (() => void) | undefined;
   onDelete: (target: DeletingInbox) => void;
 }) {
   const { row, label } = props;
@@ -341,6 +359,7 @@ function InboxListRow(props: {
         senderName={props.senderName}
         onSenderName={() => props.onEditSenderName(mailboxId, props.senderName ?? "")}
         onClearSenderName={() => props.onClearSenderName(mailboxId)}
+        onMove={props.onMove}
         onReconnect={isConnected && row.status !== "error" ? props.onConnect : undefined}
         onDelete={
           canDelete
@@ -403,6 +422,7 @@ function LabelMenu(props: {
   senderName: string | null;
   onSenderName: () => void;
   onClearSenderName: () => void;
+  onMove?: (() => void) | undefined;
   onReconnect?: (() => void) | undefined;
   onDelete?: (() => void) | undefined;
 }) {
@@ -419,6 +439,9 @@ function LabelMenu(props: {
         { icon: IconSignature, label: "Sender name", onAction: props.onSenderName },
         ...(props.senderName
           ? [{ icon: IconTrash, label: "Remove sender name", onAction: props.onClearSenderName }]
+          : []),
+        ...(props.onMove
+          ? [{ icon: IconArrowRight, label: "Move to workspace", onAction: props.onMove }]
           : []),
         ...(props.onReconnect
           ? [{ icon: IconArrowRotateClockwise, label: "Reconnect", onAction: props.onReconnect }]
