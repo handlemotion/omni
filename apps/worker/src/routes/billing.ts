@@ -49,6 +49,10 @@ const checkoutBody = z.object({
   returnPath: appPath.default("/"),
 });
 
+const confirmCheckoutBody = z.object({
+  sessionId: z.string().min(1).max(200),
+});
+
 const planBody = z.object({ plan: paidPlan, interval });
 
 const trialBody = z.object({ plan: paidPlan, interval });
@@ -114,6 +118,9 @@ const planPrice: (
     const price = await createStripeClient(secretKey).prices.retrieve(priceId, {
       expand: ["product"],
     });
+    if (!price.active) {
+      c.var.log.warn("billing.price_inactive", { priceId });
+    }
     const product =
       typeof price.product === "string" || price.product.deleted ? null : price.product;
     const value =
@@ -341,22 +348,84 @@ export const billing = new Hono<AppEnv>()
         message: "already on a plan; change it with POST /billing/plan",
       });
     }
-    const url = appUrl(c, returnPath);
-    const session = await c.var.auth.api.upgradeSubscription({
-      headers: c.req.raw.headers,
-      body: {
+    const cancelUrl = appUrl(c, returnPath);
+    const successUrl = `${cancelUrl}${cancelUrl.includes("?") ? "&" : "?"}checkout_session_id={CHECKOUT_SESSION_ID}`;
+    let session: { url?: string | null; id?: string };
+    try {
+      session = await c.var.auth.api.upgradeSubscription({
+        headers: c.req.raw.headers,
+        body: {
+          plan,
+          annual: interval === "year",
+          customerType: "organization",
+          referenceId: c.var.member.orgId,
+          successUrl,
+          cancelUrl,
+          disableRedirect: true,
+        },
+      });
+    } catch (error) {
+      c.var.log.error("billing.checkout_failed", {
+        orgId: c.var.member.orgId,
         plan,
-        annual: interval === "year",
-        customerType: "organization",
-        referenceId: c.var.member.orgId,
-        successUrl: url,
-        cancelUrl: url,
-        disableRedirect: true,
-      },
-    });
+        interval,
+        error,
+      });
+      const message =
+        error instanceof Error && error.message ? error.message : "Checkout could not be started.";
+      throw new HTTPException(502, { message });
+    }
     if (!session.url) throw new HTTPException(502, { message: "Stripe returned no checkout URL" });
-    await expireOtherCheckouts(c, billingConfig.secretKey, "id" in session ? session.id : null);
+    await expireOtherCheckouts(
+      c,
+      billingConfig.secretKey,
+      "id" in session ? (session.id ?? null) : null,
+    );
     return c.json({ url: session.url });
+  })
+
+  .post("/billing/checkout/confirm", zValidator("json", confirmCheckoutBody), async (c) => {
+    const billingConfig = requireBilling(c.var.config);
+    await requireBillingManager(c);
+    const { orgId } = c.var.member;
+    const current = await entitlements(c.var.db, c.var.config, orgId);
+    if (current.enabled && current.paid) return c.json({ paid: true as const });
+    const stripe = createStripeClient(billingConfig.secretKey);
+    const session = await stripe.checkout.sessions.retrieve(c.req.valid("json").sessionId, {
+      expand: ["subscription"],
+    });
+    const [org] = await c.var.db
+      .select({ customer: schema.organizations.stripeCustomerId })
+      .from(schema.organizations)
+      .where(eq(schema.organizations.id, orgId));
+    const sessionCustomer =
+      typeof session.customer === "string" ? session.customer : (session.customer?.id ?? null);
+    const matchesOrg =
+      session.metadata?.referenceId === orgId ||
+      session.client_reference_id === orgId ||
+      (org?.customer != null && sessionCustomer === org.customer);
+    if (!matchesOrg) {
+      throw new HTTPException(403, {
+        message: "checkout session does not belong to this workspace",
+      });
+    }
+    if (
+      session.status !== "complete" ||
+      !session.subscription ||
+      typeof session.subscription === "string"
+    ) {
+      return c.json({ paid: false as const });
+    }
+    const fields = subscriptionFields(session.subscription, billingConfig);
+    if (!fields) return c.json({ paid: false as const });
+    const existing = await subscriptionRowFor(c.var.db, session.subscription.id);
+    if (existing) {
+      await applyStripeSubscription(c.var.db, existing, fields);
+    } else if (fields.plan) {
+      await createStripeSubscription(c.var.db, orgId, { ...fields, plan: fields.plan });
+    }
+    const refreshed = await entitlements(c.var.db, c.var.config, orgId);
+    return c.json({ paid: refreshed.enabled && refreshed.paid });
   })
 
   .post("/billing/plan", zValidator("json", planBody), async (c) => {

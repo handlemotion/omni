@@ -308,7 +308,6 @@ describe("connecting a Google account", () => {
     expect(taken.origin + taken.pathname).toBe(`${WEB_ORIGIN}/onboarding`);
     expect(taken.searchParams.get("reason")).toBe("in_use");
     expect(await setup()).toBe("created");
-    expect((await api("/onboarding/complete", dee.session, { method: "POST" })).status).toBe(409);
 
     const second = await start(dee.session, "onboarding");
     const landed = await callback(`${dee.session}; ${second.flow}`, {

@@ -332,8 +332,6 @@ test("setup is saved per workspace, resumes at its step, and never goes backward
   );
   expect(await setupStep(owner.jar)).toBe("created");
 
-  expect((await api(owner.jar, "POST", "/onboarding/complete")).status).toBe(409);
-
   const domain = `resume-${randomUUID().slice(0, 8)}.test`;
   stack.dns.addZone(domain);
   const added = await api(owner.jar, "POST", "/onboarding/domains", { domain });
@@ -445,4 +443,56 @@ test("the switcher lists only the user's workspaces and the mailboxes their memb
   expect(JSON.stringify(other.body)).not.toContain(a.domain);
 
   expect((await api(new CookieJar(), "GET", "/workspaces")).status).toBe(401);
+});
+
+test("a domain held by another workspace can be requested by email or moved by its own owner", async () => {
+  const first = await workspaceWithDomain();
+  const stranger = await signedInOwner();
+  const strangerOrg = await authPost(stack.worker, stranger.jar, "/organization/create", {
+    name: "Stranger Co",
+    slug: `stranger-${randomUUID().slice(0, 8)}`,
+  });
+  expect(strangerOrg.status).toBe(200);
+
+  const blocked = await api(stranger.jar, "POST", "/onboarding/domains", { domain: first.domain });
+  expect(blocked.status).toBe(409);
+  expect(blocked.body.details).toEqual({
+    kind: "domain_in_use",
+    domain: first.domain,
+    lockedDomain: first.domain,
+    canTransfer: false,
+    canRequestTransfer: true,
+  });
+
+  const requested = await api(stranger.jar, "POST", "/onboarding/domains/request-transfer", {
+    domain: first.domain,
+  });
+  expect(requested).toEqual({ status: 200, body: { requested: true } });
+
+  const secondOrg = await authPost(stack.worker, first.jar, "/organization/create", {
+    name: "Second Co",
+    slug: `second-${randomUUID().slice(0, 8)}`,
+  });
+  expect(secondOrg.status).toBe(200);
+
+  const ownConflict = await api(first.jar, "POST", "/onboarding/domains", { domain: first.domain });
+  expect(ownConflict.status).toBe(409);
+  expect(ownConflict.body.details).toMatchObject({
+    kind: "domain_in_use",
+    domain: first.domain,
+    lockedDomain: first.domain,
+    canTransfer: true,
+    sourceOrgName: "Acme",
+    canRequestTransfer: true,
+  });
+
+  const moved = await api(first.jar, "POST", "/onboarding/domains/claim-existing", {
+    domain: first.domain,
+  });
+  expect(moved.status).toBe(200);
+  expect(moved.body).toMatchObject({
+    transferred: true,
+    movedMailboxes: 0,
+    domain: { domain: first.domain, status: "verified" },
+  });
 });

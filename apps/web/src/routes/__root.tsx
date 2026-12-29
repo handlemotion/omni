@@ -1,7 +1,6 @@
 import {
   createRootRouteWithContext,
   Outlet,
-  useLocation,
   useRouter,
   type NavigateOptions,
   type ToOptions,
@@ -36,11 +35,10 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
 function Root() {
   const router = useRouter();
-  const setup = useLocation({ select: (l) => l.pathname.startsWith("/onboarding") });
   return (
     <RouterProvider navigate={(href, options) => router.navigate({ ...options, href })}>
       <Outlet />
-      <Toaster setup={setup} />
+      <Toaster />
       <SharedTooltip />
       <ContextMenuHost />
       <WindowControls />

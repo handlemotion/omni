@@ -7,6 +7,7 @@ import {
   cardSetupMutation,
   changePlanMutation,
   checkoutMutation,
+  confirmCheckoutMutation,
   defaultCardMutation,
   removeCardMutation,
   portalMutation,
@@ -26,6 +27,11 @@ export function useStartTrial() {
 /** `mutate({ plan, interval, returnPath })` leaves for Stripe Checkout to pay. */
 export function useStartCheckout() {
   return useMutation(checkoutMutation());
+}
+
+/** `mutate(sessionId)` confirms a Stripe Checkout session right after returning to the app. */
+export function useConfirmCheckout() {
+  return useMutation(confirmCheckoutMutation(useQueryClient()));
 }
 
 /** `mutate({ plan, interval })` moves the workspace's plan; answers whether it is `pending`. */

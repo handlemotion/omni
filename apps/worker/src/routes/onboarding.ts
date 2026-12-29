@@ -2,6 +2,7 @@ import { mayCreateOrganization } from "@omni/auth";
 import { newChallenge } from "@omni/crypto";
 import {
   advanceOrgSetup,
+  conflictingLock,
   countMailboxesOnDomain,
   ensurePersonalSpace,
   ownPersonalSpace,
@@ -15,7 +16,6 @@ import {
   releaseDomain,
   rotateChallenge,
   schema,
-  SETUP_STEPS,
   transferDomain,
   withdrawClaim,
   workspaceKind,
@@ -29,7 +29,6 @@ import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 import { hasPaidPlan, requireCap } from "../billing.ts";
 import { requireMember, signedIn, type AppEnv } from "../context.ts";
-import { apiError } from "../errors.ts";
 import {
   advanceDomainStep,
   audit,
@@ -183,7 +182,7 @@ export const onboarding = new Hono<AppEnv>()
       }
       const { claim, challengeValue } = await claimDomain(
         deps(c),
-        c.var.member,
+        { ...c.var.member, userId: c.var.user.id },
         parsed.domain,
         body.host,
       );
@@ -316,51 +315,98 @@ export const onboarding = new Hono<AppEnv>()
       }
       const setup = await memberDomain(c);
       const domain = (setup.claim?.domain ?? setup.lock?.domain)!;
-      if (!(await holdsDomain(db, to, domain))) await requireCap(db, c.var.config, to, "domains");
-      const mailboxCount = await countMailboxesOnDomain(db, member.orgId, domain);
-      if (mailboxCount > 0) await requireCap(db, c.var.config, to, "mailboxes", mailboxCount);
-      const result = await transferDomain(db, {
+      const movedMailboxes = await moveDomainBetweenOrgs(c, {
         fromOrgId: member.orgId,
+        fromActorMemberId: member.id,
         toOrgId: to,
-        domain,
         toActorMemberId: target.id,
+        domain,
+        conflictPrefix: "the destination workspace",
       });
-      if (!result.ok) {
-        if (result.reason === "mailbox_conflict") {
-          throw new HTTPException(409, {
-            message: `the destination workspace already has ${result.addresses.join(", ")}`,
-          });
-        }
-        throw handOverRefusal(result.reason, domain);
+      return c.json({ transferred: true, organizationId: to, movedMailboxes });
+    },
+  )
+  .post(
+    "/domains/claim-existing",
+    requireMember,
+    requireDomainAdmin,
+    zValidator("json", z.object({ domain: z.string().min(1).max(300) })),
+    async (c) => {
+      await limit(c, c.env.DOMAIN_ADD_LIMITER, "domains added");
+      const { db, member, user } = c.var;
+      if (user.scopeOrgId) {
+        throw new HTTPException(403, {
+          message: "signed in with a work address: sign in another way to move a domain",
+        });
       }
-      await advanceOrgSetup(
-        db,
-        to,
-        result.movedMailboxes > 0 ? "mailboxes_created" : "dns_verified",
+      const parsed = parseDomain(c.req.valid("json").domain);
+      if ("error" in parsed) throw new HTTPException(400, { message: parsed.error });
+      const conflict = await conflictingLock(db, member.orgId, parsed.domain);
+      if (!conflict || conflict.domain !== parsed.domain) {
+        throw new HTTPException(404, {
+          message: `${parsed.domain} is not held by another workspace`,
+        });
+      }
+      const source = await memberInOrg(db, user.id, conflict.orgId);
+      if (!source || !isManager(source.role)) {
+        throw new HTTPException(403, {
+          message: "you can only move a domain from a workspace you own or administer",
+        });
+      }
+      const movedMailboxes = await moveDomainBetweenOrgs(c, {
+        fromOrgId: conflict.orgId,
+        fromActorMemberId: source.id,
+        toOrgId: member.orgId,
+        toActorMemberId: member.id,
+        domain: parsed.domain,
+        conflictPrefix: "this workspace",
+      });
+      const domains = await listMemberDomains(db, member.id);
+      const moved = domains.find(
+        (setup) => (setup.claim?.domain ?? setup.lock?.domain) === parsed.domain,
       );
-      const [fromName, toName] = await Promise.all([orgName(db, member.orgId), orgName(db, to)]);
-      const withInboxes =
-        result.movedMailboxes > 0
-          ? ` with ${result.movedMailboxes} ${result.movedMailboxes === 1 ? "inbox" : "inboxes"}`
-          : "";
-      const text = `${user.email} moved ${domain}${withInboxes} from ${fromName} to ${toName}.`;
-      const subject = `${domain} moved to ${toName}`;
-      await audit(c.var, member.orgId, member.id, "domain.transferred_out", domain, {
-        toOrgId: to,
-        movedMailboxes: result.movedMailboxes,
-      });
-      await audit(c.var, to, target.id, "domain.transferred_in", domain, {
-        fromOrgId: member.orgId,
-        byUserId: user.id,
-        movedMailboxes: result.movedMailboxes,
-      });
-      await notifyOwners(deps(c), member.orgId, { subject, text });
-      await notifyOwners(deps(c), to, { subject, text });
       return c.json({
-        transferred: true,
-        organizationId: to,
-        movedMailboxes: result.movedMailboxes,
+        transferred: true as const,
+        movedMailboxes,
+        domain: moved ? domainView(moved) : null,
       });
+    },
+  )
+  .post(
+    "/domains/request-transfer",
+    requireMember,
+    requireDomainAdmin,
+    zValidator("json", z.object({ domain: z.string().min(1).max(300) })),
+    async (c) => {
+      await limit(c, c.env.DOMAIN_ADD_LIMITER, "domains added");
+      const { db, member, user } = c.var;
+      const parsed = parseDomain(c.req.valid("json").domain);
+      if ("error" in parsed) throw new HTTPException(400, { message: parsed.error });
+      const conflict = await conflictingLock(db, member.orgId, parsed.domain);
+      if (!conflict) {
+        throw new HTTPException(404, {
+          message: `${parsed.domain} is not held by another workspace`,
+        });
+      }
+      const [sourceName, targetName] = await Promise.all([
+        orgName(db, conflict.orgId),
+        orgName(db, member.orgId),
+      ]);
+      await audit(c.var, conflict.orgId, null, "domain.claim_refused", conflict.domain, {
+        requestedDomain: parsed.domain,
+        requestedByEmail: user.email,
+        requestedByOrgId: member.orgId,
+      });
+      await notifyOwners(deps(c), conflict.orgId, {
+        subject: `Request to move ${conflict.domain}`,
+        text: [
+          `${user.email} asked to use ${parsed.domain} in ${targetName}.`,
+          "",
+          `If you want to move it, open Settings → General → Domains in ${sourceName} to transfer or release ${conflict.domain}.`,
+          "If you didn't expect this request, you can ignore this email.",
+        ].join("\n"),
+      });
+      return c.json({ requested: true as const });
     },
   )
   .post(
@@ -380,19 +426,61 @@ export const onboarding = new Hono<AppEnv>()
   )
   .post("/complete", requireMember, requireDomainAdmin, async (c) => {
     const { db, member } = c.var;
-    const step = await orgSetupStep(db, member.orgId);
-    if (SETUP_STEPS.indexOf(step) < SETUP_STEPS.indexOf("mailboxes_created")) {
-      throw new HTTPException(409, { message: "create a mailbox before finishing setup" });
-    }
-    if (!(await hasPaidPlan(db, c.var.config, member.orgId))) {
-      return apiError(
-        c,
-        "billing_required",
-        "start the free trial or choose a plan before finishing setup",
-      );
-    }
     return c.json({ setup: await advanceOrgSetup(db, member.orgId, "complete") });
   });
+
+async function moveDomainBetweenOrgs(
+  c: Context<AppEnv>,
+  input: {
+    fromOrgId: string;
+    fromActorMemberId: string;
+    toOrgId: string;
+    toActorMemberId: string;
+    domain: string;
+    conflictPrefix: string;
+  },
+) {
+  const { db, user } = c.var;
+  const { fromOrgId, fromActorMemberId, toOrgId, toActorMemberId, domain, conflictPrefix } = input;
+  if (!(await holdsDomain(db, toOrgId, domain))) {
+    await requireCap(db, c.var.config, toOrgId, "domains");
+  }
+  const mailboxCount = await countMailboxesOnDomain(db, fromOrgId, domain);
+  if (mailboxCount > 0) await requireCap(db, c.var.config, toOrgId, "mailboxes", mailboxCount);
+  const result = await transferDomain(db, { fromOrgId, toOrgId, domain, toActorMemberId });
+  if (!result.ok) {
+    if (result.reason === "mailbox_conflict") {
+      throw new HTTPException(409, {
+        message: `${conflictPrefix} already has ${result.addresses.join(", ")}`,
+      });
+    }
+    throw handOverRefusal(result.reason, domain);
+  }
+  await advanceOrgSetup(
+    db,
+    toOrgId,
+    result.movedMailboxes > 0 ? "mailboxes_created" : "dns_verified",
+  );
+  const [fromName, toName] = await Promise.all([orgName(db, fromOrgId), orgName(db, toOrgId)]);
+  const withInboxes =
+    result.movedMailboxes > 0
+      ? ` with ${result.movedMailboxes} ${result.movedMailboxes === 1 ? "inbox" : "inboxes"}`
+      : "";
+  const text = `${user.email} moved ${domain}${withInboxes} from ${fromName} to ${toName}.`;
+  const subject = `${domain} moved to ${toName}`;
+  await audit(c.var, fromOrgId, fromActorMemberId, "domain.transferred_out", domain, {
+    toOrgId,
+    movedMailboxes: result.movedMailboxes,
+  });
+  await audit(c.var, toOrgId, toActorMemberId, "domain.transferred_in", domain, {
+    fromOrgId,
+    byUserId: user.id,
+    movedMailboxes: result.movedMailboxes,
+  });
+  await notifyOwners(deps(c), fromOrgId, { subject, text });
+  await notifyOwners(deps(c), toOrgId, { subject, text });
+  return result.movedMailboxes;
+}
 
 const HAND_OVER_REFUSALS = {
   has_mailboxes: "still has mailboxes in this workspace",

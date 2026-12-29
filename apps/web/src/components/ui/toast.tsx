@@ -1,7 +1,7 @@
 import { cn } from "cn";
 import type { CSSProperties, ReactNode } from "react";
 import { Toaster as Sonner, toast, type ToasterProps } from "sonner";
-import { IconCircleCheck, IconCircleX, IconTriangleAlert } from "@/components/icons/central";
+import { IconCircleCheck, IconTriangleAlert } from "@/components/icons/central";
 
 const MAX_TOAST_LENGTH = 160;
 const NOTICE_DURATION_MS = 3_500;
@@ -38,28 +38,10 @@ interface PromptOptions extends ToastTarget {
   secondary?: ToastAction;
 }
 
-/**
- * Setup's toast: Sonner's own toast, painted brand blue by `.setup-toaster` in
- * styles.css, instead of `ToastCard`. The same message twice replaces itself.
- */
-export function setupToast(message: string, description?: string) {
-  toast.error(message, { id: message, duration: ERROR_DURATION_MS, description });
-}
-
-export function Toaster({
-  style,
-  toastOptions,
-  setup = false,
-  ...props
-}: ToasterProps & {
-  /** Setup's toaster: brand-blue toasts with a close (see `setupToast`). */
-  setup?: boolean;
-}) {
+export function Toaster({ style, toastOptions, ...props }: ToasterProps) {
   return (
     <Sonner
-      className={cn("toaster group font-sans", setup && "setup-toaster")}
-      closeButton={setup}
-      {...(setup && { icons: { error: <IconCircleX className="size-4" /> } })}
+      className="toaster group font-sans"
       duration={NOTICE_DURATION_MS}
       gap={8}
       offset={24}
