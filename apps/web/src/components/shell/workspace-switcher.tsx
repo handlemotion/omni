@@ -5,21 +5,15 @@ import { useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   IconChevronsUpDown,
   IconCircleCheckFilled,
-  IconConnections,
   IconLogOut,
   IconPlus,
   IconSettings,
-  IconUpgrade,
-  IconUserAdd,
-  IconUserRound,
 } from "@/components/icons/central";
 import { Avatar } from "@/components/ui/avatar";
 import { Loader } from "@/components/ui/loader";
 import { Menu, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { SidebarItemTrigger } from "@/components/ui/sidebar";
 import { appToast } from "@/components/ui/toast";
-import { isManager } from "@/lib/roles.ts";
-import { useBilling } from "@/hooks/use-billing.ts";
 import { useOnboarding } from "@/hooks/use-onboarding";
 import { useMember, useSignOut } from "@/hooks/use-session.ts";
 import { isSettingsPath, rememberAppHref, useOpenSettings } from "@/hooks/use-settings.ts";
@@ -68,8 +62,7 @@ function Label({ name, current }: { name: string; current: boolean }) {
 /**
  * The workspace switcher: in a phone's top bar, the workspace's mark alone; `named` (the sidebar),
  * a row with its name, on the line of the views' names, whose menu opens upwards `atFoot`. Its menu:
- * every workspace (the current one checked) and New workspace; account, workspace and connection
- * settings; a company's Invite members and Upgrade for those who manage it; Log out. With
+ * every workspace (the current one checked) and New workspace; Settings and Log out. With
  * `workspacesOnly` (settings' nav), a row with the name, only the workspaces and New workspace,
  * and `onChoose` decides what choosing one does.
  */
@@ -95,7 +88,6 @@ export function WorkspaceSwitcher({
   const inSettings = useLocation({ select: (location) => isSettingsPath(location.pathname) });
   const canCreate = useOnboarding({ enabled: opened }).data?.canCreateOrganization === true;
   const active = workspaces.find((w) => w.id === member.orgId);
-  const team = !!active && isManager(member.role);
   const row = useRef<HTMLDivElement>(null);
   const rowBox = useMemo(
     () => ({ getBoundingClientRect: () => row.current?.getBoundingClientRect() ?? new DOMRect() }),
@@ -126,7 +118,6 @@ export function WorkspaceSwitcher({
       onChoose={choose}
       canCreate={canCreate}
       onNew={() => void navigate({ to: "/onboarding" })}
-      team={team}
       onLogOut={() => signOut.mutate()}
     />
   );
@@ -172,7 +163,6 @@ function WorkspaceMenu(props: {
   onChoose: (workspace: Workspace) => void;
   canCreate: boolean;
   onNew: () => void;
-  team: boolean;
   onLogOut: () => void;
 }) {
   const { label } = props;
@@ -204,57 +194,25 @@ function WorkspaceMenu(props: {
           <MenuLabel>New workspace</MenuLabel>
         </MenuItem>
       )}
-      {!props.workspacesOnly && <SettingsItems team={props.team} onLogOut={props.onLogOut} />}
+      {!props.workspacesOnly && <SettingsItems onLogOut={props.onLogOut} />}
     </Menu>
   );
 }
 
-function SettingsItems(props: { team: boolean; onLogOut: () => void }) {
-  const { team } = props;
-  const billing = useBilling({ enabled: team }).data;
-  const plan = billing?.enabled ? billing : null;
-  const upgrade =
-    team &&
-    !!plan?.canManage &&
-    (plan.plan === "free" ||
-      plan.readOnly ||
-      !plan.subscription ||
-      plan.subscription.status === "trialing");
+function SettingsItems(props: { onLogOut: () => void }) {
   const openSettings = useOpenSettings();
   return (
     <>
       <MenuSeparator />
-      <MenuItem id="account" textValue="Account settings" onAction={() => openSettings("account")}>
-        <IconUserRound data-slot="icon" />
-        <MenuLabel>Account settings</MenuLabel>
-      </MenuItem>
       <MenuItem
-        id="workspace"
-        textValue="Workspace settings"
+        id="settings"
+        textValue="Settings"
         aria-keyshortcuts={ariaKeyShortcuts("settings")}
-        onAction={() => openSettings("general")}
+        onAction={() => openSettings()}
       >
         <IconSettings data-slot="icon" />
-        <MenuLabel>Workspace settings</MenuLabel>
+        <MenuLabel>Settings</MenuLabel>
       </MenuItem>
-      <MenuItem id="connections" textValue="Connections" onAction={() => openSettings("inboxes")}>
-        <IconConnections data-slot="icon" />
-        <MenuLabel>Connections</MenuLabel>
-      </MenuItem>
-      {(team || upgrade) && <MenuSeparator />}
-      {team && (
-        <MenuItem id="invite" textValue="Invite members" onAction={() => openSettings("people")}>
-          <IconUserAdd data-slot="icon" />
-          <MenuLabel>Invite members</MenuLabel>
-        </MenuItem>
-      )}
-      {upgrade && (
-        <MenuItem id="upgrade" textValue="Upgrade" onAction={() => openSettings("billing")}>
-          <IconUpgrade data-slot="icon" />
-          <MenuLabel>Upgrade</MenuLabel>
-        </MenuItem>
-      )}
-      <MenuSeparator />
       <MenuItem id="log-out" textValue="Log out" onAction={props.onLogOut}>
         <IconLogOut data-slot="icon" />
         <MenuLabel>Log out</MenuLabel>
