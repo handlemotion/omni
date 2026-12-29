@@ -1,3 +1,4 @@
+import { WORKSPACE_HEADER } from "@omni/contracts/headers";
 import { placeForAddress, schema } from "@omni/db";
 import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
@@ -63,6 +64,7 @@ beforeAll(async () => {
       const place = await placeForAddress(database.db, {
         userId: userId!,
         address: "me@gmail.com",
+        orgId,
       });
       if (!place.ok) return { status: 409, json: { error: place.reason } };
       const mailbox = await createMailbox(
@@ -364,7 +366,7 @@ describe("disconnecting a Google account", () => {
 });
 
 describe("where a connected account goes", () => {
-  test("a gmail.com account lands in Personal, not the open workspace", async () => {
+  test("a gmail.com account lands in the open workspace, not a separate personal space", async () => {
     const eve = await signedInMember("eve@place.test");
     const users = await database.db
       .select({ userId: schema.members.userId })
@@ -380,7 +382,6 @@ describe("where a connected account goes", () => {
           .where(eq(schema.orgSetup.orgId, eve.org.id))
       )[0]?.step;
     const placed = await start(eve.session);
-    const stepBefore = await setupStep();
     const at = mailService.requests.length;
     const landed = await callback(`${eve.session}; ${placed.flow}`, {
       code: "personal-code",
@@ -393,15 +394,11 @@ describe("where a connected account goes", () => {
       memberId: eve.member.id,
     });
     expect(JSON.parse(sent!.body)).not.toHaveProperty("scopeOrgId");
-    const [space] = await database.db
-      .select({ orgId: schema.personalSpaces.orgId })
-      .from(schema.personalSpaces)
-      .where(eq(schema.personalSpaces.userId, userId));
     expect(Object.fromEntries(landed.searchParams)).toMatchObject({
       google: "connected",
-      workspaceId: space!.orgId,
+      workspaceId: eve.org.id,
     });
-    expect(await setupStep()).toBe(stepBefore);
+    expect(await setupStep()).toBe("mailboxes_created");
 
     const listed = await api("/connect/google", eve.session);
     const accounts = ((await listed.json()) as { accounts: { mailboxId: string }[] }).accounts;
@@ -411,15 +408,11 @@ describe("where a connected account goes", () => {
     const removed = await api(`/connect/google/${mailboxId}`, eve.session, { method: "DELETE" });
     expect(removed.status).toBe(204);
     const [disconnect] = (await mailService.waitFor(disconnectAt + 1)).slice(disconnectAt);
-    const [owner] = await database.db
-      .select({ id: schema.members.id })
-      .from(schema.members)
-      .where(eq(schema.members.organizationId, space!.orgId));
     expect(JSON.parse(disconnect!.body)).toEqual({
       mailboxId,
       userId,
-      orgId: space!.orgId,
-      memberId: owner!.id,
+      orgId: eve.org.id,
+      memberId: eve.member.id,
     });
   });
 
@@ -645,6 +638,79 @@ describe("connecting and disconnecting an iCloud account", () => {
       memberId: icloudUser.member.id,
       mailboxId: icloudBox.id,
       userId: icloudUser.member.userId,
+    });
+  });
+
+  test("connected accounts are scoped to their org and move between orgs the owner belongs to", async () => {
+    const { db } = database;
+    const owner = await signedInMember("mover@connected.test");
+    const destOrg = await createOrg(db, "dest-connected");
+    await db.insert(schema.members).values({
+      id: crypto.randomUUID(),
+      organizationId: destOrg.id,
+      userId: owner.member.userId,
+      role: "member",
+      createdAt: new Date(),
+    });
+    const strangerOrg = await createOrg(db, "stranger-connected");
+
+    const [gmail] = await db
+      .insert(schema.mailboxes)
+      .values({
+        orgId: owner.org.id,
+        address: "mover@gmail.com",
+        kind: "personal",
+        provider: "gmail",
+        status: "active",
+        credentialsEnc: "enc",
+      })
+      .returning();
+    await db.insert(schema.mailboxAccess).values({
+      orgId: owner.org.id,
+      mailboxId: gmail!.id,
+      memberId: owner.member.id,
+      role: "owner",
+    });
+
+    const beforeSrc = await (await api("/connect/google", owner.session)).json();
+    expect(beforeSrc).toMatchObject({
+      accounts: [{ mailboxId: gmail!.id, address: "mover@gmail.com" }],
+    });
+    const beforeDest = await (
+      await api("/connect/google", owner.session, {
+        headers: { [WORKSPACE_HEADER]: destOrg.id },
+      })
+    ).json();
+    expect(beforeDest).toMatchObject({ accounts: [] });
+
+    const forbidden = await api(`/connect/${gmail!.id}/transfer`, owner.session, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ organizationId: strangerOrg.id }),
+    });
+    expect(forbidden.status).toBe(403);
+
+    const moved = await api(`/connect/${gmail!.id}/transfer`, owner.session, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ organizationId: destOrg.id }),
+    });
+    expect(moved.status).toBe(200);
+    expect(await moved.json()).toEqual({
+      transferred: true,
+      mailboxId: gmail!.id,
+      organizationId: destOrg.id,
+    });
+
+    const afterSrc = await (await api("/connect/google", owner.session)).json();
+    expect(afterSrc).toMatchObject({ accounts: [] });
+    const afterDest = await (
+      await api("/connect/google", owner.session, {
+        headers: { [WORKSPACE_HEADER]: destOrg.id },
+      })
+    ).json();
+    expect(afterDest).toMatchObject({
+      accounts: [{ mailboxId: gmail!.id, address: "mover@gmail.com" }],
     });
   });
 });

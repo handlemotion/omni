@@ -26,24 +26,31 @@ export type Placement =
     };
 
 /**
- * The workspace and member `address` goes to when `userId` connects it. With `scopeOrgId` (a
- * session opened with a company's address), only that company may receive it.
+ * The workspace and member `address` goes to when `userId` connects it. A locked domain always
+ * lands in the workspace that owns it; otherwise it stays in `orgId` (the workspace the user
+ * connected it from), or falls back to their Personal space when no `orgId` was given.
+ * With `scopeOrgId` (a session opened with a company's address), only that company may receive it.
  */
 export const placeForAddress: (
   db: Db,
-  input: { userId: string; address: string; scopeOrgId?: string | null },
+  input: { userId: string; address: string; orgId?: string; scopeOrgId?: string | null },
 ) => Promise<Placement> = async (db, input) => {
   const company = await companyForAddress(db, input.address);
-  if (input.scopeOrgId && company !== input.scopeOrgId) {
-    return { ok: false, reason: "outside_scope", orgId: company ?? input.scopeOrgId };
+  const orgId = company ?? input.orgId ?? (await ensurePersonalSpace(db, input.userId));
+  if (input.scopeOrgId && orgId !== input.scopeOrgId) {
+    return { ok: false, reason: "outside_scope", orgId };
   }
-  const orgId = company ?? (await ensurePersonalSpace(db, input.userId));
   const [member] = await db
     .select({ id: members.id })
     .from(members)
     .where(and(eq(members.organizationId, orgId), eq(members.userId, input.userId)));
   if (!member) return { ok: false, reason: "not_a_member", orgId };
-  return { ok: true, orgId, memberId: member.id, kind: company ? "company" : "personal" };
+  return {
+    ok: true,
+    orgId,
+    memberId: member.id,
+    kind: company || input.orgId ? "company" : "personal",
+  };
 };
 
 /** A mailbox in someone's Personal space whose address a company they belong to has since locked. */
@@ -58,17 +65,15 @@ export interface MisplacedMailbox {
 }
 
 /**
- * Mailboxes in the wrong workspace, both ways:
- * - Personal-space mailboxes that belong to another workspace now: their domain, or a parent of
- *   it, is locked by a workspace (a company or another Personal space) their owner (the
- *   mailbox's, not the space's) is a member of. The closest lock wins; one held by the space
- *   itself keeps the mailbox where it is. A mailbox whose owner is not a member there stays until
- *   they join.
- * - A Gmail account on an address no workspace has locked, outside its owner's own Personal
- *   space: it goes there. An owner who has none yet gets one from `ensureSpacesForOwnGmail`.
+ * Personal-space mailboxes that belong to another workspace now: their domain, or a parent of it,
+ * is locked by a workspace (a company or another Personal space) their owner (the mailbox's, not
+ * the space's) is a member of. The closest lock wins; one held by the space itself keeps the
+ * mailbox where it is. A mailbox whose owner is not a member there stays until they join.
+ *
+ * Connected accounts on unlocked domains (gmail.com, outlook.com, icloud.com, etc.) stay in
+ * whichever workspace they were connected in or moved to.
  */
 export async function listMisplacedMailboxes(db: Db) {
-  await ensureSpacesForOwnGmail(db);
   const rows = (await db.execute(sql`
     with closest as (
       select distinct on (m.id) m.id as mailbox_id, d.org_id
@@ -87,25 +92,7 @@ export async function listMisplacedMailboxes(db: Db) {
     join ${mailboxAccess} oa on oa.mailbox_id = m.id and oa.role = 'owner'
     join ${members} om on om.id = oa.member_id and om.organization_id = m.org_id
     join ${members} cm on cm.organization_id = c.org_id and cm.user_id = om.user_id
-    where c.org_id <> m.org_id
-    union all
-    -- A company's Gmail account whose address no company has locked (gmail.com, an unclaimed
-    -- domain) is its owner's own: it goes to their Personal space. Gmail only:
-    -- an IMAP mailbox added by the CLI may have no claimed domain and still be the company's.
-    select m.id, m.org_id, m.address, m.provider, m.credentials_enc,
-      ps.org_id as target_org_id, pm.id as target_member_id
-    from ${mailboxes} m
-    join ${mailboxAccess} a on a.mailbox_id = m.id and a.role = 'owner'
-    join ${members} om on om.id = a.member_id and om.organization_id = m.org_id
-    join ${personalSpaces} ps on ps.user_id = om.user_id
-    join ${members} pm on pm.organization_id = ps.org_id and pm.user_id = om.user_id
-    where m.kind = 'personal' and m.provider in ('gmail', 'microsoft', 'icloud') and m.status <> 'disabled'
-      and ps.org_id <> m.org_id
-      and not exists (
-        select 1 from ${mailDomains} d
-        where lower(split_part(m.address, '@', 2)) = d.domain
-          or lower(split_part(m.address, '@', 2)) like '%.' || d.domain
-      )`)) as unknown as {
+    where c.org_id <> m.org_id`)) as unknown as {
     id: string;
     org_id: string;
     address: string;
@@ -190,24 +177,4 @@ export async function carryThreadState(
       snoozed_until = coalesce(${threadState}.snoozed_until, excluded.snoozed_until)
     returning thread_id`)) as unknown as { thread_id: string }[];
   return rows.length;
-}
-
-async function ensureSpacesForOwnGmail(db: Db) {
-  const rows = (await db.execute(sql`
-    select distinct om.user_id
-    from ${mailboxes} m
-    join ${mailboxAccess} a on a.mailbox_id = m.id and a.role = 'owner'
-    join ${members} om on om.id = a.member_id and om.organization_id = m.org_id
-    where m.kind = 'personal' and m.provider in ('gmail', 'microsoft', 'icloud') and m.status <> 'disabled'
-      and not exists (
-        select 1 from ${personalSpaces} p2
-        join ${members} m2 on m2.organization_id = p2.org_id and m2.user_id = p2.user_id
-        where p2.user_id = om.user_id
-      )
-      and not exists (
-        select 1 from ${mailDomains} d
-        where lower(split_part(m.address, '@', 2)) = d.domain
-          or lower(split_part(m.address, '@', 2)) like '%.' || d.domain
-      )`)) as unknown as { user_id: string }[];
-  for (const row of rows) await ensurePersonalSpace(db, row.user_id);
 }

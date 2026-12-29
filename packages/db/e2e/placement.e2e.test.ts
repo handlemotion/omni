@@ -7,6 +7,7 @@ import {
   listMisplacedMailboxes,
   placeForAddress,
 } from "../src/mail/placement.ts";
+import { transferConnectedMailbox } from "../src/mail/transfer.ts";
 import {
   drafts,
   mailActions,
@@ -206,81 +207,89 @@ test("a copy has finished its first sync only when every folder completed an imp
   expect(await firstSyncDone(db, box.id)).toBe(true);
 });
 
-test("a company's Gmail on an address no company locked goes to its owner's Personal space", async () => {
+test("connected accounts belong to the org they were connected in and can move between orgs", async () => {
   const { db } = database;
   const tag = randomUUID().slice(0, 8);
-  const company = await createOrg(db, `co-${tag}`);
+  const companyA = await createOrg(db, `co-a-${tag}`);
+  const companyB = await createOrg(db, `co-b-${tag}`);
   await db
     .insert(mailDomains)
-    .values({ orgId: company.id, domain: `${tag}.test`, provider: "imap" });
-  const owner = await createMember(db, company.id, "owner");
-  const space = await createOrg(db, `personal-${tag}`);
-  await db.insert(personalSpaces).values({ orgId: space.id, userId: owner.userId });
-  const [personalMember] = await db
+    .values({ orgId: companyA.id, domain: `${tag}.test`, provider: "imap" });
+  const ownerA = await createMember(db, companyA.id, "owner");
+  const [ownerB] = await db
     .insert(members)
     .values({
       id: randomUUID(),
-      organizationId: space.id,
-      userId: owner.userId,
+      organizationId: companyB.id,
+      userId: ownerA.userId,
       createdAt: new Date(),
     })
     .returning();
-  const box = async (address: string, provider: "gmail" | "imap") => {
+
+  expect(
+    await placeForAddress(db, {
+      userId: ownerA.userId,
+      address: `me-${tag}@gmail.test`,
+      orgId: companyA.id,
+    }),
+  ).toEqual({ ok: true, orgId: companyA.id, memberId: ownerA.id, kind: "company" });
+
+  const box = async (
+    address: string,
+    provider: "gmail" | "microsoft" | "icloud" | "imap",
+    kind: "personal" | "shared" = "personal",
+  ) => {
     const [row] = await db
       .insert(mailboxes)
-      .values({ orgId: company.id, address, kind: "personal", provider, credentialsEnc: "x" })
+      .values({ orgId: companyA.id, address, kind, provider, credentialsEnc: "x" })
       .returning();
     await db
       .insert(mailboxAccess)
-      .values({ orgId: company.id, mailboxId: row!.id, memberId: owner.id, role: "owner" });
+      .values({ orgId: companyA.id, mailboxId: row!.id, memberId: ownerA.id, role: "owner" });
     return row!;
   };
   const gmail = await box(`me-${tag}@gmail.test`, "gmail");
-  const work = await box(`me@${tag}.test`, "gmail");
-  const cli = await box(`ops-${tag}@unclaimed-${tag}.test`, "imap");
+  const outlook = await box(`me-${tag}@outlook.test`, "microsoft");
+  const icloud = await box(`me-${tag}@icloud.test`, "icloud");
+  const lockedWork = await box(`me@${tag}.test`, "gmail");
+  const hosted = await box(`ops-${tag}@unclaimed-${tag}.test`, "imap");
 
   const misplaced = await listMisplacedMailboxes(db);
-  expect(misplaced.find((m) => m.id === gmail.id)).toMatchObject({
-    orgId: company.id,
-    targetOrgId: space.id,
-    targetMemberId: personalMember!.id,
-  });
-  expect(misplaced.map((m) => m.id)).not.toContain(work.id);
-  expect(misplaced.map((m) => m.id)).not.toContain(cli.id);
-});
+  for (const id of [gmail.id, outlook.id, icloud.id, lockedWork.id, hosted.id]) {
+    expect(misplaced.map((m) => m.id)).not.toContain(id);
+  }
 
-test("an owner with no Personal space gets one for their company Gmail on an unlocked address, and it moves there", async () => {
-  const { db } = database;
-  const tag = randomUUID().slice(0, 8);
-  const company = await createOrg(db, `co-${tag}`);
-  const owner = await createMember(db, company.id, "owner");
-  const [gmail] = await db
-    .insert(mailboxes)
-    .values({
-      orgId: company.id,
-      address: `own-${tag}@gmail.test`,
-      kind: "personal",
-      provider: "gmail",
-      credentialsEnc: "x",
-    })
-    .returning();
-  await db
-    .insert(mailboxAccess)
-    .values({ orgId: company.id, mailboxId: gmail!.id, memberId: owner.id, role: "owner" });
+  for (const connected of [gmail, outlook, icloud]) {
+    expect(
+      await transferConnectedMailbox(db, {
+        mailboxId: connected.id,
+        fromOrgId: companyA.id,
+        fromMemberId: ownerA.id,
+        toOrgId: companyB.id,
+        toMemberId: ownerB!.id,
+      }),
+    ).toEqual({ ok: true, mailboxId: connected.id });
+    const [moved] = await db.select().from(mailboxes).where(eq(mailboxes.id, connected.id));
+    expect(moved).toMatchObject({ orgId: companyB.id, kind: "personal" });
+  }
 
-  const misplaced = await listMisplacedMailboxes(db);
-  const spaces = await db
-    .select({ orgId: personalSpaces.orgId })
-    .from(personalSpaces)
-    .where(eq(personalSpaces.userId, owner.userId));
-  expect(spaces).toHaveLength(1);
-  expect(misplaced.find((m) => m.id === gmail!.id)).toMatchObject({
-    orgId: company.id,
-    targetOrgId: spaces[0]!.orgId,
-  });
-
-  await listMisplacedMailboxes(db);
   expect(
-    await db.select().from(personalSpaces).where(eq(personalSpaces.userId, owner.userId)),
-  ).toHaveLength(1);
+    await transferConnectedMailbox(db, {
+      mailboxId: lockedWork.id,
+      fromOrgId: companyA.id,
+      fromMemberId: ownerA.id,
+      toOrgId: companyB.id,
+      toMemberId: ownerB!.id,
+    }),
+  ).toEqual({ ok: false, reason: "domain_locked" });
+
+  expect(
+    await transferConnectedMailbox(db, {
+      mailboxId: hosted.id,
+      fromOrgId: companyA.id,
+      fromMemberId: ownerA.id,
+      toOrgId: companyB.id,
+      toMemberId: ownerB!.id,
+    }),
+  ).toEqual({ ok: false, reason: "not_movable" });
 });

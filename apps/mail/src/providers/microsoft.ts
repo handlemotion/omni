@@ -361,6 +361,7 @@ const placeByAddress: (
   const place = await placeForAddress(db, {
     userId: input.userId,
     address,
+    orgId: input.orgId,
     scopeOrgId: input.scopeOrgId,
   });
   if (!place.ok) throw new ProvisionError(409, `${address} ${PLACEMENT_REFUSALS[place.reason]}`);

@@ -221,4 +221,9 @@ export {
 } from "./mail/thread-participants.ts";
 export { THREADS_WITH_MAX, type ThreadsWithOptions, type ThreadWith } from "./mail/threads-with.ts";
 export { replyHeadersOf } from "./mail/message-headers.ts";
-export { transferDomainMailboxes, type TransferMailboxesResult } from "./mail/transfer.ts";
+export {
+  transferConnectedMailbox,
+  transferDomainMailboxes,
+  type TransferConnectedMailboxResult,
+  type TransferMailboxesResult,
+} from "./mail/transfer.ts";
