@@ -367,8 +367,14 @@ function WorkspaceAndPlanForm(props: {
       onSubmit={() => void handleContinue()}
     >
       <SettingsSections>
-        <TextField value={name} onChange={setName} isReadOnly={exists} autoFocus>
-          <Label>Workspace name</Label>
+        <TextField
+          className="gap-2.5"
+          value={name}
+          onChange={setName}
+          isReadOnly={exists}
+          autoFocus
+        >
+          <Label className="sk-section-title flex min-h-6 items-center">Workspace name</Label>
           <Input id="onboarding-workspace-name" placeholder="Acme" />
         </TextField>
 

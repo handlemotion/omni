@@ -2,7 +2,7 @@ import type { OnboardingDomain } from "@omni/client";
 import { Google, MicrosoftOutlook } from "@ridemountainpig/svgl-react";
 import { cn } from "cn";
 import { useState } from "react";
-import { IconMail, IconShield } from "@/components/icons/central";
+import { IconShield } from "@/components/icons/central";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -46,15 +46,8 @@ const plainDomain = (text: string) =>
     .replace(/\/.*$/, "")
     .replace(/\.$/, "");
 
-function defaultHost(
-  current: OnboardingDomain | undefined,
-  googleAvailable: boolean,
-  microsoftAvailable: boolean,
-) {
-  if (current) return hostForDomain(current);
-  if (googleAvailable) return "google" satisfies Host;
-  if (microsoftAvailable) return "microsoft" satisfies Host;
-  return "omni" satisfies Host;
+function defaultHost(current: OnboardingDomain | undefined) {
+  return current ? hostForDomain(current) : ("omni" satisfies Host);
 }
 
 export function DomainSetupScreen(props: {
@@ -78,7 +71,7 @@ export function DomainSetupScreen(props: {
   const [conflict, setConflict] = useState<DomainConflict | null>(null);
   const [requested, setRequested] = useState(false);
 
-  const host = chosen ?? defaultHost(current, props.googleAvailable, props.microsoftAvailable);
+  const host = chosen ?? defaultHost(current);
   const pending = addDomain.isPending || removeDomain.isPending || claimExisting.isPending;
 
   const submitDomain = async () => {
@@ -141,12 +134,18 @@ export function DomainSetupScreen(props: {
   };
 
   const hostItems = [
+    {
+      id: "omni" as const,
+      label: "Host with Wok",
+      description: "Receive and send your domain's email directly through Wok.",
+      icon: "omni" as const,
+    },
     ...(props.googleAvailable
       ? [
           {
             id: "google" as const,
             label: "Google Workspace",
-            description: "Keep mail on Google and connect your team's accounts.",
+            description: "Keep MX on Google and route your team's Google accounts here.",
             icon: "google" as const,
           },
         ]
@@ -156,17 +155,11 @@ export function DomainSetupScreen(props: {
           {
             id: "microsoft" as const,
             label: "Microsoft 365",
-            description: "Keep mail on Microsoft and connect your team's accounts.",
+            description: "Keep MX on Microsoft and route your team's Microsoft accounts here.",
             icon: "microsoft" as const,
           },
         ]
       : []),
-    {
-      id: "omni" as const,
-      label: "Host with Wok",
-      description: "Receive and send your domain's email directly through Wok.",
-      icon: "omni" as const,
-    },
   ];
 
   return (
@@ -181,6 +174,7 @@ export function DomainSetupScreen(props: {
     >
       <SettingsSections>
         <TextField
+          className="gap-2.5"
           value={text}
           autoFocus
           onChange={(value) => {
@@ -191,7 +185,7 @@ export function DomainSetupScreen(props: {
             }
           }}
         >
-          <Label>Domain</Label>
+          <Label className="sk-section-title flex min-h-6 items-center">Domain</Label>
           <Input id="onboarding-domain" placeholder="acme.com" />
         </TextField>
 
@@ -226,7 +220,7 @@ export function DomainSetupScreen(props: {
                           ) : item.icon === "microsoft" ? (
                             <MicrosoftOutlook aria-hidden className="size-4" />
                           ) : (
-                            <IconMail aria-hidden className="size-4" />
+                            <img src="/favicon.svg" alt="" className="size-4 rounded-[3px]" />
                           )}
                         </span>
                         <div className="sk-row-copy">
