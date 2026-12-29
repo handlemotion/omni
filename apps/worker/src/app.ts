@@ -228,6 +228,7 @@ export const app = new Hono<AppEnv>()
   .route("/api/storage/transfer", storageTransfer)
   .route("/api/dev", devSignIn)
   .use("/api/connect/google/callback", desktopGoogleReturn)
+  .use("/api/connect/microsoft/callback", desktopGoogleReturn)
   .route("/api", api)
   .onError(answerThrown);
 

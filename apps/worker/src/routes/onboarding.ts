@@ -176,7 +176,7 @@ export const onboarding = new Hono<AppEnv>()
       "json",
       z.object({
         domain: z.string().min(1).max(300),
-        host: z.literal("gmail").optional(),
+        host: z.enum(["gmail", "microsoft"]).optional(),
       }),
     ),
     async (c) => {

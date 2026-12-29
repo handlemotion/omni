@@ -1,4 +1,4 @@
-import { Google } from "@ridemountainpig/svgl-react";
+import { Google, MicrosoftOutlook } from "@ridemountainpig/svgl-react";
 import { useEffect, useRef, useState } from "react";
 import { Skeleton } from "skullet/react";
 import {
@@ -22,7 +22,14 @@ import {
   useGoogleAccounts,
   useGoogleReturn,
 } from "@/hooks/use-google-connection";
+import {
+  useConnectMicrosoft,
+  useDisconnectMicrosoft,
+  useMicrosoftAccounts,
+  useMicrosoftReturn,
+} from "@/hooks/use-microsoft-connection";
 import { googleErrorText } from "@/lib/google-connection";
+import { microsoftErrorText } from "@/lib/microsoft-connection";
 import { SettingsAddRow } from "./kit/settings-add-row";
 import { SettingsGroup, SettingsSection } from "./kit/settings-layout";
 import { SettingsRow } from "./kit/settings-row";
@@ -33,6 +40,7 @@ import { useOwnInboxCreation } from "./new-mailbox-dialog";
 import { isManager } from "./workspace-pages";
 
 const GMAIL_DOMAINS = new Set(["gmail.com", "googlemail.com"]);
+const OUTLOOK_DOMAINS = new Set(["outlook.com", "hotmail.com", "live.com", "msn.com"]);
 
 const STATUS: Record<string, string> = {
   pending: "Starting to sync",
@@ -41,11 +49,11 @@ const STATUS: Record<string, string> = {
   disabled: "Paused",
 };
 
-/** An inbox you have, or a Google address that could be one. */
+/** An inbox you have, or a Google or Outlook address that could be one. */
 export interface InboxRow {
   address: string;
-  kind: "google" | "hosted";
-  /** Set once it syncs; a Google address without one is off. */
+  kind: "google" | "microsoft" | "hosted";
+  /** Set once it syncs; a Google or Outlook address without one is off. */
   mailboxId?: string;
   status?: string;
 }
@@ -62,26 +70,53 @@ export function useGoogleDomains() {
   );
 }
 
+/** Workspace domains whose mail stays at Microsoft 365, so their addresses are Outlook accounts. */
+export function useMicrosoftDomains() {
+  const onboarding = useOnboarding();
+  return new Set(
+    onboarding.data?.domains
+      .filter((d) => d.provider === "microsoft")
+      .map((d) => d.domain.toLowerCase()),
+  );
+}
+
 export const isGoogleAddress = (address: string, googleDomains: Set<string>) =>
   GMAIL_DOMAINS.has(domainOf(address)) || googleDomains.has(domainOf(address));
 
+export const isMicrosoftAddress = (address: string, microsoftDomains: Set<string>) =>
+  OUTLOOK_DOMAINS.has(domainOf(address)) || microsoftDomains.has(domainOf(address));
+
 /**
- * Connected Google inboxes, then your sign-in addresses at Google (Gmail, or a workspace domain
- * whose mail stays at Google) as inboxes switched off, then inboxes Wok hosts for you here.
+ * Connected Google and Outlook inboxes, then your sign-in addresses at Google or Microsoft
+ * as inboxes switched off, then inboxes Wok hosts for you here.
  */
 export function inboxRows(input: {
   google: { mailboxId: string; address: string; status: string }[];
+  microsoft?: { mailboxId: string; address: string; status: string }[];
   signIn: string[];
   googleDomains: Set<string>;
+  microsoftDomains?: Set<string>;
+  googleReady?: boolean;
+  microsoftReady?: boolean;
   hosted: { id: string; address: string; status: string }[];
 }) {
-  const rows: InboxRow[] = input.google.map((g) => ({ ...g, kind: "google" }));
+  const rows: InboxRow[] = [
+    ...input.google.map((g) => ({ ...g, kind: "google" as const })),
+    ...(input.microsoft ?? []).map((m) => ({ ...m, kind: "microsoft" as const })),
+  ];
   const seen = new Set(rows.map((row) => row.address.toLowerCase()));
+  const googleReady = input.googleReady ?? true;
+  const microsoftReady = input.microsoftReady ?? false;
+  const microsoftDomains = input.microsoftDomains ?? new Set<string>();
   for (const address of input.signIn) {
     if (seen.has(address.toLowerCase())) continue;
-    if (!isGoogleAddress(address, input.googleDomains)) continue;
-    seen.add(address.toLowerCase());
-    rows.push({ address, kind: "google" });
+    if (googleReady && isGoogleAddress(address, input.googleDomains)) {
+      seen.add(address.toLowerCase());
+      rows.push({ address, kind: "google" });
+    } else if (microsoftReady && isMicrosoftAddress(address, microsoftDomains)) {
+      seen.add(address.toLowerCase());
+      rows.push({ address, kind: "microsoft" });
+    }
   }
   for (const box of input.hosted) {
     if (seen.has(box.address.toLowerCase())) continue;
@@ -90,28 +125,48 @@ export function inboxRows(input: {
   return rows;
 }
 
-function useGoogleReturnToast() {
-  const outcome = useGoogleReturn();
+function useOAuthReturnToasts() {
+  const google = useGoogleReturn();
+  const microsoft = useMicrosoftReturn();
   const said = useRef(false);
   useEffect(() => {
-    if (!outcome || said.current) return;
-    said.current = true;
-    if (outcome.kind === "connected") appToast.success("Inbox turned on");
-    else
-      appToast.error("Couldn't connect Google", { description: googleErrorText(outcome.reason) });
-  }, [outcome]);
+    if (said.current) return;
+    if (google) {
+      said.current = true;
+      if (google.kind === "connected") appToast.success("Inbox turned on");
+      else
+        appToast.error("Couldn't connect Google", { description: googleErrorText(google.reason) });
+    } else if (microsoft) {
+      said.current = true;
+      if (microsoft.kind === "connected") appToast.success("Inbox turned on");
+      else
+        appToast.error("Couldn't connect Outlook", {
+          description: microsoftErrorText(microsoft.reason),
+        });
+    }
+  }, [google, microsoft]);
 }
 
-type DeletingInbox = { mailboxId: string; address: string; kind: "google" | "hosted" };
+type DeletingInbox = {
+  mailboxId: string;
+  address: string;
+  kind: "google" | "microsoft" | "hosted";
+};
 
 function useInboxRows() {
   const { member } = useMember();
   const google = useGoogleAccounts();
+  const microsoft = useMicrosoftAccounts();
   const emails = useSignInEmails();
   const mailboxes = useMailboxes();
   const googleDomains = useGoogleDomains();
+  const microsoftDomains = useMicrosoftDomains();
   const googleReady = google.data?.available !== false;
-  const connected = new Set(google.data?.accounts.map((a) => a.mailboxId));
+  const microsoftReady = microsoft.data?.available === true;
+  const connected = new Set([
+    ...(google.data?.accounts.map((a) => a.mailboxId) ?? []),
+    ...(microsoft.data?.accounts.map((a) => a.mailboxId) ?? []),
+  ]);
   const owned = new Set([
     ...connected,
     ...(mailboxes.data ?? []).filter((m) => m.role === "owner").map((m) => m.id),
@@ -120,22 +175,25 @@ function useInboxRows() {
     google.data && emails.data && mailboxes.data
       ? inboxRows({
           google: google.data.accounts,
-          signIn: googleReady
-            ? emails.data.emails.filter((e) => e.verified).map((e) => e.email)
-            : [],
+          microsoft: microsoft.data?.accounts ?? [],
+          signIn: emails.data.emails.filter((e) => e.verified).map((e) => e.email),
           googleDomains,
+          microsoftDomains,
+          googleReady,
+          microsoftReady,
           hosted: mailboxes.data.filter(
             (m) => m.orgId === member.orgId && m.kind === "personal" && !connected.has(m.id),
           ),
         })
       : null;
-  return { rows, owned, googleReady, canManage: isManager(member.role) };
+  return { rows, owned, googleReady, microsoftReady, canManage: isManager(member.role) };
 }
 
 export function InboxesSection() {
-  useGoogleReturnToast();
-  const { rows, owned, googleReady, canManage } = useInboxRows();
-  const connect = useConnectGoogle("settings");
+  useOAuthReturnToasts();
+  const { rows, owned, googleReady, microsoftReady, canManage } = useInboxRows();
+  const connectGoogle = useConnectGoogle("settings");
+  const connectMicrosoft = useConnectMicrosoft("settings");
   const own = useOwnInboxCreation();
   const [deleting, setDeleting] = useState<DeletingInbox | null>(null);
   const [labelling, setLabelling] = useState<{ mailboxId: string; label: string } | null>(null);
@@ -176,6 +234,8 @@ export function InboxesSection() {
           <SettingsGroup>
             {list.map((row) => {
               const info = row.mailboxId ? yours.get(row.mailboxId) : undefined;
+              const connect = row.kind === "microsoft" ? connectMicrosoft : connectGoogle;
+              const ready = row.kind === "microsoft" ? microsoftReady : googleReady;
               return (
                 <InboxListRow
                   key={row.address}
@@ -184,7 +244,7 @@ export function InboxesSection() {
                   senderName={info?.senderName ?? null}
                   canManage={canManage}
                   owned={!!row.mailboxId && owned.has(row.mailboxId)}
-                  googleReady={googleReady}
+                  providerReady={ready}
                   reconnecting={connect.isPending && connect.variables === row.address}
                   onConnect={() => connect.mutate(row.address)}
                   onEditLabel={(mailboxId, label) => setLabelling({ mailboxId, label })}
@@ -199,8 +259,15 @@ export function InboxesSection() {
             {googleReady && (
               <SettingsAddRow
                 label="Connect Google"
-                loading={connect.isPending}
-                onPress={() => connect.mutate(undefined)}
+                loading={connectGoogle.isPending}
+                onPress={() => connectGoogle.mutate(undefined)}
+              />
+            )}
+            {microsoftReady && (
+              <SettingsAddRow
+                label="Connect Outlook"
+                loading={connectMicrosoft.isPending}
+                onPress={() => connectMicrosoft.mutate(undefined)}
               />
             )}
           </SettingsGroup>
@@ -240,7 +307,7 @@ function InboxListRow(props: {
   senderName: string | null;
   canManage: boolean;
   owned: boolean;
-  googleReady: boolean;
+  providerReady: boolean;
   reconnecting: boolean;
   onConnect: () => void;
   onEditLabel: (mailboxId: string, label: string) => void;
@@ -251,7 +318,8 @@ function InboxListRow(props: {
 }) {
   const { row, label } = props;
   const mailboxId = row.mailboxId;
-  const canDelete = row.kind === "google" || props.canManage;
+  const isOAuth = row.kind === "google" || row.kind === "microsoft";
+  const canDelete = isOAuth || props.canManage;
   const menu =
     mailboxId && (props.owned || canDelete) ? (
       <LabelMenu
@@ -263,7 +331,7 @@ function InboxListRow(props: {
         senderName={props.senderName}
         onSenderName={() => props.onEditSenderName(mailboxId, props.senderName ?? "")}
         onClearSenderName={() => props.onClearSenderName(mailboxId)}
-        onReconnect={row.kind === "google" && row.status !== "error" ? props.onConnect : undefined}
+        onReconnect={isOAuth && row.status !== "error" ? props.onConnect : undefined}
         onDelete={
           canDelete
             ? () => props.onDelete({ mailboxId, address: row.address, kind: row.kind })
@@ -287,12 +355,12 @@ function InboxListRow(props: {
   return (
     <SettingsToggleRow
       id={`inbox-${row.address}`}
-      icon={GoogleGlyph}
+      icon={row.kind === "microsoft" ? OutlookGlyph : GoogleGlyph}
       label={row.address}
       hint={label ?? undefined}
       description={mailboxId ? STATUS[row.status ?? ""] : undefined}
       checked={mailboxId !== undefined}
-      disabled={!mailboxId && !props.googleReady}
+      disabled={!mailboxId && !props.providerReady}
       trailing={
         <>
           {row.status === "error" && (
@@ -310,7 +378,7 @@ function InboxListRow(props: {
       }
       onCheckedChange={(on) => {
         if (on) props.onConnect();
-        else if (mailboxId) props.onDelete({ mailboxId, address: row.address, kind: "google" });
+        else if (mailboxId) props.onDelete({ mailboxId, address: row.address, kind: row.kind });
       }}
     />
   );
@@ -323,33 +391,45 @@ function DeleteInboxDialog({
   deleting: DeletingInbox | null;
   onClose: () => void;
 }) {
-  const disconnect = useDisconnectGoogle();
+  const disconnectGoogle = useDisconnectGoogle();
+  const disconnectMicrosoft = useDisconnectMicrosoft();
   const removeInbox = useRemoveInbox();
   const isGoogle = deleting?.kind === "google";
+  const isMicrosoft = deleting?.kind === "microsoft";
+  const isOAuth = isGoogle || isMicrosoft;
   const confirm = () => {
     if (!deleting) return;
     const done = {
       onSuccess: onClose,
       onError: (error: Error) =>
-        appToast.error(isGoogle ? "Couldn't turn it off" : "Couldn't delete inbox", {
+        appToast.error(isOAuth ? "Couldn't turn it off" : "Couldn't delete inbox", {
           description: error.message,
         }),
     };
-    if (isGoogle) disconnect.mutate(deleting.mailboxId, done);
+    if (isGoogle) disconnectGoogle.mutate(deleting.mailboxId, done);
+    else if (isMicrosoft) disconnectMicrosoft.mutate(deleting.mailboxId, done);
     else removeInbox.mutate(deleting.mailboxId, done);
   };
   return (
     <SettingsConfirmDialog
       isOpen={deleting !== null}
       onOpenChange={(open) => !open && onClose()}
-      title={isGoogle ? "Turn off this inbox?" : `Delete ${deleting?.address ?? "inbox"}?`}
+      title={isOAuth ? "Turn off this inbox?" : `Delete ${deleting?.address ?? "inbox"}?`}
       description={
         isGoogle
           ? `Wok stops syncing ${deleting.address} and its threads leave Wok. Your mail stays in Gmail.`
-          : `Wok stops syncing ${deleting?.address ?? "it"} and removes its threads from Wok. Your mail stays with your mail host.`
+          : isMicrosoft
+            ? `Wok stops syncing ${deleting.address} and its threads leave Wok. Your mail stays in Outlook.`
+            : `Wok stops syncing ${deleting?.address ?? "it"} and removes its threads from Wok. Your mail stays with your mail host.`
       }
-      action={isGoogle ? "Turn off" : "Delete inbox"}
-      saving={isGoogle ? disconnect.isPending : removeInbox.isPending}
+      action={isOAuth ? "Turn off" : "Delete inbox"}
+      saving={
+        isGoogle
+          ? disconnectGoogle.isPending
+          : isMicrosoft
+            ? disconnectMicrosoft.isPending
+            : removeInbox.isPending
+      }
       onConfirm={confirm}
     />
   );
@@ -401,4 +481,8 @@ function LabelMenu(props: {
 
 export function GoogleGlyph(props: { className?: string }) {
   return <Google aria-hidden className={props.className} />;
+}
+
+export function OutlookGlyph(props: { className?: string }) {
+  return <MicrosoftOutlook aria-hidden className={props.className} />;
 }

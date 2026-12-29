@@ -202,7 +202,7 @@ function storeDomain(client: QueryClient, domain: OnboardingDomain) {
 export const addDomainMutation = (client: QueryClient) =>
   mutationOptions({
     meta: { handlesError: true },
-    mutationFn: (input: string | { domain: string; host: "gmail" }) =>
+    mutationFn: (input: string | { domain: string; host: "gmail" | "microsoft" }) =>
       call(
         api.onboarding.domains.$post({
           json: typeof input === "string" ? { domain: input } : input,

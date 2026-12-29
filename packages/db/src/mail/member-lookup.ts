@@ -99,6 +99,22 @@ export function memberLookupQueries({
         .orderBy(mailboxes.address);
     },
 
+    async microsoftAccounts() {
+      return db
+        .select({
+          id: mailboxes.id,
+          orgId: mailboxes.orgId,
+          address: mailboxes.address,
+          status: mailboxes.status,
+          memberId: mailboxAccess.memberId,
+        })
+        .from(mailboxes)
+        .innerJoin(...mailboxGrant)
+        .innerJoin(...mailboxOrg)
+        .where(and(eq(mailboxes.provider, "microsoft"), eq(mailboxes.kind, "personal")))
+        .orderBy(mailboxes.address);
+    },
+
     async getAction(actionId: string) {
       const [actionGrant, actionOrg] = access(mailActions.mailboxId, mailActions.orgId);
       const [row] = await db

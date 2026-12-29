@@ -108,6 +108,7 @@ export function useMailboxDomains() {
     (domain) =>
       domain.status === "verified" &&
       domain.provider !== "gmail" &&
+      domain.provider !== "microsoft" &&
       (domain.provider === "imap" || domain.added),
   );
 }

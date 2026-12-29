@@ -19,6 +19,9 @@ export const authEnvSchema = z
     /** Google OAuth client. Both set turns on "Sign in with Google"; neither leaves it off. */
     GOOGLE_CLIENT_ID: optionalText,
     GOOGLE_CLIENT_SECRET: optionalText,
+    /** Microsoft OAuth client. Both set turns on Outlook / Microsoft 365 connect; neither leaves it off. */
+    MICROSOFT_CLIENT_ID: optionalText,
+    MICROSOFT_CLIENT_SECRET: optionalText,
     /** Apple OAuth client. Both set turns on "Sign in with Apple"; neither leaves it off. */
     APPLE_CLIENT_ID: optionalText,
     APPLE_CLIENT_SECRET: optionalText,
@@ -41,6 +44,10 @@ export const authEnvSchema = z
     path: ["GOOGLE_CLIENT_SECRET"],
     message: "set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET together, or neither",
   })
+  .refine((env) => !env.MICROSOFT_CLIENT_ID === !env.MICROSOFT_CLIENT_SECRET, {
+    path: ["MICROSOFT_CLIENT_SECRET"],
+    message: "set MICROSOFT_CLIENT_ID and MICROSOFT_CLIENT_SECRET together, or neither",
+  })
   .refine((env) => !env.APPLE_CLIENT_ID === !env.APPLE_CLIENT_SECRET, {
     path: ["APPLE_CLIENT_SECRET"],
     message: "set APPLE_CLIENT_ID and APPLE_CLIENT_SECRET together, or neither",
@@ -57,6 +64,10 @@ export const authEnvSchema = z
     google:
       env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
         ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET }
+        : undefined,
+    microsoft:
+      env.MICROSOFT_CLIENT_ID && env.MICROSOFT_CLIENT_SECRET
+        ? { clientId: env.MICROSOFT_CLIENT_ID, clientSecret: env.MICROSOFT_CLIENT_SECRET }
         : undefined,
     apple:
       env.APPLE_CLIENT_ID && env.APPLE_CLIENT_SECRET
