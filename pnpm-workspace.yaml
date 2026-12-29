@@ -4,6 +4,8 @@ packages:
 
 # Supply-chain guard: never install a version published less than a day ago.
 minimumReleaseAge: 1440
+minimumReleaseAgeExclude:
+  - "@handlemotion/settingskit"
 
 allowBuilds:
   # Central Icons: its only script is a license-key check at install. Skipped.

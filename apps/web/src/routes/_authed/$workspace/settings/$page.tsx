@@ -26,7 +26,7 @@ export const Route = createFileRoute("/_authed/$workspace/settings/$page")({
   },
   loader: ({ context, params }) => {
     if (params.page === "billing") return context.queryClient.ensureQueryData(billingQuery());
-    if (params.page === "account") return context.queryClient.ensureQueryData(signInEmailsQuery());
+    if (params.page === "accounts") return context.queryClient.ensureQueryData(signInEmailsQuery());
     if (params.page === "inboxes")
       return Promise.all([
         context.queryClient.ensureQueryData(googleAccountsQuery()),

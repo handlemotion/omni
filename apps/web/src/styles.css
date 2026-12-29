@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "@fontsource-variable/inter";
+@import "@handlemotion/settingskit/styles.css";
 
 @plugin "tailwindcss-react-aria-components";
 
@@ -668,4 +669,43 @@ html .setup-toaster [data-sonner-toast][data-styled="true"] [data-description] {
   --fade-blur: 4px;
   --fade-solid: calc(var(--fade-from) + -0.5 * var(--fade-step));
   --fade-clear: calc(var(--fade-from) + 3.5 * var(--fade-step));
+}
+
+/* SettingsKit theme bridge: keeps SettingsKit's island-and-row geometry and visual rhythm
+   while following Wok's light/dark design tokens. */
+.wok-settings {
+  --sk-bg: transparent;
+  --sk-card-bg: var(--card);
+  --sk-card-border: var(--border);
+  --sk-row-divider: var(--border);
+  --sk-row-hover: var(--hover);
+  --sk-icon-bg: var(--accent);
+  --sk-btn-bg: var(--accent);
+  --sk-btn-hover: var(--well-hover);
+  --sk-btn-pressed: var(--well);
+  --sk-input-bg: var(--background);
+  --sk-surface-elevated: var(--overlay);
+  --sk-surface-ring: var(--overlay-border);
+  --sk-text: var(--foreground);
+  --sk-ink: var(--foreground);
+  --sk-muted: var(--muted-foreground);
+  --sk-tertiary: var(--subtle-foreground);
+  --sk-accent-ring: var(--ring);
+  --sk-ok: var(--success);
+  --sk-warn: var(--warning);
+  --sk-danger-bg: var(--danger);
+  --sk-danger-hover: var(--danger);
+  --sk-danger-fg: var(--danger-foreground);
+  --sk-err: var(--danger);
+  --sk-font: var(--font-sans);
+  --background: var(--card);
+}
+
+.wok-settings .sk-icon-badge {
+  color: var(--muted-foreground);
+}
+
+.wok-settings .sk-icon-badge svg {
+  width: 16px;
+  height: 16px;
 }

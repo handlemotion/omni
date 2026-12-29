@@ -114,11 +114,19 @@ export function useMailboxDomains() {
   );
 }
 
-/** Unified inboxes management: connected/personal inboxes and shared workspace mailboxes. */
+/** Personal & connected inboxes for the active workspace. */
 export function InboxesPage() {
   return (
     <SettingsSections>
       <InboxesSection />
+    </SettingsSections>
+  );
+}
+
+/** Shared mailboxes for the active workspace. */
+export function SharedMailboxesPage() {
+  return (
+    <SettingsSections>
       <SharedMailboxesSection />
     </SettingsSections>
   );

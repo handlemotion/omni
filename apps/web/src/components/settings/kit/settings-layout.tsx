@@ -1,8 +1,9 @@
-import { IconInfo } from "@/components/icons/central";
+import { SettingsCard, SettingsIsland } from "@handlemotion/settingskit";
+import { Button } from "@ui-sdk/react/button";
 import { cn } from "cn";
 import type { ReactNode } from "react";
+import { IconInfo } from "@/components/icons/central";
 import { Tooltip, TooltipTrigger } from "@/components/ui/tooltip";
-import { Button } from "@ui-sdk/react/button";
 import { SettingsIllustration } from "./settings-illustrations";
 
 /** The anchor of a section, from its title; settings search names sections by it. */
@@ -24,7 +25,7 @@ export function SettingsPageHeader({
   title: string;
 }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 pb-6">
+    <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-1 pb-5">
       <div className="flex min-w-0 items-center gap-3">
         {avatar}
         <h2 className="truncate text-lg font-medium text-foreground">{title}</h2>
@@ -34,7 +35,7 @@ export function SettingsPageHeader({
   );
 }
 
-/** The page's stack of sections. */
+/** The page's stack of islands, using SettingsKit's 20px vertical rhythm. */
 export function SettingsSections({
   children,
   className,
@@ -42,10 +43,10 @@ export function SettingsSections({
   children: ReactNode;
   className?: string;
 }) {
-  return <div className={cn("flex flex-col gap-8", className)}>{children}</div>;
+  return <div className={cn("sk-stack", className)}>{children}</div>;
 }
 
-/** A titled set of groups; a section can hold more than one group. */
+/** A titled set of islands; a section can hold more than one island. */
 export function SettingsSection({
   actions,
   children,
@@ -62,10 +63,10 @@ export function SettingsSection({
   title: string;
 }) {
   return (
-    <section className="flex min-w-0 scroll-mt-6 flex-col gap-2" id={settingsSectionId(title)}>
-      <div className="flex min-h-7 items-center justify-between gap-3 px-4">
+    <section className="sk-section min-w-0 scroll-mt-6" id={settingsSectionId(title)}>
+      <div className="sk-section-header min-h-6">
         <div className="min-w-0">
-          <h3 className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          <h3 className="sk-section-title flex items-center gap-1.5">
             {title}
             {info && (
               <TooltipTrigger delay={300}>
@@ -79,9 +80,7 @@ export function SettingsSection({
               </TooltipTrigger>
             )}
           </h3>
-          {description && (
-            <p className="mt-0.5 text-xs/4 text-pretty text-subtle-foreground">{description}</p>
-          )}
+          {description && <p className="sk-section-footer mt-0.5 px-0">{description}</p>}
         </div>
         {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
       </div>
@@ -90,7 +89,7 @@ export function SettingsSection({
   );
 }
 
-/** A flat card of rows: outlined, divided by hairlines, no shadow. */
+/** A SettingsKit island card of rows with automatic hairline dividers. */
 export function SettingsGroup({
   children,
   className,
@@ -98,20 +97,10 @@ export function SettingsGroup({
   children: ReactNode;
   className?: string;
 }) {
-  return (
-    <div
-      data-slot="settings-group"
-      className={cn(
-        "flex min-w-0 flex-col divide-y divide-border overflow-hidden rounded-xl border border-border bg-card [--background:var(--card)]",
-        className,
-      )}
-    >
-      {children}
-    </div>
-  );
+  return <SettingsIsland className={cn("min-w-0", className)}>{children}</SettingsIsland>;
 }
 
-/** Free content inside a group: a note, an error, a chart. */
+/** Free content inside an island: a note, an error, a table. */
 export function SettingsGroupBody({
   children,
   className,
@@ -120,15 +109,13 @@ export function SettingsGroupBody({
   className?: string;
 }) {
   return (
-    <div className={cn("px-4 py-3 text-xs/4 text-muted-foreground", className)}>{children}</div>
+    <div className={cn("px-3.5 py-3 text-xs/4 text-muted-foreground", className)}>{children}</div>
   );
 }
 
 /**
- * A section with nothing to show, in place of its group: the same card, always 240px tall, so no
- * section disappears and every empty one reads alike. `empty`: nothing here yet (what would be
- * here, and how to add it). `restricted`: there is something, but not for you (who can see it).
- * A hairline figure says which at a glance: by default a tray for empty, a padlock for restricted.
+ * A section with nothing to show, in place of its island: the same SettingsKit card, always 240px
+ * tall, so no section disappears and every empty one reads alike.
  */
 export function SettingsEmptyState({
   action,
@@ -144,7 +131,7 @@ export function SettingsEmptyState({
   variant?: "empty" | "restricted";
 }) {
   return (
-    <SettingsGroup>
+    <SettingsCard>
       <div
         data-slot="settings-empty-state"
         data-variant={variant}
@@ -157,6 +144,6 @@ export function SettingsEmptyState({
         )}
         {action && variant === "empty" && <div className="mt-4">{action}</div>}
       </div>
-    </SettingsGroup>
+    </SettingsCard>
   );
 }

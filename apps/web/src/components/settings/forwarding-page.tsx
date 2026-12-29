@@ -9,7 +9,12 @@ import { TextField } from "@/components/ui/text-field";
 import { appToast } from "@/components/ui/toast";
 import { useClearForwarding, useForwarding, useSetForwarding } from "@/hooks/use-forwarding.ts";
 import type { Forwarding, ForwardScope } from "@/lib/types.ts";
-import { SettingsEmptyState, SettingsGroup, SettingsSection } from "./kit/settings-layout";
+import {
+  SettingsEmptyState,
+  SettingsGroup,
+  SettingsSection,
+  SettingsSections,
+} from "./kit/settings-layout";
 import { SettingsRow } from "./kit/settings-row";
 import { SettingsRowMenu } from "./kit/settings-row-menu";
 import { SettingsFormDialog } from "./kit/settings-stacked-dialog";
@@ -21,6 +26,14 @@ const SCOPES: { id: ForwardScope; label: string }[] = [
 ];
 
 const failed = (error: Error) => appToast.error(error.message);
+
+export function ForwardingPage() {
+  return (
+    <SettingsSections>
+      <ForwardingSection />
+    </SettingsSections>
+  );
+}
 
 export function ForwardingSection() {
   const forwarding = useForwarding();

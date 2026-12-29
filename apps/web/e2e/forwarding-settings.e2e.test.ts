@@ -72,7 +72,7 @@ test("an owner sets up forwarding for their mailbox in each workspace", async ()
     }),
   );
   const page = await context.newPage();
-  await page.goto(new URL("/settings", origin).toString());
+  await page.goto(new URL("/settings/forwarding", origin).toString());
   const forwarding = page.locator("#settings-forwarding");
   const row = forwarding.getByText("rodrigo@chowmein.test", { exact: true });
   await row.waitFor();

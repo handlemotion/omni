@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Skeleton } from "skullet/react";
 import {
   IconArrowRotateClockwise,
-  IconInbox,
+  IconBox2AltFill,
   IconSignature,
   IconTag,
   IconTrash,
@@ -15,6 +15,7 @@ import { useLabelMailbox, useSenderName, useYourMailboxes } from "@/hooks/use-ma
 import { useOnboarding } from "@/hooks/use-onboarding.ts";
 import { useMember } from "@/hooks/use-session.ts";
 import { useSignInEmails } from "@/hooks/use-sign-in-emails.ts";
+import { usePersonalWorkspace } from "@/hooks/use-workspaces.ts";
 import {
   useConnectGoogle,
   useGoogleAccounts,
@@ -38,10 +39,15 @@ import { SettingsRenameDialog } from "./kit/settings-stacked-dialog";
 import { SettingsToggleRow } from "./kit/settings-toggle-row";
 import { useOwnInboxCreation } from "./new-mailbox-dialog";
 import { isManager } from "./workspace-pages";
+import {
+  inboxRows,
+  isGoogleAddress,
+  isIcloudAddress,
+  isMicrosoftAddress,
+  type InboxRow,
+} from "./inboxes-utils";
 
-const GMAIL_DOMAINS = new Set(["gmail.com", "googlemail.com"]);
-const OUTLOOK_DOMAINS = new Set(["outlook.com", "hotmail.com", "live.com", "msn.com"]);
-const ICLOUD_DOMAINS = new Set(["icloud.com", "me.com", "mac.com"]);
+export { inboxRows, isGoogleAddress, isIcloudAddress, isMicrosoftAddress, type InboxRow };
 
 const STATUS: Record<string, string> = {
   pending: "Starting to sync",
@@ -49,17 +55,6 @@ const STATUS: Record<string, string> = {
   error: "Can't sign in",
   disabled: "Paused",
 };
-
-/** An inbox you have, or a Google, Outlook or iCloud address that could be one. */
-export interface InboxRow {
-  address: string;
-  kind: "google" | "microsoft" | "icloud" | "hosted";
-  /** Set once it syncs; a Google, Outlook or iCloud address without one is off. */
-  mailboxId?: string;
-  status?: string;
-}
-
-const domainOf = (address: string) => address.split("@")[1]?.toLowerCase() ?? "";
 
 /** Workspace domains whose mail stays at Google, so their addresses are Google accounts. */
 export function useGoogleDomains() {
@@ -91,63 +86,6 @@ export function useIcloudDomains() {
   );
 }
 
-export const isGoogleAddress = (address: string, googleDomains: Set<string>) =>
-  GMAIL_DOMAINS.has(domainOf(address)) || googleDomains.has(domainOf(address));
-
-export const isMicrosoftAddress = (address: string, microsoftDomains: Set<string>) =>
-  OUTLOOK_DOMAINS.has(domainOf(address)) || microsoftDomains.has(domainOf(address));
-
-export const isIcloudAddress = (address: string, icloudDomains: Set<string>) =>
-  ICLOUD_DOMAINS.has(domainOf(address)) || icloudDomains.has(domainOf(address));
-
-/**
- * Connected Google, Outlook and iCloud inboxes, then your sign-in addresses at those providers
- * as inboxes switched off, then inboxes Wok hosts for you here.
- */
-export function inboxRows(input: {
-  google: { mailboxId: string; address: string; status: string }[];
-  microsoft?: { mailboxId: string; address: string; status: string }[];
-  icloud?: { mailboxId: string; address: string; status: string }[];
-  signIn: string[];
-  googleDomains: Set<string>;
-  microsoftDomains?: Set<string>;
-  icloudDomains?: Set<string>;
-  googleReady?: boolean;
-  microsoftReady?: boolean;
-  icloudReady?: boolean;
-  hosted: { id: string; address: string; status: string }[];
-}) {
-  const rows: InboxRow[] = [
-    ...input.google.map((g) => ({ ...g, kind: "google" as const })),
-    ...(input.microsoft ?? []).map((m) => ({ ...m, kind: "microsoft" as const })),
-    ...(input.icloud ?? []).map((i) => ({ ...i, kind: "icloud" as const })),
-  ];
-  const seen = new Set(rows.map((row) => row.address.toLowerCase()));
-  const googleReady = input.googleReady ?? true;
-  const microsoftReady = input.microsoftReady ?? false;
-  const icloudReady = input.icloudReady ?? true;
-  const microsoftDomains = input.microsoftDomains ?? new Set<string>();
-  const icloudDomains = input.icloudDomains ?? new Set<string>();
-  for (const address of input.signIn) {
-    if (seen.has(address.toLowerCase())) continue;
-    if (googleReady && isGoogleAddress(address, input.googleDomains)) {
-      seen.add(address.toLowerCase());
-      rows.push({ address, kind: "google" });
-    } else if (microsoftReady && isMicrosoftAddress(address, microsoftDomains)) {
-      seen.add(address.toLowerCase());
-      rows.push({ address, kind: "microsoft" });
-    } else if (icloudReady && isIcloudAddress(address, icloudDomains)) {
-      seen.add(address.toLowerCase());
-      rows.push({ address, kind: "icloud" });
-    }
-  }
-  for (const box of input.hosted) {
-    if (seen.has(box.address.toLowerCase())) continue;
-    rows.push({ address: box.address, kind: "hosted", mailboxId: box.id, status: box.status });
-  }
-  return rows;
-}
-
 function useOAuthReturnToasts() {
   const google = useGoogleReturn();
   const microsoft = useMicrosoftReturn();
@@ -172,6 +110,7 @@ function useOAuthReturnToasts() {
 
 function useInboxRows() {
   const { member } = useMember();
+  const personalSpace = usePersonalWorkspace();
   const google = useGoogleAccounts();
   const microsoft = useMicrosoftAccounts();
   const icloud = useIcloudAccounts();
@@ -183,10 +122,22 @@ function useInboxRows() {
   const googleReady = google.data?.available !== false;
   const microsoftReady = microsoft.data?.available === true;
   const icloudReady = icloud.data?.available ?? true;
+  const orgOf = new Map((mailboxes.data ?? []).map((m) => [m.id, m.orgId]));
+  const inThisOrg = (account: { mailboxId: string; orgId?: string }) =>
+    (account.orgId ?? orgOf.get(account.mailboxId)) === member.orgId;
+  const allGoogle = google.data?.accounts ?? [];
+  const allMicrosoft = microsoft.data?.accounts ?? [];
+  const allIcloud = icloud.data?.accounts ?? [];
+  const googleInOrg = allGoogle.filter(inThisOrg);
+  const microsoftInOrg = allMicrosoft.filter(inThisOrg);
+  const icloudInOrg = allIcloud.filter(inThisOrg);
+  const connectedEverywhere = new Set(
+    [...allGoogle, ...allMicrosoft, ...allIcloud].map((a) => a.address.toLowerCase()),
+  );
   const connected = new Set([
-    ...(google.data?.accounts.map((a) => a.mailboxId) ?? []),
-    ...(microsoft.data?.accounts.map((a) => a.mailboxId) ?? []),
-    ...(icloud.data?.accounts.map((a) => a.mailboxId) ?? []),
+    ...googleInOrg.map((a) => a.mailboxId),
+    ...microsoftInOrg.map((a) => a.mailboxId),
+    ...icloudInOrg.map((a) => a.mailboxId),
   ]);
   const owned = new Set([
     ...connected,
@@ -195,13 +146,16 @@ function useInboxRows() {
   const rows =
     google.data && emails.data && mailboxes.data
       ? inboxRows({
-          google: google.data.accounts,
-          microsoft: microsoft.data?.accounts ?? [],
-          icloud: icloud.data?.accounts ?? [],
-          signIn: emails.data.emails.filter((e) => e.verified).map((e) => e.email),
+          google: googleInOrg,
+          microsoft: microsoftInOrg,
+          icloud: icloudInOrg,
+          signIn: emails.data.emails
+            .filter((e) => e.verified && !connectedEverywhere.has(e.email.toLowerCase()))
+            .map((e) => e.email),
           googleDomains,
           microsoftDomains,
           icloudDomains,
+          personalSpace,
           googleReady,
           microsoftReady,
           icloudReady,
@@ -255,7 +209,7 @@ export function InboxesSection() {
     );
 
   return (
-    <SettingsSection title="Personal">
+    <SettingsSection title="Your inboxes">
       <Skeleton
         id="settings-account-inboxes"
         data={rows}
@@ -399,7 +353,7 @@ function InboxListRow(props: {
   if (row.kind === "hosted") {
     return (
       <SettingsRow
-        icon={IconInbox}
+        icon={IconBox2AltFill}
         label={row.address}
         hint={label ?? undefined}
         description={mailboxId ? STATUS[row.status ?? ""] : undefined}

@@ -1,15 +1,15 @@
-import { IconPlus } from "@/components/icons/central";
+import { IconBadge } from "@handlemotion/settingskit";
 import { cn } from "cn";
 import { Button } from "react-aria-components/Button";
+import { IconPlus } from "@/components/icons/central";
 import {
   settingsRowClassName,
   settingsRowIconClassName,
-  settingsRowIconSlotClassName,
   settingsRowInteractiveClassName,
   settingsRowTextEndClassName,
 } from "./settings-row";
 
-/** A row that adds something to its group: "+ Add a passkey". */
+/** A row that adds something to its island: "+ Add a passkey". */
 export function SettingsAddRow({
   disabled,
   label,
@@ -27,16 +27,20 @@ export function SettingsAddRow({
         settingsRowClassName,
         settingsRowTextEndClassName,
         settingsRowInteractiveClassName,
-        "min-h-11 gap-3 text-sm/4 text-muted-foreground hover:text-foreground disabled:opacity-50 pending:opacity-50",
+        "min-h-12 justify-start gap-3 text-sm/4 text-muted-foreground hover:text-foreground disabled:opacity-50 pending:opacity-50",
       )}
       isDisabled={disabled}
       isPending={loading}
       onPress={onPress}
     >
-      <span className={settingsRowIconSlotClassName}>
-        <IconPlus className={settingsRowIconClassName} />
-      </span>
-      <span className={cn(loading && "shimmer")}>{label}</span>
+      <div className="sk-row-lead">
+        <IconBadge>
+          <IconPlus className={settingsRowIconClassName} />
+        </IconBadge>
+        <span className={cn("sk-row-label text-muted-foreground", loading && "shimmer")}>
+          {label}
+        </span>
+      </div>
     </Button>
   );
 }

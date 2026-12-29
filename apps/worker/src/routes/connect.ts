@@ -156,8 +156,9 @@ export const desktopGoogleReturn = createMiddleware<AppEnv>(async (c, next) => {
 async function listAccounts(c: Context<AppEnv>, spec: OAuthProviderSpec) {
   return c.json({
     available: spec.client(c) !== undefined,
-    accounts: (await spec.accounts(c)).map(({ id, address, status }) => ({
+    accounts: (await spec.accounts(c)).map(({ id, orgId, address, status }) => ({
       mailboxId: id,
+      orgId,
       address,
       status,
     })),
@@ -280,8 +281,9 @@ async function listIcloudAccounts(c: Context<AppEnv>) {
   const accounts = await forUser(c.var.db, c.var.user.id, c.var.user.scopeOrgId).icloudAccounts();
   return c.json({
     available: true,
-    accounts: accounts.map(({ id, address, status }) => ({
+    accounts: accounts.map(({ id, orgId, address, status }) => ({
       mailboxId: id,
+      orgId,
       address,
       status,
     })),
