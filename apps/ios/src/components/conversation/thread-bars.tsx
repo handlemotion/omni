@@ -16,12 +16,11 @@ import {
   IconWarning,
 } from "@/components/icons.ts";
 import { MenuRow, SheetDivider } from "@/components/shell/menu-row.tsx";
-import { BarFade } from "@/components/ui/edge-blur.tsx";
 import { BottomSheet, useSheet } from "@/components/ui/bottom-sheet.tsx";
 import { FloatingGroup } from "@/components/ui/floating.tsx";
 import { HeaderButton } from "@/components/ui/header-button.tsx";
 import { canReplyAll } from "@/lib/compose.ts";
-import { floatingControl, space } from "@/theme/tokens.ts";
+import { headerControl, space } from "@/theme/tokens.ts";
 import {
   backToList,
   forward,
@@ -32,7 +31,15 @@ import {
 
 const SIDE = space(4);
 
-/** Back and ⋯ as bare icons, their glyphs on the page's gutter. */
+/** Top and bottom breathing room around the conversation's back and ⋯ buttons. */
+export const THREAD_BAR_TOP = space(2);
+export const THREAD_BAR_BOTTOM = space(2.5);
+
+/** Total height of the conversation's top bar, safe area included. */
+export const threadTopBarHeight = (topInset: number) =>
+  topInset + THREAD_BAR_TOP + headerControl + THREAD_BAR_BOTTOM;
+
+/** Back and ⋯ as bare icons floating over the top corners, their glyphs on the page's gutter. */
 export function ThreadTopBar(props: {
   thread: Thread | undefined;
   page: string | undefined;
@@ -41,7 +48,10 @@ export function ThreadTopBar(props: {
   const insets = useSafeAreaInsets();
   const sheet = useSheet();
   return (
-    <View style={[styles.top, { paddingTop: insets.top + space(2) }]}>
+    <View
+      pointerEvents="box-none"
+      style={[styles.top, { paddingTop: insets.top + THREAD_BAR_TOP }]}
+    >
       <HeaderButton icon={IconChevronLeft} label="Back" onPress={backToList} />
       {props.thread ? (
         <>
@@ -117,8 +127,8 @@ function MoreSheet(props: {
 }
 
 /**
- * Two flat pills floating over the bottom edge, the page fading out behind them: Reply, Reply
- * all and Forward; Mark as unread and Trash.
+ * Two Liquid Glass pills floating directly over the conversation: Reply, Reply all and Forward;
+ * Mark as unread and Trash.
  */
 export function ThreadBottomBar(props: {
   thread: Thread;
@@ -130,45 +140,48 @@ export function ThreadBottomBar(props: {
   const id = thread.id;
   const bottom = Math.max(insets.bottom - space(1), SIDE);
   return (
-    <>
-      <BarFade middle={bottom + floatingControl / 2} />
-      <View pointerEvents="box-none" style={[styles.bottom, { paddingBottom: bottom }]}>
-        <FloatingGroup
-          actions={[
-            { icon: IconReply, label: "Reply", onPress: () => reply(id, false) },
-            {
-              icon: IconReplyAll,
-              label: "Reply all",
-              onPress: canReplyAll(thread) ? () => reply(id, true) : undefined,
-            },
-            { icon: IconForward, label: "Forward", onPress: () => forward(id) },
-          ]}
-        />
-        <FloatingGroup
-          actions={[
-            {
-              icon: thread.read ? IconMailUnread : IconMail,
-              label: thread.read ? "Mark as unread" : "Mark as read",
-              onPress: () => act.markUnread.mutate({ threadId: id, read: !thread.read }),
-            },
-            {
-              icon: IconTrash,
-              label: "Move to trash",
-              onPress: props.page === "trash" ? undefined : () => act.trash(id),
-            },
-          ]}
-        />
-      </View>
-    </>
+    <View pointerEvents="box-none" style={[styles.bottom, { paddingBottom: bottom }]}>
+      <FloatingGroup
+        glass
+        actions={[
+          { icon: IconReply, label: "Reply", onPress: () => reply(id, false) },
+          {
+            icon: IconReplyAll,
+            label: "Reply all",
+            onPress: canReplyAll(thread) ? () => reply(id, true) : undefined,
+          },
+          { icon: IconForward, label: "Forward", onPress: () => forward(id) },
+        ]}
+      />
+      <FloatingGroup
+        glass
+        actions={[
+          {
+            icon: thread.read ? IconMailUnread : IconMail,
+            label: thread.read ? "Mark as unread" : "Mark as read",
+            onPress: () => act.markUnread.mutate({ threadId: id, read: !thread.read }),
+          },
+          {
+            icon: IconTrash,
+            label: "Move to trash",
+            onPress: props.page === "trash" ? undefined : () => act.trash(id),
+          },
+        ]}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   top: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
     flexDirection: "row",
     justifyContent: "space-between",
     paddingHorizontal: space(2.5),
-    paddingBottom: space(2.5),
+    paddingBottom: THREAD_BAR_BOTTOM,
   },
   bottom: {
     position: "absolute",

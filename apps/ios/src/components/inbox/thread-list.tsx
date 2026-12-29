@@ -87,7 +87,12 @@ export function ThreadList({
         <Link
           href={{
             pathname: "/mail/thread/[id]",
-            params: { id: row.item.id, page },
+            params: {
+              id: row.item.id,
+              page,
+              ...(mailboxId ? { mailbox: mailboxId } : {}),
+              ...(label ? { label } : {}),
+            },
           }}
           asChild
         >
@@ -135,7 +140,7 @@ export function ThreadList({
           </Link.Menu>
         </Link>
       ),
-    [page, shared, prefetch, actions],
+    [page, mailboxId, label, shared, prefetch, actions],
   );
   return (
     <InfiniteList

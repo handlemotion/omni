@@ -69,7 +69,7 @@ export function SearchResults({ q, footerSpace = 0 }: { q: string; footerSpace?:
           }}
           onPress={() => {
             rememberSearch(q);
-            router.push({ pathname: "/mail/thread/[id]", params: { id: item.threadId } });
+            router.push({ pathname: "/mail/thread/[id]", params: { id: item.threadId, q } });
           }}
         />
       )}
