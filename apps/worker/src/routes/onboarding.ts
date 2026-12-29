@@ -2,16 +2,17 @@ import { mayCreateOrganization } from "@omni/auth";
 import { newChallenge } from "@omni/crypto";
 import {
   advanceOrgSetup,
-  MANAGER_ROLES,
+  countMailboxesOnDomain,
   ensurePersonalSpace,
   ownPersonalSpace,
   findMemberDomain,
+  isManager,
   listDomainAudit,
   listMemberDomains,
   listMemberMailboxes,
+  memberInOrg,
   orgSetupStep,
   releaseDomain,
-  roleInOrg,
   rotateChallenge,
   schema,
   SETUP_STEPS,
@@ -46,15 +47,8 @@ import { limitPerMember } from "../rate-limiter.ts";
 import { zValidator } from "../validator.ts";
 
 const requireDomainAdmin = createMiddleware<AppEnv>(async (c, next) => {
-  if (!(MANAGER_ROLES as readonly string[]).includes(c.var.member.role)) {
+  if (!isManager(c.var.member.role)) {
     throw new HTTPException(403, { message: "only owners and admins can set up mail" });
-  }
-  await next();
-});
-
-const requireOwner = createMiddleware<AppEnv>(async (c, next) => {
-  if (c.var.member.role !== "owner") {
-    throw new HTTPException(403, { message: "only owners can release or move a domain" });
   }
   await next();
 });
@@ -303,14 +297,19 @@ export const onboarding = new Hono<AppEnv>()
   .post(
     "/domains/:id/transfer",
     requireMember,
-    requireOwner,
+    requireDomainAdmin,
     zValidator("json", z.object({ organizationId: z.string().min(1) })),
     async (c) => {
       const { db, member, user } = c.var;
       const to = c.req.valid("json").organizationId;
       if (to === member.orgId) throw new HTTPException(400, { message: "that is this workspace" });
-      const role = await roleInOrg(db, user.id, to);
-      if (!role || !(MANAGER_ROLES as readonly string[]).includes(role)) {
+      if (user.scopeOrgId) {
+        throw new HTTPException(403, {
+          message: "signed in with a work address: sign in another way to move a domain",
+        });
+      }
+      const target = await memberInOrg(db, user.id, to);
+      if (!target || !isManager(target.role)) {
         throw new HTTPException(403, {
           message: "you can only move a domain to a workspace you own or administer",
         });
@@ -318,21 +317,50 @@ export const onboarding = new Hono<AppEnv>()
       const setup = await memberDomain(c);
       const domain = (setup.claim?.domain ?? setup.lock?.domain)!;
       if (!(await holdsDomain(db, to, domain))) await requireCap(db, c.var.config, to, "domains");
-      const result = await transferDomain(db, { fromOrgId: member.orgId, toOrgId: to, domain });
-      if (!result.ok) throw handOverRefusal(result.reason, domain);
+      const mailboxCount = await countMailboxesOnDomain(db, member.orgId, domain);
+      if (mailboxCount > 0) await requireCap(db, c.var.config, to, "mailboxes", mailboxCount);
+      const result = await transferDomain(db, {
+        fromOrgId: member.orgId,
+        toOrgId: to,
+        domain,
+        toActorMemberId: target.id,
+      });
+      if (!result.ok) {
+        if (result.reason === "mailbox_conflict") {
+          throw new HTTPException(409, {
+            message: `the destination workspace already has ${result.addresses.join(", ")}`,
+          });
+        }
+        throw handOverRefusal(result.reason, domain);
+      }
+      await advanceOrgSetup(
+        db,
+        to,
+        result.movedMailboxes > 0 ? "mailboxes_created" : "dns_verified",
+      );
       const [fromName, toName] = await Promise.all([orgName(db, member.orgId), orgName(db, to)]);
-      const text = `${user.email} moved ${domain} from ${fromName} to ${toName}.`;
+      const withInboxes =
+        result.movedMailboxes > 0
+          ? ` with ${result.movedMailboxes} ${result.movedMailboxes === 1 ? "inbox" : "inboxes"}`
+          : "";
+      const text = `${user.email} moved ${domain}${withInboxes} from ${fromName} to ${toName}.`;
       const subject = `${domain} moved to ${toName}`;
       await audit(c.var, member.orgId, member.id, "domain.transferred_out", domain, {
         toOrgId: to,
+        movedMailboxes: result.movedMailboxes,
       });
-      await audit(c.var, to, null, "domain.transferred_in", domain, {
+      await audit(c.var, to, target.id, "domain.transferred_in", domain, {
         fromOrgId: member.orgId,
         byUserId: user.id,
+        movedMailboxes: result.movedMailboxes,
       });
       await notifyOwners(deps(c), member.orgId, { subject, text });
       await notifyOwners(deps(c), to, { subject, text });
-      return c.json({ transferred: true, organizationId: to });
+      return c.json({
+        transferred: true,
+        organizationId: to,
+        movedMailboxes: result.movedMailboxes,
+      });
     },
   )
   .post(

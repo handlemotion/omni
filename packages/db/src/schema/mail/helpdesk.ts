@@ -49,7 +49,9 @@ export const conversationEvents = pgTable(
       name: "conversation_events_mailbox_org_fk",
       columns: [t.mailboxId, t.orgId],
       foreignColumns: [mailboxes.id, mailboxes.orgId],
-    }).onDelete("cascade"),
+    })
+      .onDelete("cascade")
+      .onUpdate("cascade"),
     index("conversation_events_thread_idx").on(t.threadId, t.createdAt),
     index("conversation_events_mailbox_report_idx").on(t.mailboxId, t.kind, t.createdAt),
     uniqueIndex("conversation_events_dedupe_unique")
@@ -85,7 +87,9 @@ export const notes = pgTable(
       name: "notes_mailbox_org_fk",
       columns: [t.mailboxId, t.orgId],
       foreignColumns: [mailboxes.id, mailboxes.orgId],
-    }).onDelete("cascade"),
+    })
+      .onDelete("cascade")
+      .onUpdate("cascade"),
     index("notes_thread_idx").on(t.threadId, t.createdAt),
   ],
 );
@@ -110,7 +114,9 @@ export const tags = pgTable(
       name: "tags_mailbox_org_fk",
       columns: [t.mailboxId, t.orgId],
       foreignColumns: [mailboxes.id, mailboxes.orgId],
-    }).onDelete("cascade"),
+    })
+      .onDelete("cascade")
+      .onUpdate("cascade"),
     uniqueIndex("tags_mailbox_name_unique").on(t.mailboxId, sql`lower(${t.name})`),
   ],
 );
@@ -167,7 +173,9 @@ export const cannedReplies = pgTable(
       name: "canned_replies_mailbox_org_fk",
       columns: [t.mailboxId, t.orgId],
       foreignColumns: [mailboxes.id, mailboxes.orgId],
-    }).onDelete("cascade"),
+    })
+      .onDelete("cascade")
+      .onUpdate("cascade"),
     check(
       "canned_replies_one_owner",
       sql`(${t.mailboxId} is null) <> (${t.ownerMemberId} is null)`,
@@ -200,7 +208,9 @@ export const slaPolicies = pgTable(
       name: "sla_policies_mailbox_org_fk",
       columns: [t.mailboxId, t.orgId],
       foreignColumns: [mailboxes.id, mailboxes.orgId],
-    }).onDelete("cascade"),
+    })
+      .onDelete("cascade")
+      .onUpdate("cascade"),
     unique("sla_policies_mailbox_priority_unique").on(t.mailboxId, t.priority),
   ],
 );
@@ -235,7 +245,9 @@ export const businessHours = pgTable(
       name: "business_hours_mailbox_org_fk",
       columns: [t.mailboxId, t.orgId],
       foreignColumns: [mailboxes.id, mailboxes.orgId],
-    }).onDelete("cascade"),
+    })
+      .onDelete("cascade")
+      .onUpdate("cascade"),
     unique("business_hours_mailbox_unique").on(t.mailboxId),
   ],
 );

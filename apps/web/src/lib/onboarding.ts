@@ -228,6 +228,34 @@ export const removeDomainMutation = (client: QueryClient) =>
     onSettled: () => client.invalidateQueries({ queryKey: keys.onboarding() }),
   });
 
+/** `mutate({ id, organizationId })`: moves a verified domain and all its mailboxes to another workspace. */
+export const transferDomainMutation = (client: QueryClient) =>
+  mutationOptions({
+    meta: { handlesError: true },
+    mutationFn: (input: { id: string; organizationId: string }) =>
+      call(
+        api.onboarding.domains[":id"].transfer.$post({
+          param: { id: input.id },
+          json: { organizationId: input.organizationId },
+        }),
+      ),
+    onSuccess: (_, input) => {
+      try {
+        localStorage.removeItem(challengeKey(input.id));
+      } catch {}
+      client.setQueryData<Onboarding>(keys.onboarding(), (data) =>
+        data ? { ...data, domains: data.domains.filter((d) => d.id !== input.id) } : data,
+      );
+    },
+    onSettled: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: keys.onboarding() }),
+        client.invalidateQueries({ queryKey: keys.mailboxes() }),
+        client.invalidateQueries({ queryKey: keys.workspaceMailboxes() }),
+        client.invalidateQueries({ queryKey: keys.workspaces() }),
+      ]),
+  });
+
 /** `mutate(domainId)`: a new challenge value, for a member who lost the first one. */
 export const rotateChallengeMutation = (client: QueryClient) =>
   mutationOptions({

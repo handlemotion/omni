@@ -29,6 +29,8 @@ export const listUnsubscribes = pgTable(
       name: "list_unsubscribes_mailbox_org_fk",
       columns: [t.mailboxId, t.orgId],
       foreignColumns: [mailboxes.id, mailboxes.orgId],
-    }).onDelete("cascade"),
+    })
+      .onDelete("cascade")
+      .onUpdate("cascade"),
   ],
 );

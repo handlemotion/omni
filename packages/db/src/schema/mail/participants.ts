@@ -26,7 +26,9 @@ export const threadParticipants = pgTable(
       name: "thread_participants_mailbox_org_fk",
       columns: [t.mailboxId, t.orgId],
       foreignColumns: [mailboxes.id, mailboxes.orgId],
-    }).onDelete("cascade"),
+    })
+      .onDelete("cascade")
+      .onUpdate("cascade"),
     index("thread_participants_mailbox_address_idx").on(t.mailboxId, t.address, t.threadId),
     index("thread_participants_mailbox_domain_idx").on(t.mailboxId, t.domain, t.threadId),
   ],
@@ -51,6 +53,8 @@ export const threadParticipantsBackfill = pgTable(
       name: "thread_participants_backfill_mailbox_org_fk",
       columns: [t.mailboxId, t.orgId],
       foreignColumns: [mailboxes.id, mailboxes.orgId],
-    }).onDelete("cascade"),
+    })
+      .onDelete("cascade")
+      .onUpdate("cascade"),
   ],
 );

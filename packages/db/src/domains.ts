@@ -12,7 +12,7 @@ import {
 } from "drizzle-orm";
 import type { Db } from "./client.ts";
 import { MANAGER_ROLES } from "./roles.ts";
-import { countMailboxesOnDomain, type InboxAuditAction } from "./mail.ts";
+import { countMailboxesOnDomain, transferDomainMailboxes, type InboxAuditAction } from "./mail.ts";
 import {
   auditEvents,
   type DomainCheck,
@@ -371,34 +371,58 @@ export async function withdrawClaim(db: Db, input: { orgId: string; claimId: str
   return withdrawn !== undefined;
 }
 
+export type TransferResult =
+  | { ok: true; movedMailboxes: number }
+  | { ok: false; reason: "not_locked" }
+  | { ok: false; reason: "mailbox_conflict"; addresses: string[] };
+
 /**
  * Moves `fromOrgId`'s lock on `domain` to `toOrgId` in one step, with its verified claim (whose
- * challenge is the one in DNS). The destination's own pending claim on it, if any, is dropped.
- * Refused while the source has mailboxes on it.
+ * challenge is the one in DNS) and every mailbox on that domain. The destination's own pending
+ * claim on it, if any, is dropped.
  */
 export async function transferDomain(
   db: Db,
-  input: { fromOrgId: string; toOrgId: string; domain: string; now?: Date },
+  input: {
+    fromOrgId: string;
+    toOrgId: string;
+    domain: string;
+    toActorMemberId?: string | null;
+    now?: Date;
+  },
 ) {
   const now = input.now ?? new Date();
-  return db.transaction<HandOverResult>(async (tx) => {
-    if ((await countMailboxesOnDomain(tx as unknown as Db, input.fromOrgId, input.domain)) > 0) {
-      return { ok: false, reason: "has_mailboxes" } as const;
-    }
-    const [moved] = await tx
+  return db.transaction<TransferResult>(async (tx) => {
+    const [locked] = await tx
+      .select({ id: mailDomains.id })
+      .from(mailDomains)
+      .where(and(eq(mailDomains.domain, input.domain), eq(mailDomains.orgId, input.fromOrgId)))
+      .for("update");
+    if (!locked) return { ok: false, reason: "not_locked" } as const;
+    const boxes = await transferDomainMailboxes(tx as unknown as Db, {
+      fromOrgId: input.fromOrgId,
+      toOrgId: input.toOrgId,
+      domain: input.domain,
+      toActorMemberId: input.toActorMemberId,
+      now,
+    });
+    if (!boxes.ok) return boxes;
+    await tx
       .update(mailDomains)
       .set({ orgId: input.toOrgId, updatedAt: now })
-      .where(and(eq(mailDomains.domain, input.domain), eq(mailDomains.orgId, input.fromOrgId)))
-      .returning({ id: mailDomains.id });
-    if (!moved) return { ok: false, reason: "not_locked" } as const;
+      .where(eq(mailDomains.id, locked.id));
     await tx
       .delete(domainClaims)
       .where(and(eq(domainClaims.orgId, input.toOrgId), eq(domainClaims.domain, input.domain)));
     await tx
       .update(domainClaims)
-      .set({ orgId: input.toOrgId, updatedAt: now })
+      .set({
+        orgId: input.toOrgId,
+        createdByMemberId: input.toActorMemberId ?? null,
+        updatedAt: now,
+      })
       .where(and(eq(domainClaims.orgId, input.fromOrgId), eq(domainClaims.domain, input.domain)));
-    return { ok: true } as const;
+    return { ok: true, movedMailboxes: boxes.movedIds.length } as const;
   });
 }
 
@@ -493,13 +517,18 @@ export async function orgOwnerEmails(db: Db, orgId: string) {
   return rows.map((r) => r.email) satisfies string[];
 }
 
-/** The member's role in `orgId`, or null when they are not in it (for transfers between orgs). */
-export async function roleInOrg(db: Db, userId: string, orgId: string) {
+/** The user's member row in `orgId`, or null when they are not in it. */
+export async function memberInOrg(db: Db, userId: string, orgId: string) {
   const [row] = await db
-    .select({ role: members.role })
+    .select({ id: members.id, role: members.role })
     .from(members)
     .where(and(eq(members.userId, userId), eq(members.organizationId, orgId)));
-  return row?.role ?? null;
+  return row ?? null;
+}
+
+/** The member's role in `orgId`, or null when they are not in it (for transfers between orgs). */
+export async function roleInOrg(db: Db, userId: string, orgId: string) {
+  return (await memberInOrg(db, userId, orgId))?.role ?? null;
 }
 
 export type DomainAuditAction =

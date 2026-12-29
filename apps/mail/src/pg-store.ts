@@ -106,6 +106,11 @@ export class PgMailStore implements MailStore {
     this.onChanged = options.onChanged ?? (() => {});
   }
 
+  /** Drops the cached orgId/address for a mailbox (e.g. after it moved to another workspace). */
+  evictMailbox(mailboxId: string) {
+    this.mailboxes.delete(mailboxId);
+  }
+
   async saveFolders(mailboxId: string, folders: FolderInfo[]) {
     const { orgId } = await this.mailbox(mailboxId);
     await replaceFolders(this.db, {
