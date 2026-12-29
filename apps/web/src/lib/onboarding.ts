@@ -60,14 +60,17 @@ export const PAGE_TITLES: Record<OnboardingPage, string> = {
   Plan: "Plan",
 };
 
-/** This setup's steps. Workspace + Plan share step 1; Records and Inbox only appear once a domain is added. */
-export function onboardingPages(data: Pick<Onboarding, "billing" | "domains"> | undefined) {
+/** This setup's steps. Workspace + Plan share step 1; Records/Inbox appear once a domain is added; Team only appears on paid plans. */
+export function onboardingPages(
+  data: Pick<Onboarding, "billing" | "domains" | "organization"> | undefined,
+) {
   const hasDomain = (data?.domains.length ?? 0) > 0;
+  const canInviteTeam = !data?.billing.enabled || !data?.organization?.needsPlan;
   const pages: OnboardingPage[] = [
     "Workspace",
     "Domain",
     ...(hasDomain ? (["Records", "Inbox"] as const) : []),
-    "Team",
+    ...(canInviteTeam ? (["Team"] as const) : []),
   ];
   return pages;
 }

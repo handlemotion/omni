@@ -66,7 +66,6 @@ import {
   watchDomain,
   type OnboardingPage,
 } from "@/lib/onboarding";
-import { keys as queryKeys } from "@/lib/query-keys";
 import { useRealtimeConnection } from "@/hooks/use-realtime";
 import { useSession } from "@/hooks/use-session";
 import { OnboardingShell, PageFrame } from "./onboarding-chrome";
@@ -156,12 +155,7 @@ function OnboardingFlow() {
         workspaceName={resuming ? status.data?.organization?.name : undefined}
         onWorkspace={() => {
           setResuming(true);
-          const fresh =
-            client.getQueryData<OnboardingStatus>(queryKeys.onboarding()) ?? status.data;
-          const freshPages = onboardingPages(fresh);
-          const after = freshPages[freshPages.indexOf(currentPage) + 1];
-          if (after) setPage(after);
-          else finish.run();
+          next();
         }}
         onDomain={chooseDomain}
         onDomainClaimed={handleDomainClaimed}
