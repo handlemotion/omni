@@ -2,8 +2,8 @@ import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { IconChevronLeft } from "@/components/icons/central";
 import {
-  ACCOUNT_PAGE,
   type PageDefinition,
+  useAccountPages,
   useWorkspacePages,
 } from "@/components/settings/settings-pages";
 import { Button } from "@/components/ui/button";
@@ -44,9 +44,10 @@ function TabPill({
 export function SettingsTabs() {
   const workspace = useWorkspaceSlug();
   const navigate = useNavigate();
+  const accountPages = useAccountPages();
   const workspacePages = useWorkspacePages();
   const current = useLocation({
-    select: (location) => location.pathname.split("/")[3] ?? "account",
+    select: (location) => location.pathname.split("/")[3] ?? "profile",
   });
   const strip = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -75,11 +76,14 @@ export function SettingsTabs() {
           if (!event.deltaX) event.currentTarget.scrollLeft += event.deltaY;
         }}
       >
-        <TabPill
-          page={ACCOUNT_PAGE}
-          isCurrent={current === ACCOUNT_PAGE.id}
-          workspace={workspace}
-        />
+        {accountPages.map((page) => (
+          <TabPill
+            key={page.id}
+            page={page}
+            isCurrent={current === page.id}
+            workspace={workspace}
+          />
+        ))}
         <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-border" />
         {workspacePages.map((page) => (
           <TabPill

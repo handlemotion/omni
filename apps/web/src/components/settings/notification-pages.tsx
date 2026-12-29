@@ -4,7 +4,7 @@ import {
   setDesktopNotifications,
   useDesktopNotificationState,
 } from "@/hooks/use-desktop-notifications.ts";
-import { SettingsGroup, SettingsSection } from "./kit/settings-layout";
+import { SettingsGroup, SettingsSection, SettingsSections } from "./kit/settings-layout";
 import { SettingsToggleRow } from "./kit/settings-toggle-row";
 
 const DESCRIPTIONS = {
@@ -13,6 +13,14 @@ const DESCRIPTIONS = {
   on: "When new mail arrives.",
   off: "When new mail arrives.",
 } as const;
+
+export function NotificationsPage() {
+  return (
+    <SettingsSections>
+      <NotificationsSection />
+    </SettingsSections>
+  );
+}
 
 export function NotificationsSection() {
   const state = useDesktopNotificationState();

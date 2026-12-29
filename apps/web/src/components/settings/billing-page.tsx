@@ -1,11 +1,11 @@
-import { IconPlus } from "@/components/icons/central";
 import {
-  ArrowDownTrayIcon,
-  ArrowTopRightOnSquareIcon,
-  CheckCircleIcon,
-  DocumentTextIcon,
-  TrashIcon,
-} from "@heroicons/react/16/solid";
+  IconArrowUpRight,
+  IconCircleCheck,
+  IconDownload,
+  IconFileText,
+  IconPlus,
+  IconTrash,
+} from "@/components/icons/central";
 import { cn } from "cn";
 import { useState } from "react";
 import { Skeleton } from "skullet/react";
@@ -490,7 +490,7 @@ function CardsSection({ billing }: { billing: EnabledBilling | undefined }) {
                           ? []
                           : [
                               {
-                                icon: CheckCircleIcon,
+                                icon: IconCircleCheck,
                                 label: "Make default",
                                 onAction: () =>
                                   makeDefault.mutate(card.id, {
@@ -503,7 +503,7 @@ function CardsSection({ billing }: { billing: EnabledBilling | undefined }) {
                               },
                             ]),
                         {
-                          icon: TrashIcon,
+                          icon: IconTrash,
                           label: "Remove card",
                           danger: true,
                           onAction: () => setRemoving(card),
@@ -591,7 +591,7 @@ function InvoicesSection({ ready }: { ready: boolean }) {
                   ...(invoice.url
                     ? [
                         {
-                          icon: ArrowTopRightOnSquareIcon,
+                          icon: IconArrowUpRight,
                           label: invoice.status === "open" ? "Pay invoice" : "View invoice",
                           onAction: () => open(invoice.url!),
                         },
@@ -600,7 +600,7 @@ function InvoicesSection({ ready }: { ready: boolean }) {
                   ...(invoice.pdfUrl
                     ? [
                         {
-                          icon: ArrowDownTrayIcon,
+                          icon: IconDownload,
                           label: "Download PDF",
                           onAction: () => open(invoice.pdfUrl!),
                         },
@@ -610,7 +610,7 @@ function InvoicesSection({ ready }: { ready: boolean }) {
                 return (
                   <SettingsRow
                     key={invoice.id}
-                    icon={DocumentTextIcon}
+                    icon={IconFileText}
                     label={<span className="tabular-nums">{invoice.number ?? "Invoice"}</span>}
                     badge={status && <Badge intent={status.intent}>{status.label}</Badge>}
                     description={

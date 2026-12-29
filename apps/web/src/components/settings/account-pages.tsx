@@ -1,7 +1,9 @@
+import { ProfileRow } from "@handlemotion/settingskit";
 import {
   IconPlus,
   IconKey,
   IconLaptop,
+  IconLogOut,
   IconPencil,
   IconSmartphone,
   IconTablet,
@@ -9,7 +11,6 @@ import {
 } from "@/components/icons/central";
 import { useEffect, useState } from "react";
 import { Skeleton } from "skullet/react";
-import { IconCircleDashed } from "@/components/icons/sidebar";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { appToast } from "@/components/ui/toast";
@@ -32,8 +33,6 @@ import {
   useUpdateName,
 } from "@/hooks/use-session.ts";
 import { useRemoveProfilePicture, useUploadProfilePicture } from "@/hooks/use-pictures.ts";
-import { SignInSection } from "./accounts-page";
-import { ForwardingSection } from "./forwarding-page";
 import { SettingsAddRow } from "./kit/settings-add-row";
 import { SettingsInputRow } from "./kit/settings-input-row";
 import { SettingsSelectRow } from "./kit/settings-select-row";
@@ -49,7 +48,6 @@ import {
 import { SettingsRow, settingsRowTextEndClassName, type SettingsRowIcon } from "./kit/settings-row";
 import { SettingsRowMenu } from "./kit/settings-row-menu";
 import { SettingsConfirmDialog, SettingsRenameDialog } from "./kit/settings-stacked-dialog";
-import { NotificationsSection } from "./notification-pages";
 import { DAY_YEAR } from "@/lib/dates.ts";
 import { needsFreshSession } from "@/lib/session.ts";
 import { ConfirmIdentityDialog } from "./confirm-identity-dialog";
@@ -147,21 +145,30 @@ function ThemeRow() {
   );
 }
 
-export function AccountPage() {
+export function ProfilePage() {
   const { user } = useMember();
   const signOut = useSignOut();
-  const sessions = useDeviceSessions();
-  const switchAccount = useSwitchAccount();
-  const revoke = useRevokeDeviceSession();
   const rename = useUpdateName();
   const uploadPicture = useUploadProfilePicture();
   const removePicture = useRemoveProfilePicture();
   const name = user.name || user.email;
-  const others = sessions.data?.filter((entry) => entry.user.id !== user.id);
 
   return (
     <SettingsSections>
-      <SettingsSection title="Profile">
+      <SettingsGroup>
+        <ProfileRow
+          avatar={<PersonAvatar name={name} image={user.image} />}
+          name={name}
+          subtitle={user.name ? user.email : undefined}
+          trailing={
+            <Button intent="danger" isPending={signOut.isPending} onPress={() => signOut.mutate()}>
+              Log out
+            </Button>
+          }
+        />
+      </SettingsGroup>
+
+      <SettingsSection title="Details">
         <SettingsGroup>
           <SettingsAvatarRow
             label="Picture"
@@ -193,74 +200,85 @@ export function AccountPage() {
               })
             }
           />
-          <ThemeRow />
         </SettingsGroup>
       </SettingsSection>
 
-      <SignInSection />
+      <SettingsSection title="Appearance">
+        <SettingsGroup>
+          <ThemeRow />
+        </SettingsGroup>
+      </SettingsSection>
+    </SettingsSections>
+  );
+}
 
-      <SettingsSection
-        title="Accounts on this browser"
-        info="Sign in to another account from the sign-in page to switch between them here."
-      >
-        <Skeleton id="settings-accounts" data={others} sample={[]} label="Loading accounts">
-          {(accounts) => (
-            <SettingsGroup>
+export function AccountsOnBrowserSection() {
+  const { user } = useMember();
+  const signOut = useSignOut();
+  const sessions = useDeviceSessions();
+  const switchAccount = useSwitchAccount();
+  const revoke = useRevokeDeviceSession();
+  const name = user.name || user.email;
+  const others = sessions.data?.filter((entry) => entry.user.id !== user.id);
+
+  return (
+    <SettingsSection
+      title="Accounts on this browser"
+      info="Sign in to another account from the sign-in page to switch between them here."
+    >
+      <Skeleton id="settings-accounts" data={others} sample={[]} label="Loading accounts">
+        {(accounts) => (
+          <SettingsGroup>
+            <SettingsRow
+              avatar={<PersonAvatar name={name} image={user.image} />}
+              label={name}
+              hint="current"
+              description={user.name ? user.email : undefined}
+              control={
+                <Button
+                  intent="danger"
+                  isPending={signOut.isPending}
+                  onPress={() => signOut.mutate()}
+                >
+                  Log out
+                </Button>
+              }
+            />
+            {accounts.map(({ user: other, session }) => (
               <SettingsRow
-                avatar={<PersonAvatar name={name} image={user.image} />}
-                label={name}
-                hint="current"
-                description={user.name ? user.email : undefined}
+                key={session.token}
+                avatar={<PersonAvatar name={other.name || other.email} image={other.image} />}
+                label={other.name || other.email}
+                description={other.name ? other.email : undefined}
                 control={
-                  <Button
-                    intent="danger"
-                    isPending={signOut.isPending}
-                    onPress={() => signOut.mutate()}
-                  >
-                    Log out
-                  </Button>
+                  <>
+                    <Button
+                      intent="outline"
+                      isPending={
+                        switchAccount.isPending && switchAccount.variables === session.token
+                      }
+                      onPress={() => switchAccount.mutate(session.token)}
+                    >
+                      Switch
+                    </Button>
+                    <SettingsRowMenu
+                      label={`Actions for ${other.email}`}
+                      items={[
+                        {
+                          icon: IconLogOut,
+                          label: "Log out of this account",
+                          onAction: () => revoke.mutate(session.token),
+                        },
+                      ]}
+                    />
+                  </>
                 }
               />
-              {accounts.map(({ user: other, session }) => (
-                <SettingsRow
-                  key={session.token}
-                  avatar={<PersonAvatar name={other.name || other.email} image={other.image} />}
-                  label={other.name || other.email}
-                  description={other.name ? other.email : undefined}
-                  control={
-                    <>
-                      <Button
-                        intent="outline"
-                        isPending={
-                          switchAccount.isPending && switchAccount.variables === session.token
-                        }
-                        onPress={() => switchAccount.mutate(session.token)}
-                      >
-                        Switch
-                      </Button>
-                      <SettingsRowMenu
-                        label={`Actions for ${other.email}`}
-                        items={[
-                          {
-                            icon: IconCircleDashed,
-                            label: "Log out of this account",
-                            onAction: () => revoke.mutate(session.token),
-                          },
-                        ]}
-                      />
-                    </>
-                  }
-                />
-              ))}
-            </SettingsGroup>
-          )}
-        </Skeleton>
-      </SettingsSection>
-
-      <NotificationsSection />
-      <SecuritySections />
-      <ForwardingSection />
-    </SettingsSections>
+            ))}
+          </SettingsGroup>
+        )}
+      </Skeleton>
+    </SettingsSection>
   );
 }
 
@@ -349,6 +367,14 @@ const SAMPLE_DEVICES = [
     expiresAt: new Date(0),
   },
 ];
+
+export function SecurityPage() {
+  return (
+    <SettingsSections>
+      <SecuritySections />
+    </SettingsSections>
+  );
+}
 
 function SecuritySections() {
   const session = useCurrentSession();
@@ -492,7 +518,7 @@ function SecuritySections() {
                             label={`Actions for ${device.name}`}
                             items={[
                               {
-                                icon: IconCircleDashed,
+                                icon: IconLogOut,
                                 label: "Sign out",
                                 danger: true,
                                 onAction: () =>

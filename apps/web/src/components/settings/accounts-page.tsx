@@ -8,15 +8,25 @@ import {
   useSetPrimarySignInEmail,
   useSignInEmails,
 } from "@/hooks/use-sign-in-emails.ts";
+import { AccountsOnBrowserSection } from "./account-pages";
 import { AddEmailDialog } from "./add-email-dialog";
 import { GoogleGlyph, isGoogleAddress, useGoogleDomains } from "./inboxes-section";
 import { SettingsAddRow } from "./kit/settings-add-row";
-import { SettingsGroup, SettingsSection } from "./kit/settings-layout";
+import { SettingsGroup, SettingsSection, SettingsSections } from "./kit/settings-layout";
 import { SettingsRow } from "./kit/settings-row";
 import { SettingsRowMenu } from "./kit/settings-row-menu";
 import { SettingsConfirmDialog } from "./kit/settings-stacked-dialog";
 
 const failed = (error: Error) => appToast.error(error.message);
+
+export function AccountsPage() {
+  return (
+    <SettingsSections>
+      <SignInSection />
+      <AccountsOnBrowserSection />
+    </SettingsSections>
+  );
+}
 
 export function SignInSection() {
   const emails = useSignInEmails();

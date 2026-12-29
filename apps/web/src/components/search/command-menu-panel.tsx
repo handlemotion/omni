@@ -224,7 +224,7 @@ function SettingsGroup(props: { pages: PageDefinition[]; onOpen: (id: string) =>
           keywords={[page.title, "settings", ...page.terms]}
           onSelect={() => props.onOpen(page.id)}
         >
-          {page.icon}
+          <page.icon />
           <span className="min-w-0 truncate">{page.title}</span>
         </CommandItem>
       ))}

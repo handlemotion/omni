@@ -53,7 +53,7 @@ test("Mail's compose key works in Mail only, and ⌘K offers it there only", asy
   const menu = page.getByRole("dialog", { name: "Search and commands" });
   const composeCommand = menu.getByRole("option", { name: /Compose/ });
 
-  for (const path of ["/keys/settings/people", "/keys/settings/account"]) {
+  for (const path of ["/keys/settings/people", "/keys/settings/profile"]) {
     await page.goto(new URL(path, origin).toString());
     await page.getByRole("main").waitFor();
     await page.keyboard.press("c");

@@ -132,7 +132,7 @@ test("sign-in addresses and inboxes: a Gmail address is an inbox switched off un
   await expect
     .poll(() => page.getByRole("button", { name: `From ${connected}` }).textContent())
     .toBe(connected);
-  await page.goto(new URL("/chowmein/settings/account", origin).toString());
+  await page.goto(new URL("/chowmein/settings/accounts", origin).toString());
 
   await page.getByRole("button", { name: `Actions for ${email}` }).click();
   await page.getByRole("menuitem", { name: "Stop signing in with it" }).click();
