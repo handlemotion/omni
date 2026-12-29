@@ -133,7 +133,7 @@ export async function startOnboardingStack(
     dns.set(challenge.name, "TXT", [challenge.value]);
   }
 
-  async function workspaceWithClaim() {
+  async function workspaceWithClaim(claimOptions: { plan?: "team" | "business" } = {}) {
     const owner = await signedInOwner();
     const suffix = randomUUID().slice(0, 8);
     const created = await authPost(worker, owner.jar, "/organization/create", {
@@ -142,6 +142,18 @@ export async function startOnboardingStack(
     });
     expect(created.status).toBe(200);
     const orgId = ((await created.json()) as { id: string }).id;
+    if (claimOptions.plan) {
+      const now = Date.now();
+      await database.db.insert(schema.subscriptions).values({
+        id: randomUUID(),
+        plan: claimOptions.plan,
+        orgId,
+        status: "active",
+        periodStart: new Date(now - 86_400_000),
+        periodEnd: new Date(now + 29 * 86_400_000),
+        billingInterval: "month",
+      });
+    }
     const domain = `acme-${suffix}.test`;
     dns.addZone(domain);
     const added = await api(owner.jar, "POST", "/onboarding/domains", {
@@ -173,8 +185,8 @@ export async function startOnboardingStack(
     };
   }
 
-  async function workspaceWithDomain() {
-    const workspace = await workspaceWithClaim();
+  async function workspaceWithDomain(domainOptions: { plan?: "team" | "business" } = {}) {
+    const workspace = await workspaceWithClaim(domainOptions);
     publishChallenge(workspace.claim);
     const checked = await api(
       workspace.jar,

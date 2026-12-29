@@ -21,7 +21,7 @@ import {
   type Db,
 } from "@omni/db";
 import { Effect } from "effect";
-import { gateTriage, inGoodStanding } from "./billing.ts";
+import { canClassify, gateTriage } from "./billing.ts";
 import { loadConfig, type Config } from "./env.ts";
 import {
   attempt,
@@ -464,7 +464,7 @@ async function recheckThread(
   let result = quietDays >= STALE_AFTER_DAYS ? OUT_OF_LANE : triageByRule(input);
   if (!result) {
     if (!models.triage) return jobResult("no_model");
-    if (!(await inGoodStanding(db, config, thread.orgId))) return jobResult("billing_inactive");
+    if (!(await canClassify(db, config, thread.orgId))) return jobResult("billing_inactive");
     result = await judge(run, thread, { ...input, quietDays }, { withLabels: false });
   }
   const filed = await fileThread(db, thread, latest, result, {

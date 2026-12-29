@@ -1,4 +1,4 @@
-import type { PlanKey } from "@omni/contracts";
+import type { PaidPlanKey } from "@omni/contracts";
 import { optionalText } from "@omni/contracts/env";
 import { z } from "zod";
 
@@ -133,7 +133,7 @@ export function billingConfig(env: BillingEnv) {
   ) {
     return undefined;
   }
-  const plans: Partial<Record<PlanKey, PlanPrices>> = {
+  const plans: Partial<Record<PaidPlanKey, PlanPrices>> = {
     team: { monthlyPriceId: env.STRIPE_PRICE_MONTHLY, yearlyPriceId: env.STRIPE_PRICE_YEARLY },
   };
   if (env.STRIPE_PRICE_BUSINESS_MONTHLY) {
@@ -156,8 +156,8 @@ export function billingConfig(env: BillingEnv) {
 }
 
 /** The paid plan a Stripe price belongs to, and its interval, or null when it is no plan's. */
-export function planOfPrice(plans: Partial<Record<PlanKey, PlanPrices>>, priceId: string) {
-  for (const [plan, prices] of Object.entries(plans) as [PlanKey, PlanPrices][]) {
+export function planOfPrice(plans: Partial<Record<PaidPlanKey, PlanPrices>>, priceId: string) {
+  for (const [plan, prices] of Object.entries(plans) as [PaidPlanKey, PlanPrices][]) {
     if (prices.monthlyPriceId === priceId) return { plan, interval: "month" as const };
     if (prices.yearlyPriceId === priceId) return { plan, interval: "year" as const };
   }
@@ -165,6 +165,6 @@ export function planOfPrice(plans: Partial<Record<PlanKey, PlanPrices>>, priceId
 }
 
 /** Every price id a plan is sold at. */
-export function planPriceIds(plans: Partial<Record<PlanKey, PlanPrices>>) {
+export function planPriceIds(plans: Partial<Record<PaidPlanKey, PlanPrices>>) {
   return Object.values(plans).flatMap((p) => [p.monthlyPriceId, p.yearlyPriceId ?? []].flat());
 }

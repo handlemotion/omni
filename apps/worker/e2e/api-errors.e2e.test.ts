@@ -88,15 +88,15 @@ test("an old client that sends no header still gets `error` as the message strin
   expect(toApiError(missing.body, "fallback")).toMatchObject({ code: "not_found" });
 });
 
-test("a tab of the Files UI opened before this format still gets the upper-case codes it matches", async () => {
-  const refused = await call("/api/storage/folders", {
+test("a tab opened before this format still gets the upper-case codes it matches", async () => {
+  const refused = await call("/api/onboarding/domains", {
     method: "POST",
-    body: { name: "Plans", space: "personal" },
+    body: { domain: "acme.example" },
   });
   expect(refused.status).toBe(402);
   expect(legacyErrorBodySchema.parse(refused.body)).toMatchObject({
-    code: "BILLING_INACTIVE",
-    category: "billing",
+    code: "PLAN_LIMIT",
+    category: "quota",
   });
 });
 
@@ -142,16 +142,16 @@ test("a rate-limited request answers 429 with `error.limit` and the rate-limit h
   expect(error.limit!.resetMs).toBeGreaterThan(Date.now());
 });
 
-test("a write in a workspace without a plan answers 402 `billing_inactive`", async () => {
-  const refused = await call("/api/storage/folders", {
+test("a custom domain on Free answers 402 `plan_limit`", async () => {
+  const refused = await call("/api/onboarding/domains", {
     method: "POST",
     headers: nested,
-    body: { name: "Plans", space: "personal" },
+    body: { domain: "acme.example" },
   });
   expect(refused.status).toBe(402);
   expect(errorBodyV2Schema.parse(refused.body).error).toMatchObject({
-    code: "billing_inactive",
-    category: "billing",
+    code: "plan_limit",
+    category: "quota",
     retryable: false,
   });
 });

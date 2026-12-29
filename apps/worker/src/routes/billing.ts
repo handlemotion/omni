@@ -7,10 +7,10 @@ import {
 } from "@omni/auth";
 import {
   CAPS,
-  PLAN_KEYS,
+  PAID_PLAN_KEYS,
   PLAN_LIMITS,
   type Cap,
-  type PlanKey,
+  type PaidPlanKey,
   type PlanLimits,
 } from "@omni/contracts";
 import {
@@ -41,7 +41,7 @@ const appPath = z
 
 const interval = z.enum(["month", "year"]).default("month");
 
-const paidPlan = z.enum(PLAN_KEYS).default("team");
+const paidPlan = z.enum(PAID_PLAN_KEYS).default("team");
 
 const checkoutBody = z.object({
   plan: paidPlan,
@@ -135,7 +135,7 @@ export async function requireBillingManager(c: { var: AppEnv["Variables"] }) {
   }
 }
 
-function priceFor(billing: BillingConfig, plan: PlanKey, chosen: "month" | "year") {
+function priceFor(billing: BillingConfig, plan: PaidPlanKey, chosen: "month" | "year") {
   const prices = billing.plans[plan];
   if (!prices) throw new HTTPException(400, { message: `the ${plan} plan is not offered` });
   const id = chosen === "year" ? prices.yearlyPriceId : prices.monthlyPriceId;
@@ -212,7 +212,7 @@ const amount = (price: PlanPrice | null) =>
   price && { amount: price.amount, currency: price.currency };
 
 async function offeredPlans(c: { var: AppEnv["Variables"] }, billing: BillingConfig) {
-  const offered = PLAN_KEYS.filter((key) => billing.plans[key]);
+  const offered = PAID_PLAN_KEYS.filter((key) => billing.plans[key]);
   return Promise.all(
     offered.map(async (key) => {
       const prices = billing.plans[key]!;
@@ -270,7 +270,7 @@ async function billingState(c: { var: AppEnv["Variables"] }, plan: Planned) {
     plans,
     canManage,
     trialDays: billingConfig.trialDays,
-    trialAvailable: billingConfig.trialDays > 0 && trialBlocked === null && plan.readOnly,
+    trialAvailable: billingConfig.trialDays > 0 && trialBlocked === null && !plan.paid,
     subscription: subscription && {
       status: subscription.status,
       interval: subscription.billingInterval,
@@ -299,7 +299,7 @@ export const billing = new Hono<AppEnv>()
     const priceId = priceFor(billingConfig, plan, chosen);
     const { orgId } = c.var.member;
     const current = await entitlements(c.var.db, c.var.config, orgId);
-    if (current.enabled && !current.readOnly) return c.json({ started: false as const });
+    if (current.enabled && current.paid) return c.json({ started: false as const });
     if (billingConfig.trialDays === 0) {
       throw new HTTPException(409, { message: "no free trial is offered" });
     }
@@ -336,7 +336,7 @@ export const billing = new Hono<AppEnv>()
     const { plan, interval, returnPath } = c.req.valid("json");
     priceFor(billingConfig, plan, interval);
     const current = await entitlements(c.var.db, c.var.config, c.var.member.orgId);
-    if (current.enabled && !current.readOnly) {
+    if (current.enabled && current.paid) {
       throw new HTTPException(409, {
         message: "already on a plan; change it with POST /billing/plan",
       });
@@ -367,7 +367,7 @@ export const billing = new Hono<AppEnv>()
     const priceId = priceFor(billingConfig, plan, chosen);
     const current = await entitlements(db, config, member.orgId);
     const stored = current.enabled ? current.subscription : null;
-    if (!current.enabled || current.readOnly || !stored?.stripeSubscriptionId) {
+    if (!current.enabled || !current.paid || !stored?.stripeSubscriptionId) {
       throw new HTTPException(409, { message: "no paid plan to change; start one at checkout" });
     }
     if (stored.stripeScheduleId) {
@@ -387,7 +387,7 @@ export const billing = new Hono<AppEnv>()
     const from = now && planOfPrice(billingConfig.plans, now.price.id);
     const up =
       !from ||
-      PLAN_KEYS.indexOf(plan) > PLAN_KEYS.indexOf(from.plan) ||
+      PAID_PLAN_KEYS.indexOf(plan) > PAID_PLAN_KEYS.indexOf(from.plan) ||
       (plan === from.plan && chosen === "year");
     const updated = await moveSubscription(stripe, billingConfig, subscription, { priceId, up });
     const pending = updated.pending_update !== null;

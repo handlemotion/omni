@@ -131,10 +131,11 @@ test("the webhook drives the plan; a replayed or older event changes nothing", a
 
   expect(await billing(cookie)).toMatchObject({
     enabled: true,
-    readOnly: true,
+    plan: "free",
+    readOnly: false,
     subscription: null,
   });
-  expect(await archive(cookie, threadId)).toBe(402);
+  expect(await archive(cookie, threadId)).toBe(200);
   expect((await api(worker, "/threads?view=all", cookie)).status).toBe(200);
 
   const created = stripeEvent("customer.subscription.created", sub({}), at(0));
@@ -188,10 +189,11 @@ test("the webhook drives the plan; a replayed or older event changes nothing", a
   );
   expect((await postStripeEvent(worker.url, deleted)).body).toMatchObject({ applied: true });
   expect(await billing(cookie)).toMatchObject({
-    readOnly: true,
+    plan: "free",
+    readOnly: false,
     subscription: { status: "canceled" },
   });
-  expect(await archive(cookie, threadId)).toBe(402);
+  expect(await archive(cookie, threadId)).toBe(200);
   expect((await api(worker, `/threads/${threadId}`, cookie)).status).toBe(200);
   const final = await subscriptionRows(org.id);
   expect((await postStripeEvent(worker.url, deleted)).body).toMatchObject({ applied: false });
@@ -416,7 +418,11 @@ test("one free trial per account: the same person's next workspace pays, even af
       method: "POST",
       body: JSON.stringify({ interval: "month" }),
     });
-  expect(await billing(first.cookie)).toMatchObject({ readOnly: true, trialAvailable: false });
+  expect(await billing(first.cookie)).toMatchObject({
+    plan: "free",
+    readOnly: false,
+    trialAvailable: false,
+  });
   const refused = await trial();
   expect(refused.status).toBe(409);
   expect(await refused.text()).toContain("another workspace");
@@ -487,7 +493,7 @@ test("BILLING=off turns billing off with every Stripe setting still in place", a
   expect(await withoutBilling(switchedOff)).toEqual({ enabled: false });
 });
 
-test("a Personal space is billed like any workspace: read-only without a plan, writable with one", async () => {
+test("a Personal space starts on Free: writable for connected accounts, upgradable to paid", async () => {
   const { db } = database;
   const email = `personal-${randomUUID().slice(0, 8)}@omni.test`;
   let cookie = await signIn(worker, db, email);
@@ -515,11 +521,11 @@ test("a Personal space is billed like any workspace: read-only without a plan, w
 
   expect(await billing(cookie)).toMatchObject({
     enabled: true,
-    plan: null,
-    readOnly: true,
+    plan: "free",
+    readOnly: false,
     trialAvailable: true,
   });
-  expect(await archive(cookie, threadId)).toBe(402);
+  expect(await archive(cookie, threadId)).toBe(200);
 
   await db
     .insert(schema.subscriptions)

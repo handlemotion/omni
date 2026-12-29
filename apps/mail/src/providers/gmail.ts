@@ -1,6 +1,6 @@
 import { randomUUIDv7 } from "node:crypto";
 import type { GoogleConnectBody, GoogleConnectResult } from "@omni/contracts";
-import { PLAN_LIMITS, TRIAL_PLAN } from "@omni/contracts";
+import { PLAN_LIMITS } from "@omni/contracts";
 import type { Keyring } from "@omni/crypto";
 import {
   capUsage,
@@ -290,8 +290,8 @@ async function save(
   }
   if (!existing && input.planCaps) {
     const plan = await workspacePlan(db, input.orgId);
-    const max = PLAN_LIMITS[plan ?? TRIAL_PLAN].mailboxes;
-    if ((await capUsage(db, input.orgId, "mailboxes")) >= max) {
+    const max = PLAN_LIMITS[plan].mailboxes;
+    if (max !== null && (await capUsage(db, input.orgId, "mailboxes")) >= max) {
       throw new ProvisionError(
         409,
         `this workspace's plan holds ${max} inboxes; move to a bigger plan for more`,

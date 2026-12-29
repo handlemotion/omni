@@ -38,7 +38,7 @@ import {
   subscriptionObject,
 } from "./stripe-events.ts";
 
-const ALLOWANCE = 20_000;
+const ALLOWANCE = 10_000;
 const SEED = "e2e-seed";
 const second = (ms: number) => new Date(Math.floor(ms / 1000) * 1000);
 const fixtures = new URL("../../../fixtures/", import.meta.url);
@@ -455,4 +455,37 @@ test("a Personal space's triage is metered on its plan, like any workspace's", a
   expect(await usageRows(reader.orgId)).toEqual([
     expect.objectContaining({ messageId: request.id }),
   ]);
+});
+
+test("a Free workspace receives mail untriaged without calling the classification model", async () => {
+  const free = await setUpWorkspace({ personal: true });
+  const paid = await setUpWorkspace({ personal: true });
+  const start = second(Date.now() - 86_400_000);
+  await postStripeEvent(
+    worker.url,
+    stripeEvent(
+      "customer.subscription.created",
+      subscriptionObject({
+        id: `sub_e2e_${randomUUID().slice(0, 8)}`,
+        customer: paid.customer,
+        status: "active",
+        periodStart: start,
+        periodEnd: new Date(start.getTime() + 30 * 86_400_000),
+      }),
+      new Date(Date.now() - 60_000),
+    ),
+  );
+  const hitsBefore = gemini.hits.length;
+  const freeMsg = await arrives("triage-inbound-request.eml", free);
+  const paidMsg = await arrives("triage-inbound-fyi.eml", paid);
+  await waitFor(
+    async () => (await threadRow(paidMsg.threadId)).triageMessageId === paidMsg.id,
+    20_000,
+    { intervalMs: 100 },
+  );
+  const thread = await threadRow(freeMsg.threadId);
+  expect(thread.triage).toBeNull();
+  expect(thread.triageMessageId).toBeNull();
+  expect(gemini.hits.length).toBe(hitsBefore + 1);
+  expect(await usageRows(free.orgId)).toEqual([]);
 });

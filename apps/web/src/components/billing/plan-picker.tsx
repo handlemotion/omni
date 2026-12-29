@@ -2,7 +2,7 @@ import type { Key } from "react-aria-components";
 import { ChoiceBox, ChoiceBoxItem } from "@/components/ui/choice-box";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { useBilling } from "@/hooks/use-billing.ts";
-import { type Interval, type PlanChoice, type PlanKey, planOption } from "@/lib/billing.ts";
+import { type Interval, type PaidPlanKey, type PlanChoice, planOption } from "@/lib/billing.ts";
 
 type Offered = Extract<
   NonNullable<ReturnType<typeof useBilling>["data"]>,
@@ -11,9 +11,9 @@ type Offered = Extract<
 
 const LIMITS = {
   team: {
-    members: 10,
-    mailboxes: 20,
-    domains: 3,
+    members: 15,
+    mailboxes: 30,
+    domains: 5,
     triage: 10_000,
     assist: 75,
   },
@@ -33,7 +33,7 @@ export const SAMPLE_PLANS: Offered[] = [
     name: "Wok Startup",
     intervals: ["month", "year"],
     limits: LIMITS.team,
-    prices: { month: { amount: 900, currency: "usd" }, year: { amount: 9000, currency: "usd" } },
+    prices: { month: { amount: 700, currency: "usd" }, year: { amount: 7000, currency: "usd" } },
   },
   {
     key: "business",
@@ -107,7 +107,7 @@ export function PlanPicker(props: {
         onSelectionChange={(keys) => {
           const [key] = [...(keys as Set<Key>)];
           if (key === "team" || key === "business") {
-            onChange({ plan: key satisfies PlanKey, interval: value.interval });
+            onChange({ plan: key satisfies PaidPlanKey, interval: value.interval });
           }
         }}
         items={items}

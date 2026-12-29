@@ -106,7 +106,7 @@ const SAMPLE_INVOICES: Invoice[] = ["2026-11-04", "2026-10-04"].map((date, index
   id: `in_${index}`,
   number: `OMNI-000${2 - index}`,
   createdAt: `${date}T00:00:00.000Z`,
-  total: 900,
+  total: 700,
   currency: "usd",
   status: "paid",
   url: null,
@@ -221,14 +221,17 @@ export function BillingPage() {
 type PlanMode = "trial" | "checkout" | "change";
 
 function PlanCard({ billing }: { billing: EnabledBilling }) {
-  const { subscription, readOnly, canManage } = billing;
+  const { subscription, canManage } = billing;
+  const isFree = billing.plan === "free";
   const state = planState(subscription);
   const interval = subscription?.interval as Interval | null | undefined;
   const current = billing.plans.find((plan) => plan.key === billing.plan);
   const price = interval && current ? current.prices[interval] : null;
   const pastDue = subscription?.status === "past_due";
   const [mode, setMode] = useState<PlanMode | null>(null);
-  const line = [price && `${formatPrice(price)} / ${interval}`, state.date].filter(Boolean);
+  const line = isFree
+    ? ["$0", state.date].filter(Boolean)
+    : [price && `${formatPrice(price)} / ${interval}`, state.date].filter(Boolean);
 
   return (
     <SettingsGroup>
@@ -236,7 +239,7 @@ function PlanCard({ billing }: { billing: EnabledBilling }) {
         <div className="flex min-w-48 flex-1 flex-col gap-1.5">
           <div className="flex min-w-0 items-center gap-2">
             <h3 className="truncate text-lg text-foreground">
-              {current ? planOption(current, interval ?? "month").label : "No plan"}
+              {current ? planOption(current, interval ?? "month").label : "Free"}
             </h3>
             {state.badge && <Badge intent={state.badge.intent}>{state.badge.label}</Badge>}
           </div>
@@ -247,9 +250,9 @@ function PlanCard({ billing }: { billing: EnabledBilling }) {
           )}
         </div>
         {canManage &&
-          (readOnly ? (
+          (isFree ? (
             <Button onPress={() => setMode(billing.trialAvailable ? "trial" : "checkout")}>
-              {billing.trialAvailable ? "Start free trial" : "Subscribe"}
+              {billing.trialAvailable ? "Start free trial" : "Upgrade"}
             </Button>
           ) : (
             <div className="flex shrink-0 items-center gap-2">
@@ -356,7 +359,7 @@ const count = (used: number, limit: number) => `${NUMBER.format(used)} of ${NUMB
 
 function UsageGroup({ billing }: { billing: EnabledBilling }) {
   const { usage, limits, month } = billing;
-  const rows = [
+  const rows: { label: string; used: number; limit: number | null }[] = [
     { label: "Members", used: usage.members, limit: limits.members },
     { label: "Inboxes", used: usage.mailboxes, limit: limits.mailboxes },
     { label: "Domains", used: usage.domains, limit: limits.domains },
@@ -365,16 +368,30 @@ function UsageGroup({ billing }: { billing: EnabledBilling }) {
   ];
   return (
     <SettingsGroup>
-      {rows.map((row) => (
-        <SettingsMeterRow
-          key={row.label}
-          label={row.label}
-          amount={count(row.used, row.limit)}
-          value={row.used}
-          max={row.limit}
-          warn={row.used >= row.limit * 0.9}
-        />
-      ))}
+      {rows.map((row) =>
+        row.limit === null ? (
+          <SettingsValueRow
+            key={row.label}
+            label={row.label}
+            value={`${NUMBER.format(row.used)} · Unlimited`}
+          />
+        ) : row.limit === 0 ? (
+          <SettingsValueRow
+            key={row.label}
+            label={row.label}
+            value={row.used > 0 ? `${NUMBER.format(row.used)} · Paid plans` : "Paid plans"}
+          />
+        ) : (
+          <SettingsMeterRow
+            key={row.label}
+            label={row.label}
+            amount={count(row.used, row.limit)}
+            value={row.used}
+            max={row.limit}
+            warn={row.limit > 1 && row.used >= row.limit * 0.9}
+          />
+        ),
+      )}
       {month && <SettingsValueRow label="Resets" value={day(month.end)} />}
     </SettingsGroup>
   );

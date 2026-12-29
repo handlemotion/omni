@@ -54,20 +54,42 @@ async function holdDomains(orgId: string, count: number) {
   );
 }
 
-test("Startup (team) holds 10 members, open invitations included, even while setting up; Business lifts it; a lapsed plan keeps everyone and adds no one", async () => {
-  const owner = await stack.workspaceWithDomain();
-  for (let i = 0; i < 9; i++) expect((await invite(owner.jar)).status).toBe(200);
+test("Free allows 1 member, 0 custom domains, unlimited connected accounts, and no email classification", async () => {
+  const owner = await stack.signedInOwner();
+  expect((await api(owner.jar, "GET", "/billing")).body).toMatchObject({
+    plan: "free",
+    readOnly: false,
+    limits: { members: 1, mailboxes: null, domains: 0, triage: 0, assist: 0 },
+  });
   expect(await invite(owner.jar)).toMatchObject({
     status: 402,
-    body: { code: "PLAN_LIMIT", details: { cap: "members", max: 10, held: 10, plan: null } },
+    body: { code: "PLAN_LIMIT", details: { cap: "members", max: 1, held: 1, plan: "free" } },
+  });
+  const domain = `free-${tag()}.test`;
+  stack.dns.addZone(domain);
+  expect(await api(owner.jar, "POST", "/onboarding/domains", { domain })).toMatchObject({
+    status: 402,
+    body: { code: "PLAN_LIMIT", details: { cap: "domains", max: 0, held: 0, plan: "free" } },
+  });
+});
+
+test("Startup (team) holds 15 members, open invitations included; Business lifts it; a lapsed plan drops to Free, keeps everyone, and adds no one", async () => {
+  const owner = await stack.workspaceWithDomain({ plan: "team" });
+  for (let i = 0; i < 14; i++) expect((await invite(owner.jar)).status).toBe(200);
+  expect(await invite(owner.jar)).toMatchObject({
+    status: 402,
+    body: { code: "PLAN_LIMIT", details: { cap: "members", max: 15, held: 15, plan: "team" } },
   });
 
+  await stack.database.db
+    .delete(schema.subscriptions)
+    .where(eq(schema.subscriptions.orgId, owner.orgId));
   const paid = await subscribe(owner.orgId, "business");
   expect((await invite(owner.jar)).status).toBe(200);
   expect((await api(owner.jar, "GET", "/billing")).body).toMatchObject({
     plan: "business",
     limits: { members: 50 },
-    usage: { members: 11 },
+    usage: { members: 16 },
   });
 
   await lapse(paid);
@@ -81,16 +103,16 @@ test("Startup (team) holds 10 members, open invitations included, even while set
         eq(schema.invitations.status, "pending"),
       ),
     );
-  expect(pending).toHaveLength(10);
+  expect(pending).toHaveLength(15);
   expect((await api(owner.jar, "GET", "/billing")).body).toMatchObject({
-    plan: null,
-    readOnly: true,
+    plan: "free",
+    readOnly: false,
   });
 });
 
 test("an invitation refused for the plan leaves no inbox behind", async () => {
-  const owner = await stack.workspaceWithDomain();
-  for (let i = 0; i < 9; i++) expect((await invite(owner.jar)).status).toBe(200);
+  const owner = await stack.workspaceWithDomain({ plan: "team" });
+  for (let i = 0; i < 14; i++) expect((await invite(owner.jar)).status).toBe(200);
   const local = `late${tag()}`;
   const refused = await api(owner.jar, "POST", "/workspace/invitations", {
     email: `late-${tag()}@elsewhere.test`,
@@ -104,15 +126,14 @@ test("an invitation refused for the plan leaves no inbox behind", async () => {
   expect(made).toEqual([]);
 });
 
-test("Startup (team) holds 20 inboxes: the 21st is refused before the mail host is asked; Business has room", async () => {
-  const owner = await stack.workspaceWithDomain();
+test("Startup (team) holds 30 inboxes: the 31st is refused before the mail host is asked; Business has room; Free refuses custom-domain mailboxes", async () => {
+  const owner = await stack.workspaceWithDomain({ plan: "team" });
   const { db } = stack.database;
-  await subscribe(owner.orgId, "team");
   const [member] = await db
     .select({ id: schema.members.id })
     .from(schema.members)
     .where(eq(schema.members.organizationId, owner.orgId));
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 30; i++) {
     await createMailbox(db, owner.orgId, `box${i}-${tag()}@${owner.domain}`);
   }
   const next = () =>
@@ -128,36 +149,44 @@ test("Startup (team) holds 20 inboxes: the 21st is refused before the mail host 
     });
   expect(await next()).toMatchObject({
     status: 402,
-    body: { code: "PLAN_LIMIT", details: { cap: "mailboxes", max: 20, held: 20, plan: "team" } },
+    body: { code: "PLAN_LIMIT", details: { cap: "mailboxes", max: 30, held: 30, plan: "team" } },
   });
   const held = await db
     .select()
     .from(schema.mailboxes)
     .where(eq(schema.mailboxes.orgId, owner.orgId));
-  expect(held).toHaveLength(20);
+  expect(held).toHaveLength(30);
   await db.delete(schema.subscriptions).where(eq(schema.subscriptions.orgId, owner.orgId));
+  expect(await next()).toMatchObject({
+    status: 402,
+    body: { code: "PLAN_LIMIT", details: { cap: "domains", max: 0, plan: "free" } },
+  });
   await subscribe(owner.orgId, "business");
   expect((await next()).status).not.toBe(402);
 });
 
-test("Startup (team) holds 3 domains; claiming one it holds again is not another", async () => {
-  const owner = await stack.workspaceWithDomain();
-  await holdDomains(owner.orgId, 2);
+test("Startup (team) holds 5 domains; claiming one it holds again is not another", async () => {
+  const owner = await stack.workspaceWithDomain({ plan: "team" });
+  await holdDomains(owner.orgId, 4);
   const again = await api(owner.jar, "POST", "/onboarding/domains", { domain: owner.domain });
   expect(again.status).toBe(200);
   const other = `other-${tag()}.test`;
   stack.dns.addZone(other);
   expect(await api(owner.jar, "POST", "/onboarding/domains", { domain: other })).toMatchObject({
     status: 402,
-    body: { code: "PLAN_LIMIT", details: { cap: "domains", max: 3, held: 3 } },
+    body: { code: "PLAN_LIMIT", details: { cap: "domains", max: 5, held: 5 } },
   });
+  await stack.database.db
+    .delete(schema.subscriptions)
+    .where(eq(schema.subscriptions.orgId, owner.orgId));
   await subscribe(owner.orgId, "business");
   expect((await api(owner.jar, "POST", "/onboarding/domains", { domain: other })).status).toBe(200);
 });
 
 test("a domain moved into a workspace that holds its plan's domains is refused", async () => {
-  const owner = await stack.workspaceWithDomain();
-  await holdDomains(owner.orgId, 2);
+  const owner = await stack.workspaceWithDomain({ plan: "team" });
+  await holdDomains(owner.orgId, 4);
+  await subscribe(owner.homeOrgId, "team");
   await authPost(stack.worker, owner.jar, "/organization/set-active", {
     organizationId: owner.homeOrgId,
   });
@@ -175,12 +204,12 @@ test("a domain moved into a workspace that holds its plan's domains is refused",
   });
   expect(moved).toMatchObject({
     status: 402,
-    body: { code: "PLAN_LIMIT", details: { cap: "domains", max: 3, held: 3 } },
+    body: { code: "PLAN_LIMIT", details: { cap: "domains", max: 5, held: 5 } },
   });
 });
 
 test("a month's meter counts each key once, refuses past the allowance, and a retried job runs free", async () => {
-  const owner = await stack.workspaceWithDomain();
+  const owner = await stack.workspaceWithDomain({ plan: "team" });
   const { db } = stack.database;
   const periodStart = new Date(Date.UTC(2026, 10, 1));
   const claim = (key: string, amount = 1, always = false) =>
@@ -208,28 +237,13 @@ test("a month's meter counts each key once, refuses past the allowance, and a re
   expect(rows.map((r) => r.amount).reduce((a, b) => a + b, 0)).toBe(105);
 });
 
-test("a Personal space is held to the member cap like any workspace", async () => {
+test("a Personal space starts on Free and is held to 1 member", async () => {
   const jar = new CookieJar();
   const email = `solo-${tag()}@gmail.test`;
   await signIn(stack.worker, stack.database.db, email, jar);
-  const orgId = await justMe(stack.worker, jar);
-  const [owner] = await stack.database.db
-    .select({ userId: schema.members.userId })
-    .from(schema.members)
-    .where(eq(schema.members.organizationId, orgId));
-  await stack.database.db.insert(schema.invitations).values(
-    Array.from({ length: 10 }, () => ({
-      id: randomUUID(),
-      organizationId: orgId,
-      email: `held-${tag()}@elsewhere.test`,
-      role: "member",
-      status: "pending",
-      expiresAt: new Date(Date.now() + 86_400_000),
-      inviterId: owner!.userId,
-    })),
-  );
+  await justMe(stack.worker, jar);
   expect(await invite(jar)).toMatchObject({
     status: 402,
-    body: { code: "PLAN_LIMIT", details: { cap: "members", max: 10, held: 11, plan: null } },
+    body: { code: "PLAN_LIMIT", details: { cap: "members", max: 1, held: 1, plan: "free" } },
   });
 });

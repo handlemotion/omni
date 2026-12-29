@@ -161,7 +161,7 @@ describe.runIf(requested)("Stripe test mode", () => {
       readOnly: false,
       subscription: { status: "trialing", interval: "month" },
       plan: "team",
-      triage: { used: 0, allowance: 20_000 },
+      triage: { used: 0, allowance: 10_000 },
     });
 
     const before = await db
@@ -215,7 +215,8 @@ describe.runIf(requested)("Stripe test mode", () => {
     await stripe.subscriptions.cancel(subscription.id);
     await forwardEvents(subscription.id, canceledSince, ["customer.subscription.deleted"]);
     expect(await (await api("/billing", cookie)).json()).toMatchObject({
-      readOnly: true,
+      plan: "free",
+      readOnly: false,
       subscription: { status: "canceled" },
     });
   }, 90_000);

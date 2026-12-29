@@ -15,6 +15,7 @@ import {
   type LabelWrite,
 } from "@omni/db";
 import { Hono, type Context } from "hono";
+import { canClassify } from "../billing.ts";
 import type { AppEnv } from "../context.ts";
 import { apiError } from "../errors.ts";
 import { limitPerMember } from "../rate-limiter.ts";
@@ -33,6 +34,7 @@ function answer(c: Context<AppEnv>, written: LabelWrite) {
 
 async function queueBackfill(c: Context<AppEnv>, labelId: string) {
   if (!c.var.config.GEMINI_API_KEY) return false;
+  if (!(await canClassify(c.var.db, c.var.config, c.var.member.orgId))) return false;
   const job: LabelBackfillJob = {
     kind: "label_backfill",
     orgId: c.var.member.orgId,
