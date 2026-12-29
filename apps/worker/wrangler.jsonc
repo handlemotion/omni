@@ -59,10 +59,10 @@
     // Limits are each plan's, in @omni/contracts; amounts live in Stripe, so these are ids only.
     // "off" turns billing off with the Stripe settings left in place.
     "BILLING": "",
-    "STRIPE_PRICE_MONTHLY": "",
-    "STRIPE_PRICE_YEARLY": "",
-    "STRIPE_PRICE_BUSINESS_MONTHLY": "",
-    "STRIPE_PRICE_BUSINESS_YEARLY": "",
+    "STRIPE_PRICE_MONTHLY": "price_1UrrswPVWfwxHxFGVT9WGmuV",
+    "STRIPE_PRICE_YEARLY": "price_1UrrsxPVWfwxHxFGVOyTIAHn",
+    "STRIPE_PRICE_BUSINESS_MONTHLY": "price_1UrmdcPVWfwxHxFGYS6gYfQD",
+    "STRIPE_PRICE_BUSINESS_YEARLY": "price_1UrmdcPVWfwxHxFGtPcVALvs",
     // Public: Stripe.js needs it to add a card in the Billing page. Empty: cards are added in the portal.
     "STRIPE_PUBLISHABLE_KEY": "",
     // Free trial days, once per workspace and per account (empty: 7; 0: no trial).

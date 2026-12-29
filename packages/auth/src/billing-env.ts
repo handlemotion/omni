@@ -61,10 +61,6 @@ export function checkBillingEnv(env: BillingEnv, ctx: z.RefinementCtx) {
   if (!env.STRIPE_SECRET_KEY) {
     const stray = [
       "STRIPE_WEBHOOK_SECRET",
-      "STRIPE_PRICE_MONTHLY",
-      "STRIPE_PRICE_YEARLY",
-      "STRIPE_PRICE_BUSINESS_MONTHLY",
-      "STRIPE_PRICE_BUSINESS_YEARLY",
       "STRIPE_PUBLISHABLE_KEY",
       "BILLING_TRIAL_DAYS",
       ...STORAGE_BILLING,
