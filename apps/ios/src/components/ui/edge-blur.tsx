@@ -95,17 +95,6 @@ export function StatusBarBlur() {
   );
 }
 
-/**
- * The page fading out across the middle of a bar floating at the bottom edge (the search bar,
- * a conversation's actions), gone by the bar's lower half. `middle` is the screen edge to the
- * bar's middle.
- */
-export function BarFade({ middle }: { middle: number }) {
-  return (
-    <EdgeBlur edge="bottom" height={middle + space(3)} solid={middle - space(3)} intensity={12} />
-  );
-}
-
 const styles = StyleSheet.create({
   edge: { position: "absolute", left: 0, right: 0 },
   top: { top: 0 },

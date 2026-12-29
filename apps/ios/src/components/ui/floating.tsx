@@ -1,3 +1,4 @@
+import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import type { ComponentType, ReactNode } from "react";
 import {
   Pressable,
@@ -16,7 +17,31 @@ export const compactControl = space(11);
 
 type Glyph = ComponentType<SvgProps & { size?: number }>;
 
-function Surface({ style, children }: { style?: StyleProp<ViewStyle>; children: ReactNode }) {
+const HAS_GLASS = isLiquidGlassAvailable();
+
+function Surface({
+  style,
+  glass = false,
+  interactive = false,
+  children,
+}: {
+  style?: StyleProp<ViewStyle>;
+  glass?: boolean;
+  interactive?: boolean;
+  children: ReactNode;
+}) {
+  if (glass && HAS_GLASS) {
+    return (
+      <GlassView
+        glassEffectStyle="regular"
+        colorScheme="light"
+        isInteractive={interactive}
+        style={[styles.glass, style]}
+      >
+        {children}
+      </GlassView>
+    );
+  }
   return <View style={[styles.surface, style]}>{children}</View>;
 }
 
@@ -157,18 +182,26 @@ export interface FloatingGroupAction {
 
 /**
  * Related actions in one floating pill (a conversation's Reply, Reply all, Forward): a solid
- * light-grey fill, each a 44pt glyph. One without `onPress` is dimmed.
+ * light-grey fill, or native Liquid Glass on iOS 26+ when `glass` is set, each a 44pt glyph.
+ * One without `onPress` is dimmed.
  */
 export function FloatingGroup({
   actions,
   compact = false,
+  glass = false,
 }: {
   actions: FloatingGroupAction[];
   /** 44pt tall, to sit beside a compact button (the top bar's ☰). */
   compact?: boolean;
+  /** Native Liquid Glass on iOS 26+, falling back to the solid pill elsewhere. */
+  glass?: boolean;
 }) {
   return (
-    <Surface style={[styles.group, compact && styles.compactGroup]}>
+    <Surface
+      glass={glass}
+      interactive={glass}
+      style={[styles.group, compact && styles.compactGroup]}
+    >
       {actions.map(({ icon: Icon, label, onPress }) => (
         <Pressable
           key={label}
@@ -192,6 +225,10 @@ export function FloatingGroup({
 }
 
 const styles = StyleSheet.create({
+  glass: {
+    height: floatingControl,
+    borderRadius: radius.full,
+  },
   surface: {
     height: floatingControl,
     borderRadius: radius.full,

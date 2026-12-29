@@ -424,6 +424,84 @@ test("visible inbox conversations warm ahead of a tap and open without refetchin
   }
 });
 
+function effectiveOpacity(el: Element) {
+  let value = 1;
+  for (let node: Element | null = el; node; node = node.parentElement) {
+    value *= Number.parseFloat(getComputedStyle(node).opacity);
+  }
+  return value;
+}
+
+test("a swipe inside an open conversation moves to the next email and back", async () => {
+  await database.db.delete(schema.threadState);
+  const page = await open("/mail", LONG.sender);
+  try {
+    await page.getByText(LONG.subject, { exact: true }).first().dispatchEvent("click");
+    const firstAttachment = LONG.attachments[0] ?? "";
+    await page.getByText(firstAttachment, { exact: true }).first().waitFor({ timeout: 10_000 });
+    const nextHeading = page.getByRole("heading", { name: "No name, no spaces", exact: true });
+    const on = await finger(page, 340, 420);
+    await on.drag(-300);
+    await on.lift();
+    await expect
+      .poll(async () => {
+        const box = await nextHeading.boundingBox();
+        return box ? box.x >= 0 && box.x < 390 : false;
+      })
+      .toBe(true);
+    const back = await finger(page, 40, 420);
+    await back.drag(300);
+    await back.lift();
+    const firstHeading = page.getByRole("heading", { name: LONG.subject, exact: true });
+    await expect
+      .poll(async () => {
+        const box = await firstHeading.boundingBox();
+        return box ? box.x >= 0 && box.x < 390 : false;
+      })
+      .toBe(true);
+  } finally {
+    await page.close();
+  }
+});
+
+test("scrolling down an open conversation collapses its title between Back and More", async () => {
+  const page = await open(`/mail/thread/${seeded.threadId}`, LONG.subject);
+  try {
+    const titles = page.getByText(LONG.subject, { exact: true });
+    await expect.poll(() => titles.count()).toBe(2);
+    const compact = titles.last();
+    await expect.poll(() => compact.evaluate(effectiveOpacity)).toBeCloseTo(0, 1);
+
+    await page.evaluate(() => {
+      for (const el of document.querySelectorAll("*")) {
+        const style = getComputedStyle(el);
+        if (
+          (style.overflowY === "auto" || style.overflowY === "scroll") &&
+          el.scrollHeight > el.clientHeight
+        ) {
+          el.scrollTop = 400;
+          el.dispatchEvent(new Event("scroll"));
+          break;
+        }
+      }
+    });
+
+    await expect.poll(() => compact.evaluate(effectiveOpacity)).toBeGreaterThan(0.95);
+    const backBox = await page.getByRole("button", { name: "Back", exact: true }).boundingBox();
+    const moreBox = await page.getByRole("button", { name: "More", exact: true }).boundingBox();
+    const titleBox = await compact.boundingBox();
+    expect(backBox).not.toBeNull();
+    expect(moreBox).not.toBeNull();
+    expect(titleBox).not.toBeNull();
+    expect(titleBox?.x ?? -1).toBeGreaterThanOrEqual((backBox?.x ?? 0) + (backBox?.width ?? 0));
+    expect((titleBox?.x ?? 9999) + (titleBox?.width ?? 0)).toBeLessThanOrEqual(
+      (moreBox?.x ?? 0) + 1,
+    );
+  } finally {
+    await page.close();
+  }
+});
+
 test("a link to a page the app no longer has opens the inbox", async () => {
   const page = await open("/drive", LONG.sender);
   try {
