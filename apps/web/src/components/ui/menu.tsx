@@ -234,6 +234,39 @@ export interface MenuItemProps extends VariantProps<typeof dropdownItemStyles> {
 
 const ITEM_END = "pe-8";
 
+const FLUID_ACTIVE_DEFAULT = [
+  "data-fluid-hover-active:text-accent-foreground",
+  "data-fluid-hover-active:*:data-[slot=keyboard]:text-accent-foreground",
+  "data-fluid-hover-active:[&_svg:not([class*='text-'])]:text-accent-foreground",
+  "data-fluid-hover-active:[&_.text-muted-foreground]:text-accent-foreground/80",
+  "data-fluid-hover-active:*:[[slot=description]]:text-accent-foreground",
+  "data-fluid-hover-active:*:[[slot=label]]:text-accent-foreground",
+  "forced-colors:data-fluid-hover-active:bg-[Highlight] forced-colors:data-fluid-hover-active:text-[HighlightText]",
+].join(" ");
+
+const FLUID_ACTIVE_DANGER = [
+  "data-fluid-hover-active:text-danger-subtle-foreground",
+  "data-fluid-hover-active:*:data-[slot=keyboard]:text-danger-subtle-foreground",
+  "data-fluid-hover-active:[&_svg:not([class*='text-'])]:text-danger-subtle-foreground",
+  "data-fluid-hover-active:*:[[slot=description]]:text-danger-subtle-foreground",
+  "data-fluid-hover-active:*:[[slot=label]]:text-danger-subtle-foreground",
+  "forced-colors:data-fluid-hover-active:text-[Mark]",
+].join(" ");
+
+const FLUID_ACTIVE_WARNING = [
+  "data-fluid-hover-active:text-warning-subtle-foreground",
+  "data-fluid-hover-active:*:data-[slot=keyboard]:text-warning-subtle-foreground",
+  "data-fluid-hover-active:[&_svg:not([class*='text-'])]:text-warning-subtle-foreground",
+  "data-fluid-hover-active:*:[[slot=description]]:text-warning-subtle-foreground",
+  "data-fluid-hover-active:*:[[slot=label]]:text-warning-subtle-foreground",
+].join(" ");
+
+function fluidActiveStyles(intent: MenuItemProps["intent"]) {
+  if (intent === "danger") return FLUID_ACTIVE_DANGER;
+  if (intent === "warning") return FLUID_ACTIVE_WARNING;
+  return FLUID_ACTIVE_DEFAULT;
+}
+
 export function MenuItem({
   className,
   intent,
@@ -268,11 +301,12 @@ export function MenuItem({
     className: (state: { highlighted: boolean; disabled: boolean; checked?: boolean }) =>
       dropdownItemStyles({
         intent,
-        isFocused: state.highlighted,
+        isFocused: false,
         isDisabled: state.disabled,
         isSelected: state.checked,
         className: cn(
           "bg-transparent focus:bg-transparent hover:bg-transparent",
+          fluidActiveStyles(intent),
           ITEM_END,
           className,
         ),
@@ -339,6 +373,7 @@ export function MenuSubMenu({ children, delay }: MenuSubMenuProps) {
           intent: row.intent,
           className: cn(
             "bg-transparent focus:bg-transparent hover:bg-transparent",
+            fluidActiveStyles(row.intent),
             "data-open:text-accent-foreground data-open:*:[.text-muted-foreground]:text-accent-foreground data-open:*:[svg]:text-accent-foreground",
             ITEM_END,
             row.className,
@@ -352,7 +387,7 @@ export function MenuSubMenu({ children, delay }: MenuSubMenuProps) {
         >
           <ChevronRightIcon
             data-slot="chevron"
-            className="size-4 text-muted-foreground group-data-open:text-accent-foreground"
+            className="size-4 text-muted-foreground group-data-fluid-hover-active:text-accent-foreground group-data-open:text-accent-foreground"
           />
         </span>
       </MenuSubTrigger>

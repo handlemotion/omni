@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /** A row's box in the container's padding-box coordinates. */
 export interface ItemRect {
@@ -153,9 +153,9 @@ function contains(bounds: Bounds | null, point: { x: number; y: number }) {
   return (
     bounds !== null &&
     point.x >= bounds.left &&
-    point.x <= bounds.right &&
+    point.x < bounds.right &&
     point.y >= bounds.top &&
-    point.y <= bounds.bottom
+    point.y < bounds.bottom
   );
 }
 
@@ -194,6 +194,9 @@ const pickRowAt: (
       if (contains(bounds, point)) return { skipped: true, element: null, bounds: null };
       continue;
     }
+    if (contains(bounds, point)) {
+      return { skipped: false, element: row, bounds };
+    }
     const dx = Math.max(bounds.left - point.x, 0, point.x - bounds.right);
     const dy = Math.max(bounds.top - point.y, 0, point.y - bounds.bottom);
     const distance = Math.hypot(dx, dy);
@@ -201,7 +204,6 @@ const pickRowAt: (
       best = row;
       bestBounds = bounds;
       bestDistance = distance;
-      if (distance === 0) break;
     }
   }
   return bestDistance <= maxDistance
@@ -395,7 +397,7 @@ export function useFluidHoverList({
     return () => window.removeEventListener("pointermove", onPointerMove);
   }, [container, scheduleRefresh]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = lit.element;
     element?.setAttribute(ACTIVE_ATTR, "");
     return () => element?.removeAttribute(ACTIVE_ATTR);
