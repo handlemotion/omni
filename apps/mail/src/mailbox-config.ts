@@ -49,9 +49,11 @@ export interface ProviderTraits {
 
 export function providerTraits(provider: MailProvider | undefined) {
   const gmail = provider === "gmail";
+  const microsoft = provider === "microsoft";
+  const connected = gmail || microsoft;
   return {
-    readIsDone: gmail,
-    syncWindow: gmail,
+    readIsDone: connected,
+    syncWindow: connected,
     hostedLogin: provider === "purelymail",
     googleAccount: gmail,
   } satisfies ProviderTraits;

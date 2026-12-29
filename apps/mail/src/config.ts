@@ -50,6 +50,8 @@ const schema = z.object({
   PURELYMAIL_CREDIT_WARN_USD: z.coerce.number().nonnegative().default(5),
   GOOGLE_CLIENT_ID: optionalText,
   GOOGLE_CLIENT_SECRET: optionalText,
+  MICROSOFT_CLIENT_ID: optionalText,
+  MICROSOFT_CLIENT_SECRET: optionalText,
   GMAIL_SYNC_DAYS: z.coerce.number().int().nonnegative().default(7),
   DNS_RESOLVERS: commaList,
   MAIL_ALLOW_PLAINTEXT_HOSTS: hosts,
@@ -65,6 +67,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     .refine((config) => !config.GOOGLE_CLIENT_ID === !config.GOOGLE_CLIENT_SECRET, {
       message: "set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET together, or neither",
       path: ["GOOGLE_CLIENT_SECRET"],
+    })
+    .refine((config) => !config.MICROSOFT_CLIENT_ID === !config.MICROSOFT_CLIENT_SECRET, {
+      message: "set MICROSOFT_CLIENT_ID and MICROSOFT_CLIENT_SECRET together, or neither",
+      path: ["MICROSOFT_CLIENT_SECRET"],
     })
     .safeParse(env);
   if (!parsed.success) {

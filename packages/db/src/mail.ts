@@ -41,6 +41,7 @@ export {
   saveMailbox,
   mailboxOwnerIds,
   findGmailMailboxes,
+  findMicrosoftMailboxes,
   findOrgMailboxById,
   deleteMailbox,
 } from "./mail/mailbox-registry.ts";

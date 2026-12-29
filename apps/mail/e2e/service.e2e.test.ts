@@ -12,6 +12,7 @@ import {
   GOOGLE_DISCONNECT_PATH,
   MAIL_EVENTS_PATH,
   MAIL_PING_PATH,
+  MICROSOFT_DISCONNECT_PATH,
   type MailEvent,
   mailEventsBodySchema,
 } from "@omni/contracts";
@@ -711,6 +712,67 @@ describe("a Google account", () => {
     };
 
     const teammate = await createMember(db, orgId, "teammate");
+    expect((await disconnect(teammate.id)).status).toBe(404);
+    expect(await mailboxStatus(db, box.id)).toBe("active");
+
+    expect(await disconnect(ownerId)).toEqual({ status: 200, json: { mailboxId: box.id } });
+    expect(service.supervisor.has(box.id)).toBe(false);
+    expect(await mailboxStatus(db, box.id)).toBeUndefined();
+    expect(await messageRows(db, box.id)).toEqual([]);
+    expect(await disconnect(ownerId)).toEqual({ status: 200, json: { mailboxId: box.id } });
+  });
+
+  it("connects, syncs, and disconnects a Microsoft account over XOAUTH2", async () => {
+    const seeded = await seedMailbox(db);
+    const { box, orgId, ownerId } = seeded;
+    await db
+      .update(schema.mailboxes)
+      .set({ provider: "microsoft" })
+      .where(eq(schema.mailboxes.id, box.id));
+    await setCredentials(
+      db,
+      box.id,
+      await sealCredentials(keyring, box.id, {
+        oauth: "microsoft",
+        user: box.user,
+        refreshToken: `0.e2e-${randomUUID()}`,
+        accessToken: `eyJ.e2e-${randomUUID()}`,
+        accessTokenExpiresAt: Date.now() + 60 * 60_000,
+        imap: box.imap,
+        smtp: box.smtp,
+      }),
+    );
+
+    await startMailService();
+    await waitFor(async () => (await mailboxStatus(db, box.id)) === "error");
+    await stopService();
+
+    const service = await startMailService({
+      MICROSOFT_CLIENT_ID: "e2e-microsoft-client",
+      MICROSOFT_CLIENT_SECRET: "e2e-microsoft-secret",
+    });
+    await connected(box.id);
+    await deliver(box.address, "outlook xoauth2");
+    await waitFor(async () => (await stored(db, box.id, "INBOX")).length > 0);
+
+    const disconnect = async (memberId: string) => {
+      const body = JSON.stringify({ orgId, memberId, mailboxId: box.id });
+      const headers = await signRequest({
+        secret,
+        method: "POST",
+        path: MICROSOFT_DISCONNECT_PATH,
+        body,
+        nonce: randomUUID(),
+      });
+      const response = await fetch(`${serviceUrl}${MICROSOFT_DISCONNECT_PATH}`, {
+        method: "POST",
+        headers: { ...headers, "content-type": "application/json" },
+        body,
+      });
+      return { status: response.status, json: (await response.json()) as unknown };
+    };
+
+    const teammate = await createMember(db, orgId, "ms-teammate");
     expect((await disconnect(teammate.id)).status).toBe(404);
     expect(await mailboxStatus(db, box.id)).toBe("active");
 

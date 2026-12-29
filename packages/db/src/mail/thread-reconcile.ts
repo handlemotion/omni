@@ -56,7 +56,7 @@ export async function reconcileThreads(
     select t.org_id, t.id, a.member_id, s.seen
     from (${summary}) s
     join ${threads} t on t.id = s.thread_id
-    join ${mailboxes} mb on mb.id = t.mailbox_id and mb.kind = 'personal' and mb.provider <> 'gmail'
+    join ${mailboxes} mb on mb.id = t.mailbox_id and mb.kind = 'personal' and mb.provider not in ('gmail', 'microsoft')
     join ${mailboxAccess} a on a.mailbox_id = t.mailbox_id
     where not exists (
       -- A read or unread the member set in Wok whose flag write has not reached the mail host
@@ -78,7 +78,7 @@ export async function reconcileThreads(
     select t.org_id, t.id, a.member_id, true, t.last_message_at
     from (${summary}) s
     join ${threads} t on t.id = s.thread_id
-    join ${mailboxes} mb on mb.id = t.mailbox_id and mb.provider = 'gmail'
+    join ${mailboxes} mb on mb.id = t.mailbox_id and mb.provider in ('gmail', 'microsoft')
     join ${mailboxAccess} a on a.mailbox_id = t.mailbox_id
     where s.seen
     on conflict (thread_id, member_id) do update
@@ -90,7 +90,7 @@ export async function reconcileThreads(
     update ${threadState} ts set done_through = null, read = false, updated_at = now()
     from (${summary}) s
     join ${threads} t on t.id = s.thread_id
-    join ${mailboxes} mb on mb.id = t.mailbox_id and mb.provider = 'gmail'
+    join ${mailboxes} mb on mb.id = t.mailbox_id and mb.provider in ('gmail', 'microsoft')
     where ts.thread_id = t.id and not s.seen
       and ((ts.done_through >= t.last_message_at and not exists (
         -- An unread copy still waiting for Wok's Done write is stale, even when another

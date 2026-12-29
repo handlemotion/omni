@@ -8,6 +8,13 @@ import {
   googleConnectBodySchema,
   type GoogleDisconnectBody,
   googleDisconnectBodySchema,
+  MICROSOFT_CONNECT_PATH,
+  MICROSOFT_DISCONNECT_PATH,
+  type MicrosoftConnectBody,
+  type MicrosoftConnectResult,
+  microsoftConnectBodySchema,
+  type MicrosoftDisconnectBody,
+  microsoftDisconnectBodySchema,
   MAILBOX_DISCONNECT_PATH,
   type HostedDisconnectBody,
   hostedDisconnectBodySchema,
@@ -87,6 +94,10 @@ export interface HttpDeps {
   connectGoogle?(input: GoogleConnectBody): Promise<GoogleConnectResult>;
   /** Disconnects a Google account. Absent: that route answers 404. */
   disconnectGoogle?(input: GoogleDisconnectBody): Promise<{ mailboxId: string }>;
+  /** Connects a Microsoft / Outlook account from an OAuth code. Absent: that route answers 404. */
+  connectMicrosoft?(input: MicrosoftConnectBody): Promise<MicrosoftConnectResult>;
+  /** Disconnects a Microsoft / Outlook account. Absent: that route answers 404. */
+  disconnectMicrosoft?(input: MicrosoftDisconnectBody): Promise<{ mailboxId: string }>;
   /** Disconnects any mailbox of an org, keeping its mail at the host. Absent: 404. */
   disconnectMailbox?(input: HostedDisconnectBody): Promise<{ mailboxId: string }>;
   /** Authoritative DNS lookups for domain verification. Absent: that route answers 404. */
@@ -162,6 +173,16 @@ export function createApp(deps: HttpDeps) {
     GOOGLE_DISCONNECT_PATH,
     googleDisconnectBodySchema,
     deps.disconnectGoogle?.bind(deps),
+  );
+  signedRoute(
+    MICROSOFT_CONNECT_PATH,
+    microsoftConnectBodySchema,
+    deps.connectMicrosoft?.bind(deps),
+  );
+  signedRoute(
+    MICROSOFT_DISCONNECT_PATH,
+    microsoftDisconnectBodySchema,
+    deps.disconnectMicrosoft?.bind(deps),
   );
   signedRoute(
     MAILBOX_DISCONNECT_PATH,

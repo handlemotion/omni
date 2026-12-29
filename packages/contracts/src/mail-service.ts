@@ -358,6 +358,8 @@ export type ProvisionMailboxResult = z.infer<typeof provisionMailboxResultSchema
 
 export const GOOGLE_CONNECT_PATH = "/connect/google";
 export const GOOGLE_DISCONNECT_PATH = "/connect/google/disconnect";
+export const MICROSOFT_CONNECT_PATH = "/connect/microsoft";
+export const MICROSOFT_DISCONNECT_PATH = "/connect/microsoft/disconnect";
 
 export const googleConnectBodySchema = z.object({
   orgId: z.string().min(1),
@@ -420,6 +422,14 @@ export type HostedDisconnectBody = z.infer<typeof hostedDisconnectBodySchema>;
  */
 export const MAILBOX_DISCONNECT_PATH = "/mailbox/disconnect";
 
+export const microsoftConnectBodySchema = googleConnectBodySchema;
+export const microsoftConnectResultSchema = googleConnectResultSchema;
+export const microsoftDisconnectBodySchema = googleDisconnectBodySchema;
+export const microsoftDisconnectResultSchema = googleDisconnectResultSchema;
+
 export type GoogleConnectBody = z.infer<typeof googleConnectBodySchema>;
 export type GoogleConnectResult = z.infer<typeof googleConnectResultSchema>;
 export type GoogleDisconnectBody = z.infer<typeof googleDisconnectBodySchema>;
+export type MicrosoftConnectBody = z.infer<typeof microsoftConnectBodySchema>;
+export type MicrosoftConnectResult = z.infer<typeof microsoftConnectResultSchema>;
+export type MicrosoftDisconnectBody = z.infer<typeof microsoftDisconnectBodySchema>;
