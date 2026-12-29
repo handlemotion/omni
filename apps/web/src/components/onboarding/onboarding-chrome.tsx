@@ -19,16 +19,12 @@ export function OnboardingShell(props: {
   back?: BackAction;
   children: ReactNode;
 }) {
-  const wide = props.current === "Workspace" || props.current === "Plan";
   return (
     <div className="relative isolate flex min-h-dvh flex-col overflow-clip bg-background [--sk-card-bg:var(--background)]">
       <BackContext.Provider value={props.back}>
         <main
           key={props.current}
-          className={cn(
-            "mx-auto flex w-full flex-1 flex-col justify-center px-4 pt-12 pb-24 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1 motion-safe:duration-300 md:px-6",
-            wide ? "max-w-220" : "max-w-136",
-          )}
+          className="mx-auto flex w-full max-w-136 flex-1 flex-col justify-center px-4 pt-12 pb-24 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1 motion-safe:duration-300 md:px-6"
         >
           {props.children}
         </main>

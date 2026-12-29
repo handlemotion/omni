@@ -287,27 +287,16 @@ function useFinish() {
   };
 }
 
-function workspaceStepCopy(input: {
-  showPlans: boolean;
-  freeSelected: boolean;
-  trial: boolean;
-  trialDays: number;
-  confirming: boolean;
-}) {
-  const { showPlans, freeSelected, trial, trialDays, confirming } = input;
+function workspaceStepCopy(input: { showPlans: boolean; trial: boolean; confirming: boolean }) {
+  const { showPlans, trial, confirming } = input;
   const submit = confirming
     ? "Confirming payment…"
-    : !showPlans || freeSelected
+    : !showPlans
       ? "Continue"
       : trial
         ? "Start free trial"
         : "Continue to payment";
-  const description = !showPlans
-    ? "Name your workspace to get started."
-    : trial
-      ? `Name your workspace and pick a plan. Paid plans include a ${trialDays}-day free trial.`
-      : "Name your workspace and pick a plan. One flat price for the whole workspace.";
-  return { submit, description };
+  return { submit };
 }
 
 function WorkspaceAndPlanForm(props: {
@@ -324,7 +313,6 @@ function WorkspaceAndPlanForm(props: {
   const [name, setName] = useState(props.existing ?? "");
   const exists = props.existing !== undefined;
   const [picked, setPicked] = useState<PlanChoice>({ plan: "team", interval: "month" });
-  const [freeSelected, setFreeSelected] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const plan = billing.data?.enabled ? billing.data : null;
   const showPlans = props.billingEnabled && !props.hasPaidPlan && billing.data?.enabled !== false;
@@ -332,12 +320,12 @@ function WorkspaceAndPlanForm(props: {
   const pending =
     createWorkspace.isPending || startTrial.isPending || checkout.isPending || props.confirming;
 
-  const handleContinue = async () => {
+  const handleContinue = async (skipPlan: boolean) => {
     setProblem(null);
     if (!exists && !name.trim()) return void notify("Enter a name for the workspace.");
     try {
       if (!exists) await createWorkspace.mutateAsync(name);
-      if (!showPlans || freeSelected) return props.onDone();
+      if (!showPlans || skipPlan) return props.onDone();
       if (trial) {
         await startTrial.mutateAsync(picked);
         props.onDone();
@@ -351,20 +339,19 @@ function WorkspaceAndPlanForm(props: {
 
   const copy = workspaceStepCopy({
     showPlans,
-    freeSelected,
     trial,
-    trialDays: plan?.trialDays ?? 7,
     confirming: props.confirming,
   });
 
   return (
     <PageFrame
       title="Set up your workspace"
-      description={copy.description}
       submit={copy.submit}
+      skipLabel="Start on Free"
       isPending={pending}
       problem={problem ?? billing.error?.message ?? null}
-      onSubmit={() => void handleContinue()}
+      onSkip={showPlans ? () => void handleContinue(true) : undefined}
+      onSubmit={() => void handleContinue(false)}
     >
       <SettingsSections>
         <TextField
@@ -382,16 +369,7 @@ function WorkspaceAndPlanForm(props: {
           <section className="sk-section min-w-0">
             <Skeleton data={plan?.plans} sample={SAMPLE_PLANS} label="Loading plans">
               {(plans) => (
-                <PlanPicker
-                  title="Plan"
-                  plans={plans}
-                  value={picked}
-                  onChange={(next) => {
-                    setFreeSelected(false);
-                    setPicked(next);
-                  }}
-                  free={{ selected: freeSelected, onSelect: () => setFreeSelected(true) }}
-                />
+                <PlanPicker title="Plan" plans={plans} value={picked} onChange={setPicked} />
               )}
             </Skeleton>
           </section>
