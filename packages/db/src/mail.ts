@@ -43,6 +43,7 @@ export {
   mailboxOwnerIds,
   findGmailMailboxes,
   findMicrosoftMailboxes,
+  findIcloudMailboxes,
   findOrgMailboxById,
   deleteMailbox,
 } from "./mail/mailbox-registry.ts";

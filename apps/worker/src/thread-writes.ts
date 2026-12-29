@@ -89,7 +89,10 @@ export async function markRead(writer: ThreadWriter, threadId: string, read: boo
           found,
           read ? "mark_read" : "mark_unread",
           key,
-          found.mailboxProvider === "gmail" || found.mailboxProvider === "microsoft" || undefined,
+          found.mailboxProvider === "gmail" ||
+            found.mailboxProvider === "microsoft" ||
+            found.mailboxProvider === "icloud" ||
+            undefined,
         )
       : [];
   return { state, actionIds, where };

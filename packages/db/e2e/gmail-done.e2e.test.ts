@@ -13,7 +13,7 @@ afterAll(teardown);
 const org = await createOrg(db, "gmail-done-org");
 const member = await createMember(db, org.id, "ana");
 
-async function account(address: string, provider: "gmail" | "microsoft" | "imap") {
+async function account(address: string, provider: "gmail" | "microsoft" | "icloud" | "imap") {
   const mailbox = await createMailbox(db, org.id, address);
   await db
     .update(mailboxes)
@@ -203,4 +203,19 @@ test("mail already read in Outlook becomes Done when the folder is reconciled", 
   expect(await reconcileFolder(db, { mailboxId: mailbox.id, path: "INBOX" })).toBe(1);
   expect(await stateOf(read.threadId)).toMatchObject({ read: true, doneThrough: at });
   expect(await stateOf(unread.threadId)).toBeUndefined();
+});
+
+test("mail read in iCloud is read in Wok and stays in the Inbox; unread there is unread here", async () => {
+  const { deliver, flag } = await account("ana@icloud-done.test", "icloud");
+  const at = new Date("2026-11-01T09:00:00Z");
+  const { threadId, uid } = await deliver(null, at, []);
+  expect(await inbox()).toContain(threadId);
+
+  await flag([uid], SEEN);
+  expect(await stateOf(threadId)).toEqual({ read: true, doneThrough: at, snoozedUntil: null });
+  expect(await inbox()).toContain(threadId);
+
+  await flag([uid], []);
+  expect(await stateOf(threadId)).toMatchObject({ read: false, doneThrough: null });
+  expect(await inbox()).toContain(threadId);
 });

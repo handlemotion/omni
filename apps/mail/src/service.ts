@@ -23,9 +23,15 @@ import { PgActionSource, PgSendFiles } from "./pg-outbox.ts";
 import { PgMailStore } from "./pg-store.ts";
 import { PgForwarding } from "./forward-copy.ts";
 import { connectGoogle, createGoogleOAuth } from "./providers/gmail.ts";
+import { connectIcloud } from "./providers/icloud.ts";
 import { connectMicrosoft, createMicrosoftOAuth } from "./providers/microsoft.ts";
 import { createCreditWatch } from "./hosting/credit-watch.ts";
-import { disconnectGoogle, disconnectMailbox, disconnectMicrosoft } from "./disconnect.ts";
+import {
+  disconnectGoogle,
+  disconnectIcloud,
+  disconnectMailbox,
+  disconnectMicrosoft,
+} from "./disconnect.ts";
 import { createPurelymailHost } from "./hosting/purelymail-host.ts";
 import { createLoginRotation } from "./hosting/rotate-login.ts";
 import { createPurelymailClient } from "./providers/purelymail.ts";
@@ -388,6 +394,17 @@ export async function startService(config: Config, log: Logger) {
         }
       : {}),
     disconnectMicrosoft: (input) => disconnectMicrosoft(disconnectDeps, input),
+    connectIcloud: (input) =>
+      connectIcloud(
+        {
+          db,
+          keyring: config.MAIL_CREDENTIALS_KEY,
+          connect: reconnect,
+          logger: log,
+        },
+        input,
+      ),
+    disconnectIcloud: (input) => disconnectIcloud(disconnectDeps, input),
     disconnectMailbox: (input) => disconnectMailbox(disconnectDeps, input),
     log: httpLog,
     dns: createDnsLookup({

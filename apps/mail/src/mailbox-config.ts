@@ -50,7 +50,8 @@ export interface ProviderTraits {
 export function providerTraits(provider: MailProvider | undefined) {
   const gmail = provider === "gmail";
   const microsoft = provider === "microsoft";
-  const connected = gmail || microsoft;
+  const icloud = provider === "icloud";
+  const connected = gmail || microsoft || icloud;
   return {
     readIsDone: connected,
     syncWindow: connected,

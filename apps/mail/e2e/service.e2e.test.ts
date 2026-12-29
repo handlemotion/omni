@@ -10,6 +10,7 @@ import { and, eq } from "drizzle-orm";
 import type { ImapFlow } from "imapflow";
 import {
   GOOGLE_DISCONNECT_PATH,
+  ICLOUD_DISCONNECT_PATH,
   MAIL_EVENTS_PATH,
   MAIL_PING_PATH,
   MICROSOFT_DISCONNECT_PATH,
@@ -773,6 +774,57 @@ describe("a Google account", () => {
     };
 
     const teammate = await createMember(db, orgId, "ms-teammate");
+    expect((await disconnect(teammate.id)).status).toBe(404);
+    expect(await mailboxStatus(db, box.id)).toBe("active");
+
+    expect(await disconnect(ownerId)).toEqual({ status: 200, json: { mailboxId: box.id } });
+    expect(service.supervisor.has(box.id)).toBe(false);
+    expect(await mailboxStatus(db, box.id)).toBeUndefined();
+    expect(await messageRows(db, box.id)).toEqual([]);
+    expect(await disconnect(ownerId)).toEqual({ status: 200, json: { mailboxId: box.id } });
+  });
+
+  it("syncs and disconnects an iCloud account over password IMAP", async () => {
+    const seeded = await seedMailbox(db);
+    const { box, orgId, ownerId } = seeded;
+    await db
+      .update(schema.mailboxes)
+      .set({ provider: "icloud" })
+      .where(eq(schema.mailboxes.id, box.id));
+    await setCredentials(
+      db,
+      box.id,
+      await sealCredentials(keyring, box.id, {
+        user: box.user,
+        pass: box.auth.kind === "password" ? box.auth.pass : "",
+        imap: box.imap,
+        smtp: box.smtp,
+      }),
+    );
+
+    const service = await startMailService();
+    await connected(box.id);
+    await deliver(box.address, "icloud imap");
+    await waitFor(async () => (await stored(db, box.id, "INBOX")).length > 0);
+
+    const disconnect = async (memberId: string) => {
+      const body = JSON.stringify({ orgId, memberId, mailboxId: box.id });
+      const headers = await signRequest({
+        secret,
+        method: "POST",
+        path: ICLOUD_DISCONNECT_PATH,
+        body,
+        nonce: randomUUID(),
+      });
+      const response = await fetch(`${serviceUrl}${ICLOUD_DISCONNECT_PATH}`, {
+        method: "POST",
+        headers: { ...headers, "content-type": "application/json" },
+        body,
+      });
+      return { status: response.status, json: (await response.json()) as unknown };
+    };
+
+    const teammate = await createMember(db, orgId, "ic-teammate");
     expect((await disconnect(teammate.id)).status).toBe(404);
     expect(await mailboxStatus(db, box.id)).toBe("active");
 

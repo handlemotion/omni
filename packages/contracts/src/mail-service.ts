@@ -360,6 +360,8 @@ export const GOOGLE_CONNECT_PATH = "/connect/google";
 export const GOOGLE_DISCONNECT_PATH = "/connect/google/disconnect";
 export const MICROSOFT_CONNECT_PATH = "/connect/microsoft";
 export const MICROSOFT_DISCONNECT_PATH = "/connect/microsoft/disconnect";
+export const ICLOUD_CONNECT_PATH = "/connect/icloud";
+export const ICLOUD_DISCONNECT_PATH = "/connect/icloud/disconnect";
 
 export const googleConnectBodySchema = z.object({
   orgId: z.string().min(1),
@@ -427,9 +429,34 @@ export const microsoftConnectResultSchema = googleConnectResultSchema;
 export const microsoftDisconnectBodySchema = googleDisconnectBodySchema;
 export const microsoftDisconnectResultSchema = googleDisconnectResultSchema;
 
+/**
+ * Connect an iCloud Mail account using its Apple Account email and an app-specific password.
+ * `loginEmail` is optional for iCloud+ custom-domain or alias addresses whose Apple Account email
+ * differs from `email`.
+ */
+export const icloudConnectBodySchema = z.object({
+  orgId: z.string().min(1),
+  memberId: z.string().min(1),
+  userId: z.string().min(1).optional(),
+  scopeOrgId: z.string().min(1).optional(),
+  planCaps: z.boolean().optional(),
+  email: z.string().email().max(320),
+  loginEmail: z.string().email().max(320).optional(),
+  /** App-specific password generated at account.apple.com. Never logged. */
+  appPassword: z.string().min(1).max(200),
+  senderName: z.string().trim().min(1).max(80).optional(),
+});
+
+export const icloudConnectResultSchema = googleConnectResultSchema;
+export const icloudDisconnectBodySchema = googleDisconnectBodySchema;
+export const icloudDisconnectResultSchema = googleDisconnectResultSchema;
+
 export type GoogleConnectBody = z.infer<typeof googleConnectBodySchema>;
 export type GoogleConnectResult = z.infer<typeof googleConnectResultSchema>;
 export type GoogleDisconnectBody = z.infer<typeof googleDisconnectBodySchema>;
 export type MicrosoftConnectBody = z.infer<typeof microsoftConnectBodySchema>;
 export type MicrosoftConnectResult = z.infer<typeof microsoftConnectResultSchema>;
 export type MicrosoftDisconnectBody = z.infer<typeof microsoftDisconnectBodySchema>;
+export type IcloudConnectBody = z.infer<typeof icloudConnectBodySchema>;
+export type IcloudConnectResult = z.infer<typeof icloudConnectResultSchema>;
+export type IcloudDisconnectBody = z.infer<typeof icloudDisconnectBodySchema>;

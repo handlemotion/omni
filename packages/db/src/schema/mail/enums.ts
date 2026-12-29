@@ -3,7 +3,13 @@ import { pgEnum } from "drizzle-orm/pg-core";
 
 export const mailboxKind = pgEnum("mailbox_kind", MAILBOX_KINDS);
 
-export const mailProvider = pgEnum("mail_provider", ["purelymail", "gmail", "microsoft", "imap"]);
+export const mailProvider = pgEnum("mail_provider", [
+  "purelymail",
+  "gmail",
+  "microsoft",
+  "icloud",
+  "imap",
+]);
 
 /** What a mailbox copies to its forwarding address. */
 export const forwardScope = pgEnum("forward_scope", ["sent", "conversations", "all"]);

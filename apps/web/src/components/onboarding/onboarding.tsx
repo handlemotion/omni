@@ -389,7 +389,10 @@ function WorkspaceForm(props: { existing?: string; onDone: () => void }) {
 }
 
 const keepsHost = (d: OnboardingDomain) =>
-  d.provider === "imap" || d.provider === "gmail" || d.provider === "microsoft";
+  d.provider === "imap" ||
+  d.provider === "gmail" ||
+  d.provider === "microsoft" ||
+  d.provider === "icloud";
 
 type Host = "google" | "microsoft" | "omni";
 

@@ -1,10 +1,14 @@
 import {
   GOOGLE_CONNECT_PATH,
   GOOGLE_DISCONNECT_PATH,
+  ICLOUD_CONNECT_PATH,
+  ICLOUD_DISCONNECT_PATH,
   MICROSOFT_CONNECT_PATH,
   MICROSOFT_DISCONNECT_PATH,
   googleConnectResultSchema,
   googleDisconnectResultSchema,
+  icloudConnectResultSchema,
+  icloudDisconnectResultSchema,
   microsoftConnectResultSchema,
   microsoftDisconnectResultSchema,
 } from "@omni/contracts";
@@ -18,6 +22,7 @@ import { findMember, type AppEnv } from "../context.ts";
 import { apiError, notFound } from "../errors.ts";
 import { callMailService, MailServiceError } from "../mail-service.ts";
 import { limitPerMember } from "../rate-limiter.ts";
+import { zValidator } from "../validator.ts";
 
 interface OAuthProviderSpec {
   id: "google" | "microsoft";
@@ -265,6 +270,39 @@ async function disconnectAccount(c: Context<AppEnv>, spec: OAuthProviderSpec) {
   return c.body(null, 204);
 }
 
+const icloudConnectRequestSchema = z.object({
+  email: z.string().trim().email().max(320),
+  appPassword: z.string().trim().min(1).max(200),
+  loginEmail: z.string().trim().email().max(320).optional(),
+});
+
+async function listIcloudAccounts(c: Context<AppEnv>) {
+  const accounts = await forUser(c.var.db, c.var.user.id, c.var.user.scopeOrgId).icloudAccounts();
+  return c.json({
+    available: true,
+    accounts: accounts.map(({ id, address, status }) => ({
+      mailboxId: id,
+      address,
+      status,
+    })),
+  });
+}
+
+async function disconnectIcloudAccount(c: Context<AppEnv>) {
+  const mailboxId = c.req.param("mailboxId");
+  const account = (
+    await forUser(c.var.db, c.var.user.id, c.var.user.scopeOrgId).icloudAccounts()
+  ).find((m) => m.id === mailboxId);
+  if (!account) notFound();
+  await callMailService(
+    c.var,
+    ICLOUD_DISCONNECT_PATH,
+    { orgId: account.orgId, memberId: account.memberId, mailboxId, userId: c.var.user.id },
+    icloudDisconnectResultSchema,
+  );
+  return c.body(null, 204);
+}
+
 export const connect = new Hono<AppEnv>()
   .get("/google", (c) => listAccounts(c, GOOGLE_SPEC))
   .get("/google/start", limitPerMember("provision"), (c) => startConnect(c, GOOGLE_SPEC))
@@ -277,4 +315,36 @@ export const connect = new Hono<AppEnv>()
   .get("/microsoft/callback", limitPerMember("provision"), (c) => handleCallback(c, MICROSOFT_SPEC))
   .delete("/microsoft/:mailboxId", limitPerMember("provision"), (c) =>
     disconnectAccount(c, MICROSOFT_SPEC),
-  );
+  )
+  .get("/icloud", (c) => listIcloudAccounts(c))
+  .post(
+    "/icloud",
+    limitPerMember("provision"),
+    zValidator("json", icloudConnectRequestSchema),
+    async (c) => {
+      const { email, appPassword, loginEmail } = c.req.valid("json");
+      const member = c.var.member;
+      await advanceOrgSetup(c.var.db, member.orgId, "created");
+      const connected = await callMailService(
+        c.var,
+        ICLOUD_CONNECT_PATH,
+        {
+          orgId: member.orgId,
+          memberId: member.id,
+          userId: c.var.user.id,
+          ...(c.var.user.scopeOrgId ? { scopeOrgId: c.var.user.scopeOrgId } : {}),
+          ...(c.var.config.auth.billing ? { planCaps: true } : {}),
+          email,
+          appPassword,
+          ...(loginEmail ? { loginEmail } : {}),
+        },
+        icloudConnectResultSchema,
+      );
+      const landed = connected.orgId ?? member.orgId;
+      if (landed === member.orgId) {
+        await advanceOrgSetup(c.var.db, member.orgId, "mailboxes_created");
+      }
+      return c.json(connected, connected.created ? 201 : 200);
+    },
+  )
+  .delete("/icloud/:mailboxId", limitPerMember("provision"), (c) => disconnectIcloudAccount(c));

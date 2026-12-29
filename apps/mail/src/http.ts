@@ -15,6 +15,13 @@ import {
   microsoftConnectBodySchema,
   type MicrosoftDisconnectBody,
   microsoftDisconnectBodySchema,
+  ICLOUD_CONNECT_PATH,
+  ICLOUD_DISCONNECT_PATH,
+  type IcloudConnectBody,
+  type IcloudConnectResult,
+  icloudConnectBodySchema,
+  type IcloudDisconnectBody,
+  icloudDisconnectBodySchema,
   MAILBOX_DISCONNECT_PATH,
   type HostedDisconnectBody,
   hostedDisconnectBodySchema,
@@ -98,6 +105,10 @@ export interface HttpDeps {
   connectMicrosoft?(input: MicrosoftConnectBody): Promise<MicrosoftConnectResult>;
   /** Disconnects a Microsoft / Outlook account. Absent: that route answers 404. */
   disconnectMicrosoft?(input: MicrosoftDisconnectBody): Promise<{ mailboxId: string }>;
+  /** Connects an iCloud Mail account with an app-specific password. Absent: 404. */
+  connectIcloud?(input: IcloudConnectBody): Promise<IcloudConnectResult>;
+  /** Disconnects an iCloud Mail account. Absent: 404. */
+  disconnectIcloud?(input: IcloudDisconnectBody): Promise<{ mailboxId: string }>;
   /** Disconnects any mailbox of an org, keeping its mail at the host. Absent: 404. */
   disconnectMailbox?(input: HostedDisconnectBody): Promise<{ mailboxId: string }>;
   /** Authoritative DNS lookups for domain verification. Absent: that route answers 404. */
@@ -183,6 +194,12 @@ export function createApp(deps: HttpDeps) {
     MICROSOFT_DISCONNECT_PATH,
     microsoftDisconnectBodySchema,
     deps.disconnectMicrosoft?.bind(deps),
+  );
+  signedRoute(ICLOUD_CONNECT_PATH, icloudConnectBodySchema, deps.connectIcloud?.bind(deps));
+  signedRoute(
+    ICLOUD_DISCONNECT_PATH,
+    icloudDisconnectBodySchema,
+    deps.disconnectIcloud?.bind(deps),
   );
   signedRoute(
     MAILBOX_DISCONNECT_PATH,
