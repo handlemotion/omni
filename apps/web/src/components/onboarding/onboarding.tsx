@@ -1,5 +1,6 @@
 import type { DnsRecord, Onboarding as OnboardingStatus, OnboardingDomain } from "@omni/client";
 import { Cloudflare, Google, MicrosoftOutlook } from "@ridemountainpig/svgl-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Key } from "react-aria-components";
@@ -72,10 +73,12 @@ import {
   watchDomain,
   type OnboardingPage,
 } from "@/lib/onboarding";
+import { keys as queryKeys } from "@/lib/query-keys";
 import { useRealtimeConnection } from "@/hooks/use-realtime";
 import { useSession, useSignOut } from "@/hooks/use-session";
 
 export function Onboarding() {
+  const client = useQueryClient();
   const status = useOnboarding();
   const google = useGoogleAccounts();
   const microsoft = useMicrosoftAccounts();
@@ -92,7 +95,9 @@ export function Onboarding() {
   const domains = data?.domains ?? [];
   const domain = domains.find((d) => d.id === domainId) ?? domains.at(-1);
   const finish = useFinish();
-  const index = pages.indexOf(page);
+  const blockedByPlan = resuming && !!data && pages.includes("Plan") && !pageDone("Plan", data);
+  const currentPage: OnboardingPage = blockedByPlan && page !== "Workspace" ? "Plan" : page;
+  const index = pages.indexOf(currentPage);
   const next = () => {
     const after = pages[index + 1];
     if (after) setPage(after);
@@ -112,9 +117,9 @@ export function Onboarding() {
   };
 
   return (
-    <OnboardingPage pages={pages} current={page} onBack={back}>
+    <OnboardingPage pages={pages} current={currentPage} onBack={back}>
       <Step
-        page={page}
+        page={currentPage}
         data={data}
         domain={domain}
         googleAvailable={google.data?.available === true}
@@ -125,7 +130,12 @@ export function Onboarding() {
         workspaceName={resuming ? status.data?.organization?.name : undefined}
         onWorkspace={() => {
           setResuming(true);
-          next();
+          const fresh =
+            client.getQueryData<OnboardingStatus>(queryKeys.onboarding()) ?? status.data;
+          const freshPages = onboardingPages(fresh);
+          const after = freshPages[freshPages.indexOf(currentPage) + 1];
+          if (after) setPage(after);
+          else finish.run();
         }}
         onDomain={chooseDomain}
         onDone={next}
