@@ -8,6 +8,7 @@ import {
 } from "../../../../hooks/use-settings.ts";
 import { billingQuery } from "../../../../lib/billing.ts";
 import { googleAccountsQuery } from "../../../../lib/google-connection.ts";
+import { icloudAccountsQuery } from "../../../../lib/icloud-connection.ts";
 import { microsoftAccountsQuery } from "../../../../lib/microsoft-connection.ts";
 import { signInEmailsQuery } from "../../../../lib/sign-in-emails.ts";
 
@@ -30,6 +31,7 @@ export const Route = createFileRoute("/_authed/$workspace/settings/$page")({
       return Promise.all([
         context.queryClient.ensureQueryData(googleAccountsQuery()),
         context.queryClient.ensureQueryData(microsoftAccountsQuery()),
+        context.queryClient.ensureQueryData(icloudAccountsQuery()),
         context.queryClient.ensureQueryData(signInEmailsQuery()),
       ]);
   },

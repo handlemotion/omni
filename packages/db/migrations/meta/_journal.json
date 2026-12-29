@@ -680,6 +680,13 @@
       "when": 1798497430210,
       "tag": "0096_organic_harrier",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1798517898392,
+      "tag": "0097_odd_vampiro",
+      "breakpoints": true
     }
   ]
 }

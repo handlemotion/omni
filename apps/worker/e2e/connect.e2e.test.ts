@@ -27,13 +27,29 @@ let worker: Awaited<ReturnType<typeof startWorker>>;
 beforeAll(async () => {
   database = await createTestDatabase();
   mailService = await startMailServiceEndpoint(async ({ path, body }) => {
-    if (path === "/connect/google/disconnect" || path === "/connect/microsoft/disconnect") {
+    if (
+      path === "/connect/google/disconnect" ||
+      path === "/connect/microsoft/disconnect" ||
+      path === "/connect/icloud/disconnect"
+    ) {
       return {
         status: 200,
         json: { mailboxId: (JSON.parse(body) as { mailboxId: string }).mailboxId },
       };
     }
-    const { code, orgId, memberId, userId } = JSON.parse(body) as Record<string, string>;
+    const { code, email, appPassword, orgId, memberId, userId } = JSON.parse(body) as Record<
+      string,
+      string
+    >;
+    if (path === "/connect/icloud") {
+      if (appPassword === "bad-pass") {
+        return { status: 422, json: { error: "IMAP login to imap.mail.me.com failed: bad auth" } };
+      }
+      return {
+        status: 200,
+        json: { mailboxId: "mbx_icloud_connected", address: email!, created: true },
+      };
+    }
     if (path === "/connect/microsoft") {
       if (code === "taken-code") {
         return { status: 409, json: { error: "That Outlook account is connected elsewhere." } };
@@ -113,7 +129,7 @@ function api(path: string, cookie: string, init: RequestInit = {}) {
   return fetch(new URL(`/api${path}`, worker.url), {
     ...init,
     redirect: "manual",
-    headers: { cookie, origin: WEB_ORIGIN },
+    headers: { cookie, origin: WEB_ORIGIN, ...(init.headers as Record<string, string>) },
   });
 }
 
@@ -562,6 +578,73 @@ describe("connecting and disconnecting a Microsoft account", () => {
       memberId: msUser.member.id,
       mailboxId: outlook.id,
       userId: msUser.member.userId,
+    });
+  });
+});
+
+describe("connecting and disconnecting an iCloud account", () => {
+  test("iCloud connect, error forwarding, listing, and disconnect", async () => {
+    const icloudUser = await signedInMember("ic@connect.test");
+    const badRes = await api("/connect/icloud", icloudUser.session, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "ana@icloud.com", appPassword: "bad-pass" }),
+    });
+    expect(badRes.status).toBe(422);
+
+    const before = mailService.requests.length;
+    const okRes = await api("/connect/icloud", icloudUser.session, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "ana@icloud.com", appPassword: "abcd-efgh-ijkl-mnop" }),
+    });
+    expect(okRes.status).toBe(201);
+    expect(await okRes.json()).toEqual({
+      mailboxId: "mbx_icloud_connected",
+      address: "ana@icloud.com",
+      created: true,
+    });
+    const [sent] = (await mailService.waitFor(before + 1)).slice(before);
+    expect(sent!.path).toBe("/connect/icloud");
+    expect(sent!.verified.ok).toBe(true);
+    expect(JSON.parse(sent!.body)).toMatchObject({
+      orgId: icloudUser.org.id,
+      memberId: icloudUser.member.id,
+      userId: icloudUser.member.userId,
+      email: "ana@icloud.com",
+      appPassword: "abcd-efgh-ijkl-mnop",
+    });
+
+    const icloudBox = await createMailbox(
+      database.db,
+      icloudUser.org.id,
+      "ana@icloud.com",
+      "personal",
+    );
+    await database.db
+      .update(schema.mailboxes)
+      .set({ provider: "icloud" })
+      .where(eq(schema.mailboxes.id, icloudBox.id));
+    await grant(database.db, icloudUser.org.id, icloudBox.id, icloudUser.member.id);
+
+    const listed = await (await api("/connect/icloud", icloudUser.session)).json();
+    expect(listed).toEqual({
+      available: true,
+      accounts: [{ mailboxId: icloudBox.id, address: "ana@icloud.com", status: "active" }],
+    });
+
+    const disconnectAt = mailService.requests.length;
+    expect(
+      (await api(`/connect/icloud/${icloudBox.id}`, icloudUser.session, { method: "DELETE" }))
+        .status,
+    ).toBe(204);
+    const [disconnected] = (await mailService.waitFor(disconnectAt + 1)).slice(disconnectAt);
+    expect(disconnected!.path).toBe("/connect/icloud/disconnect");
+    expect(JSON.parse(disconnected!.body)).toEqual({
+      orgId: icloudUser.org.id,
+      memberId: icloudUser.member.id,
+      mailboxId: icloudBox.id,
+      userId: icloudUser.member.userId,
     });
   });
 });

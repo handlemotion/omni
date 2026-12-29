@@ -975,8 +975,24 @@ test("google accounts: only personal Gmail the grantees can see, scoped sessions
   expect(ids(await forUser(db, dan.userId, company.id).microsoftAccounts())).toEqual([]);
   expect(ids(await forMember(db, dan.id).microsoftAccounts())).toEqual([outlookBox!.id]);
 
+  expect(await forUser(db, dan.userId).icloudAccounts()).toEqual([]);
+  const [icloudBox] = await db
+    .insert(schemaMailboxes)
+    .values({
+      orgId: personal.id,
+      address: "dan@icloud.test",
+      kind: "personal",
+      provider: "icloud",
+      credentialsEnc: "x",
+    })
+    .returning();
+  await grant(db, personal.id, icloudBox!.id, dan.id);
+  expect(ids(await forUser(db, dan.userId).icloudAccounts())).toEqual([icloudBox!.id]);
+  expect(ids(await forUser(db, dan.userId, company.id).icloudAccounts())).toEqual([]);
+  expect(ids(await forMember(db, dan.id).icloudAccounts())).toEqual([icloudBox!.id]);
+
   expect(ids(await forUser(db, dan.userId).listMailboxes())).toEqual(
-    [mine.id, work.id, sharedBox.id, outlookBox!.id].sort(),
+    [mine.id, work.id, sharedBox.id, outlookBox!.id, icloudBox!.id].sort(),
   );
   expect(ids(await forUser(db, dan.userId, company.id).listMailboxes())).toEqual(
     [work.id, sharedBox.id].sort(),

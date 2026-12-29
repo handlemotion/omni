@@ -162,6 +162,14 @@ export function findMicrosoftMailboxes(db: Db, address: string) {
     .where(and(eq(mailboxes.provider, "microsoft"), eq(mailboxes.address, address)));
 }
 
+/** iCloud mailboxes at `address` in any workspace: one iCloud account syncs into one place. */
+export function findIcloudMailboxes(db: Db, address: string) {
+  return db
+    .select({ id: mailboxes.id, orgId: mailboxes.orgId })
+    .from(mailboxes)
+    .where(and(eq(mailboxes.provider, "icloud"), eq(mailboxes.address, address)));
+}
+
 /** A mailbox with what disconnecting it needs, scoped to its org; null when it is not there. */
 export async function findOrgMailboxById(db: Db, orgId: string, mailboxId: string) {
   const [row] = await db

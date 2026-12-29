@@ -167,7 +167,7 @@ export async function claimDomain(
   deps: DomainDeps,
   member: { id: string; orgId: string },
   domain: string,
-  host?: "gmail" | "microsoft",
+  host?: "gmail" | "microsoft" | "icloud",
 ) {
   const { db } = deps;
   const conflict = await conflictingLock(db, member.orgId, domain);
@@ -180,7 +180,7 @@ export async function claimDomain(
     });
   }
   const provision =
-    host === "gmail" || host === "microsoft"
+    host === "gmail" || host === "microsoft" || host === "icloud"
       ? { provider: host }
       : await callMailService(
           deps,
@@ -298,7 +298,7 @@ export const checkDomain: (
 };
 
 async function addAtProvider(deps: DomainDeps, claim: DomainClaim | null, lock: MailDomain) {
-  if (lock.provider === "gmail" || lock.provider === "microsoft") {
+  if (lock.provider === "gmail" || lock.provider === "microsoft" || lock.provider === "icloud") {
     const result: { setup: DomainSetup; addError?: string } = {
       setup: { claim, lock } as DomainSetup,
     };

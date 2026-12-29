@@ -1,4 +1,4 @@
-import { Google, MicrosoftOutlook } from "@ridemountainpig/svgl-react";
+import { AppleLight, Google, MicrosoftOutlook } from "@ridemountainpig/svgl-react";
 import { useEffect, useRef, useState } from "react";
 import { Skeleton } from "skullet/react";
 import {
@@ -15,32 +15,33 @@ import { useLabelMailbox, useSenderName, useYourMailboxes } from "@/hooks/use-ma
 import { useOnboarding } from "@/hooks/use-onboarding.ts";
 import { useMember } from "@/hooks/use-session.ts";
 import { useSignInEmails } from "@/hooks/use-sign-in-emails.ts";
-import { useRemoveInbox } from "@/hooks/use-workspace-admin.ts";
 import {
   useConnectGoogle,
-  useDisconnectGoogle,
   useGoogleAccounts,
   useGoogleReturn,
 } from "@/hooks/use-google-connection";
+import { useIcloudAccounts } from "@/hooks/use-icloud-connection";
 import {
   useConnectMicrosoft,
-  useDisconnectMicrosoft,
   useMicrosoftAccounts,
   useMicrosoftReturn,
 } from "@/hooks/use-microsoft-connection";
 import { googleErrorText } from "@/lib/google-connection";
 import { microsoftErrorText } from "@/lib/microsoft-connection";
+import { ConnectIcloudDialog } from "./connect-icloud-dialog";
+import { DeleteInboxDialog, type DeletingInbox } from "./delete-inbox-dialog";
 import { SettingsAddRow } from "./kit/settings-add-row";
 import { SettingsGroup, SettingsSection } from "./kit/settings-layout";
 import { SettingsRow } from "./kit/settings-row";
 import { SettingsRowMenu } from "./kit/settings-row-menu";
-import { SettingsConfirmDialog, SettingsRenameDialog } from "./kit/settings-stacked-dialog";
+import { SettingsRenameDialog } from "./kit/settings-stacked-dialog";
 import { SettingsToggleRow } from "./kit/settings-toggle-row";
 import { useOwnInboxCreation } from "./new-mailbox-dialog";
 import { isManager } from "./workspace-pages";
 
 const GMAIL_DOMAINS = new Set(["gmail.com", "googlemail.com"]);
 const OUTLOOK_DOMAINS = new Set(["outlook.com", "hotmail.com", "live.com", "msn.com"]);
+const ICLOUD_DOMAINS = new Set(["icloud.com", "me.com", "mac.com"]);
 
 const STATUS: Record<string, string> = {
   pending: "Starting to sync",
@@ -49,11 +50,11 @@ const STATUS: Record<string, string> = {
   disabled: "Paused",
 };
 
-/** An inbox you have, or a Google or Outlook address that could be one. */
+/** An inbox you have, or a Google, Outlook or iCloud address that could be one. */
 export interface InboxRow {
   address: string;
-  kind: "google" | "microsoft" | "hosted";
-  /** Set once it syncs; a Google or Outlook address without one is off. */
+  kind: "google" | "microsoft" | "icloud" | "hosted";
+  /** Set once it syncs; a Google, Outlook or iCloud address without one is off. */
   mailboxId?: string;
   status?: string;
 }
@@ -80,34 +81,53 @@ export function useMicrosoftDomains() {
   );
 }
 
+/** Workspace domains whose mail stays at iCloud+, so their addresses are iCloud accounts. */
+export function useIcloudDomains() {
+  const onboarding = useOnboarding();
+  return new Set(
+    onboarding.data?.domains
+      .filter((d) => d.provider === "icloud")
+      .map((d) => d.domain.toLowerCase()),
+  );
+}
+
 export const isGoogleAddress = (address: string, googleDomains: Set<string>) =>
   GMAIL_DOMAINS.has(domainOf(address)) || googleDomains.has(domainOf(address));
 
 export const isMicrosoftAddress = (address: string, microsoftDomains: Set<string>) =>
   OUTLOOK_DOMAINS.has(domainOf(address)) || microsoftDomains.has(domainOf(address));
 
+export const isIcloudAddress = (address: string, icloudDomains: Set<string>) =>
+  ICLOUD_DOMAINS.has(domainOf(address)) || icloudDomains.has(domainOf(address));
+
 /**
- * Connected Google and Outlook inboxes, then your sign-in addresses at Google or Microsoft
+ * Connected Google, Outlook and iCloud inboxes, then your sign-in addresses at those providers
  * as inboxes switched off, then inboxes Wok hosts for you here.
  */
 export function inboxRows(input: {
   google: { mailboxId: string; address: string; status: string }[];
   microsoft?: { mailboxId: string; address: string; status: string }[];
+  icloud?: { mailboxId: string; address: string; status: string }[];
   signIn: string[];
   googleDomains: Set<string>;
   microsoftDomains?: Set<string>;
+  icloudDomains?: Set<string>;
   googleReady?: boolean;
   microsoftReady?: boolean;
+  icloudReady?: boolean;
   hosted: { id: string; address: string; status: string }[];
 }) {
   const rows: InboxRow[] = [
     ...input.google.map((g) => ({ ...g, kind: "google" as const })),
     ...(input.microsoft ?? []).map((m) => ({ ...m, kind: "microsoft" as const })),
+    ...(input.icloud ?? []).map((i) => ({ ...i, kind: "icloud" as const })),
   ];
   const seen = new Set(rows.map((row) => row.address.toLowerCase()));
   const googleReady = input.googleReady ?? true;
   const microsoftReady = input.microsoftReady ?? false;
+  const icloudReady = input.icloudReady ?? true;
   const microsoftDomains = input.microsoftDomains ?? new Set<string>();
+  const icloudDomains = input.icloudDomains ?? new Set<string>();
   for (const address of input.signIn) {
     if (seen.has(address.toLowerCase())) continue;
     if (googleReady && isGoogleAddress(address, input.googleDomains)) {
@@ -116,6 +136,9 @@ export function inboxRows(input: {
     } else if (microsoftReady && isMicrosoftAddress(address, microsoftDomains)) {
       seen.add(address.toLowerCase());
       rows.push({ address, kind: "microsoft" });
+    } else if (icloudReady && isIcloudAddress(address, icloudDomains)) {
+      seen.add(address.toLowerCase());
+      rows.push({ address, kind: "icloud" });
     }
   }
   for (const box of input.hosted) {
@@ -147,25 +170,23 @@ function useOAuthReturnToasts() {
   }, [google, microsoft]);
 }
 
-type DeletingInbox = {
-  mailboxId: string;
-  address: string;
-  kind: "google" | "microsoft" | "hosted";
-};
-
 function useInboxRows() {
   const { member } = useMember();
   const google = useGoogleAccounts();
   const microsoft = useMicrosoftAccounts();
+  const icloud = useIcloudAccounts();
   const emails = useSignInEmails();
   const mailboxes = useMailboxes();
   const googleDomains = useGoogleDomains();
   const microsoftDomains = useMicrosoftDomains();
+  const icloudDomains = useIcloudDomains();
   const googleReady = google.data?.available !== false;
   const microsoftReady = microsoft.data?.available === true;
+  const icloudReady = icloud.data?.available ?? true;
   const connected = new Set([
     ...(google.data?.accounts.map((a) => a.mailboxId) ?? []),
     ...(microsoft.data?.accounts.map((a) => a.mailboxId) ?? []),
+    ...(icloud.data?.accounts.map((a) => a.mailboxId) ?? []),
   ]);
   const owned = new Set([
     ...connected,
@@ -176,24 +197,35 @@ function useInboxRows() {
       ? inboxRows({
           google: google.data.accounts,
           microsoft: microsoft.data?.accounts ?? [],
+          icloud: icloud.data?.accounts ?? [],
           signIn: emails.data.emails.filter((e) => e.verified).map((e) => e.email),
           googleDomains,
           microsoftDomains,
+          icloudDomains,
           googleReady,
           microsoftReady,
+          icloudReady,
           hosted: mailboxes.data.filter(
             (m) => m.orgId === member.orgId && m.kind === "personal" && !connected.has(m.id),
           ),
         })
       : null;
-  return { rows, owned, googleReady, microsoftReady, canManage: isManager(member.role) };
+  return {
+    rows,
+    owned,
+    googleReady,
+    microsoftReady,
+    icloudReady,
+    canManage: isManager(member.role),
+  };
 }
 
 export function InboxesSection() {
   useOAuthReturnToasts();
-  const { rows, owned, googleReady, microsoftReady, canManage } = useInboxRows();
+  const { rows, owned, googleReady, microsoftReady, icloudReady, canManage } = useInboxRows();
   const connectGoogle = useConnectGoogle("settings");
   const connectMicrosoft = useConnectMicrosoft("settings");
+  const [icloudDialog, setIcloudDialog] = useState<{ initialEmail?: string } | null>(null);
   const own = useOwnInboxCreation();
   const [deleting, setDeleting] = useState<DeletingInbox | null>(null);
   const [labelling, setLabelling] = useState<{ mailboxId: string; label: string } | null>(null);
@@ -234,8 +266,23 @@ export function InboxesSection() {
           <SettingsGroup>
             {list.map((row) => {
               const info = row.mailboxId ? yours.get(row.mailboxId) : undefined;
-              const connect = row.kind === "microsoft" ? connectMicrosoft : connectGoogle;
-              const ready = row.kind === "microsoft" ? microsoftReady : googleReady;
+              const onConnect = () => {
+                if (row.kind === "icloud") setIcloudDialog({ initialEmail: row.address });
+                else if (row.kind === "microsoft") connectMicrosoft.mutate(row.address);
+                else connectGoogle.mutate(row.address);
+              };
+              const ready =
+                row.kind === "icloud"
+                  ? icloudReady
+                  : row.kind === "microsoft"
+                    ? microsoftReady
+                    : googleReady;
+              const reconnecting =
+                row.kind === "microsoft"
+                  ? connectMicrosoft.isPending && connectMicrosoft.variables === row.address
+                  : row.kind === "google"
+                    ? connectGoogle.isPending && connectGoogle.variables === row.address
+                    : false;
               return (
                 <InboxListRow
                   key={row.address}
@@ -245,8 +292,8 @@ export function InboxesSection() {
                   canManage={canManage}
                   owned={!!row.mailboxId && owned.has(row.mailboxId)}
                   providerReady={ready}
-                  reconnecting={connect.isPending && connect.variables === row.address}
-                  onConnect={() => connect.mutate(row.address)}
+                  reconnecting={reconnecting}
+                  onConnect={onConnect}
                   onEditLabel={(mailboxId, label) => setLabelling({ mailboxId, label })}
                   onClearLabel={(mailboxId) => saveLabel(mailboxId, null)}
                   onEditSenderName={(mailboxId, name) => setNaming({ mailboxId, name })}
@@ -270,10 +317,19 @@ export function InboxesSection() {
                 onPress={() => connectMicrosoft.mutate(undefined)}
               />
             )}
+            {icloudReady && (
+              <SettingsAddRow label="Connect iCloud" onPress={() => setIcloudDialog({})} />
+            )}
           </SettingsGroup>
         )}
       </Skeleton>
       {own.dialog}
+      {icloudDialog && (
+        <ConnectIcloudDialog
+          initialEmail={icloudDialog.initialEmail}
+          onClose={() => setIcloudDialog(null)}
+        />
+      )}
       {labelling && (
         <SettingsRenameDialog
           title="Label this inbox"
@@ -318,8 +374,8 @@ function InboxListRow(props: {
 }) {
   const { row, label } = props;
   const mailboxId = row.mailboxId;
-  const isOAuth = row.kind === "google" || row.kind === "microsoft";
-  const canDelete = isOAuth || props.canManage;
+  const isConnected = row.kind !== "hosted";
+  const canDelete = isConnected || props.canManage;
   const menu =
     mailboxId && (props.owned || canDelete) ? (
       <LabelMenu
@@ -331,7 +387,7 @@ function InboxListRow(props: {
         senderName={props.senderName}
         onSenderName={() => props.onEditSenderName(mailboxId, props.senderName ?? "")}
         onClearSenderName={() => props.onClearSenderName(mailboxId)}
-        onReconnect={isOAuth && row.status !== "error" ? props.onConnect : undefined}
+        onReconnect={isConnected && row.status !== "error" ? props.onConnect : undefined}
         onDelete={
           canDelete
             ? () => props.onDelete({ mailboxId, address: row.address, kind: row.kind })
@@ -355,7 +411,7 @@ function InboxListRow(props: {
   return (
     <SettingsToggleRow
       id={`inbox-${row.address}`}
-      icon={row.kind === "microsoft" ? OutlookGlyph : GoogleGlyph}
+      icon={PROVIDER_GLYPH[row.kind]}
       label={row.address}
       hint={label ?? undefined}
       description={mailboxId ? STATUS[row.status ?? ""] : undefined}
@@ -380,57 +436,6 @@ function InboxListRow(props: {
         if (on) props.onConnect();
         else if (mailboxId) props.onDelete({ mailboxId, address: row.address, kind: row.kind });
       }}
-    />
-  );
-}
-
-function DeleteInboxDialog({
-  deleting,
-  onClose,
-}: {
-  deleting: DeletingInbox | null;
-  onClose: () => void;
-}) {
-  const disconnectGoogle = useDisconnectGoogle();
-  const disconnectMicrosoft = useDisconnectMicrosoft();
-  const removeInbox = useRemoveInbox();
-  const isGoogle = deleting?.kind === "google";
-  const isMicrosoft = deleting?.kind === "microsoft";
-  const isOAuth = isGoogle || isMicrosoft;
-  const confirm = () => {
-    if (!deleting) return;
-    const done = {
-      onSuccess: onClose,
-      onError: (error: Error) =>
-        appToast.error(isOAuth ? "Couldn't turn it off" : "Couldn't delete inbox", {
-          description: error.message,
-        }),
-    };
-    if (isGoogle) disconnectGoogle.mutate(deleting.mailboxId, done);
-    else if (isMicrosoft) disconnectMicrosoft.mutate(deleting.mailboxId, done);
-    else removeInbox.mutate(deleting.mailboxId, done);
-  };
-  return (
-    <SettingsConfirmDialog
-      isOpen={deleting !== null}
-      onOpenChange={(open) => !open && onClose()}
-      title={isOAuth ? "Turn off this inbox?" : `Delete ${deleting?.address ?? "inbox"}?`}
-      description={
-        isGoogle
-          ? `Wok stops syncing ${deleting.address} and its threads leave Wok. Your mail stays in Gmail.`
-          : isMicrosoft
-            ? `Wok stops syncing ${deleting.address} and its threads leave Wok. Your mail stays in Outlook.`
-            : `Wok stops syncing ${deleting?.address ?? "it"} and removes its threads from Wok. Your mail stays with your mail host.`
-      }
-      action={isOAuth ? "Turn off" : "Delete inbox"}
-      saving={
-        isGoogle
-          ? disconnectGoogle.isPending
-          : isMicrosoft
-            ? disconnectMicrosoft.isPending
-            : removeInbox.isPending
-      }
-      onConfirm={confirm}
     />
   );
 }
@@ -486,3 +491,13 @@ export function GoogleGlyph(props: { className?: string }) {
 export function OutlookGlyph(props: { className?: string }) {
   return <MicrosoftOutlook aria-hidden className={props.className} />;
 }
+
+export function AppleGlyph(props: { className?: string }) {
+  return <AppleLight aria-hidden fill="currentColor" className={props.className} />;
+}
+
+const PROVIDER_GLYPH = {
+  google: GoogleGlyph,
+  microsoft: OutlookGlyph,
+  icloud: AppleGlyph,
+} as const;
