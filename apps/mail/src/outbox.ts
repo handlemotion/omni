@@ -21,6 +21,7 @@ import {
   type SendFiles,
   type SendPayload,
 } from "./ports.ts";
+import { MICROSOFT_SERVERS } from "./providers/microsoft.ts";
 import { backoffDelay } from "./timing.ts";
 
 /** Retrying cannot help: bad payload, or the folder's UIDVALIDITY moved under the action. */
@@ -273,7 +274,10 @@ export class OutboxExecutor {
 
     await connection.run(async (session) => {
       const sent = await session.ensureFolder("sent", "Sent");
-      if (session.capabilities.gmail) {
+      if (
+        session.capabilities.gmail ||
+        (mailbox.provider === "microsoft" && mailbox.smtp.host === MICROSOFT_SERVERS.smtp.host)
+      ) {
         await session.syncFolder(sent.path);
         return;
       }
@@ -378,7 +382,8 @@ async function smtpSend(mailbox: MailboxConfig, recipients: string[], raw: Buffe
   const { auth } = mailbox;
   const login = await loginFor(mailbox).catch((error: unknown) => {
     if (auth.kind === "oauth2" && auth.token.isRevoked(error)) {
-      throw new PermanentActionError("the Google account's access was revoked: reconnect it");
+      const account = mailbox.provider === "microsoft" ? "Microsoft" : "Google";
+      throw new PermanentActionError(`the ${account} account's access was revoked: reconnect it`);
     }
     throw error;
   });

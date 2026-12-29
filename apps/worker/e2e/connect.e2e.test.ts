@@ -17,6 +17,8 @@ import {
 
 const CLIENT_ID = "e2e-client.apps.googleusercontent.com";
 const REDIRECT_URI = "http://localhost:8787/api/connect/google/callback";
+const MICROSOFT_CLIENT_ID = "e2e-microsoft-client-id";
+const MICROSOFT_REDIRECT_URI = "http://localhost:8787/api/connect/microsoft/callback";
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
 let mailService: Awaited<ReturnType<typeof startMailServiceEndpoint>>;
@@ -25,13 +27,22 @@ let worker: Awaited<ReturnType<typeof startWorker>>;
 beforeAll(async () => {
   database = await createTestDatabase();
   mailService = await startMailServiceEndpoint(async ({ path, body }) => {
-    if (path === "/connect/google/disconnect") {
+    if (path === "/connect/google/disconnect" || path === "/connect/microsoft/disconnect") {
       return {
         status: 200,
         json: { mailboxId: (JSON.parse(body) as { mailboxId: string }).mailboxId },
       };
     }
     const { code, orgId, memberId, userId } = JSON.parse(body) as Record<string, string>;
+    if (path === "/connect/microsoft") {
+      if (code === "taken-code") {
+        return { status: 409, json: { error: "That Outlook account is connected elsewhere." } };
+      }
+      return {
+        status: 200,
+        json: { mailboxId: "mbx_ms_connected", address: "ana@outlook.com", created: true },
+      };
+    }
     if (code === "personal-code") {
       const place = await placeForAddress(database.db, {
         userId: userId!,
@@ -78,8 +89,15 @@ beforeAll(async () => {
   worker = await startWorker({
     databaseUrl: database.url,
     mailServiceUrl: mailService.url,
-    vars: { GOOGLE_CLIENT_ID: CLIENT_ID, WEB_APP_URL: WEB_ORIGIN },
-    secrets: { GOOGLE_CLIENT_SECRET: "e2e-google-secret" },
+    vars: {
+      GOOGLE_CLIENT_ID: CLIENT_ID,
+      MICROSOFT_CLIENT_ID,
+      WEB_APP_URL: WEB_ORIGIN,
+    },
+    secrets: {
+      GOOGLE_CLIENT_SECRET: "e2e-google-secret",
+      MICROSOFT_CLIENT_SECRET: "e2e-microsoft-secret",
+    },
   });
   const system = await createOrg(database.db, "system");
   await createMailbox(database.db, system.id, SYSTEM_MAIL_FROM);
@@ -467,6 +485,83 @@ describe("where a connected account goes", () => {
       orgId: secondOrg.id,
       memberId: secondMember!.id,
       userId: row!.userId,
+    });
+  });
+});
+
+describe("connecting and disconnecting a Microsoft account", () => {
+  test("Microsoft start, callback with PKCE, desktop return, and disconnect match Google", async () => {
+    const msUser = await signedInMember("ms@connect.test");
+    const startRes = await api("/connect/microsoft/start", msUser.session);
+    expect(startRes.status).toBe(302);
+    const consent = new URL(startRes.headers.get("location")!);
+    expect(consent.origin + consent.pathname).toBe(
+      "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+    );
+    const params = consent.searchParams;
+    expect(params.get("client_id")).toBe(MICROSOFT_CLIENT_ID);
+    expect(params.get("redirect_uri")).toBe(MICROSOFT_REDIRECT_URI);
+    expect(params.get("scope")).toBe(
+      "https://outlook.office.com/IMAP.AccessAsUser.All https://outlook.office.com/SMTP.Send offline_access openid email profile",
+    );
+    expect(params.get("code_challenge_method")).toBe("S256");
+    const flow = startRes.headers
+      .getSetCookie()
+      .map((c) => c.split(";")[0]!)
+      .find((c) => c.startsWith("omni_microsoft_connect="))!;
+    expect(flow).toBeDefined();
+    const state = params.get("state")!;
+
+    const before = mailService.requests.length;
+    const cbRes = await api(
+      `/connect/microsoft/callback?${new URLSearchParams({ code: "ms-code", state })}`,
+      `${msUser.session}; ${flow}`,
+    );
+    expect(cbRes.status).toBe(302);
+    const landed = new URL(cbRes.headers.get("location")!);
+    expect(landed.origin + landed.pathname).toBe(`${WEB_ORIGIN}/settings/inboxes`);
+    expect(Object.fromEntries(landed.searchParams)).toEqual({
+      microsoft: "connected",
+      mailboxId: "mbx_ms_connected",
+    });
+    const [sent] = (await mailService.waitFor(before + 1)).slice(before);
+    expect(sent!.path).toBe("/connect/microsoft");
+    expect(sent!.verified.ok).toBe(true);
+    const body = JSON.parse(sent!.body) as Record<string, string>;
+    expect(body).toMatchObject({
+      orgId: msUser.org.id,
+      memberId: msUser.member.id,
+      code: "ms-code",
+      redirectUri: MICROSOFT_REDIRECT_URI,
+    });
+    expect(createHash("sha256").update(body.codeVerifier!).digest("base64url")).toBe(
+      params.get("code_challenge"),
+    );
+
+    const outlook = await createMailbox(database.db, msUser.org.id, "ms@outlook.com", "personal");
+    await database.db
+      .update(schema.mailboxes)
+      .set({ provider: "microsoft" })
+      .where(eq(schema.mailboxes.id, outlook.id));
+    await grant(database.db, msUser.org.id, outlook.id, msUser.member.id);
+
+    const listed = await (await api("/connect/microsoft", msUser.session)).json();
+    expect(listed).toEqual({
+      available: true,
+      accounts: [{ mailboxId: outlook.id, address: "ms@outlook.com", status: "active" }],
+    });
+
+    const disconnectAt = mailService.requests.length;
+    expect(
+      (await api(`/connect/microsoft/${outlook.id}`, msUser.session, { method: "DELETE" })).status,
+    ).toBe(204);
+    const [disconnected] = (await mailService.waitFor(disconnectAt + 1)).slice(disconnectAt);
+    expect(disconnected!.path).toBe("/connect/microsoft/disconnect");
+    expect(JSON.parse(disconnected!.body)).toEqual({
+      orgId: msUser.org.id,
+      memberId: msUser.member.id,
+      mailboxId: outlook.id,
+      userId: msUser.member.userId,
     });
   });
 });

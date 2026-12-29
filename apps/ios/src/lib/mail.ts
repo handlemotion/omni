@@ -14,12 +14,13 @@ import {
   type SearchResult,
   type Thread,
   type ThreadPage,
+  type ThreadSummary,
   ApiError,
   isAuthError,
   opensFull,
   WARM_NEWEST,
 } from "@omni/client";
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import type { SymbolName } from "./symbols.ts";
 import { api, call, inWorkspace } from "./api.ts";
 import { keys } from "./query-keys.ts";
@@ -141,15 +142,52 @@ export const useSearch = (q: string) =>
     placeholderData: (previous) => previous,
   });
 
+const THREAD_STALE_MS = 5 * 60_000;
+const WARM_CONCURRENCY = 2;
+const WARM_DELAY_MS = 120;
+
+function seedMessageHtml(client: QueryClient, thread: Thread) {
+  for (const message of thread.messages) {
+    if (typeof message.html === "string") {
+      client.setQueryData(messageHtmlQuery(thread.id, message.id).queryKey, message.html);
+    }
+  }
+}
+
 /** A thread with every message, each with only what its sender newly wrote. */
 export const threadQuery = (threadId: string) =>
   queryOptions({
     queryKey: keys.thread(threadId),
-    queryFn: ({ signal }) =>
-      call(api.threads[":id"].$get({ param: { id: threadId } }, { init: { signal } })),
+    staleTime: THREAD_STALE_MS,
+    queryFn: async ({ signal, client }) => {
+      const thread = await call(
+        api.threads[":id"].$get(
+          { param: { id: threadId }, query: { includeHtml: "true" } },
+          { init: { signal } },
+        ),
+      );
+      seedMessageHtml(client, thread);
+      return thread;
+    },
   });
 
 export const useThread = (threadId: string) => useQuery(threadQuery(threadId));
+
+/** Finds a thread's list summary already cached in memory, so opening a cold thread draws its header at once. */
+export function useThreadSummary(threadId: string) {
+  const client = useQueryClient();
+  return useMemo(() => {
+    for (const [, data] of client.getQueriesData<InfiniteData<ThreadPage>>({
+      queryKey: ["threads"],
+    })) {
+      for (const page of data?.pages ?? []) {
+        const found = page.threads.find((item) => item.id === threadId);
+        if (found) return found;
+      }
+    }
+    return undefined as ThreadSummary | undefined;
+  }, [client, threadId]);
+}
 
 /** One message's sanitized HTML, as the Worker serves it for a sandboxed view. */
 export const messageHtmlQuery = (threadId: string, messageId: string) =>
@@ -169,29 +207,66 @@ export const messageHtmlQuery = (threadId: string, messageId: string) =>
 export const useMessageHtml = (threadId: string, messageId: string) =>
   useQuery(messageHtmlQuery(threadId, messageId));
 
-const PREFETCH_FRESH = 30_000;
+function warmOneThread(client: QueryClient, threadId: string) {
+  return client.fetchQuery({ ...threadQuery(threadId), staleTime: THREAD_STALE_MS }).then(
+    (thread) => {
+      for (const message of thread.messages.slice(-WARM_NEWEST)) {
+        if (opensFull(message) && message.html === undefined) {
+          void client.prefetchQuery(messageHtmlQuery(threadId, message.id));
+        }
+      }
+      return undefined;
+    },
+    () => undefined,
+  );
+}
 
 /**
- * Warms a thread before it opens, as the web does on hover: its messages, then the HTML of its
- * newest messages that open full, so the conversation renders whole instead of waiting on a
- * second round trip once it arrives. Called as a row is pressed.
+ * Warms a thread before it opens, as the web does on hover: its messages and inlined HTML (or a
+ * fallback HTML fetch for oversized messages), so the conversation renders whole at once.
  */
 export function usePrefetchThread() {
   const client = useQueryClient();
-  return useCallback(
-    (threadId: string) =>
-      void client.fetchQuery({ ...threadQuery(threadId), staleTime: PREFETCH_FRESH }).then(
-        (thread) => {
-          for (const message of thread.messages.slice(-WARM_NEWEST)) {
-            if (opensFull(message))
-              void client.prefetchQuery(messageHtmlQuery(threadId, message.id));
-          }
-          return undefined;
-        },
-        () => undefined,
-      ),
-    [client],
-  );
+  return useCallback((threadId: string) => void warmOneThread(client, threadId), [client]);
+}
+
+function needsWarming(client: QueryClient, threadId: string) {
+  const state = client.getQueryState(keys.thread(threadId));
+  if (!state) return true;
+  if (state.fetchStatus === "fetching") return false;
+  if (state.data === undefined || state.isInvalidated) return true;
+  return Date.now() - state.dataUpdatedAt >= THREAD_STALE_MS;
+}
+
+/**
+ * Quietly warms visible threads after the list settles, with bounded concurrency, so tapping an
+ * email opens from cache instead of waiting on the network.
+ */
+export function useWarmThreads(threadIds: readonly string[]) {
+  const client = useQueryClient();
+  const key = threadIds.join(",");
+  useEffect(() => {
+    if (!key) return;
+    const stop = { active: true };
+    const ids = key.split(",");
+    const timer = setTimeout(() => {
+      const queue = ids.filter((id) => needsWarming(client, id));
+      if (queue.length === 0) return;
+      let cursor = 0;
+      const run = async () => {
+        while (stop.active && cursor < queue.length) {
+          const id = queue[cursor++];
+          if (id) await warmOneThread(client, id);
+        }
+      };
+      const workers = Math.min(WARM_CONCURRENCY, queue.length);
+      for (let i = 0; i < workers; i++) void run();
+    }, WARM_DELAY_MS);
+    return () => {
+      stop.active = false;
+      clearTimeout(timer);
+    };
+  }, [client, key]);
 }
 
 /** One queue for every thread action, opening's mark-read included, so they land in order. */
@@ -208,13 +283,14 @@ export const MAIL_ACTIONS_KEY = ["mail-actions"] as const;
  */
 export function settleMailAction(
   client: QueryClient,
-  options: { threadId?: string; refetchLists?: boolean } = {},
+  options: { threadId?: string; refetchLists?: boolean; refetchThread?: boolean } = {},
 ) {
   void client.invalidateQueries({ queryKey: keys.counts() });
   if (client.isMutating({ mutationKey: MAIL_ACTIONS_KEY }) > 1) return;
   const refetchType = options.refetchLists === false ? "none" : "active";
   void client.invalidateQueries({ queryKey: ["threads"], refetchType });
   void client.invalidateQueries({ queryKey: ["search"], refetchType });
+  if (options.refetchThread === false) return;
   if (options.threadId) {
     void client.invalidateQueries({ queryKey: keys.thread(options.threadId), exact: true });
     return;
@@ -295,8 +371,12 @@ export function useMarkRead() {
         for (const [key, data] of context.snapshot) client.setQueryData(key, data);
       }
     },
-    onSettled: (_data, _error, { threadId }) =>
-      settleMailAction(client, { threadId, refetchLists: false }),
+    onSettled: (_data, error, { threadId }) =>
+      settleMailAction(client, {
+        threadId,
+        refetchLists: false,
+        refetchThread: Boolean(error),
+      }),
   });
   const { mutate } = mutation;
   return useMemo(

@@ -343,7 +343,7 @@ test("a draft opens with what it holds, and sending it takes it out of Drafts", 
 });
 
 test("a conversation opens, and is marked read, while the phone wrongly says it is offline", async () => {
-  const page = await open("/mail", LONG.sender);
+  const page = await open("/mail?page=trash", "Trash is empty");
   try {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Network.enable");
@@ -355,8 +355,12 @@ test("a conversation opens, and is marked read, while the phone wrongly says it 
     });
     await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false);
     let failedOnce = false;
-    await page.route("**/api/threads/*", async (route) => {
-      if (!failedOnce && route.request().method() === "GET") {
+    await page.route("**/api/threads**", async (route) => {
+      if (
+        !failedOnce &&
+        route.request().method() === "GET" &&
+        route.request().url().includes(`/api/threads/${seeded.plainThreadId}`)
+      ) {
         failedOnce = true;
         await route.fulfill({ status: 503, contentType: "application/json", body: "{}" });
         return;
@@ -367,10 +371,54 @@ test("a conversation opens, and is marked read, while the phone wrongly says it 
       (response) => response.request().method() === "PATCH" && response.url().endsWith("/state"),
     );
     read.catch(() => undefined);
+    await press(page, "Menu");
+    await press(page, "Inbox");
+    await page
+      .getByText("No name, no spaces", { exact: true })
+      .first()
+      .waitFor({ timeout: 10_000 });
     await page.getByText("No name, no spaces", { exact: true }).first().dispatchEvent("click");
     await page.getByText(LONG.url, { exact: true }).last().waitFor({ timeout: 10_000 });
     expect(failedOnce).toBe(true);
     expect((await read).ok()).toBe(true);
+  } finally {
+    await page.close();
+  }
+});
+
+test("visible inbox conversations warm ahead of a tap and open without refetching on mark-read", async () => {
+  await database.db.delete(schema.threadState);
+  const page = await context.newPage();
+  try {
+    const warmed = page.waitForResponse(
+      (response) =>
+        response.request().method() === "GET" &&
+        response.url().includes(`/api/threads/${seeded.threadId}`) &&
+        response.url().includes("includeHtml=true") &&
+        response.ok(),
+    );
+    await page.goto(`${app.origin}/mail`, { waitUntil: "domcontentloaded" });
+    await page.getByText(LONG.sender, { exact: true }).first().waitFor({ timeout: 10_000 });
+    await warmed;
+
+    let fetchesAfterWarm = 0;
+    page.on("request", (request) => {
+      if (request.method() === "GET" && request.url().includes(`/api/threads/${seeded.threadId}`)) {
+        fetchesAfterWarm += 1;
+      }
+    });
+    const read = page.waitForResponse(
+      (response) => response.request().method() === "PATCH" && response.url().endsWith("/state"),
+    );
+    const counts = page.waitForResponse(
+      (response) => response.request().method() === "GET" && response.url().includes("/api/counts"),
+    );
+    await page.getByText(LONG.subject, { exact: true }).first().dispatchEvent("click");
+    const firstAttachment = LONG.attachments[0] ?? "";
+    await page.getByText(firstAttachment, { exact: true }).first().waitFor({ timeout: 5_000 });
+    expect((await read).ok()).toBe(true);
+    expect((await counts).ok()).toBe(true);
+    expect(fetchesAfterWarm).toBe(0);
   } finally {
     await page.close();
   }

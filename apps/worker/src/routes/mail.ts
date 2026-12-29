@@ -11,7 +11,7 @@ import {
   type MemberQueries,
 } from "@omni/db";
 import { threadLaneBodySchema, type ThreadLaneResponse } from "@omni/contracts";
-import { addedParticipants, messageDisplay } from "@omni/mail-core/display";
+import { addedParticipants, messageDisplay, opensFull, WARM_NEWEST } from "@omni/mail-core/display";
 import { unsubscribeMethod } from "@omni/mail-core/unsubscribe";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
@@ -101,6 +101,11 @@ const searchQuery = z.object({
 
 const stateBody = z.object({ read: z.boolean() });
 
+const threadQuery = z.object({ includeHtml: flag });
+
+const MAX_INLINE_HTML_BYTES = 256 * 1024;
+const MAX_TOTAL_INLINE_HTML_BYTES = 512 * 1024;
+
 const moveBody = z.object({ destination: z.string().min(1).max(1000) });
 
 /** Outbox keys are namespaced by member so one member's key can never reach another's action. */
@@ -175,7 +180,11 @@ export async function enqueuePerFolder(
 
 type FullThread = NonNullable<Awaited<ReturnType<MemberQueries["getThread"]>>>;
 
-function threadResponse(thread: FullThread, memberId: string) {
+function threadResponse(
+  thread: FullThread,
+  memberId: string,
+  inlinedHtml?: ReadonlyMap<string, string>,
+) {
   const self = thread.mailboxAddress.toLowerCase();
   const added = addedParticipants(thread.messages);
   return {
@@ -194,6 +203,7 @@ function threadResponse(thread: FullThread, memberId: string) {
       const unsubscribe = fromTeam
         ? null
         : unsubscribeMethod(listUnsubscribe, listUnsubscribeOneClick);
+      const html = inlinedHtml?.get(message.id);
       return {
         ...message,
         unsubscribe: unsubscribe && {
@@ -206,11 +216,47 @@ function threadResponse(thread: FullThread, memberId: string) {
           fromTeam && (thread.mailboxKind === "personal" || message.sentByMemberId === memberId),
         display: messageDisplay(message.cleanText),
         hasHtml: htmlR2Key !== null,
+        ...(html !== undefined ? { html } : {}),
         addedParticipants: added[i] ?? [],
         attachments: attachments.map(({ r2Key: _key, ...file }) => file),
       };
     }),
   };
+}
+
+async function inlineNewestHtml(bucket: R2Bucket, thread: FullThread) {
+  const self = thread.mailboxAddress.toLowerCase();
+  const candidates = thread.messages.slice(-WARM_NEWEST).filter(
+    (message): message is typeof message & { htmlR2Key: string } =>
+      message.htmlR2Key !== null &&
+      opensFull({
+        hasHtml: true,
+        cleanText: message.cleanText,
+        fromTeam: message.fromAddress.toLowerCase() === self,
+        remoteImageCount: message.remoteImageCount,
+      }),
+  );
+  if (candidates.length === 0) return undefined;
+  const loaded = await Promise.all(
+    candidates.map(async (message) => {
+      const object = await bucket.get(message.htmlR2Key);
+      if (!object) return null;
+      if (object.size > MAX_INLINE_HTML_BYTES) {
+        await object.body?.cancel();
+        return null;
+      }
+      return { id: message.id, size: object.size, html: await object.text() };
+    }),
+  );
+  const inlined = new Map<string, string>();
+  let total = 0;
+  for (let i = loaded.length - 1; i >= 0; i--) {
+    const item = loaded[i];
+    if (!item || total + item.size > MAX_TOTAL_INLINE_HTML_BYTES) continue;
+    total += item.size;
+    inlined.set(item.id, item.html);
+  }
+  return inlined;
 }
 
 export const mail = new Hono<AppEnv>()
@@ -241,10 +287,13 @@ export const mail = new Hono<AppEnv>()
     return c.json({ senders: await reader(c).listSenders({ q, limit }) });
   })
 
-  .get("/threads/:id", async (c) => {
+  .get("/threads/:id", zValidator("query", threadQuery), async (c) => {
     const thread = await forMember(c.var.db, c.var.member.id).getThread(c.req.param("id"));
     if (!thread) notFound();
-    return c.json(threadResponse(thread, c.var.member.id));
+    const html = c.req.valid("query").includeHtml
+      ? await inlineNewestHtml(c.env.MAIL_BUCKET, thread)
+      : undefined;
+    return c.json(threadResponse(thread, c.var.member.id, html));
   })
 
   .get("/counts", zValidator("query", z.object({ scope: scopeParam })), async (c) => {

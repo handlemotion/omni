@@ -207,7 +207,8 @@ export async function lockClaim(db: Db, claim: DomainClaim, now = new Date()) {
         return result;
       }
 
-      const imap = claim.provider === "imap" || claim.provider === "gmail";
+      const imap =
+        claim.provider === "imap" || claim.provider === "gmail" || claim.provider === "microsoft";
       const [inserted] = await tx
         .insert(mailDomains)
         .values({

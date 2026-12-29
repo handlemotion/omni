@@ -5,6 +5,7 @@ import {
   deletePendingMailEvents,
   pendingMailEventRows,
   pendingNotifications,
+  replaceMailboxCredentials,
   setMailboxStatus,
 } from "@omni/db";
 import { MAX_PRUNED_THREADS_PER_EVENT, mailEventSchema } from "@omni/contracts";
@@ -12,7 +13,7 @@ import { sql } from "drizzle-orm";
 import { Effect, Fiber } from "effect";
 import type { Hono } from "hono";
 import type { Config } from "./config.ts";
-import { mailboxAuth, openCredentials } from "./credentials.ts";
+import { mailboxAuth, openCredentials, sealCredentials } from "./credentials.ts";
 import { createDnsLookup } from "./dns.ts";
 import { createApp, hmacVerifier } from "./http.ts";
 import type { Logger } from "./log.ts";
@@ -22,8 +23,9 @@ import { PgActionSource, PgSendFiles } from "./pg-outbox.ts";
 import { PgMailStore } from "./pg-store.ts";
 import { PgForwarding } from "./forward-copy.ts";
 import { connectGoogle, createGoogleOAuth } from "./providers/gmail.ts";
+import { connectMicrosoft, createMicrosoftOAuth } from "./providers/microsoft.ts";
 import { createCreditWatch } from "./hosting/credit-watch.ts";
-import { disconnectGoogle, disconnectMailbox } from "./disconnect.ts";
+import { disconnectGoogle, disconnectMailbox, disconnectMicrosoft } from "./disconnect.ts";
 import { createPurelymailHost } from "./hosting/purelymail-host.ts";
 import { createLoginRotation } from "./hosting/rotate-login.ts";
 import { createPurelymailClient } from "./providers/purelymail.ts";
@@ -55,6 +57,13 @@ export async function startService(config: Config, log: Logger) {
       ? createGoogleOAuth({
           clientId: config.GOOGLE_CLIENT_ID,
           clientSecret: config.GOOGLE_CLIENT_SECRET,
+        })
+      : undefined;
+  const microsoft =
+    config.MICROSOFT_CLIENT_ID && config.MICROSOFT_CLIENT_SECRET
+      ? createMicrosoftOAuth({
+          clientId: config.MICROSOFT_CLIENT_ID,
+          clientSecret: config.MICROSOFT_CLIENT_SECRET,
         })
       : undefined;
   const notifier = new WorkerNotifier({
@@ -195,12 +204,39 @@ export async function startService(config: Config, log: Logger) {
       let credentials;
       let auth;
       try {
-        credentials = await openCredentials(
+        const opened = await openCredentials(
           config.MAIL_CREDENTIALS_KEY,
           row.id,
           row.credentialsEnc,
         );
-        auth = mailboxAuth(credentials, google);
+        credentials = opened;
+        let expectedEnc = row.credentialsEnc;
+        const persistRefreshToken =
+          "oauth" in opened && opened.oauth === "microsoft"
+            ? (refreshToken: string) => {
+                const updated = { ...opened, refreshToken };
+                void sealCredentials(config.MAIL_CREDENTIALS_KEY, row.id, updated)
+                  .then(async (next) => {
+                    if (
+                      await replaceMailboxCredentials(db, {
+                        mailboxId: row.id,
+                        expected: expectedEnc,
+                        next,
+                      })
+                    ) {
+                      expectedEnc = next;
+                    }
+                  })
+                  .catch((error: unknown) =>
+                    log.warn("microsoft.refresh_token_save_failed", { mailboxId: row.id, error }),
+                  );
+              }
+            : undefined;
+        auth = mailboxAuth(opened, {
+          google,
+          microsoft,
+          onRefreshToken: persistRefreshToken,
+        });
       } catch (error) {
         log.error("mailbox.credentials_unreadable", { mailboxId: row.id, error });
         await setMailboxStatus(db, row.id, "error");
@@ -336,6 +372,22 @@ export async function startService(config: Config, log: Logger) {
         }
       : {}),
     disconnectGoogle: (input) => disconnectGoogle(disconnectDeps, input),
+    ...(microsoft
+      ? {
+          connectMicrosoft: (input) =>
+            connectMicrosoft(
+              {
+                db,
+                keyring: config.MAIL_CREDENTIALS_KEY,
+                oauth: microsoft,
+                connect: reconnect,
+                logger: log,
+              },
+              input,
+            ),
+        }
+      : {}),
+    disconnectMicrosoft: (input) => disconnectMicrosoft(disconnectDeps, input),
     disconnectMailbox: (input) => disconnectMailbox(disconnectDeps, input),
     log: httpLog,
     dns: createDnsLookup({

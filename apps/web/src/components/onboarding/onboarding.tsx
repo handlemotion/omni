@@ -1,5 +1,5 @@
 import type { DnsRecord, Onboarding as OnboardingStatus, OnboardingDomain } from "@omni/client";
-import { Cloudflare, Google } from "@ridemountainpig/svgl-react";
+import { Cloudflare, Google, MicrosoftOutlook } from "@ridemountainpig/svgl-react";
 import { useNavigate } from "@tanstack/react-router";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Key } from "react-aria-components";
@@ -47,10 +47,16 @@ import {
   useGoogleAccounts,
   useGoogleReturn,
 } from "@/hooks/use-google-connection";
+import {
+  useConnectMicrosoft,
+  useMicrosoftAccounts,
+  useMicrosoftReturn,
+} from "@/hooks/use-microsoft-connection";
 import { useInviteWithInbox } from "@/hooks/use-workspace-admin";
 import type { PlanChoice } from "@/lib/billing";
 import { PlanPicker, SAMPLE_PLANS } from "@/components/billing/plan-picker";
 import { googleErrorText, type GoogleOutcome } from "@/lib/google-connection";
+import { microsoftErrorText, type MicrosoftOutcome } from "@/lib/microsoft-connection";
 import {
   needsSetup,
   onboardingPages,
@@ -72,13 +78,15 @@ import { useSession, useSignOut } from "@/hooks/use-session";
 export function Onboarding() {
   const status = useOnboarding();
   const google = useGoogleAccounts();
+  const microsoft = useMicrosoftAccounts();
   const googleReturn = useGoogleReturn();
+  const microsoftReturn = useMicrosoftReturn();
   const [resuming, setResuming] = useState(() => needsSetup(status.data?.organization));
   const data = resuming ? status.data : undefined;
   const pages = onboardingPages(status.data);
   const [page, setPage] = useState<OnboardingPage>(() => {
     if (!resuming || !status.data) return "Workspace";
-    return googleReturn ? "Inbox" : resumePage(status.data);
+    return googleReturn || microsoftReturn ? "Inbox" : resumePage(status.data);
   });
   const [domainId, setDomainId] = useState<string>();
   const domains = data?.domains ?? [];
@@ -110,7 +118,9 @@ export function Onboarding() {
         data={data}
         domain={domain}
         googleAvailable={google.data?.available === true}
+        microsoftAvailable={microsoft.data?.available === true}
         googleReturn={googleReturn}
+        microsoftReturn={microsoftReturn}
         finish={finish}
         workspaceName={resuming ? status.data?.organization?.name : undefined}
         onWorkspace={() => {
@@ -129,7 +139,9 @@ function Step(props: {
   data: OnboardingStatus | undefined;
   domain: OnboardingDomain | undefined;
   googleAvailable: boolean;
+  microsoftAvailable: boolean;
   googleReturn: GoogleOutcome | null;
+  microsoftReturn: MicrosoftOutcome | null;
   finish: ReturnType<typeof useFinish>;
   workspaceName: string | undefined;
   onWorkspace: () => void;
@@ -146,6 +158,7 @@ function Step(props: {
           key={domain?.id ?? "new"}
           domain={domain}
           googleAvailable={props.googleAvailable}
+          microsoftAvailable={props.microsoftAvailable}
           onDone={props.onDomain}
         />
       );
@@ -160,6 +173,7 @@ function Step(props: {
         <DomainStep
           domain={undefined}
           googleAvailable={props.googleAvailable}
+          microsoftAvailable={props.microsoftAvailable}
           onDone={props.onDomain}
         />
       );
@@ -169,6 +183,7 @@ function Step(props: {
           domain={domain}
           mailboxes={props.data?.mailboxes ?? []}
           googleReturn={props.googleReturn}
+          microsoftReturn={props.microsoftReturn}
           onDone={props.onDone}
         />
       );
@@ -373,9 +388,17 @@ function WorkspaceForm(props: { existing?: string; onDone: () => void }) {
   );
 }
 
-const keepsHost = (d: OnboardingDomain) => d.provider === "imap" || d.provider === "gmail";
+const keepsHost = (d: OnboardingDomain) =>
+  d.provider === "imap" || d.provider === "gmail" || d.provider === "microsoft";
 
-type Host = "google" | "omni";
+type Host = "google" | "microsoft" | "omni";
+
+const hostForDomain = (domain: OnboardingDomain) =>
+  (domain.provider === "gmail"
+    ? "google"
+    : domain.provider === "microsoft"
+      ? "microsoft"
+      : "omni") satisfies Host;
 
 const plainDomain = (text: string) =>
   text
@@ -388,6 +411,7 @@ const plainDomain = (text: string) =>
 function DomainStep(props: {
   domain: OnboardingDomain | undefined;
   googleAvailable: boolean;
+  microsoftAvailable: boolean;
   onDone: (domainId: string) => void;
 }) {
   const addDomain = useAddDomain();
@@ -398,22 +422,18 @@ function DomainStep(props: {
   const host: Host =
     chosen ??
     (current
-      ? current.provider === "gmail"
-        ? "google"
-        : "omni"
+      ? hostForDomain(current)
       : props.googleAvailable
         ? "google"
-        : "omni");
+        : props.microsoftAvailable
+          ? "microsoft"
+          : "omni");
   const pending = addDomain.isPending || removeDomain.isPending;
 
   const submit = async () => {
     const name = plainDomain(text);
     if (!name) return notify("Enter your domain, like acme.com.");
-    const currentHost: Host | undefined = current
-      ? current.provider === "gmail"
-        ? "google"
-        : "omni"
-      : undefined;
+    const currentHost: Host | undefined = current ? hostForDomain(current) : undefined;
     if (current && name === current.domain && host === currentHost) return props.onDone(current.id);
     if (current && name === current.domain && current.status === "verified") {
       return notify(
@@ -423,13 +443,23 @@ function DomainStep(props: {
     try {
       if (current && current.status !== "verified") await removeDomain.mutateAsync(current.id);
       const added = await addDomain.mutateAsync(
-        host === "google" ? { domain: name, host: "gmail" } : name,
+        host === "google"
+          ? { domain: name, host: "gmail" }
+          : host === "microsoft"
+            ? { domain: name, host: "microsoft" }
+            : name,
       );
       props.onDone(added.id);
     } catch (error) {
       notify((error as Error).message || "The domain could not be added.");
     }
   };
+
+  const hostItems = [
+    ...(props.googleAvailable ? [{ id: "google", label: "Google Workspace" }] : []),
+    ...(props.microsoftAvailable ? [{ id: "microsoft", label: "Microsoft 365" }] : []),
+    { id: "omni", label: "Wok" },
+  ];
 
   return (
     <PageForm
@@ -442,7 +472,7 @@ function DomainStep(props: {
         <Label>Domain</Label>
         <Input placeholder="acme.com" />
       </TextField>
-      {props.googleAvailable && (
+      {hostItems.length > 1 && (
         <ChoiceBox
           aria-label="Where its mail is"
           selectionMode="single"
@@ -450,12 +480,9 @@ function DomainStep(props: {
           selectedKeys={[host]}
           onSelectionChange={(keys) => {
             const [key] = [...(keys as Set<Key>)];
-            if (key === "google" || key === "omni") setHost(key);
+            if (key === "google" || key === "microsoft" || key === "omni") setHost(key);
           }}
-          items={[
-            { id: "google", label: "Google Workspace" },
-            { id: "omni", label: "Wok" },
-          ]}
+          items={hostItems}
         >
           {(item) => <ChoiceBoxItem id={item.id} label={item.label} />}
         </ChoiceBox>
@@ -464,18 +491,23 @@ function DomainStep(props: {
   );
 }
 
-const googleProblem = (outcome: GoogleOutcome | null) =>
-  outcome?.kind === "error" ? googleErrorText(outcome.reason) : null;
+const connectProblem = (google: GoogleOutcome | null, microsoft: MicrosoftOutcome | null) =>
+  google?.kind === "error"
+    ? googleErrorText(google.reason)
+    : microsoft?.kind === "error"
+      ? microsoftErrorText(microsoft.reason)
+      : null;
 
 function InboxStep(props: {
   domain: OnboardingDomain | undefined;
   mailboxes: OnboardingStatus["mailboxes"];
   googleReturn: GoogleOutcome | null;
+  microsoftReturn: MicrosoftOutcome | null;
   onDone: () => void;
 }) {
   const { domain } = props;
-  useGoogleElsewhere(props.googleReturn, props.mailboxes, domain?.domain);
-  if (domain && domain.provider !== "gmail") {
+  useOAuthElsewhere(props.googleReturn ?? props.microsoftReturn, props.mailboxes, domain?.domain);
+  if (domain && domain.provider !== "gmail" && domain.provider !== "microsoft") {
     return (
       <MailboxesForm
         domain={domain}
@@ -487,15 +519,16 @@ function InboxStep(props: {
   }
   return (
     <ConnectInboxForm
+      provider={domain?.provider === "microsoft" ? "microsoft" : "gmail"}
       mailboxes={props.mailboxes}
-      problem={googleProblem(props.googleReturn)}
+      problem={connectProblem(props.googleReturn, props.microsoftReturn)}
       onDone={props.onDone}
     />
   );
 }
 
-function useGoogleElsewhere(
-  outcome: GoogleOutcome | null,
+function useOAuthElsewhere(
+  outcome: GoogleOutcome | MicrosoftOutcome | null,
   mailboxes: OnboardingStatus["mailboxes"],
   domain: string | undefined,
 ) {
@@ -514,16 +547,24 @@ function useGoogleElsewhere(
 }
 
 function ConnectInboxForm(props: {
+  provider: "gmail" | "microsoft";
   mailboxes: OnboardingStatus["mailboxes"];
   problem: string | null;
   onDone: () => void;
 }) {
-  const connect = useConnectGoogle("onboarding");
+  const connectGoogle = useConnectGoogle("onboarding");
+  const connectMicrosoft = useConnectMicrosoft("onboarding");
+  const isMicrosoft = props.provider === "microsoft";
+  const connect = isMicrosoft ? connectMicrosoft : connectGoogle;
   const open = Math.max(1, 3 - props.mailboxes.length);
   return (
     <PageForm
       title="Connect your inbox"
-      description="Sign in with Google and your Gmail opens in Wok, ready to read and answer."
+      description={
+        isMicrosoft
+          ? "Sign in with Microsoft and your Outlook mail opens in Wok, ready to read and answer."
+          : "Sign in with Google and your Gmail opens in Wok, ready to read and answer."
+      }
       submit="Continue"
       problem={props.problem}
       onSubmit={() =>
@@ -535,6 +576,8 @@ function ConnectInboxForm(props: {
           <li key={m.id} className="flex h-12 items-center gap-3 px-4">
             {m.provider === "gmail" ? (
               <Google aria-hidden className="size-4 shrink-0" />
+            ) : m.provider === "microsoft" ? (
+              <MicrosoftOutlook aria-hidden className="size-4 shrink-0" />
             ) : (
               <IconMail aria-hidden className="size-4 shrink-0 text-muted-foreground" />
             )}
@@ -556,7 +599,11 @@ function ConnectInboxForm(props: {
               <IconPlus aria-hidden className="size-4 shrink-0 text-muted-foreground" />
               <span className="min-w-0 flex-1 truncate">Add account</span>
               <span className="text-muted-foreground transition-colors group-hover/row:text-foreground">
-                {connect.isPending ? "Opening Google…" : "Connect"}
+                {connect.isPending
+                  ? isMicrosoft
+                    ? "Opening Microsoft…"
+                    : "Opening Google…"
+                  : "Connect"}
               </span>
             </button>
           </li>

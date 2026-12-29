@@ -69,6 +69,8 @@ export const keys = {
   forwarding: () => [...mail(), "forwarding"] as const,
   /** Whether Google can be connected here, and the member's connected Gmail accounts. */
   googleAccounts: () => [...mail(), "google-accounts"] as const,
+  /** Whether Microsoft can be connected here, and the member's connected Outlook accounts. */
+  microsoftAccounts: () => [...mail(), "microsoft-accounts"] as const,
   /** Every mailbox of the workspace, without its mail (owners and admins). */
   workspaceMailboxes: () => [...mail(), "workspace-mailboxes"] as const,
   /** Every member with the inboxes each can open (owners and admins). */

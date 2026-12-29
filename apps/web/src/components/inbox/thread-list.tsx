@@ -37,7 +37,7 @@ import { useAccounts } from "@/hooks/use-accounts.ts";
 import { useFluidHoverList } from "@/hooks/use-fluid-hover-list";
 import { useLabels } from "@/hooks/use-labels.ts";
 import { useMarkAllReadShortcut } from "@/hooks/use-mail-actions.ts";
-import { useMailboxes, usePrefetchThread, useThreads } from "@/hooks/use-mail.ts";
+import { useMailboxes, usePrefetchThread, useThreads, useWarmThreads } from "@/hooks/use-mail.ts";
 import { useMember } from "@/hooks/use-session.ts";
 import { useToday } from "@/hooks/use-today.ts";
 import {
@@ -385,6 +385,8 @@ const Rows = memo(function Rows(props: {
   const mailboxes = useMailboxes().data ?? [];
   const { user } = useMember();
   const prefetch = usePrefetchThread();
+  const topIds = useMemo(() => props.rows.slice(0, 4).map((item) => item.id), [props.rows]);
+  useWarmThreads(topIds);
   const mailboxById = useMemo(() => {
     if (mailboxes.length < 2) return undefined;
     const owner = user.name || user.email;

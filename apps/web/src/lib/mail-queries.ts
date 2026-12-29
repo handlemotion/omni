@@ -95,6 +95,8 @@ export const threadsQuery = (filter: ThreadFilter) =>
     getNextPageParam: (page) => page.nextCursor,
   });
 
+export const THREAD_STALE_MS = 5 * 60_000;
+
 /**
  * A thread with every message. Fetching it also drops pending sends that have now arrived as
  * real messages (matched by Message-ID), so a sent reply never shows twice.
@@ -102,9 +104,10 @@ export const threadsQuery = (filter: ThreadFilter) =>
 export const threadQuery = (threadId: string) =>
   queryOptions({
     queryKey: keys.thread(threadId),
+    staleTime: THREAD_STALE_MS,
     queryFn: async ({ signal, client }) => {
       const thread = await call(
-        api.threads[":id"].$get({ param: { id: threadId } }, { init: { signal } }),
+        api.threads[":id"].$get({ param: { id: threadId }, query: {} }, { init: { signal } }),
       );
       prunePending(client, threadId, thread.messages);
       return threadWithPendingEffects(client, thread);

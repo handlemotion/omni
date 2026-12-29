@@ -25,6 +25,7 @@ export const DOMAIN_CONNECT_SERVICES: Partial<Record<MailProvider, "mail" | "ver
   purelymail: "mail",
   imap: "verify",
   gmail: "verify",
+  microsoft: "verify",
 };
 
 type MailProvider = (typeof schema.mailProvider.enumValues)[number];

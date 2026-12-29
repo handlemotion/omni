@@ -958,9 +958,25 @@ test("google accounts: only personal Gmail the grantees can see, scoped sessions
   expect(ids(await forUser(db, dan.userId, company.id).googleAccounts())).toEqual([work.id]);
   expect(ids(await forMember(db, dan.id).googleAccounts())).toEqual([mine.id]);
   expect(ids(await forUser(db, eve.userId).googleAccounts())).toEqual([evesBox.id]);
+  expect(await forUser(db, dan.userId).microsoftAccounts()).toEqual([]);
+
+  const [outlookBox] = await db
+    .insert(schemaMailboxes)
+    .values({
+      orgId: personal.id,
+      address: "dan@outlook.test",
+      kind: "personal",
+      provider: "microsoft",
+      credentialsEnc: "x",
+    })
+    .returning();
+  await grant(db, personal.id, outlookBox!.id, dan.id);
+  expect(ids(await forUser(db, dan.userId).microsoftAccounts())).toEqual([outlookBox!.id]);
+  expect(ids(await forUser(db, dan.userId, company.id).microsoftAccounts())).toEqual([]);
+  expect(ids(await forMember(db, dan.id).microsoftAccounts())).toEqual([outlookBox!.id]);
 
   expect(ids(await forUser(db, dan.userId).listMailboxes())).toEqual(
-    [mine.id, work.id, sharedBox.id].sort(),
+    [mine.id, work.id, sharedBox.id, outlookBox!.id].sort(),
   );
   expect(ids(await forUser(db, dan.userId, company.id).listMailboxes())).toEqual(
     [work.id, sharedBox.id].sort(),

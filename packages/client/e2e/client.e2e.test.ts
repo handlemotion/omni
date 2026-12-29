@@ -140,7 +140,7 @@ test("a member signs in with the auth client and reads only their own mail over 
   expect(page.threads.map((t) => t.id)).toEqual([mine.threadId]);
   expect(page.nextCursor).toBeNull();
 
-  const detail = await api.threads[":id"].$get({ param: { id: mine.threadId } });
+  const detail = await api.threads[":id"].$get({ param: { id: mine.threadId }, query: {} });
   if (!detail.ok) throw new Error(`thread read failed: ${detail.status}`);
   const thread = await detail.json();
   expect(thread.messages.map((m) => m.subject)).toEqual(["Quarterly numbers"]);
@@ -170,7 +170,7 @@ test("call reads the Worker's refusals as ApiError, and a cancelled request stay
 
   const { api } = await signIn(db, "cal@callco.test");
   const missing = await call(
-    api.threads[":id"].$get({ param: { id: "00000000-0000-4000-8000-000000000000" } }),
+    api.threads[":id"].$get({ param: { id: "00000000-0000-4000-8000-000000000000" }, query: {} }),
   ).catch((error: unknown) => error);
   expect(isNotFound(missing)).toBe(true);
   expect(isTransient(missing)).toBe(false);
