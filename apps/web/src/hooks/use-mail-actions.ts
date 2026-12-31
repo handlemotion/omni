@@ -6,6 +6,7 @@ import {
   markAllReadMutation,
   markReadMutation,
   replyMutation,
+  spamMutation,
   threadLabelMutation,
   threadLaneMutation,
   trashMutation,
@@ -70,6 +71,11 @@ export function useToggleLabel() {
 /** `mutate({ threadId })`: every copy goes to the mailbox's Trash. */
 export function useMoveToTrash() {
   return useKeyedMutation(trashMutation(useQueryClient()));
+}
+
+/** `mutate({ threadId, spam })`: moves copies to Junk (`true`) or back to Inbox (`false`). */
+export function useMarkSpam() {
+  return useKeyedMutation(spamMutation(useQueryClient()));
 }
 
 /** `mutate({ threadId, messageId })`: leaves the mailing list that message came from. */

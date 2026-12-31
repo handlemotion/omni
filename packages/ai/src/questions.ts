@@ -91,6 +91,16 @@ export const TRIAGE_QUESTIONS = {
       false: "General news, marketing, or activity the reader has no part in.",
     },
   },
+  deceptive: {
+    type: "noul",
+    instructions:
+      "Is `latest_message` a phishing attempt, scam, or impersonation trying to deceive the reader?",
+    criteria: {
+      true: "The message tries to trick the reader into clicking a link, giving up credentials, or sending money—such as impersonating a known brand from a mismatched or suspicious sender address, using fake urgency or threats, or making an implausible offer.",
+      false:
+        "A genuine message from the stated person or company, including legitimate security alerts, password resets, receipts, newsletters, or normal correspondence.",
+    },
+  },
 } as const satisfies Record<string, NoulQuestion>;
 
 export type Judgment = keyof typeof TRIAGE_QUESTIONS;

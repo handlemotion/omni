@@ -293,4 +293,50 @@ export const threads: Array<{
       ],
     } satisfies TriageInput,
   })),
+  {
+    name: "phishing impersonating Quickbooks",
+    expected: "spam",
+    input: {
+      from: {
+        name: "Quickbooks",
+        address: "quickbooks_intuit_team_qbocpsess8913506810_quick@mailer-alert-9281.example",
+      },
+      subject: "A customer has provided negative feedback on your services!!",
+      latestText:
+        "You received negative comments from a consumer! Hello, A client has given you a bad review on the low quality and wait time of your company's services. We recommend that you respond to your client now.. Respond Now. NOTE: Unfavorable reviews could jeopardize your company. Thank you, Quickbook Security team",
+      latestFromUs: false,
+      messageCount: 1,
+      repliedBefore: false,
+    },
+  },
+  {
+    name: "phishing fake account suspension",
+    expected: "spam",
+    input: {
+      from: {
+        name: "Stripe Support",
+        address: "verify-billing-99421@secure-account-check.example",
+      },
+      subject: "URGENT: Your account will be suspended in 24 hours",
+      latestText:
+        "Dear customer, we detected unusual activity on your payout account. Click below to confirm your banking details immediately or your funds will be frozen: https://stripe-verify-login.example/confirm",
+      latestFromUs: false,
+      messageCount: 1,
+      repliedBefore: false,
+    },
+  },
+  {
+    name: "legitimate security alert",
+    expected: null,
+    input: {
+      from: { name: "GitHub", address: "noreply@github.com" },
+      subject: "[GitHub] A new SSH key was added to your account",
+      latestText:
+        "The following SSH key was added to your account: MacBook Pro (SHA256:abc123). If you believe this key was added in error, you can remove it at https://github.com/settings/keys.",
+      latestFromUs: false,
+      messageCount: 1,
+      repliedBefore: false,
+      list: { autoSubmitted: "auto-generated" },
+    },
+  },
 ];

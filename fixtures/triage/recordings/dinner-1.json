@@ -50,29 +50,32 @@
           "true_description": "A receipt for the reader's purchase, a security alert on their account, or an update on work they take part in.",
           "false_description": "General news, marketing, or activity the reader has no part in."
         }
+      },
+      "deceptive": {
+        "type": "noul",
+        "instructions": "Is `latest_message` a phishing attempt, scam, or impersonation trying to deceive the reader?",
+        "criteria": {
+          "true_description": "The message tries to trick the reader into clicking a link, giving up credentials, or sending money—such as impersonating a known brand from a mismatched or suspicious sender address, using fake urgency or threats, or making an implausible offer.",
+          "false_description": "A genuine message from the stated person or company, including legitimate security alerts, password resets, receipts, newsletters, or normal correspondence."
+        }
       }
     }
   },
   "response": {
     "answers": {
-      "concerns_reader": {
-        "confidence": 0.7800040259877291,
-        "noul": 0.7800040259877291,
-        "type": "noul"
-      },
-      "expects_reply": {
-        "confidence": 0.9912059056113517,
-        "noul": 0.9912059056113517,
-        "type": "noul"
-      },
-      "promises_follow_up": {
-        "confidence": 0.9921920211083997,
-        "noul": 0.007807978891600228,
-        "type": "noul"
-      },
       "automated": {
         "confidence": 0.997476178815778,
         "noul": 0.002523821184221928,
+        "type": "noul"
+      },
+      "expects_reply": {
+        "confidence": 0.9907395321662381,
+        "noul": 0.9907395321662381,
+        "type": "noul"
+      },
+      "campaign": {
+        "confidence": 0.9929065665685879,
+        "noul": 0.0070934334314120065,
         "type": "noul"
       },
       "bulk": {
@@ -80,19 +83,29 @@
         "noul": 0.0031002990360518585,
         "type": "noul"
       },
-      "campaign": {
-        "confidence": 0.9929065665685879,
-        "noul": 0.0070934334314120065,
+      "concerns_reader": {
+        "confidence": 0.7800040259877291,
+        "noul": 0.7800040259877291,
+        "type": "noul"
+      },
+      "deceptive": {
+        "confidence": 0.9957146384026371,
+        "noul": 0.004285361597362905,
+        "type": "noul"
+      },
+      "promises_follow_up": {
+        "confidence": 0.9928278603679634,
+        "noul": 0.007172139632036429,
         "type": "noul"
       }
     },
     "usage": {
-      "total_tokens": 880,
-      "total_input_tokens": 880,
+      "total_tokens": 1012,
+      "total_input_tokens": 1012,
       "input_tokens_by_modality": [
         {
           "modality": "text",
-          "tokens": 880
+          "tokens": 1012
         }
       ],
       "total_output_tokens": 0

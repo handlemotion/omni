@@ -44,6 +44,13 @@ export const SHORTCUTS = {
     keys: [["u"]],
     command: true,
   },
+  spam: {
+    label: "Report spam",
+    group: "Threads",
+    place: "mail",
+    keys: [["!"]],
+    command: true,
+  },
   close: {
     label: "Close thread",
     group: "Threads",
