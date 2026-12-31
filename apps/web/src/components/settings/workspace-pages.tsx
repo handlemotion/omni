@@ -361,7 +361,7 @@ function AddDomainDialog(props: {
     >
       <TextField isRequired autoFocus value={name} onChange={setName}>
         <Label>Domain</Label>
-        <Input placeholder="example.com" autoComplete="off" spellCheck={false} />
+        <Input placeholder="example.com" autoComplete="off" autoCapitalize="none" />
       </TextField>
     </SettingsFormDialog>
   );

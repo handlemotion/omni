@@ -141,6 +141,8 @@ export function ComposeWindow(props: {
               size="sm"
               aria-label="Subject"
               placeholder="Subject"
+              autoCorrect="on"
+              spellCheck
               value={m.subject}
               onChange={(event) => m.setSubject(event.target.value)}
             />

@@ -14,12 +14,16 @@ export function AriaInput({
   ref,
   size = "md",
   plain = false,
+  autoCorrect = "off",
+  spellCheck = false,
   ...props
 }: AriaInputProps) {
   return (
     <span data-slot="control" className="relative block w-full">
       <InputPrimitive
         ref={ref}
+        autoCorrect={autoCorrect}
+        spellCheck={spellCheck}
         {...props}
         className={cx(inputClassName({ size, plain, invalid: "aria" }), className)}
       />

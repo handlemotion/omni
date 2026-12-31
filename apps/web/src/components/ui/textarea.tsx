@@ -15,9 +15,17 @@ export interface TextAreaProps extends Omit<
 }
 
 /** UI SDK's textarea; it grows with its text (`field-sizing: content`) up to the caller's max-height. */
-export function Textarea({ className, plain = false, ...props }: TextAreaProps) {
+export function Textarea({
+  className,
+  plain = false,
+  autoCorrect = "off",
+  spellCheck = false,
+  ...props
+}: TextAreaProps) {
   return (
     <TextareaPrimitive
+      autoCorrect={autoCorrect}
+      spellCheck={spellCheck}
       {...props}
       className={cn(
         "field-sizing-content relative block min-h-16 w-full appearance-none rounded-lg bg-(--control-bg,var(--color-background)) px-[calc(--spacing(3.5)-1px)] py-[calc(--spacing(2.5)-1px)] sm:px-[calc(--spacing(3)-1px)] sm:py-[calc(--spacing(1.5)-1px)]",

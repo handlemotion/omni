@@ -76,7 +76,15 @@ export interface InputProps extends Omit<
  * UI SDK's input. Inside a `TextField` it takes the field's value and attributes, and the
  * field's label, description and errors point at it.
  */
-export function Input({ className, size = "md", plain = false, ref, ...props }: InputProps) {
+export function Input({
+  className,
+  size = "md",
+  plain = false,
+  autoCorrect = "off",
+  spellCheck = false,
+  ref,
+  ...props
+}: InputProps) {
   const field = useTextField();
   const { onValueChange, ...fromField } = field ?? {};
   const own = useRef<HTMLInputElement | null>(null);
@@ -88,6 +96,8 @@ export function Input({ className, size = "md", plain = false, ref, ...props }: 
     <InputPrimitive
       {...fromField}
       {...props}
+      autoCorrect={autoCorrect}
+      spellCheck={spellCheck}
       ref={(node) => {
         own.current = node;
         if (typeof ref === "function") return ref(node);
