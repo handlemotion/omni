@@ -186,7 +186,12 @@ export function DomainSetupScreen(props: {
           }}
         >
           <Label className="sk-section-title flex min-h-6 items-center">Domain</Label>
-          <Input id="onboarding-domain" placeholder="acme.com" />
+          <Input
+            id="onboarding-domain"
+            placeholder="acme.com"
+            autoComplete="off"
+            autoCapitalize="none"
+          />
         </TextField>
 
         {hostItems.length > 1 && (

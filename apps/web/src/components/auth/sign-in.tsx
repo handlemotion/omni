@@ -322,6 +322,9 @@ function CodeBoxes({
         aria-label="6-digit code"
         inputMode="numeric"
         autoComplete="one-time-code"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
         autoFocus
         maxLength={6}
         disabled={disabled}
