@@ -31,9 +31,9 @@
   },
   "response": {
     "answers": {
-      "reader_asks_question": {
-        "confidence": 0.9951426696291841,
-        "noul": 0.9951426696291841,
+      "reader_requests_action": {
+        "confidence": 0.990263222535626,
+        "noul": 0.990263222535626,
         "type": "noul"
       },
       "sent_by_system": {
@@ -41,9 +41,9 @@
         "noul": 0.006198896740108487,
         "type": "noul"
       },
-      "reader_requests_action": {
-        "confidence": 0.990263222535626,
-        "noul": 0.990263222535626,
+      "reader_asks_question": {
+        "confidence": 0.9951426696291841,
+        "noul": 0.9951426696291841,
         "type": "noul"
       }
     },

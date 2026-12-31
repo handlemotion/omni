@@ -6,7 +6,7 @@ import { leavesView } from "../lib/threads.ts";
 import type { ThreadView } from "../lib/types.ts";
 import { offerUndo } from "../lib/undo.ts";
 import { usePrefetchThread } from "./use-mail.ts";
-import { useMarkRead, useMoveToTrash } from "./use-mail-actions.ts";
+import { useMarkRead, useMarkSpam, useMoveToTrash } from "./use-mail-actions.ts";
 import { announce, EDITABLE, OWN_KEYS, useShortcut } from "./use-shortcuts.ts";
 import { useUndo } from "./use-undo.ts";
 
@@ -25,6 +25,7 @@ export interface ThreadListActions {
   open: (id: string) => void;
   /** Read when any target is unread, unread otherwise. */
   read: (id: string) => void;
+  spam: (id: string, into: boolean) => void;
   trash: (id: string) => void;
 }
 
@@ -44,6 +45,7 @@ export function useThreadListShortcuts(options: {
   const navigate = useNavigate();
   const location = useLocation();
   const markRead = useMarkRead();
+  const markSpam = useMarkSpam();
   const moveToTrash = useMoveToTrash();
   const prefetch = usePrefetchThread();
   useUndo();
@@ -204,6 +206,14 @@ export function useThreadListShortcuts(options: {
       (n) => `${plural(n)} marked ${toRead ? "read" : "unread"}`,
     );
   };
+  const spam = (row: string | undefined, into: boolean) =>
+    act(
+      targets(row),
+      each((t: ThreadSummary) => markSpam.mutate({ threadId: t.id, spam: into })),
+      () => leavesView(into ? "spam" : "notSpam", view),
+      (n) => (into ? `${plural(n)} reported as spam` : `${plural(n)} moved to Inbox`),
+      each((t: ThreadSummary) => markSpam.mutate({ threadId: t.id, spam: !into })),
+    );
   const trash = (row: string) =>
     act(
       targets(row),
@@ -212,7 +222,8 @@ export function useThreadListShortcuts(options: {
       (n) => `${plural(n)} moved to Trash`,
     );
   useShortcut("read", () => read(), has);
+  useShortcut("spam", () => spam(undefined, view !== "spam"), has && view !== "sent");
   useShortcut("close", close, !!threadId);
-  const result: ThreadListActions = { open, read, trash };
+  const result: ThreadListActions = { open, read, spam, trash };
   return result;
 }

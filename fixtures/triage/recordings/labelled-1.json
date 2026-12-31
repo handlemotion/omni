@@ -51,6 +51,14 @@
           "false_description": "General news, marketing, or activity the reader has no part in."
         }
       },
+      "deceptive": {
+        "type": "noul",
+        "instructions": "Is `latest_message` a phishing attempt, scam, or impersonation trying to deceive the reader?",
+        "criteria": {
+          "true_description": "The message tries to trick the reader into clicking a link, giving up credentials, or sending money—such as impersonating a known brand from a mismatched or suspicious sender address, using fake urgency or threats, or making an implausible offer.",
+          "false_description": "A genuine message from the stated person or company, including legitimate security alerts, password resets, receipts, newsletters, or normal correspondence."
+        }
+      },
       "label_0": {
         "type": "noul",
         "instructions": "Does this email thread belong under the reader's mail label \"Northwind\"?",
@@ -71,6 +79,21 @@
   },
   "response": {
     "answers": {
+      "campaign": {
+        "confidence": 0.991340754508791,
+        "noul": 0.008659245491208934,
+        "type": "noul"
+      },
+      "promises_follow_up": {
+        "confidence": 0.993040533584759,
+        "noul": 0.0069594664152410985,
+        "type": "noul"
+      },
+      "deceptive": {
+        "confidence": 0.9886662391807854,
+        "noul": 0.011333760819214587,
+        "type": "noul"
+      },
       "concerns_reader": {
         "confidence": 0.9863402610386882,
         "noul": 0.9863402610386882,
@@ -81,14 +104,9 @@
         "noul": 0.004114953337716941,
         "type": "noul"
       },
-      "expects_reply": {
-        "confidence": 0.994759083293664,
-        "noul": 0.994759083293664,
-        "type": "noul"
-      },
-      "promises_follow_up": {
-        "confidence": 0.993927252218671,
-        "noul": 0.00607274778132893,
+      "label_0": {
+        "confidence": 0.9844623347605991,
+        "noul": 0.9844623347605991,
         "type": "noul"
       },
       "bulk": {
@@ -97,28 +115,23 @@
         "type": "noul"
       },
       "label_1": {
-        "confidence": 0.9926087200820441,
-        "noul": 0.007391279917955778,
+        "confidence": 0.9934243093250873,
+        "noul": 0.006575690674912632,
         "type": "noul"
       },
-      "campaign": {
-        "confidence": 0.991340754508791,
-        "noul": 0.008659245491208934,
-        "type": "noul"
-      },
-      "label_0": {
-        "confidence": 0.983926693181566,
-        "noul": 0.983926693181566,
+      "expects_reply": {
+        "confidence": 0.9950565177704179,
+        "noul": 0.9950565177704179,
         "type": "noul"
       }
     },
     "usage": {
-      "total_tokens": 1069,
-      "total_input_tokens": 1069,
+      "total_tokens": 1201,
+      "total_input_tokens": 1201,
       "input_tokens_by_modality": [
         {
           "modality": "text",
-          "tokens": 1069
+          "tokens": 1201
         }
       ],
       "total_output_tokens": 0

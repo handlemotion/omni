@@ -6,6 +6,8 @@ import {
   IconCheck,
   IconChevronDown,
   IconChevronUp,
+  IconCircleAlert,
+  IconInbox,
   IconMail,
   IconMailOpen,
   IconTag,
@@ -19,7 +21,12 @@ import { Button } from "@/components/ui/button";
 import { Menu, MenuItem, MenuLabel, MenuTrigger } from "@/components/ui/menu";
 import { Tooltip, TooltipTrigger } from "@/components/ui/tooltip";
 import { useLabels } from "@/hooks/use-labels.ts";
-import { useMarkRead, useMoveToTrash, useToggleLabel } from "@/hooks/use-mail-actions.ts";
+import {
+  useMarkRead,
+  useMarkSpam,
+  useMoveToTrash,
+  useToggleLabel,
+} from "@/hooks/use-mail-actions.ts";
 import { announce } from "@/hooks/use-shortcuts.ts";
 import { isLabelled, rowLabels } from "@/lib/labels.ts";
 import { leavesView } from "@/lib/threads.ts";
@@ -79,6 +86,7 @@ export function ThreadActions({ thread }: { thread: Thread }) {
     <>
       <ReadAction threadId={thread.id} unread={row?.unread ?? !thread.read} />
       {row?.labels && <LabelAction row={row} />}
+      {list?.view !== "sent" && <SpamAction threadId={thread.id} inSpam={list?.view === "spam"} />}
       {list?.view !== "trash" && <TrashAction threadId={thread.id} />}
       <span className="contents max-md:hidden">
         <CloseAction label="Close" icon={<IconX />} />
@@ -190,6 +198,33 @@ function LabelAction({ row, size = "sq-sm" }: { row: ListRow; size?: "sq-xs" | "
         ))}
       </Menu>
     </MenuTrigger>
+  );
+}
+
+function SpamAction({
+  threadId,
+  inSpam,
+  size = "sq-sm",
+}: {
+  threadId: string;
+  inSpam: boolean;
+  size?: "sq-xs" | "sq-sm";
+}) {
+  const list = useOpenList();
+  const navigate = useNavigate();
+  const markSpam = useMarkSpam();
+  const into = !inSpam;
+  const run = () => {
+    markSpam.mutate({ threadId, spam: into });
+    announce(into ? "Thread reported as spam" : "Thread moved to Inbox");
+    if (!list || !leavesView(into ? "spam" : "notSpam", list.view)) return;
+    const to = nextThreadHref(list, threadId);
+    if (to) void navigate({ href: to });
+  };
+  return (
+    <Action label={inSpam ? "Not spam" : "Report spam"} size={size} onPress={run}>
+      {inSpam ? <IconInbox /> : <IconCircleAlert />}
+    </Action>
   );
 }
 

@@ -132,6 +132,15 @@
           "labels": ["Billing"]
         }
       ]
+    },
+    {
+      "name": "phishing-impersonation",
+      "messages": [
+        {
+          "eml": "triage-phishing-impersonation.eml",
+          "view": "spam"
+        }
+      ]
     }
   ]
 }

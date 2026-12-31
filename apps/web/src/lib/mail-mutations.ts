@@ -152,6 +152,34 @@ export const trashMutation = (client: QueryClient) =>
     ),
   });
 
+/**
+ * `spam: true` moves every copy to the mailbox's Junk folder; `false` moves them from Junk back
+ * to the Inbox.
+ */
+export const spamMutation = (client: QueryClient) =>
+  mutationOptions({
+    mutationKey: [...keys.mail(), "spam"],
+    retry,
+    scope,
+    mutationFn: ({ threadId, spam, key }: Keyed & { threadId: string; spam: boolean }) => {
+      const request = { param: { id: threadId }, header: header(key) };
+      return call(
+        spam
+          ? api.threads[":id"].spam.$post(request)
+          : api.threads[":id"]["not-spam"].$post(request),
+      );
+    },
+    ...optimistic(
+      client,
+      ({ threadId, spam }: Keyed & { threadId: string; spam: boolean }) => ({
+        threadId,
+        patch: { archived: spam },
+        leaves: (view) => leavesView(spam ? "spam" : "notSpam", view),
+      }),
+      ({ spam }) => (spam ? "Couldn't report as spam" : "Couldn't move out of Spam"),
+    ),
+  });
+
 export interface ReadAllVariables extends Keyed {
   /** The list being marked read: the Worker marks every unread thread it holds, loaded or not. */
   filter: ThreadFilter;

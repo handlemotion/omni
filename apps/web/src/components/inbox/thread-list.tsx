@@ -308,7 +308,7 @@ export function List(
                   rows={threads}
                   href={props.href}
                   actions={actions}
-                  inTrash={props.shortcuts?.view === "trash"}
+                  view={props.shortcuts?.view}
                   onDismiss={onDismiss}
                 >
                   {rows}

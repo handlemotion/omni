@@ -31,14 +31,14 @@
   },
   "response": {
     "answers": {
-      "reader_requests_action": {
-        "confidence": 0.9965271273854476,
-        "noul": 0.0034728726145524195,
-        "type": "noul"
-      },
       "sent_by_system": {
         "confidence": 0.9951963713565836,
         "noul": 0.004803628643416431,
+        "type": "noul"
+      },
+      "reader_requests_action": {
+        "confidence": 0.9965271273854476,
+        "noul": 0.0034728726145524195,
         "type": "noul"
       },
       "reader_asks_question": {

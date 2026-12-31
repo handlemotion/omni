@@ -3,7 +3,9 @@ import type { ReactNode, RefObject } from "react";
 import { requestCompose } from "@/components/compose/composer-state";
 import {
   IconCheck,
+  IconCircleAlert,
   IconForward,
+  IconInbox,
   IconMail,
   IconMailOpen,
   IconReply,
@@ -14,10 +16,15 @@ import {
 import { labelDotIcon } from "@/components/inbox/label-chip";
 import { contextMenuProps, type ContextMenuEntry } from "@/components/ui/context-menu";
 import { useLabels } from "@/hooks/use-labels.ts";
-import { useMarkRead, useMoveToTrash, useToggleLabel } from "@/hooks/use-mail-actions.ts";
+import {
+  useMarkRead,
+  useMarkSpam,
+  useMoveToTrash,
+  useToggleLabel,
+} from "@/hooks/use-mail-actions.ts";
 import { isLabelled } from "@/lib/labels.ts";
 import type { ThreadListActions } from "@/hooks/use-thread-list-shortcuts.ts";
-import type { MailLabel } from "@/lib/types.ts";
+import type { MailLabel, ThreadView } from "@/lib/types.ts";
 import { offerUndo } from "@/lib/undo.ts";
 import type { ListRow } from "./thread-list.tsx";
 
@@ -32,8 +39,8 @@ export function RowMenu(props: {
   href: (threadId: string) => string;
   /** The list's own actions (the keys'), which know its selection and cursor; unset on a list without them. */
   actions: RefObject<ThreadListActions | null>;
-  /** Mail already in Trash has nowhere further to go. */
-  inTrash?: boolean;
+  /** Current mail view, used to tailor folder actions (Spam vs Not spam, hide Trash in Trash). */
+  view?: ThreadView;
   /** Called after dismissing a row from the current view so an open thread can move to the next one. */
   onDismiss?: (id: string) => void;
   children: ReactNode;
@@ -48,8 +55,23 @@ export function RowMenu(props: {
         onAction: () => run.label(row, label),
       };
     });
+  const inTrash = props.view === "trash";
+  const inSpam = props.view === "spam";
+  const inSent = props.view === "sent";
   const entries = (row: ListRow) => {
     const view = labels.find((label) => label.id === row.listLabel);
+    const spamEntry = inSpam
+      ? { icon: IconInbox, label: "Not spam", onAction: () => run.spam(row, false) }
+      : !inSent && {
+          icon: IconCircleAlert,
+          label: "Report spam",
+          onAction: () => run.spam(row, true),
+        };
+    const trashEntry = !inTrash && {
+      icon: IconTrash,
+      label: "Move to trash",
+      onAction: () => run.trash(row),
+    };
     return [
       { icon: IconReply, label: "Reply", onAction: () => run.compose(row.id, "reply") },
       { icon: IconForward, label: "Forward", onAction: () => run.compose(row.id, "forward") },
@@ -66,8 +88,9 @@ export function RowMenu(props: {
         label: row.unread ? "Mark read" : "Mark unread",
         onAction: () => run.read(row),
       },
-      !props.inTrash && "separator",
-      !props.inTrash && { icon: IconTrash, label: "Move to trash", onAction: () => run.trash(row) },
+      (spamEntry || trashEntry) && "separator",
+      spamEntry,
+      trashEntry,
     ] satisfies ContextMenuEntry[];
   };
   const menu = contextMenuProps((target) => {
@@ -90,6 +113,7 @@ function useRowActions(
 ) {
   const navigate = useNavigate();
   const markRead = useMarkRead();
+  const markSpam = useMarkSpam();
   const toggleLabel = useToggleLabel();
   const moveToTrash = useMoveToTrash();
   return {
@@ -107,6 +131,10 @@ function useRowActions(
     read: ({ id, unread }: ListRow) => {
       if (actions.current) return actions.current.read(id);
       markRead.mutate({ threadId: id, read: unread });
+    },
+    spam: ({ id }: ListRow, into: boolean) => {
+      if (actions.current) return actions.current.spam(id, into);
+      markSpam.mutate({ threadId: id, spam: into });
     },
     trash: ({ id }: ListRow) => {
       if (actions.current) return actions.current.trash(id);

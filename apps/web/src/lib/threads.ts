@@ -4,6 +4,8 @@ import type { ThreadView } from "./types.ts";
 const LEAVES = {
   archive: ["inbox"],
   trash: ["inbox", "sent", "spam"],
+  spam: ["inbox", "trash"],
+  notSpam: ["spam"],
 } as const satisfies Record<string, readonly ThreadView[]>;
 
 export function leavesView(action: keyof typeof LEAVES, view: ThreadView | undefined) {

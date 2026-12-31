@@ -29,12 +29,14 @@ export interface Row<J extends string = string> {
 /**
  * Someone else wrote the latest message. First match wins. Every settled combination matches a
  * row (see decide.test.ts). Receipts and personal FYIs stay in Inbox with `view: null, spam: false`;
- * unwanted campaigns and bulk/automated mail that do not concern the reader set `spam: true`.
+ * phishing/scams, unwanted campaigns, and bulk/automated mail that do not concern the reader set
+ * `spam: true`.
  */
 export const TRIAGE_TABLE: readonly Row<Judgment>[] = [
+  { when: { deceptive: "yes" }, view: null, spam: true },
   { when: { campaign: "yes" }, view: null, spam: true },
   {
-    when: { expects_reply: "yes", automated: "no", bulk: "no", campaign: "no" },
+    when: { expects_reply: "yes", automated: "no", bulk: "no", campaign: "no", deceptive: "no" },
     view: "needs_reply",
     spam: false,
   },
@@ -45,14 +47,15 @@ export const TRIAGE_TABLE: readonly Row<Judgment>[] = [
       automated: "no",
       bulk: "no",
       campaign: "no",
+      deceptive: "no",
     },
     view: "waiting_on_them",
     spam: false,
   },
   { when: { bulk: "yes", concerns_reader: "no" }, view: null, spam: true },
   { when: { automated: "yes", concerns_reader: "no" }, view: null, spam: true },
-  { when: { bulk: "yes", concerns_reader: "yes" }, view: null, spam: false },
-  { when: { automated: "yes", concerns_reader: "yes" }, view: null, spam: false },
+  { when: { bulk: "yes", concerns_reader: "yes", deceptive: "no" }, view: null, spam: false },
+  { when: { automated: "yes", concerns_reader: "yes", deceptive: "no" }, view: null, spam: false },
   {
     when: {
       expects_reply: "no",
@@ -60,6 +63,7 @@ export const TRIAGE_TABLE: readonly Row<Judgment>[] = [
       automated: "no",
       bulk: "no",
       campaign: "no",
+      deceptive: "no",
     },
     view: null,
     spam: false,

@@ -51,6 +51,14 @@
           "false_description": "General news, marketing, or activity the reader has no part in."
         }
       },
+      "deceptive": {
+        "type": "noul",
+        "instructions": "Is `latest_message` a phishing attempt, scam, or impersonation trying to deceive the reader?",
+        "criteria": {
+          "true_description": "The message tries to trick the reader into clicking a link, giving up credentials, or sending money—such as impersonating a known brand from a mismatched or suspicious sender address, using fake urgency or threats, or making an implausible offer.",
+          "false_description": "A genuine message from the stated person or company, including legitimate security alerts, password resets, receipts, newsletters, or normal correspondence."
+        }
+      },
       "label_0": {
         "type": "noul",
         "instructions": "Does this email thread belong under the reader's mail label \"Travel\"?",
@@ -63,29 +71,19 @@
   },
   "response": {
     "answers": {
-      "concerns_reader": {
-        "confidence": 0.9863402610386882,
-        "noul": 0.9863402610386882,
+      "deceptive": {
+        "confidence": 0.9886662391807854,
+        "noul": 0.011333760819214587,
         "type": "noul"
       },
       "label_0": {
-        "confidence": 0.99275355558135,
-        "noul": 0.007246444418650017,
+        "confidence": 0.9928478368309758,
+        "noul": 0.007152163169024184,
         "type": "noul"
       },
-      "promises_follow_up": {
-        "confidence": 0.9924314171527389,
-        "noul": 0.007568582847261184,
-        "type": "noul"
-      },
-      "campaign": {
-        "confidence": 0.991340754508791,
-        "noul": 0.008659245491208934,
-        "type": "noul"
-      },
-      "expects_reply": {
-        "confidence": 0.994759083293664,
-        "noul": 0.994759083293664,
+      "concerns_reader": {
+        "confidence": 0.9863402610386882,
+        "noul": 0.9863402610386882,
         "type": "noul"
       },
       "automated": {
@@ -93,19 +91,34 @@
         "noul": 0.004114953337716941,
         "type": "noul"
       },
+      "promises_follow_up": {
+        "confidence": 0.9930180338337773,
+        "noul": 0.006981966166222642,
+        "type": "noul"
+      },
+      "expects_reply": {
+        "confidence": 0.9950565177704179,
+        "noul": 0.9950565177704179,
+        "type": "noul"
+      },
       "bulk": {
         "confidence": 0.9969607778671685,
         "noul": 0.003039222132831573,
         "type": "noul"
+      },
+      "campaign": {
+        "confidence": 0.991340754508791,
+        "noul": 0.008659245491208934,
+        "type": "noul"
       }
     },
     "usage": {
-      "total_tokens": 982,
-      "total_input_tokens": 982,
+      "total_tokens": 1114,
+      "total_input_tokens": 1114,
       "input_tokens_by_modality": [
         {
           "modality": "text",
-          "tokens": 982
+          "tokens": 1114
         }
       ],
       "total_output_tokens": 0

@@ -2,6 +2,7 @@ import { useNavigate, useRouter } from "@tanstack/react-router";
 import { defaultFilter } from "cmdk";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
+  IconCircleAlert,
   IconFileText,
   IconKeyboard,
   IconMailOpen,
@@ -45,6 +46,7 @@ const COMMAND_ICONS: Partial<Record<ShortcutId, ReactNode>> = {
   compose: <IconWrite />,
   reply: <IconReply />,
   read: <IconMailOpen />,
+  spam: <IconCircleAlert />,
   close: <IconX />,
   cannedReply: <IconFileText />,
   undo: <IconRestore />,

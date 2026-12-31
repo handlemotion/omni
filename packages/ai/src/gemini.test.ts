@@ -25,6 +25,7 @@ const baseAnswers = {
   campaign: { type: "noul", noul: 0.03 },
   promises_follow_up: { type: "noul", noul: 0.1 },
   concerns_reader: { type: "noul", noul: 0.9 },
+  deceptive: { type: "noul", noul: 0.02 },
 };
 
 function gemini(reply: () => Response | Promise<Response>) {

@@ -18,6 +18,7 @@ const person: Judgments = {
   campaign: 0.05,
   promises_follow_up: 0.05,
   concerns_reader: 0.9,
+  deceptive: 0.05,
 };
 
 function outcome(judgments: Judgments) {
@@ -70,6 +71,16 @@ describe("triage truth table", () => {
     [
       "a promotion that asks for a reply",
       { bulk: 0.95, expects_reply: 0.9, concerns_reader: 0.05 },
+      { view: null, spam: true },
+    ],
+    [
+      "a phishing alert pretending to concern the reader",
+      { automated: 0.9, concerns_reader: 0.9, deceptive: 0.95 },
+      { view: null, spam: true },
+    ],
+    [
+      "a phishing email asking for a reply",
+      { expects_reply: 0.9, deceptive: 0.95 },
       { view: null, spam: true },
     ],
   ] as const)("routes %s", (_, overrides, expected) => {
