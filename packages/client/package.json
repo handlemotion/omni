@@ -11,10 +11,10 @@
     "test:e2e": "vitest run --config vitest.e2e.mts"
   },
   "dependencies": {
-    "@better-auth/passkey": "^1.7.29",
+    "@better-auth/passkey": "^1.7.32",
     "@omni/contracts": "workspace:*",
     "@omni/docs": "workspace:*",
-    "better-auth": "^1.7.29",
+    "better-auth": "^1.7.32",
     "hono": "^4.13.23"
   },
   "devDependencies": {
