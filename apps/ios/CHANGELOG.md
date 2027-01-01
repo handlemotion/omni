@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.15.0](https://github.com/handlemotion/wok/compare/ios-v0.14.0...ios-v0.15.0) (2026-12-31)
+
+
+### Features
+
+* **ios:** swipe between emails, collapse title on scroll, and use Liquid Glass actions ([#307](https://github.com/handlemotion/wok/issues/307)) ([65f92b5](https://github.com/handlemotion/wok/commit/65f92b5281c999383e712f4bdb7376240df80ae0))
+* **worker:** add Free tier for connected accounts and lower Startup pricing ([#297](https://github.com/handlemotion/wok/issues/297)) ([53a54b3](https://github.com/handlemotion/wok/commit/53a54b30d58d801d636f91789693c267d96a4d94))
+
+
+### Fixes
+
+* **ios:** load conversations when iOS wrongly reports no network ([#286](https://github.com/handlemotion/wok/issues/286)) ([70cb165](https://github.com/handlemotion/wok/commit/70cb16527e816fe4cfbc595f894091b6e004a6cd))
+* **ios:** stop threads and refresh from hanging on flaky cellular ([#294](https://github.com/handlemotion/wok/issues/294)) ([8c44d27](https://github.com/handlemotion/wok/commit/8c44d276a8629572842f78d7ff2c412f0831da5c))
+
+
+### Performance
+
+* **ios:** shrink bundle by 5.2MB, cut startup waterfall, and speed up scrolling ([#284](https://github.com/handlemotion/wok/issues/284)) ([1b3dbde](https://github.com/handlemotion/wok/commit/1b3dbde75cce5393044a334d396c8964003a3d8e))
+* **mail:** make thread detail pages load near-instantly ([#295](https://github.com/handlemotion/wok/issues/295)) ([0db4e8c](https://github.com/handlemotion/wok/commit/0db4e8cde40c8f7601afec3f55fbafb29a14c2bb))
+
 ## [0.14.0](https://github.com/handlemotion/wok/compare/ios-v0.13.0...ios-v0.14.0) (2026-12-28)
 
 
