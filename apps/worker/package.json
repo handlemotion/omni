@@ -27,7 +27,7 @@
     "@omni/mail-core": "workspace:*",
     "@omni/sheets": "workspace:*",
     "@sentry/cloudflare": "^11.20.0",
-    "diff": "^9.0.0",
+    "diff": "^10.0.1",
     "drizzle-orm": "^0.45.4",
     "effect": "4.1.7",
     "fflate": "0.8.3",
