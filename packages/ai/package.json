@@ -16,7 +16,7 @@
     "record:drive-search": "doppler run -p omni -c dev_worker -- node eval/record-drive-search.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.14.0",
+    "@anthropic-ai/sdk": "^1.25.0",
     "@omni/mail-core": "workspace:*",
     "zod": "^4.6.7"
   }
